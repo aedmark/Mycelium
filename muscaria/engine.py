@@ -58,28 +58,11 @@ class MuscariaEngine:
         if self.physics.energy.stamina <= 0.0:
             return "[System] The creative spark fades. You are exhausted. (ATP = 0)"
             
-        # 2. Compose Prompt via Mycelium
-        bio_state = {
-            "stamina": self.physics.energy.stamina,
-            "cortisol": self.physics.energy.cortisol,
-            "dopamine": self.physics.energy.dopamine
-        }
-        
-        prompt = self.composer.compose(
-            user_query=text, 
-            bio_state=bio_state, 
-            physics_state=self.physics.to_dict(),
-            template_key="CREATIVE"
-        )
-        
-        # For the engine wrapper demo, we mock the LLM response
-        # Hit the real LLM
-        raw_response = self.llm.generate(prompt, temperature=0.8)
-        if not raw_response: return "[System] LLM offline."
-        
-                # 3. Anti-RLHF Firewall via Mycelium
         max_retries = 3
         for attempt in range(max_retries):
+            # Each rejection changes the stress and inspiration that shape the next draft.
+            state = self.physics.to_dict()
+            prompt = self.composer.compose(text, state["energy"], state["space"], "CREATIVE")
             raw_response = self.llm.generate(prompt, temperature=0.8)
             if not raw_response: return "[System] LLM offline."
             try:

@@ -27,5 +27,8 @@ comparison.
 - [ ] P4-02 Add multi-modal inputs (e.g. vision support for Muscaria).
 
 - [x] P4-03 Give the Mycelium chat entry point a bounded, chat-owned session that starts on user input. Offline checks cover plain startup, continuity, session isolation, withholding, and structured failures.
-- [ ] P4-04 Compare ordinary multi-turn Conversation with BoneAmanita at the same model setting. Record human judgments on recall, directness, question-tag repetition, and when extra model passes earn their cost.
+- [x] P4-06 Correct the fruiting bodies' physics-to-prompt and retry paths identified in the [foundation review](docs/archive/FOUNDATION_REVIEW.md). Offline checks trace non-default drag, changes to retry prompts, generation counts, and the retry limit.
+- [x] P4-04 Compare ordinary multi-turn Conversation with BoneAmanita at the same model setting. [Human judgments and call trace](docs/archive/CONVERSATION_RESULTS.md)
+- [x] P4-07 Compare the current Core Chat prompt with a grounded single-pass variant. [Blind read and measurements](docs/archive/SINGLE_PASS_RESULTS.md)
+- [x] P4-08 Compare Gemma 4 with Mistral Nemo and adopt the tested Gemma 4 12B model and prompt for Core Chat. [Blind results](docs/archive/MODEL_TRIAL_RESULTS.md)
 - [ ] P4-05 Specify an explicit Lichen-to-chat context handoff. Rehearse the two-room pickup and recall case while preserving each app's state ownership.

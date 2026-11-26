@@ -32,11 +32,17 @@ class PromptComposer:
         """Filters self_claims.yaml based on bio state."""
         claims = self.self_claims.get("claims", [])
         active_claims = []
+        stamina = bio_state.get("stamina", 100.0)
         cortisol = bio_state.get("cortisol", 0.0)
         dopamine = bio_state.get("dopamine", 0.0)
         
         for claim in claims:
             conditions = claim.get("conditions", {})
+            # A state claim should reach the prompt only when the current vitals support it.
+            if stamina < conditions.get("stamina_min", stamina):
+                continue
+            if stamina > conditions.get("stamina_max", stamina):
+                continue
             valid = True
             if "cortisol_min" in conditions and cortisol < conditions["cortisol_min"]: valid = False
             if "cortisol_max" in conditions and cortisol > conditions["cortisol_max"]: valid = False

@@ -16,6 +16,17 @@ The shared core can own transport, retry and validation mechanics, safe intake, 
 
 Start with the existing Mycelium chat entry point. Give it a bounded, chat-owned transcript. Start on the person's message and assemble the prompt from the relevant chat exchange. Test guardrails, memory boundaries, and errors offline. Compare ordinary multi-turn conversations with BoneAmanita using the same model and a human reader.
 
+## D-004 Adopt the 3x manual and Vedas evidence practices (2026-11-26, accepted)
+
+Maintain a single JSON source for the generated 3x manual. Use the existing Markdown records for standing constraints, decision rationale, and current state. Record evidence and review provenance in the manual and use the repository checker to catch unresolved references and stale handoff tasks. The invariant index cites the maintainer rules for dependency direction and schema authority. [Foundation review](archive/FOUNDATION_REVIEW.md) · [Documentation map](README.md) · [Invariant index](INVARIANTS.md)
+
+## D-005 Pair Gemma 4 12B with the tested Core Chat prompt (2026-11-26, accepted)
+
+Core Chat uses `gemma4:12b` with reasoning mode disabled and the prompt from the blind trial. The
+maintainer preferred this combination in all four pairs. Gemma paired with the previous prompt exposed
+internal vitals in every sampled reply. Follow-up questions can show genuine curiosity or help the
+person move forward while respecting requested output formats. [Model trial](archive/MODEL_TRIAL_RESULTS.md)
+
 ## Q-001 Conversation retention and credential handling (2026-11-26, decided for P4-03)
 
 Conversation stores its transcript and vitals locally so the user can resume after a browser refresh, a

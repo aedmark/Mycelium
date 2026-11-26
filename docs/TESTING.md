@@ -4,12 +4,20 @@
 | Scope | Location | Confidence in | Misses | Speed |
 | --- | --- | --- | --- | --- |
 | Unit | `mycelium/tests/` | pure core functions | live LLM, UI | seconds |
-| Module | `<mode>/tests/` | ui wrapper logic | live LLM | seconds |
+| Module | `<mode>/tests/` | fruiting body turn logic, prompt vitals, retry paths | live LLM | seconds |
 
 ## Commands
 - Run the offline suites with `python -m pytest mycelium/tests lichen/tests muscaria/tests spore/tests`.
   Root-level `test_*.py` scripts include live Ollama calls during collection.
 - Run core tests: `pytest mycelium/tests/`
+- Check repository references and handoff evidence with `python3 tools/check_docs.py`. Run the validation
+  and build drift checks in the [documentation map](README.md#3x-manual) for manual changes.
+
+Offline tests establish deterministic behavior such as prompt thresholds, state transitions, and chat recovery.
+Assess model wording, recall quality, and the value of retries in live transcripts with the model and
+generation settings recorded.
+The offline Core Chat API suite checks that the default generation request sends `gemma4:12b` and
+`think: false`. Use the [local setup](../README.md#usage) for a live check.
 
 ## Manual checks
 The UI logic and Live Ollama firewalls must be tested manually by booting the FastAPI servers and injecting known slop:

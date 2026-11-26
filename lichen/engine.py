@@ -63,63 +63,46 @@ class LichenEngine:
         if self.physics.energy.stamina <= 0.0:
             return "[System] You collapse from exhaustion. (ATP = 0)"
             
-        # 2. Compose Prompt
-        bio_state = {
-            "stamina": self.physics.energy.stamina,
-            "cortisol": self.physics.energy.cortisol,
-            "dopamine": self.physics.energy.dopamine
-        }
-        
-        prompt = self.composer.compose(
-            user_query=text, 
-            bio_state=bio_state, 
-            physics_state=self.physics.to_dict(),
-            template_key="ADVENTURE"
-        )
-        
-        # Add map context if a room exists
+        # All attempts describe the same room and inventory until a draft is accepted.
+        context = ""
         if self.cartographer.current_room:
             r = self.cartographer.get_room(self.cartographer.current_room)
-            prompt += f"\n[CURRENT ROOM]: {r.name}\n{r.description}\n"
-        
-        prompt += f"\n[MUD STATE]\n{self.inventory.render_block()}\n"
-        
-        # Add a hint about the history
+            context += f"\n[CURRENT ROOM]: {r.name}\n{r.description}\n"
+
+        context += f"\n[MUD STATE]\n{self.inventory.render_block()}\n"
         if self.context_history:
             history_str = "\n".join(self.context_history[-3:])
-            prompt += f"\n[RECENT HISTORY]\n{history_str}\n"
+            context += f"\n[RECENT HISTORY]\n{history_str}\n"
 
-        prompt += "\nRespond ONLY with the room format."
+        context += "\nRespond ONLY with the room format."
 
-        # 3. Hit the LLM with Anti-RLHF retries
         max_retries = 3
-        attempts = 0
-        final_response = "[System] The LLM failed to generate a valid response."
-        
-        while attempts < max_retries:
-            attempts += 1
+        for attempt in range(1, max_retries + 1):
+            # Rebuild the prompt so rejection-induced cortisol can shape the next draft.
+            state = self.physics.to_dict()
+            prompt = self.composer.compose(text, state["energy"], state["space"], "ADVENTURE")
+            prompt += context
             raw_response = self.llm.generate(prompt, temperature=0.7)
             if not raw_response:
                 return "[System] LLM offline or timed out."
                 
             try:
                 self.validator.validate(raw_response)
-                final_response = raw_response
                 break
             except ValueError as e:
-                print(f"[Lichen] Firewall Block (Attempt {attempts}/{max_retries}): {e}")
+                print(f"[Lichen] Firewall Block (Attempt {attempt}/{max_retries}): {e}")
                 # Increase cortisol on rejection
                 self.physics.energy.cortisol = min(1.0, self.physics.energy.cortisol + 0.1)
-                if attempts == max_retries:
+                if attempt == max_retries:
                     return f"[FIREWALL REJECTION]: {e}"
                     
         # 4. Spatial Mapping
-        parsed_room = self.cartographer.parse_room(final_response)
+        parsed_room = self.cartographer.parse_room(raw_response)
         if not parsed_room:
             # If it didn't format properly, just return it as a narrative event
-            return final_response
+            return raw_response
             
         self.context_history.append(f"User: {text}")
         self.context_history.append(f"Narrator: Moved to {parsed_room.name}")
         
-        return final_response
+        return raw_response

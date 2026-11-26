@@ -54,20 +54,10 @@ class SporeEngine:
             return "[System] Kernel Panic: Exhaustion. (ATP = 0)"
             
         # 2. Compose Prompt via Mycelium
-        bio_state = {
-            "stamina": self.physics.energy.stamina,
-            "cortisol": self.physics.energy.cortisol,
-            "dopamine": self.physics.energy.dopamine
-        }
-        
-        prompt = self.composer.compose(
-            user_query=text, 
-            bio_state=bio_state, 
-            physics_state=self.physics.to_dict(),
-            template_key="TECHNICAL"
-        )
-        
-                # 3. Anti-RLHF Firewall via Mycelium
+        state = self.physics.to_dict()
+        prompt = self.composer.compose(text, state["energy"], state["space"], "TECHNICAL")
+
+        # Spore leaves its vitals steady after a rejected draft, so its prompt stays valid.
         max_retries = 3
         for attempt in range(max_retries):
             raw_response = self.llm.generate(prompt, temperature=0.1)

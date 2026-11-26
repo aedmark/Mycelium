@@ -3,6 +3,7 @@ import json
 import sqlite3
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 from threading import Event
 
 import pytest
@@ -10,6 +11,7 @@ import pytest
 from mycelium.api import create_app
 from mycelium.chat_store import ChatStore
 from mycelium.core_engine import MAX_EXCHANGES, MyceliumEngine
+from mycelium.llm import OllamaInterface
 
 
 class StubOllama:
@@ -49,6 +51,31 @@ def post_chat(app, path="/api/chat", **body):
         return messages[0]["status"], json.loads(messages[1]["body"])
 
     return asyncio.run(request())
+
+
+def test_core_chat_default_sends_the_tested_model_and_prompt(tmp_path, monkeypatch):
+    requests = []
+
+    def capture_request(request, *, timeout):
+        requests.append(json.loads(request.data))
+        return BytesIO(b'{"response": "A fern named Juniper."}')
+
+    monkeypatch.setattr("mycelium.llm.urllib.request.urlopen", capture_request)
+    app = create_app(database=tmp_path / "chat.db")
+
+    status, result = post_chat(app, message="I named my fern Juniper.")
+
+    assert (status, result["response"]) == (200, "A fern named Juniper.")
+    payload, = requests
+    assert payload["model"] == "gemma4:12b"
+    assert payload["think"] is False
+    assert payload["options"]["temperature"] == 0.7
+    assert payload["prompt"].startswith("You are Mycelium. Talk with the person in plain, ordinary language.")
+    assert "Ground replies in what the person actually said." in payload["prompt"]
+
+    assert OllamaInterface().generate("Hello") == "A fern named Juniper."
+    assert requests[-1]["model"] == "mistral-nemo:latest"
+    assert "think" not in requests[-1]
 
 
 def test_chat_starts_on_user_input_and_keeps_sessions_separate(tmp_path):

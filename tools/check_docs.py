@@ -8,8 +8,11 @@ Errors (exit 1):
   - a {{placeholder}} left in a doc
   - a roadmap ID used twice, filed under the wrong phase, or with an unknown checkbox
   - a decision number used twice or out of order, or superseded by one that does not exist or comes earlier
-  - an open question (Q-NNN) defined twice
+  - a question (Q-NNN) or invariant (INV-NNN) defined twice
   - a roadmap ID, decision number or question mentioned in a doc that does not exist
+  - an invariant reference with no definition
+  - a handoff next step that refers to a closed or archived task
+  - a handoff evidence bullet without a provenance tag
   - two session-log entries with the same number (HANDOFF and docs/archive/ together)
   - a relative link, or a path in AGENTS.md's Layout table, that points at nothing
 Warnings (exit 0):
@@ -27,6 +30,7 @@ DOCS = [
     "AGENTS.md", "CLAUDE.md", "README.md", "ROADMAP.md",
     "docs/README.md", "docs/ROADMAP.md", "docs/HANDOFF.md", "docs/ARCHITECTURE.md", "docs/DECISIONS.md",
     "docs/TESTING.md", "docs/SECURITY.md", "docs/CHANGELOG.md", "docs/CONTRIBUTING.md",
+    "docs/INVARIANTS.md",
 ]
 # Keep in step with AGENTS.md (end of session, step 3) and HANDOFF's header.
 LOG_LIMIT = 10
@@ -35,6 +39,8 @@ CURRENT_STATE_LINES = 80
 ITEM_RE = re.compile(r"\bP(\d+)-(\d+)\b")
 DECISION_RE = re.compile(r"\bD-(\d{3})\b")
 QUESTION_RE = re.compile(r"\bQ-(\d{3})\b")
+INVARIANT_RE = re.compile(r"\bINV-(\d{3})\b")
+PROVENANCE_RE = re.compile(r"^\s*- \[(?:OBSERVED|DEDUCED|CONTRACT|HYPOTHESIS|UNTESTED)\] ")
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)|\b(?:href|src)=\"([^\"]+)\"")
 
@@ -70,7 +76,7 @@ def main():
                 errors.append(f"{where(path, text, m.start())}: placeholder left: {m.group(0)[:60]}")
 
     roadmap = next((p for p in (ROOT / "ROADMAP.md", ROOT / "docs" / "ROADMAP.md") if p in texts), None)
-    items = set()
+    items, active_items = set(), set()
     if roadmap is None:
         errors.append("no ROADMAP.md (looked in the root and in docs/)")
     else:
@@ -83,6 +89,8 @@ def main():
             if item in items:
                 errors.append(f"{where(roadmap, text, m.start())}: {item} is used twice")
             items.add(item)
+            if box in " ~":
+                active_items.add(item)
             if box not in " x~-":
                 errors.append(f"{where(roadmap, text, m.start())}: {item} has checkbox [{box}]; use [ ], [~], [x] or [-]")
             if phase is not None and item_phase != phase:
@@ -111,10 +119,20 @@ def main():
             if f"D-{by:03d}" in decisions and by <= number:
                 errors.append(f"{where(decisions_path, text, pos)}: D-{number:03d} is superseded by an earlier "
                               f"decision, D-{by:03d}")
-        for m in re.finditer(r"^- \*\*Q-(\d{3})\*\*", text, flags=re.M):
+        for m in re.finditer(r"^(?:#{2,3} Q-|- \*\*Q-)(\d{3})\b", text, flags=re.M):
             if f"Q-{m.group(1)}" in questions:
                 errors.append(f"{where(decisions_path, text, m.start())}: Q-{m.group(1)} is used twice")
             questions.add(f"Q-{m.group(1)}")
+
+    invariant_path = ROOT / "docs" / "INVARIANTS.md"
+    invariants = set()
+    if invariant_path in texts:
+        text = texts[invariant_path]
+        for m in re.finditer(r"^## (INV-\d{3})\b", text, flags=re.M):
+            invariant = m.group(1)
+            if invariant in invariants:
+                errors.append(f"{where(invariant_path, text, m.start())}: {invariant} is used twice")
+            invariants.add(invariant)
 
     for path, text in texts.items():
         if roadmap is not None:
@@ -127,7 +145,10 @@ def main():
                     errors.append(f"{where(path, text, m.start())}: {m.group(0)} is not in DECISIONS.md")
             for m in QUESTION_RE.finditer(text):
                 if m.group(0) not in questions:
-                    errors.append(f"{where(path, text, m.start())}: {m.group(0)} is not in DECISIONS.md's open questions")
+                    errors.append(f"{where(path, text, m.start())}: {m.group(0)} is not defined in DECISIONS.md")
+        for m in INVARIANT_RE.finditer(text):
+            if m.group(0) not in invariants:
+                errors.append(f"{where(path, text, m.start())}: {m.group(0)} is not defined in INVARIANTS.md")
         for m in LINK_RE.finditer(text):
             target = (m.group(1) or m.group(2)).split("#")[0]
             if not target or "{{" in target or re.match(r"[a-z][a-z0-9+.-]*:", target):
@@ -169,6 +190,14 @@ def main():
         if current.count("\n") > CURRENT_STATE_LINES:
             warnings.append(f"docs/HANDOFF.md: Current state is {current.count(chr(10))} lines (limit "
                             f"{CURRENT_STATE_LINES}); move history to the session log")
+        next_steps, offset = section(text, "Next steps")
+        for m in ITEM_RE.finditer(next_steps):
+            if m.group(0) in items - active_items:
+                errors.append(f"{where(handoff, text, offset + m.start())}: {m.group(0)} is not an active roadmap item")
+        evidence, offset = section(text, "What works")
+        for match in re.finditer(r"^[ \t]*- [^\n]+", evidence, flags=re.M):
+            if not PROVENANCE_RE.match(match.group()):
+                errors.append(f"{where(handoff, text, offset + match.start())}: missing evidence provenance tag")
 
     for line in errors:
         print(f"ERROR {line}")

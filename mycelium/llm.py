@@ -5,10 +5,17 @@ from typing import Optional
 
 class OllamaInterface:
     """Connects Mycelium to a local Ollama instance."""
-    def __init__(self, model: str = "mistral-nemo:latest", host: str = "http://127.0.0.1:11434"):
+    def __init__(
+        self,
+        model: str = "mistral-nemo:latest",
+        host: str = "http://127.0.0.1:11434",
+        *,
+        think: bool | None = None,
+    ):
         self.model = model
         self.host = host
         self.api_url = f"{self.host}/api/generate"
+        self.think = think
 
     def generate(self, prompt: str, temperature: float = 0.7) -> Optional[str]:
         payload = {
@@ -19,6 +26,8 @@ class OllamaInterface:
                 "temperature": temperature
             }
         }
+        if self.think is not None:
+            payload["think"] = self.think
         
         req = urllib.request.Request(
             self.api_url, 

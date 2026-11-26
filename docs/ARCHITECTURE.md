@@ -4,7 +4,7 @@ The Mycelium Network is a biological architecture for Language Model agents, iso
 
 ## Boundaries and rules
 
-- **Core independence:** `mycelium/` knows nothing of text adventures, creative writing, or coding modes. It only understands tokens, vectors, and stamina.
+- **Core independence:** `mycelium/` supplies shared primitives and runs Core Chat. It must remain independent of the fruiting bodies. [INV-001](INVARIANTS.md#inv-001-core-dependency-direction)
 - **Lore delegation:** Each fruiting body (`lichen/`, `muscaria/`, `spore/`) defines its own `lore/` (dictionaries and system prompts) which override the baseline physics interactions.
 - **Live LLM:** Interactions pipe directly into the local Ollama node.
 
@@ -24,9 +24,13 @@ The Mycelium Network is a biological architecture for Language Model agents, iso
 2. The Engine calculates the physical cost of the text via the localized Lexicon.
 3. The Physics packet updates Stamina and Neurochemistry.
 4. The Prompt Composer generates a state-aware prompt.
-5. `OllamaInterface` queries the local `mistral-nemo` model.
-6. The Firewall parses the response against `style_crimes.json`. If it fails, Cortisol spikes and the request retries.
+5. `OllamaInterface` queries the local model selected by the engine. Core Chat uses `gemma4:12b` with reasoning mode disabled. The fruiting bodies use `mistral-nemo:latest`.
+6. The Firewall checks configured phrases. Core Chat, Lichen, and Muscaria update vitals after a rejected draft and recompose before the next attempt. Spore uses a fixed prompt during the turn because its retry policy leaves vitals steady.
 7. The valid response and biological vitals are sent to the frontend.
+
+Each fruiting body sends the current spatial drag and energy values to the composer. The turn applies
+metabolism once and allows up to three generation calls, stopping as soon as a draft passes validation
+or the model returns no response. Lichen applies an accepted room description after validation.
 
 ## Proposed successor boundaries
 

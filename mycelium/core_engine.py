@@ -53,7 +53,7 @@ class MyceliumEngine:
         self.lexicon = LinguisticAnalyzer(lexicon["VOCAB"], lexicon["LINGUISTICS"])
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
-        self.llm = llm if llm is not None else OllamaInterface()
+        self.llm = llm if llm is not None else OllamaInterface(model="gemma4:12b", think=False)
 
     def process_input(self, text: str, session: ChatSession) -> str:
         if has_credential(text):
