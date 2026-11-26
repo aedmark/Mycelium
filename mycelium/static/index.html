@@ -5,8 +5,15 @@
     <style>
         body { background: #000; color: #fff; font-family: monospace; display: flex; height: 100vh; margin:0; padding:20px; box-sizing: border-box; gap: 20px;}
         .vitals { width: 250px; border: 1px solid #444; padding: 15px; }
-        .chat { flex-grow: 1; border: 1px solid #444; padding: 15px; display: flex; flex-direction: column; }
-        #output { flex-grow: 1; overflow-y: auto; margin-bottom: 10px; white-space: pre-wrap; }
+        .chat { flex-grow: 1; min-width: 0; border: 1px solid #444; padding: 15px; display: flex; flex-direction: column; }
+        #output { flex-grow: 1; overflow-y: auto; overflow-wrap: anywhere; margin-bottom: 10px; white-space: pre-wrap; }
+        #status { color: #ffbd75; margin-bottom: 10px; }
+        #status:empty { display: none; }
+        form, .saved-chats { display: flex; gap: 10px; }
+        .saved-chats { margin-bottom: 10px; }
+        select { min-width: 0; flex: 1; background: #111; color: #fff; border: 1px solid #444; font: inherit; }
+        button { background: #111; border: 1px solid #444; color: #fff; padding: 10px; font: inherit; white-space: nowrap; }
+        button:disabled { opacity: 0.5; }
         input { background: #111; border: 1px solid #444; color: #fff; padding: 10px; width: 100%; box-sizing: border-box; font-family: monospace;}
         .bar { height: 10px; background: #333; margin: 5px 0 15px 0; }
         .fill { height: 100%; transition: width 0.3s; }
@@ -21,30 +28,246 @@
         Drag: <span id="v-drag">0.6</span>
     </div>
     <div class="chat">
-        <div id="output">System initialized. Awaiting input.</div>
-        <input type="text" id="inp" autofocus>
+        <div class="saved-chats">
+            <select id="saved" aria-label="Saved chats"></select>
+            <button id="open-chat" type="button">Open</button>
+            <button id="delete-chat" type="button">Delete</button>
+        </div>
+        <div id="output" role="log"></div>
+        <div id="status" role="status"></div>
+        <form id="chat-form">
+            <input type="text" id="inp" aria-label="Message" autocomplete="off" autofocus>
+            <button id="send" type="submit">Send</button>
+            <button id="reconnect" type="button" hidden>Reconnect</button>
+            <button id="new-chat" type="button">New chat</button>
+        </form>
     </div>
     <script>
         const inp = document.getElementById('inp');
         const out = document.getElementById('output');
-        inp.addEventListener('keypress', async (e) => {
-            if(e.key === 'Enter' && inp.value) {
-                const text = inp.value; inp.value = '';
-                out.innerHTML += `\n\n> ${text}`;
+        const status = document.getElementById('status');
+        const send = document.getElementById('send');
+        const reconnect = document.getElementById('reconnect');
+        const newChat = document.getElementById('new-chat');
+        const saved = document.getElementById('saved');
+        const openChat = document.getElementById('open-chat');
+        const deleteChat = document.getElementById('delete-chat');
+        const activeKey = 'mycelium-chat-active';
+        const savedPrefix = 'mycelium-chat-saved.';
+        let sessionId = sessionStorage.getItem(activeKey);
+        let exchangeCount = 0;
+        let busy = false;
+        let needsRestore = Boolean(sessionId);
+        let missing = false;
+        let retryTimer;
+        let activeRequest;
+
+        function updateVitals(vitals) {
+            document.getElementById('v-stam').textContent = vitals.stamina.toFixed(1);
+            document.getElementById('b-stam').style.width = `${vitals.stamina}%`;
+            document.getElementById('v-dopa').textContent = vitals.dopamine.toFixed(2);
+            document.getElementById('b-dopa').style.width = `${vitals.dopamine * 100}%`;
+            document.getElementById('v-cort').textContent = vitals.cortisol.toFixed(2);
+            document.getElementById('b-cort').style.width = `${vitals.cortisol * 100}%`;
+            document.getElementById('v-drag').textContent = vitals.drag.toFixed(2);
+        }
+
+        function controls() {
+            send.disabled = busy || needsRestore || missing;
+            newChat.disabled = busy;
+            reconnect.hidden = !needsRestore || missing;
+            reconnect.disabled = busy;
+            openChat.disabled = deleteChat.disabled = busy || !saved.value;
+        }
+
+        function selectSession(id) {
+            sessionId = id;
+            if (id) {
+                sessionStorage.setItem(activeKey, id);
+            } else {
+                sessionStorage.removeItem(activeKey);
+            }
+        }
+
+        async function post(path, body, timeout = 8_000, track = false) {
+            const controller = new AbortController();
+            if (track) activeRequest = controller;
+            const timer = setTimeout(() => controller.abort(), timeout);
+            try {
+                const response = await fetch(path, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(body),
+                    signal: controller.signal,
+                });
+                return {ok: response.ok, data: await response.json()};
+            } finally {
+                clearTimeout(timer);
+                if (track) activeRequest = null;
+            }
+        }
+
+        let savedRefresh = 0;
+        async function listSavedChats() {
+            const refresh = ++savedRefresh;
+            const ids = Object.keys(localStorage)
+                .filter(key => key.startsWith(savedPrefix))
+                .sort((left, right) => Number(localStorage.getItem(right)) - Number(localStorage.getItem(left)))
+                .map(key => key.slice(savedPrefix.length));
+            try {
+                const {ok, data} = ids.length
+                    ? await post('/api/chat/saved', {session_ids: ids})
+                    : {ok: true, data: {chats: []}};
+                if (!ok || refresh !== savedRefresh) return;
+                const current = saved.value;
+                saved.replaceChildren(new Option('Saved chats', ''));
+                for (const chat of data.chats) {
+                    saved.add(new Option(chat.title, chat.session_id));
+                }
+                if (current) saved.value = current;
+                controls();
+            } catch {
+                // Keep the current list available while the connection recovers.
+            }
+        }
+
+        function appendExchange(user, assistant) {
+            out.append((out.textContent ? '\n\n' : '') + '> ' + user + '\n\n' + assistant);
+        }
+
+        async function restoreChat(afterDisconnect = false) {
+            if (!sessionId || busy || !needsRestore) return;
+            clearTimeout(retryTimer);
+            busy = true;
+            controls();
+            status.textContent = 'Reconnecting to this chat…';
+            try {
+                const {ok, data} = await post('/api/chat/resume', {session_id: sessionId}, 8_000, true);
+                if (data.error?.code === 'turn_in_progress') {
+                    status.textContent = 'Waiting for the current reply…';
+                    retryTimer = setTimeout(() => restoreChat(afterDisconnect), 2_000);
+                } else if (!ok) {
+                    missing = data.error?.code === 'session_expired';
+                    needsRestore = !missing;
+                    status.textContent = data.error?.message || 'Could not reconnect to this chat.';
+                    if (!missing) retryTimer = setTimeout(() => restoreChat(afterDisconnect), 5_000);
+                } else {
+                    out.textContent = '';
+                    for (const [user, assistant] of data.exchanges) appendExchange(user, assistant);
+                    exchangeCount = data.exchanges.length;
+                    out.scrollTop = out.scrollHeight;
+                    updateVitals(data.vitals);
+                    needsRestore = false;
+                    missing = false;
+                    status.textContent = afterDisconnect ? 'Chat reconnected. Check whether your last message appears.' : '';
+                    void listSavedChats();
+                }
+            } catch {
+                status.textContent = 'Connection lost. Reconnect to continue this chat.';
+                retryTimer = setTimeout(() => restoreChat(afterDisconnect), 5_000);
+            } finally {
+                busy = false;
+                controls();
+            }
+        }
+
+        document.getElementById('chat-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const text = inp.value.trim();
+            if (!text || send.disabled) return;
+
+            busy = true;
+            controls();
+            status.textContent = 'Waiting for a reply…';
+            try {
+                if (!sessionId) {
+                    const {ok, data} = await post('/api/chat/session', {}, 8_000, true);
+                    if (!ok) {
+                        status.textContent = data.error?.message || 'Could not start a chat.';
+                        return;
+                    }
+                    selectSession(data.session_id);
+                    localStorage.setItem(savedPrefix + sessionId, String(Date.now()));
+                }
+                inp.value = '';
+                const {ok, data} = await post('/api/chat', {
+                    message: text, session_id: sessionId, expected_exchanges: exchangeCount,
+                }, 370_000, true);
+                if (data.vitals) updateVitals(data.vitals);
+                if (!ok) {
+                    missing = data.error?.code === 'session_expired';
+                    needsRestore = ['turn_in_progress', 'transcript_changed', 'storage_unavailable'].includes(data.error?.code);
+                    status.textContent = data.error?.message || 'The chat server could not complete the turn.';
+                    return;
+                }
+                exchangeCount += 1;
+                appendExchange(text, data.response);
                 out.scrollTop = out.scrollHeight;
-                const res = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text})});
-                const data = await res.json();
-                out.innerHTML += `\n\n${data.response}`;
-                out.scrollTop = out.scrollHeight;
-                document.getElementById('v-stam').innerText = data.vitals.stamina.toFixed(1);
-                document.getElementById('b-stam').style.width = Math.min(100, data.vitals.stamina) + '%';
-                document.getElementById('v-dopa').innerText = data.vitals.dopamine.toFixed(2);
-                document.getElementById('b-dopa').style.width = (data.vitals.dopamine*100) + '%';
-                document.getElementById('v-cort').innerText = data.vitals.cortisol.toFixed(2);
-                document.getElementById('b-cort').style.width = (data.vitals.cortisol*100) + '%';
-                document.getElementById('v-drag').innerText = data.vitals.drag.toFixed(2);
+                status.textContent = '';
+                if (exchangeCount === 1) void listSavedChats();
+            } catch {
+                needsRestore = Boolean(sessionId);
+                status.textContent = 'Connection lost. Reconnect to continue this chat.';
+            } finally {
+                busy = false;
+                controls();
+                if (needsRestore) void restoreChat(true);
+                inp.focus();
             }
         });
+
+        function switchChat(id) {
+            clearTimeout(retryTimer);
+            selectSession(id);
+            exchangeCount = 0;
+            needsRestore = Boolean(id);
+            missing = false;
+            out.textContent = status.textContent = inp.value = '';
+            updateVitals({stamina: 100, dopamine: 0.1, cortisol: 0.1, drag: 0.6});
+            controls();
+            if (needsRestore) void restoreChat();
+            inp.focus();
+            void listSavedChats();
+        }
+
+        newChat.addEventListener('click', () => switchChat(null));
+        openChat.addEventListener('click', () => switchChat(saved.value));
+        saved.addEventListener('change', controls);
+        reconnect.addEventListener('click', () => restoreChat(true));
+        window.addEventListener('offline', () => activeRequest?.abort());
+        window.addEventListener('online', () => {
+            void restoreChat(true);
+            void listSavedChats();
+        });
+        window.addEventListener('storage', (event) => {
+            if (event.key?.startsWith(savedPrefix)) void listSavedChats();
+        });
+
+        deleteChat.addEventListener('click', async () => {
+            const id = saved.value;
+            if (!id || !window.confirm('Delete this saved chat?')) return;
+            busy = true;
+            controls();
+            try {
+                const {ok, data} = await post('/api/chat/delete', {session_id: id});
+                if (!ok && data.error?.code !== 'session_expired') {
+                    status.textContent = data.error?.message || 'Could not delete this chat.';
+                    return;
+                }
+                localStorage.removeItem(savedPrefix + id);
+                if (id === sessionId) switchChat(null);
+                void listSavedChats();
+            } catch {
+                status.textContent = 'Could not verify whether the chat was deleted. Reconnect and check the list.';
+            } finally {
+                busy = false;
+                controls();
+            }
+        });
+
+        controls();
+        void listSavedChats();
+        if (needsRestore) void restoreChat();
     </script>
 </body>
 </html>

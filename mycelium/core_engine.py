@@ -1,42 +1,95 @@
-import json, yaml, os
-from .lexicon import LinguisticAnalyzer
-from .physics import PhysicsPacket
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from .chat_intake import has_credential
 from .composer import PromptComposer, ResponseValidator
-from .store import HalcyonStore
+from .lexicon import LinguisticAnalyzer
 from .llm import OllamaInterface
+from .physics import PhysicsPacket
+
+
+MAX_MESSAGE_CHARS = 4_000
+MAX_REPLY_CHARS = 4_000
+MAX_EXCHANGES = 6
+
+
+@dataclass
+class ChatSession:
+    physics: PhysicsPacket = field(default_factory=PhysicsPacket.void_state)
+    # Stamina charges each completed turn, bounding the transcript even when the prompt window rolls forward.
+    exchanges: list[tuple[str, str]] = field(default_factory=list)
+
+    def vitals(self) -> dict[str, float]:
+        return {
+            "stamina": self.physics.energy.stamina,
+            "dopamine": self.physics.energy.dopamine,
+            "cortisol": self.physics.energy.cortisol,
+            "drag": self.physics.space.narrative_drag,
+        }
+
+
+class ChatTurnError(Exception):
+    def __init__(self, code: str, message: str, status: int):
+        super().__init__(message)
+        self.code = code
+        self.status = status
+
 
 class MyceliumEngine:
-    def __init__(self):
-        self.lore_dir = os.path.join(os.path.dirname(__file__), "lore")
-        with open(os.path.join(self.lore_dir, "style_crimes.json")) as f: sc = json.load(f)
-        with open(os.path.join(self.lore_dir, "system_prompts.json")) as f: sp = json.load(f)
-        with open(os.path.join(self.lore_dir, "self_claims.yaml")) as f: self_claims = yaml.safe_load(f)
-        with open(os.path.join(self.lore_dir, "lexicon.json")) as f: lex = json.load(f)
-            
-        self.lexicon = LinguisticAnalyzer(lex["VOCAB"], lex["LINGUISTICS"])
-        self.physics = PhysicsPacket.void_state()
-        self.physics.energy.stamina = 100.0
-        
-        self.composer = PromptComposer(sp, self_claims)
-        self.validator = ResponseValidator(sc)
-        self.store = HalcyonStore("mycelium.db")
-        self.llm = OllamaInterface()
+    def __init__(self, llm: OllamaInterface | None = None):
+        lore = Path(__file__).with_name("lore")
+        with (lore / "style_crimes.json").open() as file:
+            style_crimes = json.load(file)
+        with (lore / "system_prompts.json").open() as file:
+            system_prompts = json.load(file)
+        with (lore / "self_claims.yaml").open() as file:
+            self_claims = yaml.safe_load(file)
+        with (lore / "lexicon.json").open() as file:
+            lexicon = json.load(file)
 
-    def process_input(self, text: str) -> str:
-        vector = self.lexicon.vectorize(text)
-        self.physics.apply_vector(vector)
-        
-        if self.physics.energy.stamina <= 0: return "[System] Exhaustion."
-            
-        bio_state = {"stamina": self.physics.energy.stamina, "cortisol": self.physics.energy.cortisol, "dopamine": self.physics.energy.dopamine}
-        prompt = self.composer.compose(text, bio_state, self.physics.to_dict(), "DEFAULT")
-        
+        self.lexicon = LinguisticAnalyzer(lexicon["VOCAB"], lexicon["LINGUISTICS"])
+        self.composer = PromptComposer(system_prompts, self_claims)
+        self.validator = ResponseValidator(style_crimes)
+        self.llm = llm if llm is not None else OllamaInterface()
+
+    def process_input(self, text: str, session: ChatSession) -> str:
+        if has_credential(text):
+            raise ChatTurnError(
+                "credential_withheld",
+                "This message appears to contain a credential. Remove it and try again.",
+                422,
+            )
+
+        physics = session.physics
+        physics.apply_vector(self.lexicon.vectorize(text))
+        if physics.energy.stamina <= 0:
+            raise ChatTurnError("exhausted", "This chat is exhausted. Start a new chat.", 409)
+
         for _ in range(3):
-            raw = self.llm.generate(prompt)
-            if not raw: return "[System] LLM offline."
+            # Cortisol from a rejected draft shapes the next attempt's prompt.
+            prompt = self.composer.compose(
+                text,
+                session.vitals(),
+                physics.to_dict()["space"],
+                history=session.exchanges[-MAX_EXCHANGES:],
+            )
             try:
-                self.validator.validate(raw)
-                return raw
-            except ValueError as e:
-                self.physics.energy.cortisol = min(1.0, self.physics.energy.cortisol + 0.1)
-        return "[FIREWALL REJECTION]: Max retries hit."
+                reply = self.llm.generate(prompt)
+            except (OSError, ValueError, AttributeError):
+                raise ChatTurnError("model_unavailable", "Ollama could not return a reply.", 502) from None
+            if not reply:
+                raise ChatTurnError("model_unavailable", "Ollama could not return a reply.", 502)
+            try:
+                self.validator.validate(reply)
+                if len(reply) > MAX_REPLY_CHARS or has_credential(reply):
+                    raise ValueError("Reply failed the chat intake limits.")
+            except ValueError:
+                physics.energy.cortisol = min(1.0, physics.energy.cortisol + 0.1)
+                continue
+            session.exchanges.append((text, reply))
+            return reply
+
+        raise ChatTurnError("reply_rejected", "The model did not produce an acceptable reply.", 502)

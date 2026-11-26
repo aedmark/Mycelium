@@ -1,4 +1,5 @@
 __pycache__/
 *.pyc
 *.db
+mycelium-chat.db-*
 .venv/

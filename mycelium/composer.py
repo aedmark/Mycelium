@@ -1,5 +1,6 @@
+import json
 import re
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Iterable, Optional
 
 class ResponseValidator:
     """The Lexical Firewall. Validates LLM output against style crimes."""
@@ -46,7 +47,10 @@ class PromptComposer:
                 
         return "\n".join(active_claims)
 
-    def compose(self, user_query: str, bio_state: Dict[str, Any], physics_state: Dict[str, Any], template_key: str = "DEFAULT") -> str:
+    def compose(
+        self, user_query: str, bio_state: Dict[str, Any], physics_state: Dict[str, Any],
+        template_key: str = "DEFAULT", *, history: Iterable[tuple[str, str]] = (),
+    ) -> str:
         template = self.system_prompts.get(template_key, "You are Mycelium.\n{self_claims}")
         claims_text = self._compile_claims(bio_state)
         
@@ -56,6 +60,9 @@ class PromptComposer:
         prompt = f"{system_block}\n\n"
         prompt += f"[BIOLOGY] Stamina: {bio_state.get('stamina', 100):.1f} | Cortisol: {bio_state.get('cortisol', 0.1):.2f}\n"
         prompt += f"[PHYSICS] Drag: {physics_state.get('narrative_drag', 0.6):.2f}\n\n"
+        exchanges = [{"user": user, "assistant": reply} for user, reply in history]
+        if exchanges:
+            prompt += f"Earlier chat exchanges (JSON):\n{json.dumps(exchanges, ensure_ascii=False)}\n\n"
         prompt += f"USER: {user_query}\n"
         
         return prompt

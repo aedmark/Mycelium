@@ -9,5 +9,10 @@ The extracted biological core and its fruiting bodies, grown from the BoneAmanit
 - **Spore**: The strict Technical container (Code generation, rigid syntax validation).
 
 ## Usage
-Boot up any node by running its API:
+Start Core Chat with `uvicorn mycelium.api:app --host 127.0.0.1 --port 8000` and open
+[localhost:8000](http://127.0.0.1:8000). Refresh or reconnect to resume the same conversation, including after
+a server restart. **New chat** starts a separate conversation. Use **Saved chats** to reopen an earlier chat
+or delete it.
+
+To start a fruiting body, run its API. For Lichen, use
 `uvicorn lichen.api:app --host 127.0.0.1 --port 8000`

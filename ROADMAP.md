@@ -20,6 +20,12 @@ Goal: Wire the generic engines to a local Ollama instance.
 - [x] P3-02 Integrate Live Anti-RLHF retry loops into the engines.
 
 ## Phase 4: Future Agent Expansions
-Goal: Integrate advanced agentic behaviors into the Mycelium pipeline.
+Goal: Prove sustained Conversation and establish app boundaries before expanding the launcher.
+See [successor decisions](docs/DECISIONS.md). The launcher and multimodal expansion follow the Conversation
+comparison.
 - [ ] P4-01 Build a unified launcher or dashboard to manage the fruiting bodies.
 - [ ] P4-02 Add multi-modal inputs (e.g. vision support for Muscaria).
+
+- [x] P4-03 Give the Mycelium chat entry point a bounded, chat-owned session that starts on user input. Offline checks cover plain startup, continuity, session isolation, withholding, and structured failures.
+- [ ] P4-04 Compare ordinary multi-turn Conversation with BoneAmanita at the same model setting. Record human judgments on recall, directness, question-tag repetition, and when extra model passes earn their cost.
+- [ ] P4-05 Specify an explicit Lichen-to-chat context handoff. Rehearse the two-room pickup and recall case while preserving each app's state ownership.

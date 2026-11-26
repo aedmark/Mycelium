@@ -12,6 +12,7 @@ to it instead of copying it.
 | `../ROADMAP.md` | Maintainers and contributors | Planned scope and status | Detailed implementation notes |
 | `HANDOFF.md` | The next work session | Current state, active context, immediate next steps | Permanent design rules |
 | `ARCHITECTURE.md` | Developers | System shape, interfaces, invariants, data flow | Chronological history |
+| `archive/BONEAMANITA_TRANSITION.md` | Maintainers continuing the successor | BoneAmanita observations, verified results, and transfer lessons | Mycelium implementation status |
 | `DECISIONS.md` | Future decision-makers | Rationale and alternatives for durable choices | Routine implementation detail |
 | `TESTING.md` | Contributors and release owners | Verification commands, coverage boundaries, known pitfalls | A duplicate of current test results |
 | `SECURITY.md` | Users and developers | Sensitive assets, trust boundaries, reporting, secure defaults | Full operational incident history |

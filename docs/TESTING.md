@@ -7,7 +7,8 @@
 | Module | `<mode>/tests/` | ui wrapper logic | live LLM | seconds |
 
 ## Commands
-- Run all tests: `pytest`
+- Run the offline suites with `python -m pytest mycelium/tests lichen/tests muscaria/tests spore/tests`.
+  Root-level `test_*.py` scripts include live Ollama calls during collection.
 - Run core tests: `pytest mycelium/tests/`
 
 ## Manual checks
