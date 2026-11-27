@@ -33,4 +33,4 @@ comparison.
 - [x] P4-08 Compare Gemma 4 with Mistral Nemo and adopt the tested Gemma 4 12B model and prompt for Core Chat. [Blind results](docs/archive/MODEL_TRIAL_RESULTS.md)
 - [x] P4-05 Export an explicit Lichen snapshot and save it with Core Chat. Rehearse a two-room pickup and recall after Core Chat restarts. [Snapshot contract](docs/ARCHITECTURE.md#lichen-snapshot-handoff)
 - [x] P4-09 Adapt BoneAmanita's native Adventure checkpoint, confirmed routes, and state-based commands in Lichen. [Native Lichen Adventure](docs/ARCHITECTURE.md#native-lichen-adventure)
-- [~] P4-10 Give Lichen a structured turn contract, starting with pickups and NPC handoffs. [SLASH implementation plan](docs/LICHEN_TURN_PLAN.md)
+- [~] P4-10 Give Lichen a structured turn contract, starting with pickups and NPC handoffs. Test how Mycelium's biology shapes play. [SLASH implementation plan](docs/LICHEN_TURN_PLAN.md)

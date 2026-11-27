@@ -91,6 +91,39 @@
         }
 
         .terminal-header .panel-title { margin: 0; padding: 0; border: 0; }
+        [hidden] { display: none !important; }
+        #mode-label { color: #a6baab; font-size: 0.9rem; }
+        #welcome {
+            overflow-y: auto;
+            padding: clamp(8px, 3vw, 24px);
+            color: #d2efda;
+        }
+        #welcome h1 { font-size: clamp(1.5rem, 4vw, 2.15rem); margin: 0 0 1rem; }
+        #mode-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 12px; }
+        .mode-card {
+            border: 1px solid #345441;
+            border-radius: 6px;
+            padding: 16px;
+            background: #101b15;
+        }
+        .mode-card h2 { margin: 0; font-size: 1.05rem; color: #a3efd0; }
+        .mode-card p { line-height: 1.45; font-size: 0.9rem; }
+        .opening-actions, #starter-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        #starter-actions { margin-bottom: 12px; }
+        #premise-form { margin-top: 1rem; }
+        #premise-form label { display: block; margin-bottom: 0.5rem; }
+        #premise {
+            box-sizing: border-box;
+            width: 100%;
+            margin-bottom: 8px;
+            padding: 8px;
+            resize: vertical;
+            background: var(--bg);
+            color: #e3eadd;
+            font: inherit;
+            border: 1px solid #548154;
+            border-radius: 4px;
+        }
 
         .adventure-actions {
             display: grid;
@@ -103,7 +136,7 @@
         @container (min-width: 47rem) {
             .adventure-actions { grid-template-columns: repeat(5, minmax(0, 1fr)); }
         }
-        #adventure-dialog {
+        dialog {
             box-sizing: border-box;
             width: min(26rem, calc(100% - 32px));
             padding: 20px;
@@ -112,10 +145,14 @@
             color: var(--fg);
             font: inherit;
         }
-        #adventure-dialog h2 { margin-top: 0; font-size: 1.15rem; }
-        #adventure-dialog::backdrop { background: rgb(0 0 0 / 70%); }
-        #adventure-dialog form { display: flex; gap: 8px; justify-content: end; }
-        .terminal-header button, #adventure-dialog button {
+        dialog h2 { margin-top: 0; font-size: 1.15rem; }
+        dialog::backdrop { background: rgb(0 0 0 / 70%); }
+        dialog form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: end; }
+        #history-dialog { width: min(48rem, calc(100% - 24px)); max-height: 90dvh; overflow-y: auto; }
+        #history-archives { display: grid; gap: 8px; margin-bottom: 1rem; }
+        #history-log { display: grid; gap: 12px; margin-bottom: 1rem; }
+        #history-log p { white-space: pre-wrap; margin: 0.5em 0; }
+        button {
             background: var(--dim);
             border: 1px solid var(--accent);
             border-radius: 4px;
@@ -124,7 +161,7 @@
             padding: 8px 12px;
             cursor: pointer;
         }
-        #export-snapshot:disabled { opacity: 0.65; cursor: wait; }
+        button:disabled { opacity: 0.65; cursor: wait; }
         #snapshot-status { flex: none; font-size: 0.9em; margin: 0 0 10px; }
         #snapshot-status:empty { display: none; }
 
@@ -248,7 +285,7 @@
 
     <!-- Left Panel: Vitals -->
     <div class="panel">
-        <div class="panel-title">Biological Status</div>
+        <div class="panel-title" id="biology-title">Biological Status</div>
         <div class="vitals-container">
             <div>
                 <span>Stamina / ATP</span> <span id="stamina-val" style="float:right">100.0</span>
@@ -272,42 +309,78 @@
     <div class="panel terminal-wrapper">
         <div class="terminal-header">
             <div class="panel-title">Lichen Terminal</div>
+            <div id="mode-label" hidden></div>
             <div class="adventure-actions">
-            <button id="new-adventure" type="button">New adventure</button>
+            <button id="new-adventure" type="button" hidden>New adventure</button>
             <button id="open-adventure" type="button">Open adventure</button>
+            <button id="play-history" type="button">Play history</button>
             <input id="adventure-file" type="file" accept=".json" hidden>
-            <button id="save-adventure" type="button">Save adventure</button>
-            <button id="clear-conversation" type="button">Clear conversation</button>
-            <button id="export-snapshot" type="button">Download chat snapshot</button>
+            <button id="save-adventure" type="button" hidden>Save adventure</button>
+            <button id="clear-conversation" type="button" hidden>Clear conversation</button>
+            <button id="export-snapshot" type="button" hidden>Download chat snapshot</button>
             </div>
         </div>
         <p id="snapshot-status" role="status"></p>
-        <div id="output" role="log" aria-label="Lichen transcript" tabindex="0">
-
-            <div class="sys-msg">What do you do? Describe where you are, what you notice, or what you try next.</div>
-        </div>
-        <div class="input-line">
+        <section id="welcome" aria-label="Adventure setup" hidden>
+            <div id="resume-opening" hidden>
+                <h1 id="resume-title">Continue adventure</h1>
+                <p id="resume-detail"></p>
+                <button id="continue-adventure" type="button">Continue adventure</button>
+            </div>
+            <div id="choose-opening">
+                <h1 id="welcome-title">Choose an adventure</h1>
+                <div id="mode-cards">
+                    <article class="mode-card" data-mode="text">
+                        <h2>Text Adventure</h2>
+                        <p>Explore a mapped world, inspect details, and use what you find.</p>
+                        <div class="opening-actions">
+                            <button type="button" data-opening="preset">The Lantern Station</button>
+                            <button type="button" data-opening="custom">Create a setting</button>
+                        </div>
+                    </article>
+                    <article class="mode-card" data-mode="free">
+                        <h2>Free Adventure <small>Preview</small></h2>
+                        <p>Play a character and build a story with the GM.</p>
+                        <div class="opening-actions">
+                            <button type="button" data-opening="preset">The Last Table</button>
+                            <button type="button" data-opening="custom">Bring a premise</button>
+                        </div>
+                    </article>
+                </div>
+                <form id="premise-form" hidden>
+                    <label for="premise"></label>
+                    <textarea id="premise" maxlength="2000" rows="3" required></textarea>
+                    <div class="opening-actions">
+                        <button type="submit">Start adventure</button>
+                        <button type="button" id="surprise-opening">Surprise me</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+        <div id="output" role="log" aria-label="Lichen transcript" tabindex="0" hidden></div>
+        <div id="starter-actions" aria-label="Suggested actions" hidden></div>
+        <div class="input-line" hidden>
             <span class="prompt">>&nbsp;</span>
             <input type="text" id="command-input" aria-label="Your adventure action"
-                   autocomplete="off" autofocus spellcheck="false">
+                   autocomplete="off" spellcheck="false">
         </div>
     </div>
 
     <!-- Right Panel: Room, Characters & Inventory -->
-    <div class="panel world-sidebar">
-        <div class="panel-title">Cartographer Map</div>
+    <div class="panel world-sidebar" hidden>
+        <div class="panel-title" id="world-title">Cartographer Map</div>
         <div id="room-info" class="room-details">
             <div class="room-name">Nowhere</div>
             <div class="room-desc">The map is empty. Move to chart the world.</div>
         </div>
 
         <div class="panel-title sidebar-heading">Characters</div>
-        <ul id="character-list" aria-label="Characters in this room"></ul>
-        <div class="panel-title sidebar-heading">Inventory</div>
-        <div id="inventory-list">
-            <!-- Inventory items injected here -->
+        <ul id="character-list" aria-label="Characters present"></ul>
+        <div id="inventory-panel">
+            <div class="panel-title sidebar-heading">Inventory</div>
+            <div id="inventory-list"></div>
+            <div style="margin-top: 10px; font-size: 0.8em; color: var(--dim);" id="inv-capacity"></div>
         </div>
-        <div style="margin-top: 10px; font-size: 0.8em; color: var(--dim);" id="inv-capacity">Capacity: 0/0</div>
     </div>
 
     <dialog id="adventure-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-message">
@@ -318,12 +391,37 @@
             <button id="dialog-accept" value="accept"></button>
         </form>
     </dialog>
+    <dialog id="history-dialog" aria-labelledby="history-title">
+        <h2 id="history-title">Play history</h2>
+        <div id="history-archives"></div>
+        <div id="history-log"></div>
+        <form method="dialog">
+            <button id="history-resume" type="button" hidden>Resume this adventure</button>
+            <button value="close" autofocus>Close</button>
+        </form>
+    </dialog>
+    <dialog id="legacy-dialog" aria-labelledby="legacy-title">
+        <h2 id="legacy-title">Choose a mode for this save</h2>
+        <p>The current adventure will be saved in Play history.</p>
+        <form method="dialog">
+            <button value="cancel" autofocus>Cancel</button>
+            <button value="text">Text Adventure</button>
+            <button value="free">Free Adventure (Preview)</button>
+        </form>
+    </dialog>
     <script>
         const input = document.getElementById('command-input');
         let pendingDelivery = null;
         const output = document.getElementById('output');
         const exportSnapshot = document.getElementById('export-snapshot');
         const snapshotStatus = document.getElementById('snapshot-status');
+        const welcome = document.getElementById('welcome');
+        const starterActions = document.getElementById('starter-actions');
+        const premiseForm = document.getElementById('premise-form');
+        const premise = document.getElementById('premise');
+        const modeNames = {text: 'Text Adventure', free: 'Free Adventure (Preview)'};
+        let openingMode = null;
+        let currentState = null;
 
         function appendText(parent, className, text) {
             const node = document.createElement('div');
@@ -405,13 +503,19 @@
         function renderHistory(history) {
             output.replaceChildren();
             for (const [message, reply] of history) {
-                appendText(output, 'user-msg', '> ' + message);
+                if (message) appendText(output, 'user-msg', '> ' + message);
                 appendReply(reply);
             }
             output.scrollTop = output.scrollHeight;
         }
 
         function renderState(data) {
+            const free = data.mode === 'free';
+            document.getElementById('biology-title').textContent = data.shared_biology
+                ? 'Shared Biological Status' : 'Biological Status';
+            document.getElementById('mode-label').textContent = modeNames[data.mode] ?? '';
+            document.getElementById('world-title').textContent = free ? 'Current Scene' : 'Cartographer Map';
+            document.getElementById('inv-capacity').hidden = free;
             document.getElementById('stamina-val').innerText = data.vitals.stamina.toFixed(1);
             document.getElementById('stamina-bar').style.width = `${Math.min(100, Math.max(0, data.vitals.stamina))}%`;
 
@@ -427,12 +531,13 @@
             rInfo.replaceChildren();
             appendText(rInfo, 'room-name', data.room?.name || 'Unmapped');
             if (data.room) {
-                appendText(rInfo, 'room-desc', data.room.description);
-                for (const [label, values] of [
+                if (data.room.description) appendText(rInfo, 'room-desc', data.room.description);
+                const details = free ? [['Story notes', data.room.pois]] : [
                     ['Points of interest', data.room.pois],
                     ['Items', data.room.items],
                     ['Exits', data.room.exits],
-                ]) {
+                ];
+                for (const [label, values] of details) {
                     if (!values.length) continue;
                     appendText(rInfo, 'room-desc', label);
                     values.forEach(value => appendText(rInfo, 'list-item', value));
@@ -442,7 +547,7 @@
             const invList = document.getElementById('inventory-list');
             invList.replaceChildren();
             if (data.inventory.length === 0) {
-                appendText(invList, 'inv-slot', '[Empty Pockets]');
+                appendText(invList, 'inv-slot', free ? 'No possessions recorded.' : '[Empty Pockets]');
             } else {
                 data.inventory.forEach(item => appendText(invList, 'inv-slot', item));
             }
@@ -464,6 +569,38 @@
                 if (description) appendText(entry, 'character-detail', description);
                 characterList.append(entry);
             }
+            starterActions.replaceChildren();
+            for (const action of data.starter_actions) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = action;
+                button.onclick = () => {
+                    if (input.disabled) return;
+                    input.value = action;
+                    input.focus();
+                };
+                starterActions.append(button);
+            }
+            starterActions.hidden = !data.starter_actions.length || !welcome.hidden;
+        }
+
+        function showAdventure(data, playing) {
+            currentState = data;
+            welcome.hidden = playing;
+            document.getElementById('resume-opening').hidden = !data?.mode;
+            document.getElementById('choose-opening').hidden = Boolean(data?.mode);
+            document.getElementById('resume-detail').textContent = data?.mode
+                ? [modeNames[data.mode], data.room?.name].filter(Boolean).join(' · ') : '';
+            document.getElementById('new-adventure').hidden = !data?.mode;
+            document.getElementById('save-adventure').hidden = !data?.mode;
+            document.getElementById('clear-conversation').hidden = !playing;
+            document.getElementById('mode-label').hidden = !playing;
+            exportSnapshot.hidden = !playing;
+            output.hidden = !playing;
+            document.querySelector('.input-line').hidden = !playing;
+            document.querySelector('.world-sidebar').hidden = !playing;
+            renderHistory(data?.history ?? []);
+            if (data) renderState(data);
         }
 
         async function restoreAdventure() {
@@ -471,39 +608,69 @@
             try {
                 const response = await fetch('/api/state');
                 if (!response.ok) throw new Error('Lichen state request failed');
-                const data = await response.json();
-                if (data.history.length || data.cleared) renderHistory(data.history);
-                renderState(data);
+                showAdventure(await response.json(), false);
             } catch {
-                appendText(output, 'error-msg', 'Could not load the saved adventure.');
+                showAdventure(null, false);
+                snapshotStatus.textContent = 'Could not load the saved adventure.';
             } finally {
                 input.disabled = exportSnapshot.disabled = false;
-                input.focus();
             }
         }
 
-        async function changeAdventure(action, body) {
+        async function changeAdventure(action, body, query = '') {
             if (input.disabled) return;
             input.disabled = exportSnapshot.disabled = true;
+            document.querySelectorAll('#choose-opening button').forEach(button => button.disabled = true);
+            snapshotStatus.textContent = action === 'start' ? 'Preparing the opening…' : '';
             try {
-                const response = await fetch('/api/adventure/' + action, {
-                    method: 'POST', headers: {'Content-Type': 'application/json'}, body
+                const response = await fetch('/api/adventure/' + action + query, {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
                 });
-                if (!response.ok) throw new Error(action === 'open'
-                    ? 'Could not open this file. Choose a Lichen adventure save.' : 'Could not update the adventure.');
-                pendingDelivery = null;
                 const state = await response.json();
-                renderHistory(state.history);
-                renderState(state);
-                output.scrollTop = output.scrollHeight;
-                snapshotStatus.textContent = {new: 'New adventure started.', open: 'Adventure resumed.', clear: 'Screen cleared. Your history is saved.'}[action];
+                if (!response.ok) throw new Error(state.error ?? (action === 'open'
+                    ? 'Could not open this file. Choose a Lichen adventure save.' : 'Could not update the adventure.'));
+                pendingDelivery = null;
+                input.value = '';
+                if (action === 'start' || action === 'new' || action === 'open') {
+                    premiseForm.reset();
+                    premiseForm.hidden = true;
+                }
+                showAdventure(state, action !== 'new');
+                snapshotStatus.textContent = action === 'clear' ? 'Screen cleared. Your history is saved.' : '';
             } catch (error) {
                 snapshotStatus.textContent = error.message;
             } finally {
+                document.querySelectorAll('#choose-opening button').forEach(button => button.disabled = false);
                 input.disabled = exportSnapshot.disabled = false;
-                input.focus();
+                if (welcome.hidden) input.focus();
+                else if (!premiseForm.hidden) premise.focus();
             }
         }
+        document.getElementById('continue-adventure').onclick = () => {
+            if (input.disabled || !currentState?.mode) return;
+            showAdventure(currentState, true);
+            input.focus();
+        };
+        document.getElementById('mode-cards').onclick = event => {
+            const button = event.target.closest('button[data-opening]');
+            if (!button || input.disabled) return;
+            openingMode = button.closest('[data-mode]').dataset.mode;
+            if (button.dataset.opening === 'preset') {
+                changeAdventure('start', {mode: openingMode, opening: 'preset'});
+                return;
+            }
+            premiseForm.querySelector('label').textContent = openingMode === 'text'
+                ? 'Where should this adventure begin?' : 'Who are you, and what brings you into this scene?';
+            premiseForm.hidden = false;
+            premise.focus();
+        };
+        premiseForm.onsubmit = event => {
+            event.preventDefault();
+            changeAdventure('start', {mode: openingMode, opening: 'custom', premise: premise.value});
+        };
+        document.getElementById('surprise-opening').onclick = () => {
+            changeAdventure('start', {mode: openingMode, opening: 'surprise'});
+        };
         const dialog = document.querySelector('#adventure-dialog');
         function confirmAdventure(title, message, action) {
             dialog.querySelector('h2').textContent = title;
@@ -517,11 +684,79 @@
             return choice;
         }
         document.querySelector('#new-adventure').onclick = async () => {
-            if (!input.disabled && await confirmAdventure('Start a new adventure?', 'Erase the active Lichen database and start over? Use Save adventure first to keep a copy.', 'Start over')) {
-                changeAdventure('new', '{"confirmed":true}');
+            if (!input.disabled && await confirmAdventure('Start a new adventure?', 'The current adventure will be saved in Play history.', 'Start new')) {
+                changeAdventure('new', {confirmed: true});
             }
         };
-        document.querySelector('#clear-conversation').onclick = () => changeAdventure('clear', '{"confirmed":true}');
+        const historyDialog = document.getElementById('history-dialog');
+        const historyArchives = document.getElementById('history-archives');
+        const historyLog = document.getElementById('history-log');
+        const historyResume = document.getElementById('history-resume');
+
+        function showPlayLog(transcript, name = 'Current adventure') {
+            historyLog.replaceChildren();
+            const heading = document.createElement('h3');
+            heading.textContent = name;
+            historyLog.append(heading);
+            if (!transcript.length) appendText(historyLog, 'sys-msg', 'No turns recorded.');
+            for (const [message, reply] of transcript) {
+                const exchange = document.createElement('article');
+                if (message) {
+                    const action = document.createElement('p');
+                    action.textContent = '> ' + message;
+                    exchange.append(action);
+                }
+                const narration = document.createElement('p');
+                narration.textContent = reply;
+                exchange.append(narration);
+                historyLog.append(exchange);
+            }
+        }
+
+        document.getElementById('play-history').onclick = async () => {
+            if (input.disabled) return;
+            historyDialog.showModal();
+            historyResume.hidden = true;
+            historyArchives.replaceChildren();
+            historyLog.textContent = 'Loading history…';
+            try {
+                const response = await fetch('/api/adventure/history');
+                if (!response.ok) throw new Error();
+                const {transcript, archives} = await response.json();
+                const current = document.createElement('button');
+                current.textContent = 'Current adventure';
+                current.onclick = () => {
+                    historyResume.hidden = true;
+                    showPlayLog(transcript);
+                };
+                historyArchives.append(current);
+                showPlayLog(transcript);
+                for (const {id, scene, turns, archived_at} of archives) {
+                    const button = document.createElement('button');
+                    button.textContent = `${scene} · ${turns} entries · ${new Date(archived_at * 1000).toLocaleString()}`;
+                    button.onclick = async () => {
+                        historyResume.hidden = true;
+                        try {
+                            const archive = await fetch('/api/adventure/history/' + id);
+                            if (!archive.ok) throw new Error();
+                            const save = await archive.json();
+                            showPlayLog(save.transcript, scene);
+                            historyResume.hidden = false;
+                            historyResume.onclick = () => {
+                                historyDialog.close();
+                                changeAdventure('open', save);
+                            };
+                        } catch {
+                            historyLog.textContent = 'Could not load this adventure.';
+                        }
+                    };
+                    historyArchives.append(button);
+                }
+            } catch {
+                historyLog.textContent = 'Could not load play history.';
+            }
+        };
+        document.querySelector('#clear-conversation').onclick = () => changeAdventure('clear', {confirmed: true});
         document.querySelector('#save-adventure').onclick = () => {
             if (!input.disabled) window.location.assign('/api/adventure/save');
         };
@@ -532,8 +767,26 @@
         adventureFile.onchange = async () => {
             const file = adventureFile.files[0];
             adventureFile.value = '';
-            if (file && await confirmAdventure('Open adventure?', 'Replace the active adventure with ' + file.name + '?', 'Open save')) {
-                await changeAdventure('open', await file.text());
+            if (!file) return;
+            let save;
+            try {
+                save = JSON.parse(await file.text());
+                if (save?.version !== 1) throw new Error();
+            } catch {
+                snapshotStatus.textContent = 'Could not open this file. Choose a Lichen adventure save.';
+                return;
+            }
+            if (save.mode == null) {
+                const legacyDialog = document.getElementById('legacy-dialog');
+                legacyDialog.returnValue = '';
+                const choice = new Promise(resolve => {
+                    legacyDialog.addEventListener('close', () => resolve(legacyDialog.returnValue), {once: true});
+                });
+                legacyDialog.showModal();
+                const mode = await choice;
+                if (mode === 'text' || mode === 'free') await changeAdventure('open', save, '?legacy_mode=' + mode);
+            } else if (!currentState?.mode || await confirmAdventure('Open adventure?', 'Open ' + file.name + '? The current adventure will be saved in Play history.', 'Open save')) {
+                await changeAdventure('open', save);
             }
         };
 

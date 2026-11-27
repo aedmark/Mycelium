@@ -5,32 +5,64 @@ checkpoint. Mycelium provides language analysis, biology, and model transport.
 
 ## Play and resume
 
-Play in plain English. Set the scene in your own words, then try “I pick up the brass key,” “I head north,” or “I check my pockets.” Slash commands are optional shortcuts.
+Choose **Text Adventure** to explore a mapped world or **Free Adventure (Preview)** to improvise
+a story with the GM. Start at The Lantern Station or The Last Table, write a premise, or choose
+**Surprise me**. Suggested actions fill the input so you can edit them before sending.
+Play in plain English. Slash commands are optional shortcuts.
 Ask “Where am I?” or “What did I pick up in Workshop?” for answers based on recorded game state.
 Moving through an exit describes the destination in the same turn. If narration is interrupted, use `look` to finish charting the room.
 
 The server saves one active adventure in `lichen.db`. Restart Lichen from the same directory to resume,
 or set `LICHEN_DB=another-adventure.db` before starting it to use a separate checkpoint. Use one Lichen
-process per checkpoint. The browser restores all saved exchanges and the current world.
+process per checkpoint. **Continue adventure** restores the selected mode, visible exchanges,
+and current world.
 
 Use **Download chat snapshot** for a separate read-only attachment to Core Chat.
 [Architecture](../docs/ARCHITECTURE.md#native-lichen-adventure) · [Core Chat handoff](../README.md#usage)
 
-**Save adventure** downloads a resumable JSON file with the map, inventory, vitals, and dialogue.
-**Open adventure** replaces the active adventure with one of these files. **New adventure** clears
-the active Lichen database after confirmation. **Clear conversation** clears the terminal and keeps
-its history available for recall, including after restart.
+**Save adventure** downloads a resumable JSON file with the mode, map, inventory, vitals, and dialogue.
+**Open adventure** loads one of these files and asks for a mode for older files that predate the
+choice. **New adventure** and **Open adventure** archive the outgoing play log and checkpoint.
+**Play history** shows the entire active log and earlier adventures. **Clear conversation** hides
+earlier turns in the terminal while keeping them in Play history and available for GM recall.
 
-### Structured Adventure preview
+### Turn rules
 
-Set `LICHEN_STRUCTURED_TURNS=1` when starting Lichen to try the structured turn contract.
-
-```sh
-LICHEN_STRUCTURED_TURNS=1 uvicorn lichen.api:app --host 127.0.0.1 --port 8000
-```
-
-The preview takes plain-English input and uses structured proposals for rooms, routes, and
+Text Adventure uses structured proposals for rooms, routes, and
 handoffs. If a transfer is ambiguous, Lichen saves the offer and lets you answer after checking
 inventory or restarting. Try a separate `LICHEN_DB` if you want a fresh playthrough.
 The Characters sidebar lists the characters recorded in the current room. Names learned during
 play update the existing character when the narrator supplies their known identity.
+
+Free Adventure saves the scene, characters, clues, and significant inventory with the transcript.
+The GM resolves travel and other attempts. A narrated arrival changes the active scene, and a
+completed pickup appears in **Inventory**. The narrator uses a bounded view of the scene, two
+recent exchanges, and relevant notes and earlier exchanges retrieved from the saved adventure.
+The GM declares custody, condition, and clue changes for established objects by reference.
+Lichen checks the starting value and saves accepted changes with their turn. Item locations and
+inventory come from that record, and a handoff to a character follows that character's scene.
+Scenes have saved identities. The GM declares an arrival when play moves, and Lichen commits it
+with the other outcomes. Places mentioned in clues can be recorded independently of travel.
+When movement in the prose leaves the final scene unclear, Lichen reviews that passage with a
+short list of relevant places and characters. An unnamed destination can get its own saved
+identity, and returning can reuse an existing scene. Earlier settings remain available for recall
+through Play history.
+
+Free Adventure replies start at the action's result and stop where the player can respond.
+On arrival, the GM lands the player once and continues with what happens there. A blocked
+journey opens on the obstacle. Lichen adds a scene heading when the place changes.
+On first startup with an older active save,
+`LICHEN_STRUCTURED_TURNS=1` selects Text Adventure and the default selects Free Adventure.
+
+### Shared biology playtest
+
+Start Lichen with `LICHEN_SHARED_BIOLOGY=1` to try shared stamina pacing in Free Adventure:
+
+```sh
+LICHEN_SHARED_BIOLOGY=1 uvicorn lichen.api:app --host 127.0.0.1 --port 8000
+```
+
+At 30 stamina or less, the GM gets a prompt for a shorter beat, and **Pause play** appears
+alongside the input. Sending it restores shared stamina to 45 and saves the pause with the
+play log. The current scene stays active while the table pauses. At zero stamina, inventory
+checks and explicit requests such as “Remind me what the letter said” remain available.

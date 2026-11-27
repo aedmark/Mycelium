@@ -4,17 +4,22 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 import os
 import json
+import sqlite3
+import re
+from datetime import datetime, timezone
 from lichen import checkpoint
 from lichen.cartographer import Room
 from lichen.inventory import Item
+from lichen.opening import PlayMode, STARTER_ACTIONS
+from lichen.story import Story
 from lichen.turn import PendingTransfer
 from mycelium.physics import PhysicsPacket
-from mycelium.adventure_snapshot import SnapshotPickup
+from mycelium.adventure_snapshot import AdventureSnapshot, SnapshotItem, SnapshotPickup, SnapshotRoom
 from typing import Literal
 from uuid import UUID
 from pydantic import Field, ConfigDict
 
-from lichen.engine import LichenEngine
+from lichen.engine import PAUSE_PLAY, LichenEngine, UnresolvedTurn
 from mycelium.chat_intake import has_credential
 
 app = FastAPI(title="Lichen Adventure API")
@@ -56,8 +61,19 @@ def state_payload():
     }
     
     inventory = engine.inventory.list_items()
+    if engine.story is not None:
+        room = engine.story.scene_payload()
+        inventory = [entry.name for entry in engine.story.possessions]
+    starter_actions = list(STARTER_ACTIONS[engine.mode]) if (
+        engine.mode and engine.seeded_opening and len(engine.transcript) == 1 and not engine.visible_from
+    ) else []
+    if engine.can_pause_play:
+        starter_actions.append(PAUSE_PLAY)
     
     return {
+        "mode": engine.mode,
+        "shared_biology": engine.uses_shared_biology,
+        "starter_actions": starter_actions,
         "room": room,
         "vitals": vitals,
         "inventory": inventory,
@@ -74,6 +90,10 @@ async def saved_adventure():
 class AdventureFile(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     version: Literal[1]
+    mode: PlayMode | None = None
+    seeded_opening: bool = False
+    legacy_prose: bool = False
+    story: Story | None = None
     rooms: list[Room]
     current_room: str | None
     offer: tuple[str, str] | None = None
@@ -83,7 +103,7 @@ class AdventureFile(BaseModel):
     capacity: int = Field(ge=0)
     pickups: list[SnapshotPickup]
     history: list[tuple[str, str]]
-    transcript: list[tuple[str, str]]
+    transcript: list[tuple[str, str]] | None = None
     visible_from: int = Field(default=0, ge=0)
     turn_receipts: dict[UUID, int] = Field(default_factory=dict)
     physics: PhysicsPacket
@@ -97,9 +117,26 @@ async def download_adventure():
     })
 
 
+@app.get("/api/adventure/history")
+async def adventure_history():
+    return JSONResponse(
+        {"transcript": engine.transcript, "archives": checkpoint.archived_adventures(engine)},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/adventure/history/{archive_id}")
+async def archived_adventure(archive_id: UUID):
+    data = engine.store.get_record(checkpoint.ARCHIVE_PREFIX + str(archive_id))
+    if data is None:
+        return JSONResponse({"error": "Adventure history not found."}, status_code=404)
+    return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
+
 @app.post("/api/adventure/open")
-async def open_adventure(save: AdventureFile):
+async def open_adventure(save: AdventureFile, legacy_mode: PlayMode | None = None):
     data = save.model_dump(mode="json")
+    transcript = save.history if save.transcript is None else save.transcript
     rooms = {room.slug: room for room in save.rooms}
     pending = save.pending_exit
     valid_route = not pending or pending[0] in rooms and (
@@ -107,14 +144,27 @@ async def open_adventure(save: AdventureFile):
         or pending[0] == save.current_room and pending[1] in rooms[pending[0]].uncharted_exits
     )
     if (has_credential(json.dumps(data)) or len(rooms) != len(save.rooms)
-        or save.visible_from > len(save.transcript)
-        or any(not 0 <= index < len(save.transcript) for index in save.turn_receipts.values())
+        or save.visible_from > len(transcript)
+        or (save.story is not None and (save.mode != "free" or save.legacy_prose))
+        or (save.story is not None and any(event.turn > len(transcript) for event in save.story.object_events))
+        or (save.story is not None and any(event.turn > len(transcript) for event in save.story.scene_events))
+        or (save.story is not None and (save.story.last_beat_turn or 0) > len(transcript))
+        or any(not 0 <= index < len(transcript) for index in save.turn_receipts.values())
         or (save.pending_transfer and save.pending_transfer.room_id != save.current_room)
         or not valid_route
         or (save.current_room is not None and save.current_room not in rooms and not pending)):
         return JSONResponse({"error": "Invalid adventure snapshot."}, status_code=422)
-    engine.store.put_record(checkpoint.CHECKPOINT_KEY, data)
-    checkpoint.restore(engine, data)
+    if save.mode is None and legacy_mode is None:
+        return JSONResponse({"error": "Choose a play mode for this older save."}, status_code=409)
+    data["mode"] = save.mode or legacy_mode
+    data["transcript"] = transcript
+    before = checkpoint.capture(engine)
+    try:
+        checkpoint.restore(engine, data)
+        checkpoint.switch_adventure(engine, before, checkpoint.capture(engine))
+    except (ValueError, sqlite3.Error):
+        checkpoint.restore(engine, before)
+        return JSONResponse({"error": "Could not open the adventure snapshot."}, status_code=422)
     return await saved_adventure()
 
 
@@ -122,13 +172,42 @@ class AdventureAction(BaseModel):
     confirmed: Literal[True]
 
 
+class AdventureStart(BaseModel):
+    mode: PlayMode
+    opening: Literal["preset", "custom", "surprise"]
+    premise: str = Field(default="", max_length=2_000)
+
+
+@app.post("/api/adventure/start")
+async def start_adventure(request: AdventureStart):
+    if engine.mode is not None:
+        return JSONResponse({"error": "There is already an active adventure."}, status_code=409)
+    premise = request.premise.strip()
+    if request.opening == "custom":
+        if not premise:
+            return JSONResponse({"error": "Enter a premise before starting."}, status_code=422)
+        if has_credential(premise):
+            return JSONResponse({"error": "This premise appears to contain a credential."}, status_code=422)
+    elif request.opening == "surprise":
+        premise = "Surprise me with an opening scene."
+    else:
+        premise = None
+    try:
+        engine.start_adventure(request.mode, premise)
+    except (UnresolvedTurn, sqlite3.Error):
+        return JSONResponse(
+            {"error": "Could not start this adventure. Try again or choose a ready-made opening."},
+            status_code=503,
+        )
+    return await saved_adventure()
+
+
 @app.post("/api/adventure/new")
 async def new_adventure(request: AdventureAction):
-    with engine.store.connect() as db:
-        db.execute("BEGIN IMMEDIATE")
-        db.execute("DELETE FROM records")
-        db.execute("DELETE FROM memories")
-        db.execute("DELETE FROM lexicon_hive")
+    try:
+        checkpoint.switch_adventure(engine, checkpoint.capture(engine), None)
+    except sqlite3.Error:
+        return JSONResponse({"error": "Could not save the outgoing adventure."}, status_code=503)
     engine.reset_world()
     return await saved_adventure()
 
@@ -152,7 +231,18 @@ async def chat(request: ChatRequest):
 @app.get("/api/context-snapshot")
 async def export_snapshot():
     try:
-        snapshot = engine.cmd_processor.snapshot()
+        if engine.story is None:
+            snapshot = engine.cmd_processor.snapshot()
+        else:
+            scene = engine.story.scene
+            slug = re.sub(r"[^a-z0-9]+", "_", scene.lower()).strip("_") or "scene"
+            snapshot = AdventureSnapshot(
+                version=1, source="lichen", captured_at=datetime.now(timezone.utc),
+                room=SnapshotRoom(id=slug, name=scene), exits=(), visible_items=(),
+                inventory=tuple(SnapshotItem(id=entry.entry_id, name=entry.name)
+                                for entry in engine.story.possessions),
+                last_pickup=None,
+            )
     except ValidationError:
         return JSONResponse({"error": "The current room contains labels that cannot be shared."}, status_code=422)
     if snapshot is None:

@@ -395,6 +395,112 @@ def test_adventure_controls_round_trip(tmp_path, monkeypatch):
     assert LichenEngine().inventory.has("Key")
 
 
+@pytest.mark.parametrize("mode", ["text", "free"])
+def test_saved_opening_resumes_in_the_selected_mode(tmp_path, monkeypatch, mode):
+    import asyncio
+    from mycelium.tests.test_chat_api import post_chat
+
+    monkeypatch.setenv("LICHEN_DB", str(tmp_path / "active.db"))
+    monkeypatch.setenv("LICHEN_STRUCTURED_TURNS", "0" if mode == "text" else "1")
+    from lichen import api
+
+    engine = LichenEngine()
+    monkeypatch.setattr(api, "engine", engine)
+    engine.llm = Mock()
+    status, state = post_chat(api.app, "/api/adventure/start", mode=mode, opening="preset")
+    assert status == 200
+    assert state["mode"] == mode
+    assert len(state["starter_actions"]) == 3
+    assert post_chat(api.app, "/api/adventure/start", mode=mode, opening="preset")[0] == 409
+    if mode == "text":
+        assert state["room"]["items"] == ["Brass Key"]
+        assert "picked up Brass Key" in engine.process_input("Take the brass key")
+        assert "Lower Platform" in engine.process_input("Go east")
+        assert "The Lantern Station" in engine.process_input("Go west")
+    else:
+        assert state["room"]["characters"][0]["name"] == "Courier"
+        assert "Sealed letter on the table." in state["room"]["pois"]
+        assert "Sealed Letter" not in state["inventory"]
+    engine.llm.generate.assert_not_called()
+    post_chat(api.app, "/api/adventure/clear", confirmed=True)
+    resumed = LichenEngine()
+    assert resumed.mode == mode
+    assert resumed.structured_turns == (mode == "text")
+    assert resumed.cartographer.current_room == ("lantern_station" if mode == "text" else "last_table")
+    assert resumed.transcript[0][1] == state["history"][0][1]
+    assert resumed.visible_from == len(resumed.transcript)
+
+    save = json.loads(asyncio.run(api.download_adventure()).body)
+    assert post_chat(api.app, "/api/adventure/new", confirmed=True)[1]["mode"] is None
+    assert LichenEngine().mode is None
+    assert post_chat(api.app, "/api/adventure/open", **save)[1]["mode"] == mode
+    assert LichenEngine().mode == mode
+
+
+def test_legacy_save_requires_a_mode_on_import_and_keeps_its_transcript(tmp_path, monkeypatch):
+    import asyncio
+    from lichen import checkpoint
+    from mycelium.tests.test_chat_api import post_chat
+
+    monkeypatch.setenv("LICHEN_DB", str(tmp_path / "active.db"))
+    from lichen import api
+
+    engine = LichenEngine(structured_turns=True)
+    monkeypatch.setattr(api, "engine", engine)
+    legacy = checkpoint.capture(engine)
+    legacy.pop("mode")
+    legacy.pop("transcript")
+    legacy["history"] = [["Look around.", "Pine branches shift overhead."]]
+    assert post_chat(api.app, "/api/adventure/open", **legacy)[0] == 409
+    assert engine.mode is None
+    engine.store.put_record(checkpoint.CHECKPOINT_KEY, legacy)
+    assert LichenEngine(structured_turns=True).mode == "text"
+    assert LichenEngine(structured_turns=False).mode == "text"
+
+    response = asyncio.run(api.open_adventure(api.AdventureFile.model_validate(legacy), legacy_mode="free"))
+    assert response.status_code == 200
+    assert json.loads(response.body)["history"] == legacy["history"]
+    assert LichenEngine(structured_turns=True).mode == "free"
+
+
+def test_custom_opening_rolls_back_on_generation_and_save_failure(tmp_path, monkeypatch):
+    import sqlite3
+    from lichen import checkpoint
+    from mycelium.tests.test_chat_api import post_chat
+
+    monkeypatch.setenv("LICHEN_DB", str(tmp_path / "active.db"))
+    from lichen import api
+
+    engine = LichenEngine()
+    monkeypatch.setattr(api, "engine", engine)
+    engine.llm = Mock()
+    engine.llm.generate.return_value = None
+    before = checkpoint.capture(engine)
+    custom = {"mode": "free", "opening": "custom", "premise": "I am a watchmaker stranded on a ferry."}
+    assert post_chat(api.app, "/api/adventure/start", **custom)[0] == 503
+    assert checkpoint.capture(engine) == before
+    engine.llm.generate.return_value = json.dumps({
+        "narration": "A passenger asks you, the watchmaker, if you can repair her clock.",
+        "room": {
+            "name": "Ferry", "description": "The ferry creaks.",
+            "points_of_interest": [], "exits": [], "items": [],
+        },
+        "handoff": None,
+        "characters": [],
+    })
+    with monkeypatch.context() as broken:
+        broken.setattr(engine.store, "put_record", Mock(side_effect=sqlite3.OperationalError))
+        assert post_chat(api.app, "/api/adventure/start", **custom)[0] == 503
+        assert checkpoint.capture(engine) == before
+    assert LichenEngine().mode is None
+    status, state = post_chat(api.app, "/api/adventure/start", **custom)
+    assert status == 200
+    assert state["room"]["name"] == "Ferry"
+    assert state["history"][0][0] == custom["premise"]
+    assert "watchmaker" in state["history"][0][1]
+    assert LichenEngine().mode == "free"
+
+
 def test_straw_features_merge_and_empty_item_is_not_pickable(tmp_path):
     engine = LichenEngine(str(tmp_path / "straw.db"))
     engine.llm = Mock()

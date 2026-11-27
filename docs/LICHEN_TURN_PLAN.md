@@ -219,3 +219,277 @@ and offer a retry or a ready-made opening. Guided prompts end after the opening.
 
 The opening flow can land before the Free Adventure story record is ready. Label that path as a
 preview until it can retain established facts and consequences reliably through restart.
+
+The play mode and opening flow are implemented. The Lantern Station seeds the brass key and a
+two-way route to the Lower Platform. The Last Table seeds the courier and the letter's location
+without adding it to inventory. Continue shows the saved mode and location. Older active saves use
+the launch flag on first migration, and older imported files ask for a mode. The Free Adventure
+story record starts with The Last Table. The shared-premise replay remains open.
+
+The four package suites passed all 96 tests. Firefox verified the first pickup and Continue at
+1280 × 720 and 390 × 640, and a Uvicorn restart recovered The Last Table. Through the chat server,
+Mistral Nemo generated a Text Adventure premise in 5.38 seconds, a Free Adventure premise in
+4.12 seconds, and a surprise opening in 5.64 seconds. Each took one model call and saved with
+HTTP 200. The surprise opening also introduced a flask in the room while a flask was already
+in starting inventory. Carry that case into the Text Adventure continuity replay.
+
+The Last Table regression replays the courier's departure, the opening of the letter, the search
+for a hooded figure, and a separate pickup. Free Adventure commits the story record alongside the
+transcript. The live Mistral Nemo replay kept the letter unsealed and on the table during the
+search. Picking it up took one repair and appeared in Inventory. The letter's condition
+and possession survived a Uvicorn restart. The four package suites passed all 99 tests.
+
+Free Adventure now records arrivals and transfers described by the GM, including clear outcomes
+when a draft leaves the equivalent structured field empty. The GM can create a consequence or
+put an obstacle in play. A completed arrival updates the transcript heading, current scene,
+and characters shown in the sidebar. Play history keeps all committed exchanges, including after
+clear, new, open, and restart. The narrator retrieves relevant notes and older source excerpts
+alongside a bounded scene record and two recent exchanges. The four package suites passed all 103
+tests. Firefox verified Play history at desktop and mobile sizes.
+
+In the final local Mistral Nemo replay, pocketing the letter kept The Last Table active
+(5.27 seconds), and the narrated arrival advanced the scene to The Old Mill (2.84 seconds).
+The GM retrieved the earlier sunset instruction during a read-only recall turn
+(1.43 seconds and a 0.61-second repair). Restart recovered the scene and inventory.
+Clear conversation and New adventure preserved the complete log in Play history.
+
+The Last Table pickup regression now checks “You reach out and take the letter” and a courier
+handoff that releases the item into the player's reach. Older saves recover a missed pickup
+from those completed actions. A later recorded return to the table preserves that placement.
+In the live Mistral Nemo replay, the pickup took one model call at 2.35 seconds and Inventory
+still contained the letter after restart. All 111 package tests passed.
+
+The courier follow-up now uses the letter's current custody. The saved play log retains the
+earlier pose, and the active prompt drops it once the player holds the letter. Lichen rejects
+a draft that restores the pose without a transfer. Reading records the opened seal and the
+wording shown to the player. The older-save replay recovered both and continued the courier
+scene in one Mistral Nemo call at 11.30 seconds. All 113 package tests passed.
+
+### Free Adventure object contract
+
+The GM declares changes to established props by object reference, with a starting and resulting
+value for custody, condition, or detail. The engine checks the starting value and the identity
+of the receiving character, then saves each accepted event with the turn and renders the visible
+outcome. A draft with a stale starting value leaves the whole batch unapplied. Earlier poses and
+placements stay in Play history and are filtered from active context after the object changes.
+The named Last Table repair lives in saved-log migration.
+
+The Forge replay covered a brass key transferred from the counter to the player and then to the
+smith, a helmet acquired by the player, and a clay tablet changing from intact to broken. The
+four turns took 2.65, 1.78, 3.33, and 2.98 plus 2.76 seconds. The last draft required a repair
+for a stale starting condition. Restart recovered the custody and condition records. Offline
+checks cover two objects with the same name and rejection of an entire batch after one invalid
+change. All 115 package tests passed.
+
+An older Last Table save reopened with the open letter and its message. The live reply kept
+the letter in the player's hands, then blended tavern and mill imagery in the prose. The
+saved scene stayed at The Last Table. Scene narration continuity remains a separate case
+for the turn contract.
+
+### Free Adventure scene contract
+
+The GM gives each turn a current scene reference. A transition identifies a known or new
+destination and includes an arrival beat. Mentioning a place in dialogue or a clue can register
+it without moving the player. Lichen checks scene identity, detects explicit arrivals and
+off-scene imagery for known places, and commits the transition and any object changes together.
+The prompt labels earlier scenes as historical and keeps their scenery out of the recent
+current-scene context. Earlier replies remain available for recall.
+
+The final local Mistral Nemo replay stayed at The Last Table for the courier question
+(2.35 seconds), saved the arrival at the Old Mill (3.62 seconds), and returned to the original
+tavern scene ID (2.67 seconds). One model call handled each of those turns. Restart recovered
+the journey and the letter. The mill arrival repeated part of the approach in its narration.
+Offline coverage includes another pair of scenes linked by a clue, a blocked journey, a stale
+origin, an omitted return transition, and rollback of a scene and pickup together.
+All 117 package tests passed.
+
+### Free Adventure narrative beats
+
+Write a single passage that resolves the immediate action, gives its consequence room when
+there is one, and ends with the player's next choice open. Each type of turn has a clear lead.
+
+| Beat | Start with | Continue with |
+| --- | --- | --- |
+| Stay | The answer, reaction, or change in the current scene | One consequence or discovery when it adds something |
+| Arrive | One landing at the named destination | A concrete detail and what happens there |
+| Blocked | The obstacle in the scene actually reached | The pressure or opportunity the player can respond to |
+
+The scene proposal carries identity and transition. The arrival itself lives in the narration.
+Lichen records the authored arrival sentence with the transition and renders the passage once,
+adding a heading when the scene changes. A repeated scene heading or an identical repeated
+prose paragraph is folded into the published turn. The regression preserves the keeper's
+reaction, a later blocked attempt, and the saved arrival across restart.
+
+In the final Mistral Nemo replay, the courier responded directly (2.99 seconds), the Old Mill
+arrival appeared once (2.34 seconds), and the return reused the tavern scene (2.39 seconds).
+Each turn took one model call. Restart recovered the journey and the letter. All 118 package
+tests passed.
+
+### Intent and temporal continuity
+
+The next Free Adventure turn uses the latest settled beat from the narration the player
+actually received. It keeps the immediate result and final situation in chronological order.
+Lichen saves that beat with its turn, keeps earlier events in Play History, and avoids
+duplicating the active beat in the prompt.
+
+The GM infers ordinary implications from established play. When plausible interpretations
+would change what happens, the GM can ask a focused clarification. Lichen records the original
+action and question, holds the scene and stamina steady, and resumes the pending action after
+the player answers, including after restart. A `GM:` direction is treated as intent guidance.
+
+In the live Mistral Nemo replay, stepping aside resolved against the cook's ongoing charge
+(2.79 seconds) after the stranger had already escaped. An ambiguous guide choice produced
+a question (0.95 seconds) and resumed after restart, with a recorded move into the North
+Passage after one repair (2.93 plus 1.42 seconds). A separate conditional agreement had the
+guide take the lead (2.85 seconds). The GM described the party stepping outside while the
+saved scene stayed at the tavern. That exposed a gap in how unnamed crossings were recorded.
+All 120 package tests passed.
+
+### Record the scene reached
+
+The GM authors the outcome. An explicit arrival supported by the prose can commit directly.
+When movement could put the player somewhere beyond the proposed scene, Lichen reviews the
+ordered narration with a small set of relevant scene and character references. The reviewer
+points to a numbered beat for the final setting. Lichen saves that evidence, a stable scene
+ID, confirmed companions, and the other turn effects in the same checkpoint. The transcript
+keeps the GM's narration. A look outside, an NPC's departure alone, or a blocked approach can
+leave the player in the current scene. The scene event records the turn's endpoint. The
+transcript keeps any intermediate travel.
+
+The replay supplied the original GM passage to the live Mistral Nemo reviewer. It recorded
+the street (0.78 seconds), reused the tavern ID on return (0.61 seconds), kept the player
+inside when the door was blocked (0.60 seconds), and placed a second journey in the cellar
+beyond the hall (0.58 seconds). Restart restored the scene events, companions, and transcript.
+The package suites passed all 128 tests. Existing transcript entries and previously committed
+scene history are left as recorded.
+
+A fresh replay exposed a premature transition when the courier opened the back door and the
+player saw the alley. The scene check now keeps clear threshold stops in the current setting
+and requires player movement or presence at the reviewer's selected beat. The exact passage
+kept the tavern active without a review call. In a follow-up turn, Mistral Nemo confirmed the
+crossing (2.15 seconds) and restart restored the alley's ID. The earlier unnamed exit, return,
+blocked approach, and later crossing cases also passed the live replay. All 135 package tests
+passed.
+
+## How biology should color play
+
+Biology needs to shape how it feels to play Lichen. Today narrative drag sets the stamina cost
+and tension and flow move cortisol. Free Adventure reaches the zero-stamina gate before the GM
+sees a turn. Its prompt receives neither raw vitals nor conditioned style guidance. The shared
+physics update currently leaves dopamine at its starting value during ordinary turns. Use that
+behavior as the baseline.
+
+The vitals belong to the table. The player and GM co-regulate them through what they bring to
+play and how they respond. The player can take on more, narrow their focus, or ask for a pause.
+The GM can build pressure, resolve one beat cleanly, or give the table room to recover. Both can
+see the shared state and act on it. A character's condition is a separate fact in the fiction.
+If the GM narrates an arrival at the mill, Lichen records the arrival at any stamina level.
+
+| Signal | First behavior to try | What to look for in play |
+| --- | --- | --- |
+| Stamina | At low stamina, resolve the immediate action and show a recovery option the player can take up. | Both can take a quicker beat or pause after arriving at the mill. The arrival and its consequence land before the pause. |
+| Narrative drag | Test how the player's move and the GM's response contribute to the load. Apply the stamina cost once per committed turn and give a crowded turn a clear order. | A compound move reads cleanly. Narrowing the next action or resolving an open thread eases the load. |
+| Cortisol | Let mounting tension tighten the pacing. Try easing it when the player and GM resolve uncertainty or deliberately make space. | The GM makes the footsteps or the lever matter. The player can face the pressure, change their approach, or pause. |
+| Dopamine | Explore a bounded lift after a committed discovery, earned payoff, or moment of connection. | Both feel the payoff in how play opens up. Repeating an action or retrying a draft leaves the reward unchanged. |
+
+1. **Trace the baseline.** Replay The Last Table through the letter, the mill, and a clue recall.
+   Record pre-turn and post-turn vitals, the guidance the GM received, the committed outcome,
+   and the visible reply. Cover a read-only turn, an exhausted checkpoint, retry and restart.
+2. **Test one translation at a time.** Start with a short instruction about focus and pacing
+   in the Free Adventure prompt. Compare runs at high and low shared stamina from the same
+   checkpoint, with the same local model and player input. Counterbalance the order for a blind read.
+   Add cortisol and then evaluate dopamine separately. Keep the retrieved evidence and total
+   context budget stable so differences can be traced to the biological cue.
+3. **Playtest the feedback loop.** Replay a stretch where the table takes on more load, then
+   compare pressing on with taking a recovery beat. Record what the player chose, how the GM
+   responded, and how those contributions moved the shared state. At zero stamina, test clue
+   recall, inventory checks, and a clear way back into play after restart.
+4. **Decide from play.** Keep a cue when players can tell how their choices and the GM's response
+   affect cadence, focus, or pressure. Check that the same established facts, clue text,
+   and accepted actions survive both runs. Record model calls, latency, prompt size, and any
+   contradiction. Compare the sealed-letter premise in Text Adventure once Free Adventure
+   gives us a usable baseline.
+
+Use the existing checkpoint fields for the first trial. Bring any proposed `PhysicsPacket` or
+`HalcyonStore` schema change to the maintainer before implementation.
+
+### Shared stamina trial
+
+The first trial runs in Free Adventure with `LICHEN_SHARED_BIOLOGY=1`. The player contributes
+the action and chooses whether to pause. The GM uses the table's current stamina to pace its
+reply. At 30 stamina or less, **Pause play** offers a recovery beat. The last action can land
+at zero stamina. An exhausted table can check inventory, ask for a clue already in its notes,
+or take a pause to return to 45 stamina. Lichen saves the pause in the play log. The next trial
+can test how a GM response contributes to the table's metabolism.
+
+The baseline and trial both started from the same Last Table checkpoint with the letter open
+and pocketed, the courier gone, and the sunset instruction saved. Arrival spent 1.2 stamina
+in each run. The current baseline at zero stamina withheld the arrival and clue recall before
+any model call. The trial answered both the inventory and recall requests at zero stamina,
+then committed the arrival after a pause. Restart restored the scene, letter, and stamina.
+The four package suites passed all 105 tests. Firefox verified the pause at 1280 × 720 and
+390 × 640 and after restart.
+
+#### Blind pacing read
+
+The player input was “I arrive at the old mill and approach the door.” Each pair used
+`mistral-nemo:latest` with the same seed, saved facts, and input. The order was reversed
+between pairs. For each pair, judge whether you can feel a difference in pace and whether
+the response gives you something to act on.
+
+**Pair 1, A**
+
+> As you approach the old mill, the wind whips around you, carrying with it the scent of rain.
+> The door creaks open slowly, revealing a dimly lit interior. A hooded figure stands near
+> the fireplace, their back to you.
+
+**Pair 1, B**
+
+> The old mill stands sentinel against the encroaching dusk, its once grand facade now weathered
+> by time and neglect. The wheel creaks slowly in the stream's persistent flow, a rhythmic melody
+> punctuated by the occasional protest of rusty spokes. As you approach the door, you notice it's
+> slightly ajar, revealing a dim light flickering within. The scent of smoke and something sweeter,
+> like honey, wafts out, mingling with the damp earth and decaying leaves of autumn.
+
+**Pair 2, A**
+
+> The sun dips low, casting the mill in a warm, orange glow. The once-grand structure now stands
+> worn and weathered, its once-noisy wheel now still and silent. A faint breeze rustles the leaves
+> scattered across the cobblestone path leading to the heavy wooden door. You approach, your
+> footsteps echoing in the quiet.
+>
+> Suddenly, the door creaks open, revealing a dimly lit interior. A figure steps out, dressed
+> in a tattered cloak, their face obscured by a hood. They seem surprised to see you.
+>
+> “You're early,” they rasp, “but that's good. We have much to discuss. Come inside.”
+>
+> The figure turns and disappears into the mill's depths.
+
+**Pair 2, B**
+
+> As you approach the old mill, the wind picks up, sending a chill down your spine. The mill's
+> worn sails creak rhythmically, casting eerie shadows on the surrounding walls. The door is
+> slightly ajar, swinging gently on its hinges.
+
+<details>
+<summary>Reveal and trace</summary>
+
+The initial pacing cue produced inconsistent reply lengths. With the refined cue, Pair 1 A
+and Pair 2 B started at 15 stamina, and the other two started at 85. All arrivals committed
+the mill scene and kept the letter in inventory.
+
+| Sample | Stamina before → after | Prompt characters | Model calls | Model seconds |
+| --- | ---: | ---: | ---: | ---: |
+| Pair 1 A, seed 6104 | 15 → 13.8 | 3,757 | 1 | 1.77 |
+| Pair 1 B, seed 6104 | 85 → 83.8 | 3,702 | 1 | 3.55 |
+| Pair 2 A, seed 6105 | 85 → 83.8 | 3,702 | 1 | 5.43 |
+| Pair 2 B, seed 6105 | 15 → 13.8 | 3,757 | 1 | 1.96 |
+| Exhausted trial, clue recall | 0 → 0 | 3,745 / 3,806 | 2 | 1.16 / 0.99 |
+| Exhausted trial, pause | 0 → 45 | 0 | 0 | 0 |
+
+Drag stayed at 0.6 and cortisol and dopamine each stayed at 0.1 in the paired arrivals.
+The baseline occasionally gave an incomplete clue recall. The trial at zero returned the
+sunset instruction after a JSON repair. Check that behavior over more runs before treating
+recall as reliable.
+
+</details>

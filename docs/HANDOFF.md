@@ -1,16 +1,21 @@
 # Handoff
 
-_Last updated: 2026-11-26, session 11. Structured Lichen preview tested and onboarding design recorded._
+_Last updated: 2026-11-26. Free Adventure commits arrivals and pickups and retrieves earlier notes._
 
 ## Current state
 
 Core Chat uses Gemma 4 12B with reasoning disabled and resumes saved conversations locally. Lichen can
 attach a read-only world snapshot to a Core Chat conversation and also saves its own resumable adventure.
 
-Lichen's structured preview uses Mistral Nemo with `LICHEN_STRUCTURED_TURNS=1`. It validates room
+Lichen's Text Adventure uses structured turns with Mistral Nemo. It validates room
 discovery, routes, identity, and handoffs. It saves the full transcript and checks state before committing
-a turn. The UI renders rich narration and lists characters and inventory. The launch flag still selects
-the turn path. The two player-facing modes and their onboarding are design work queued for next session.
+a turn. The UI renders rich narration and lists characters and inventory. New adventures save the
+selected play mode and opening. Free Adventure saves story notes, character presence, and significant
+possessions through the turn checkpoint. The Last Table recovers the courier's departure and the
+letter's opening from matching action and outcome pairs in older saves. Play history includes the
+full active log and archived adventures. The GM receives relevant older notes and turns within a
+fixed context budget.
+The launch flag supplies the mode for an older active checkpoint during its first upgrade.
 
 GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 `lichen/The Compass Engine.pdf` during the session wrap-up.
@@ -33,11 +38,11 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 
 ## Next steps
 
-1. Resume P4-10 from the [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
-   Start by persisting a mode per adventure. Add the start screen, Continue, and guided openings for
-   The Lantern Station and The Last Table. Verify refresh, restart, and importing older save files.
-2. Develop the Free Adventure story record for facts, characters, significant possessions, and open
-   questions. Keep that mode a preview until a shared premise can survive restart in both modes.
+1. Resume P4-10 at the Text Adventure rule and live replay work in the
+   [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
+2. Keep Free Adventure in preview until a shared premise can survive restart in both modes.
+3. Trace and test [shared biological state and co-regulation](LICHEN_TURN_PLAN.md#how-biology-should-color-play),
+   starting with a [blind read of the opt-in stamina trial](LICHEN_TURN_PLAN.md#blind-pacing-read).
 
 ## Session logs
 

@@ -3,6 +3,7 @@ import os
 import re
 import sqlite3
 from collections import deque
+from copy import deepcopy
 from pathlib import Path
 
 import yaml
@@ -19,6 +20,14 @@ from lichen.inventory import GordonKnot, item_name_key
 from lichen.cartographer import Cartographer, Room
 from lichen.commands import ACCEPT_OFFER, DECLINE_OFFER, CommandProcessor
 from lichen import checkpoint
+from lichen.opening import PlayMode, preset_rooms
+from lichen.story import STORY_PROMPT, STORY_SCHEMA, PendingIntent, Story, StoryTurn, player_narration, story_from_room
+from lichen.story_context import RECALL_REQUEST, narrator_context
+from lichen.story_objects import object_outcomes
+from lichen.story_scenes import (
+    SCENE_AUDIT_SCHEMA, SceneAudit, proposed_place, reconcile_scene, resolve_scene, scene_needs_review,
+    scene_review_prompt, stops_at_threshold, without_scene_heading,
+)
 from lichen.turn import (
     NARRATION_SCHEMA, OBSERVATION_SCHEMA, SOCIAL_PROMPT, SOCIAL_TURN_SCHEMA, TURN_SCHEMA,
     AdventureTurn, Character, NarrationDraft, PendingTransfer,
@@ -26,6 +35,10 @@ from lichen.turn import (
 
 MAX_RECENT_EXCHANGES = 6
 MAX_HISTORY_TEXT = 2_000
+LOW_TABLE_STAMINA = 30.0
+RESTED_TABLE_STAMINA = 45.0
+PAUSE_PLAY = "Pause play"
+GM_DIRECTION = re.compile(r"^(?:pause[.!]?\s+)?(?:gm|ooc)\s*:", re.I)
 MOVEMENT = re.compile(r"^(?:i\s+)?(?:enter|explore|move|go|walk|head|step|cross|climb|descend)\s+", re.I)
 OBSERVATION = re.compile(
     r"^(?:i\s+)?(?:look|peer|peek|examine|inspect|observe|study|listen|read)\b", re.I
@@ -97,9 +110,11 @@ class LichenEngine:
             lex_data = json.load(f)
         system_prompts["STRUCTURED_ADVENTURE"] = (Path(self.lore_dir) / "structured_turn.txt").read_text()
         system_prompts["SOCIAL_ADVENTURE"] = SOCIAL_PROMPT
-        self.structured_turns = (
+        system_prompts["FREE_ADVENTURE"] = STORY_PROMPT
+        self.default_mode: PlayMode = "text" if (
             os.environ.get("LICHEN_STRUCTURED_TURNS") == "1" if structured_turns is None else structured_turns
-        )
+        ) else "free"
+        self.shared_biology_trial = os.environ.get("LICHEN_SHARED_BIOLOGY") == "1"
             
         print("[Lichen] Lore loaded. Booting Mycelium Core...")
         
@@ -117,10 +132,20 @@ class LichenEngine:
         self.reset_world()
         if saved := self.store.get_record(checkpoint.CHECKPOINT_KEY):
             checkpoint.restore(self, saved)
+            if self.mode is None and (self.transcript or self.cartographer.current_room):
+                self.mode = self.default_mode
+                self.legacy_prose = self.mode == "free"
+            current = checkpoint.capture(self)
+            if saved.get("mode") != self.mode or saved.get("story") != current["story"]:
+                self.store.put_record(checkpoint.CHECKPOINT_KEY, current)
 
         print("[Lichen] Stage Manager is Ready.\n")
 
     def reset_world(self):
+        self.mode: PlayMode | None = None
+        self.story: Story | None = None
+        self.legacy_prose = False
+        self.seeded_opening = False
         self.physics = PhysicsPacket.void_state()
         self.visible_from = 0
         self.inventory = GordonKnot(starters=["Compass", "Flask"])
@@ -130,6 +155,41 @@ class LichenEngine:
         self.transcript: list[tuple[str, str]] = []
         self.context_history: deque[tuple[str, str]] = deque(maxlen=MAX_RECENT_EXCHANGES)
         self.turn_receipts: dict[str, int] = {}
+
+    @property
+    def structured_turns(self) -> bool:
+        return (self.mode or self.default_mode) == "text"
+
+    @property
+    def uses_shared_biology(self) -> bool:
+        return self.shared_biology_trial and self.story is not None
+
+    @property
+    def can_pause_play(self) -> bool:
+        return self.uses_shared_biology and self.physics.energy.stamina <= LOW_TABLE_STAMINA
+
+    def start_adventure(self, mode: PlayMode, premise: str | None) -> None:
+        before = checkpoint.capture(self)
+        self.mode = mode
+        try:
+            if premise is None:
+                rooms = preset_rooms(mode)
+                for room in reversed(rooms):
+                    self.cartographer.record_room(room)
+                if mode == "text":
+                    self.cartographer.confirm_traversal(rooms[0].slug, "EAST", rooms[1].slug)
+                self.seeded_opening = True
+                reply = f"## {rooms[0].name}\n\n{rooms[0].description}"
+            else:
+                reply = self._structured_turn(premise, opening_mode=mode)
+            if mode == "free":
+                room = self.cartographer.get_room(self.cartographer.current_room)
+                self.story = story_from_room(room, last_table=self.seeded_opening)
+            self._remember("" if premise is None else premise, reply)
+            self.store.put_record(checkpoint.CHECKPOINT_KEY, checkpoint.capture(self))
+        except (UnresolvedTurn, sqlite3.Error):
+            checkpoint.restore(self, before)
+            raise
 
     def _remember(self, message: str, reply: str) -> None:
         self.transcript.append((message, reply))
@@ -153,6 +213,10 @@ class LichenEngine:
             return str(error)
         after = checkpoint.capture(self)
         if before != after:
+            if self.mode is None:
+                self.mode = self.default_mode
+                self.legacy_prose = self.mode == "free"
+                after = checkpoint.capture(self)
             if request_id is not None:
                 if len(self.transcript) == len(before["transcript"]):
                     self._remember(text, reply)
@@ -177,16 +241,35 @@ class LichenEngine:
         return reply
 
     def _run_turn(self, text: str) -> str:
-        if reply := self.cmd_processor.execute(text) or recall_reading(text, self.transcript):
+        if reply := self._direct_reply(text):
             self._remember(text, reply)
             return reply
-            
+
+        if self.uses_shared_biology:
+            # Reading the table's own notes is available during recovery.
+            if RECALL_REQUEST.match(text):
+                reply = self._free_turn(text)
+                self._remember(text, reply)
+                return reply
+            if self.physics.energy.stamina <= 0.0:
+                return "[System] The table is out of stamina. Choose Pause play to recover."
+
         # 1. Biological Processing
-        vector = self.lexicon.vectorize(text)
+        pending = self.story.pending_intent if self.story else None
+        previous_physics = deepcopy(self.physics) if self.story else None
+        action_text = f"{pending.action}\n{text}" if pending and not RECALL_REQUEST.match(text) else text
+        vector = self.lexicon.vectorize(action_text)
         self.physics.apply_vector(vector)
         
-        if self.physics.energy.stamina <= 0.0:
+        if self.physics.energy.stamina <= 0.0 and not self.uses_shared_biology:
             return "[System] You collapse from exhaustion."
+
+        if self.story is not None:
+            reply = self._free_turn(text)
+            if self.story.pending_intent and self.story.pending_intent is not pending:
+                self.physics = previous_physics
+            self._remember(text, reply)
+            return reply
 
         if self.structured_turns:
             reply = self._structured_turn(text)
@@ -267,7 +350,127 @@ class LichenEngine:
         self._remember(text, raw_response)
         return raw_response
 
-    def _structured_turn(self, text: str) -> str:
+    def _direct_reply(self, text: str) -> str | None:
+        if self.story is None:
+            return self.cmd_processor.execute(text) or recall_reading(text, self.transcript)
+        action = text.casefold().rstrip(" ?.!")
+        if self.uses_shared_biology and action in {PAUSE_PLAY.casefold(), "/pause"}:
+            if not self.can_pause_play:
+                return "[System] The table has enough stamina to continue."
+            self.physics.energy.stamina = RESTED_TABLE_STAMINA
+            return "[System] The table takes a breather. Shared stamina has recovered."
+        if action in {
+            "inventory", "/inventory", "check my pockets", "what am i carrying", "what do i have",
+        }:
+            names = ", ".join(entry.name for entry in self.story.possessions)
+            return f"You're carrying {names}." if names else "You have no recorded possessions."
+        return None
+
+    def _free_turn(self, text: str) -> str:
+        recalling = bool(RECALL_REQUEST.match(text))
+        pending = self.story.pending_intent if not recalling else None
+        action = f"{pending.action}\n{text}" if pending else text
+        context, recent = narrator_context(self.story, self.transcript, action)
+        if recalling:
+            context += (
+                "This is a read-only recall request. Answer from the recorded notes and history. "
+                "Do not narrate a new event, a player action, or the passage of time. "
+                "Use the current scene origin with a null destination. Leave places, updates, and object_changes empty. "
+                "Use null for clarification.\n"
+            )
+        elif self.uses_shared_biology:
+            if self.can_pause_play:
+                context += (
+                    "The table's shared stamina is low. Resolve the immediate action in at most two short sentences. "
+                    "Use one concrete detail and end with a consequence the player can act on. Leave extra threads for later.\n"
+                )
+            else:
+                context += (
+                    "The table has room for a fuller beat. Resolve the player's action and let a consequential "
+                    "NPC response, discovery, or change in the scene unfold.\n"
+                )
+        if not recalling:
+            if pending:
+                context += (
+                    "Pending player intent (JSON): "
+                    f"{json.dumps({'action': pending.action[:1200], 'question': pending.question}, ensure_ascii=False)}\n"
+                    "Use the latest player message to settle or replace this pending action. "
+                    "Continue the same beat when the answer resolves it.\n"
+                )
+            if GM_DIRECTION.match(text):
+                context += "The player's message is guidance to the GM. Keep it out of character dialogue.\n"
+        correction = ""
+        for attempt in range(2):
+            state = self.physics.to_dict()
+            prompt = self.composer.compose(
+                text, state["energy"], state["space"], "FREE_ADVENTURE",
+                history=recent, include_vitals=False, scene_context=context + correction,
+            )
+            raw = self.llm.generate(prompt, temperature=0.55, response_schema=STORY_SCHEMA)
+            if not raw:
+                raise UnresolvedTurn("[System] LLM offline or timed out.")
+            try:
+                if has_credential(raw):
+                    raise ValueError("The draft appears to contain a credential.")
+                draft = StoryTurn.model_validate_json(raw)
+                if draft.clarification:
+                    if (recalling or draft.scene.destination or draft.scene.places or draft.scene.companions or draft.updates
+                            or draft.object_changes or draft.narration not in {None, "", draft.clarification}
+                            or not draft.clarification.endswith("?")):
+                        raise ValueError("Ask one intent question and leave the story, beat, and narration unchanged.")
+                    resolve_scene(self.story, draft.scene, "", "", len(self.transcript) + 1)
+                    self.story = self.story.model_copy(
+                        update={"pending_intent": PendingIntent(action=pending.action if pending else text,
+                                                               question=draft.clarification)}
+                    )
+                    return draft.clarification
+                if not draft.narration:
+                    raise ValueError("Write narration or ask a clarification.")
+                draft.narration = without_scene_heading(player_narration(draft.narration))
+                if draft.scene.destination:
+                    draft.narration = without_scene_heading(
+                        draft.narration, proposed_place(self.story, draft.scene.destination),
+                    )
+                if not draft.narration:
+                    raise ValueError("Describe what happens in the scene, beyond its heading.")
+                self.validator.validate(draft.narration)
+                if recalling:
+                    if (draft.scene.destination or draft.scene.places or draft.scene.companions
+                            or draft.updates or draft.object_changes):
+                        raise ValueError("Answer the recall request without advancing or changing the story.")
+                    resolve_scene(self.story, draft.scene, "", "", len(self.transcript) + 1)
+                    return draft.narration
+                witness_index = None
+                if stops_at_threshold(self.story, draft.scene, draft.narration):
+                    draft.scene = draft.scene.model_copy(update={"destination": None, "companions": []})
+                elif scene_needs_review(self.story, draft.scene, draft.narration):
+                    review = self.llm.generate(
+                        scene_review_prompt(self.story, draft.scene, draft.narration), temperature=0,
+                        response_schema=SCENE_AUDIT_SCHEMA,
+                    )
+                    if not review:
+                        raise ValueError("The location review could not settle where the player ends the turn.")
+                    if has_credential(review):
+                        raise ValueError("The scene review appears to contain a credential.")
+                    try:
+                        audit = SceneAudit.model_validate_json(review)
+                    except ValidationError as error:
+                        raise ValueError("Return an unambiguous scene transition grounded in the narration.") from error
+                    draft.scene, witness_index = reconcile_scene(self.story, draft.scene, audit, draft.narration)
+                story = self.story.resolve(draft, action, len(self.transcript) + 1, witness_index=witness_index)
+            except ValueError as error:
+                reason = "Return the requested story JSON." if isinstance(error, ValidationError) else str(error)
+                print(f"[Lichen] Free Adventure draft {attempt + 1} rejected: {reason}")
+                correction = f"Correct the rejected draft. {reason}\n"
+                continue
+            transition = story.scene_events[-1] if len(story.scene_events) > len(self.story.scene_events) else None
+            outcomes = object_outcomes(story.object_events[len(self.story.object_events):], story.entries, draft.narration)
+            self.story = story
+            narration = "\n\n".join([without_scene_heading(draft.narration, story.scene), *outcomes])
+            return f"## {story.scene}\n\n{narration}" if transition else narration
+        raise UnresolvedTurn("[System] The narrator couldn't continue from the saved story. You can try again.")
+
+    def _structured_turn(self, text: str, *, opening_mode: PlayMode | None = None) -> str:
         scene = self.cmd_processor.scene()
         origin = self.cartographer.get_room(self.cartographer.current_room)
         passage = outward_passage(text, origin)
@@ -287,6 +490,17 @@ class LichenEngine:
             context += f"\nThe player is following the uncharted exit {route[1]}. Name the destination.\n"
         elif origin is None and not route:
             context += "\nThis is the opening turn. Establish a room from the player's premise.\n"
+            if opening_mode == "free":
+                context += (
+                    "Open an improvised story. In narration, show how the player's stated character "
+                    "fits the scene and bring their stated situation or story hook into play. "
+                    "Use one concrete setting detail and a situation already in motion. "
+                    "Record the people present in characters. Leave the player's first action open.\n"
+                )
+            elif opening_mode == "text":
+                context += (
+                    "Put the complete opening in the room description. Leave the player's first action open.\n"
+                )
         observation = bool(OBSERVATION.match(text))
         social = bool(
             origin and not route and not passage
@@ -370,6 +584,8 @@ class LichenEngine:
                 self.cartographer.confirm_traversal(origin.slug, "OUT", recorded.slug)
             if origin is not recorded:
                 self.cmd_processor.pending_transfer = None
+            if opening_mode == "free":
+                return f"## {recorded.name}\n\n{without_scene_heading(draft.narration, recorded.name)}"
             if origin is not recorded or route:
                 return self.cmd_processor.describe_room(recorded)
             return draft.narration
