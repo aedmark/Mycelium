@@ -835,7 +835,12 @@
                         body: JSON.stringify(pendingDelivery)
                     });
 
-                    if (!res.ok) throw new Error('Lichen turn request failed');
+                    if (!res.ok) {
+                        // A busy or expired turn commits nothing, so the typed action
+                        // keeps its request id and can be retried as the same turn.
+                        const problem = await res.json().catch(() => ({}));
+                        throw new Error(problem.error ?? 'The turn request failed.');
+                    }
                     const data = await res.json();
                     pendingDelivery = null;
 
@@ -847,10 +852,8 @@
                 } catch (err) {
                     userMessage.remove();
                     input.value = text;
-                    const eDiv = document.createElement('div');
-                    eDiv.className = 'error-msg';
-                    eDiv.innerText = `[API Error] Failed to connect to Lichen server.`;
-                    output.appendChild(eDiv);
+                    appendText(output, 'error-msg', `[API Error] ${err.message}`);
+                    output.scrollTop = output.scrollHeight;
                 } finally {
                     input.disabled = false;
                     exportSnapshot.disabled = false;

@@ -47,6 +47,15 @@
                 appendLine(`root@spore:~$ ${text}`, '#ff9900');
                 out.scrollTop = out.scrollHeight;
                 const res = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text})});
+                if(!res.ok) {
+                    // A busy or expired turn saved nothing, so the command stays in
+                    // the prompt and can be sent again without losing the draft.
+                    const problem = await res.json().catch(() => ({}));
+                    inp.value = text;
+                    appendLine(`[API Error] ${problem.error ?? 'The turn request failed.'}`, '#ff3333');
+                    out.scrollTop = out.scrollHeight;
+                    return;
+                }
                 const data = await res.json();
                 appendLine(data.response);
                 out.scrollTop = out.scrollHeight;
