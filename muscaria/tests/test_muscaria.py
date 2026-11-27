@@ -1,7 +1,10 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from unittest.mock import Mock
 
 import pytest
 
+from mycelium.tests.test_chat_api import post_chat
 from muscaria.engine import MuscariaEngine
 
 def test_muscaria_initialization():
@@ -38,3 +41,43 @@ def test_turn_validates_each_draft_with_current_vitals(drafts, accepted):
         assert "Cortisol: 0.25" in calls[1].args[0]
         assert "profoundly inspired" not in calls[1].args[0]
     assert engine.physics.energy.stamina == pytest.approx(98.2)
+
+
+@pytest.mark.parametrize("late", ["success", "crash"])
+def test_abandoned_turn_cannot_change_the_next_reply(tmp_path, monkeypatch, late):
+    monkeypatch.chdir(tmp_path)
+    from muscaria import api
+
+    engine = MuscariaEngine(db_path=str(tmp_path / "muscaria.db"))
+    monkeypatch.setattr(api, "engine", engine)
+    monkeypatch.setattr(api.turns, "timeout", 0.3)
+    started, release = Event(), Event()
+
+    class GatedModel:
+        def generate(self, *args, **kwargs):
+            started.set()
+            assert release.wait(timeout=10)
+            if late == "crash":
+                raise AttributeError("late worker crash")
+            return "A held idea."
+
+    engine.llm = GatedModel()
+    stamina = engine.physics.energy.stamina
+    dopamine = engine.physics.energy.dopamine
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(post_chat, api.app, message="Hold the idea.")
+        try:
+            assert started.wait(timeout=5)
+            assert post_chat(api.app, message="Overlap.")[0] == 409
+            assert pending.result(timeout=5)[0] == 504
+        finally:
+            release.set()
+        assert api.turns.wait_idle(timeout=5)
+
+    assert engine.physics.energy.stamina == stamina
+    assert engine.physics.energy.dopamine == dopamine
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "A fresh idea."
+    status, result = post_chat(api.app, message="Imagine something new.")
+    assert (status, result["response"]) == (200, "A fresh idea.")
+    assert engine.physics.energy.stamina == pytest.approx(stamina - 1.2)

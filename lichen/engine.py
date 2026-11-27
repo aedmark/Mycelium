@@ -15,6 +15,7 @@ from mycelium.physics import PhysicsPacket
 from mycelium.composer import PromptComposer, ResponseValidator
 from mycelium.store import HalcyonStore
 from mycelium.llm import OllamaInterface
+from mycelium.turn_guard import TurnTimeout
 
 from lichen.inventory import GordonKnot, item_name_key
 from lichen.cartographer import Cartographer, Room
@@ -195,7 +196,7 @@ class LichenEngine:
         self.transcript.append((message, reply))
         self.context_history.append((message[:MAX_HISTORY_TEXT], reply[:MAX_HISTORY_TEXT]))
 
-    def process_input(self, text: str, request_id: str | None = None) -> str:
+    def process_input(self, text: str, request_id: str | None = None, aborted=None) -> str:
         text = text.strip()
         if not text:
             return "[System] Enter an adventure turn."
@@ -211,6 +212,15 @@ class LichenEngine:
         except UnresolvedTurn as error:
             checkpoint.restore(self, before)
             return str(error)
+        except BaseException:
+            # A crash during generation must not leave half a turn in memory.
+            checkpoint.restore(self, before)
+            raise
+        if aborted is not None and aborted():
+            # A caller that stopped waiting cannot leave a played turn behind,
+            # and its draft must not reach the next prompt.
+            checkpoint.restore(self, before)
+            raise TurnTimeout()
         after = checkpoint.capture(self)
         if before != after:
             if self.mode is None:

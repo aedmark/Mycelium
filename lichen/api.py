@@ -20,11 +20,14 @@ from pydantic import Field, ConfigDict
 
 from lichen.engine import PAUSE_PLAY, LichenEngine, UnresolvedTurn
 from mycelium.chat_intake import has_credential
+from mycelium.turn_guard import TurnBusy, TurnGuard, TurnTimeout
 
 app = FastAPI(title="Lichen Adventure API")
 
 # Initialize Engine globally for the session
 engine = LichenEngine()
+# Chat runs off the event loop and one turn owns the world at a time.
+turns = TurnGuard()
 
 # Setup static directory
 static_dir = os.path.join(os.path.dirname(__file__), "static")
@@ -234,10 +237,18 @@ async def clear_conversation(request: AdventureAction):
 
 
 @app.post("/api/chat")
-async def chat(request: ChatRequest):
-    response_text = engine.process_input(
-        request.message, str(request.request_id) if request.request_id else None
-    )
+def chat(request: ChatRequest):
+    try:
+        response_text = turns.run(
+            lambda abandoned: engine.process_input(
+                request.message, str(request.request_id) if request.request_id else None,
+                aborted=abandoned,
+            )
+        )
+    except TurnBusy:
+        return JSONResponse({"error": "The previous turn is still in progress."}, status_code=409)
+    except TurnTimeout:
+        return JSONResponse({"error": "This turn took too long. The world was not changed."}, status_code=504)
     return {"response": response_text, **state_payload()}
 
 @app.get("/api/context-snapshot")

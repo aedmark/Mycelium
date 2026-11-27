@@ -1,11 +1,13 @@
 import json
 import yaml
 import os
+from copy import deepcopy
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.physics import PhysicsPacket
 from mycelium.composer import PromptComposer, ResponseValidator
 from mycelium.store import HalcyonStore
 from mycelium.llm import OllamaInterface
+from mycelium.turn_guard import TurnTimeout
 
 class MuscariaEngine:
     """
@@ -45,7 +47,21 @@ class MuscariaEngine:
         
         print("[Muscaria] The Muse is Awake.\n")
 
-    def process_input(self, text: str) -> str:
+    def process_input(self, text: str, aborted=None) -> str:
+        before = deepcopy(self.physics)
+        try:
+            reply = self._turn(text)
+        except BaseException:
+            # A crash during generation must not leave half a turn charged.
+            self.physics = before
+            raise
+        if aborted is not None and aborted():
+            # The caller stopped waiting, so neither draft nor chemistry lands.
+            self.physics = before
+            raise TurnTimeout()
+        return reply
+
+    def _turn(self, text: str) -> str:
         # 1. Biological Processing via Mycelium
         vector = self.lexicon.vectorize(text)
         
@@ -63,7 +79,10 @@ class MuscariaEngine:
             # Each rejection changes the stress and inspiration that shape the next draft.
             state = self.physics.to_dict()
             prompt = self.composer.compose(text, state["energy"], state["space"], "CREATIVE")
-            raw_response = self.llm.generate(prompt, temperature=0.8)
+            try:
+                raw_response = self.llm.generate(prompt, temperature=0.8)
+            except (OSError, ValueError, AttributeError):
+                return "[System] LLM offline."
             if not raw_response: return "[System] LLM offline."
             try:
                 self.validator.validate(raw_response)

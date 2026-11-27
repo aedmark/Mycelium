@@ -1,7 +1,10 @@
-from unittest.mock import MagicMock
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+from unittest.mock import MagicMock, Mock
 
 import pytest
 
+from mycelium.tests.test_chat_api import post_chat
 from spore.engine import SporeEngine
 
 def test_spore_initialization():
@@ -42,3 +45,41 @@ def test_turn_sends_actual_drag_and_keeps_technical_retry_policy(drafts, accepte
         assert "Cortisol: 0.10" in call.args[0]
         assert call.kwargs == {"temperature": 0.1}
     assert engine.physics.energy.stamina == pytest.approx(98.2)
+
+
+@pytest.mark.parametrize("late", ["success", "crash"])
+def test_abandoned_turn_cannot_change_the_next_reply(tmp_path, monkeypatch, late):
+    monkeypatch.chdir(tmp_path)
+    from spore import api
+
+    engine = SporeEngine(db_path=str(tmp_path / "spore.db"))
+    monkeypatch.setattr(api, "engine", engine)
+    monkeypatch.setattr(api.turns, "timeout", 0.3)
+    started, release = Event(), Event()
+
+    class GatedModel:
+        def generate(self, *args, **kwargs):
+            started.set()
+            assert release.wait(timeout=10)
+            if late == "crash":
+                raise AttributeError("late worker crash")
+            return "def held(): pass"
+
+    engine.llm = GatedModel()
+    stamina = engine.physics.energy.stamina
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(post_chat, api.app, message="Hold the kernel.")
+        try:
+            assert started.wait(timeout=5)
+            assert post_chat(api.app, message="Overlap.")[0] == 409
+            assert pending.result(timeout=5)[0] == 504
+        finally:
+            release.set()
+        assert api.turns.wait_idle(timeout=5)
+
+    assert engine.physics.energy.stamina == stamina
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "def next(): pass"
+    status, result = post_chat(api.app, message="Write the next function.")
+    assert (status, result["response"]) == (200, "def next(): pass")
+    assert engine.physics.energy.stamina == pytest.approx(stamina - 1.2)

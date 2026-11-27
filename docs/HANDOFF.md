@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-11-27. The independent repair milestone from the BoneAmanita pull list is complete._
+_Last updated: 2026-11-27. The turn-lifetime milestone from the BoneAmanita pull list is complete._
 
 ## Current state
 
@@ -16,6 +16,11 @@ letter's opening from matching action and outcome pairs in older saves. Play his
 full active log and archived adventures. The GM receives relevant older notes and turns within a
 fixed context budget.
 The launch flag supplies the mode for an older active checkpoint during its first upgrade.
+
+All three fruiting bodies run generation off the event loop. A shared turn guard leases the world to one
+turn at a time: overlapping requests are refused, a turn that outlives its lease cannot commit, and a
+late success or crash restores the world it found. Lichen answers a repeated turn ID with the committed
+reply without charging stamina or replaying the action.
 
 GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 `lichen/The Compass Engine.pdf` during the session wrap-up.
@@ -38,8 +43,8 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 
 ## Next steps
 
-1. Start milestone 2 of the [proposed BoneAmanita pulls](../ROADMAP.md#proposed-boneamanita-pulls):
-   protect the lifetime of a turn and move blocking generation off the event loop.
+1. Start milestone 3 of the [proposed BoneAmanita pulls](../ROADMAP.md#proposed-boneamanita-pulls):
+   make depletion playable in Spore and Muscaria.
 2. Resume P4-10 at the Text Adventure rule and live replay work in the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
 3. Keep Free Adventure in preview until a shared premise can survive restart in both modes.
@@ -47,18 +52,6 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 3 (2026-11-26)
-
-Implemented P4-03 on the existing core chat path. Offline API tests cover startup, recall, bounded history,
-session isolation, reset on app restart, credential rejection, and structured failures.
-The four offline package suites passed (29 tests). A live two-turn smoke test with `mistral-nemo:latest`
-recalled `Fern` on the second turn. The first reply added a mycelial aside to the requested brief acknowledgement.
-
-The retention decision was then revised to save completed exchanges and vitals through refresh, disconnect,
-and server restart, with explicit controls to start, reopen, and delete conversations.
-The revised offline suites passed (31 tests). An actual Uvicorn restart preserved the transcript and vitals,
-and the follow-up with local Ollama returned `Fern` from the recovered context.
 
 ### Session 4 (2026-11-26)
 
@@ -190,3 +183,20 @@ Completed milestone 1 of the proposed BoneAmanita pulls.
 - The Free Adventure snapshot exports objects at the current scene and the scene where the last
   transfer into the player's possession happened. Core Chat answers the pickup from that origin and
   withholds an item the record never shows.
+
+### Session 13 (2026-11-27)
+
+Completed milestone 2 of the proposed BoneAmanita pulls.
+
+- `mycelium/turn_guard.py` leases the engine to one worker at a time. A second request is refused with
+  409, a turn that outlives its lease returns 504, and the abandoned worker sees the flag before its
+  commit and restores the world it found.
+- Lichen, Spore, and Muscaria chat endpoints are now synchronous handlers, so FastAPI runs generation in
+  its threadpool instead of blocking the event loop. A state read during a held generation returns the
+  committed turn.
+- Each engine restores its starting vitals and world when generation raises or is abandoned. Spore and
+  Muscaria also treat a model crash like an offline model instead of returning a server error.
+- New HTTP tests hold a generation open, read `/api/state`, force overlap, timeout, late success, and
+  late crash, then verify the next reply and saved world. A lost Lichen response retried with the same
+  turn ID returns the original reply with one action, one stamina charge, and one receipt.
+- The four offline package suites reported 144 passed.

@@ -1,12 +1,14 @@
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import os
 from .engine import SporeEngine
+from mycelium.turn_guard import TurnBusy, TurnGuard, TurnTimeout
 
 app = FastAPI(title="Spore Technical")
 engine = SporeEngine()
+turns = TurnGuard()
 
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
@@ -14,8 +16,15 @@ app.mount("/static", StaticFiles(directory=static_dir), name="static")
 class ChatRequest(BaseModel): message: str
 
 @app.post("/api/chat")
-async def chat(request: ChatRequest):
-    response = engine.process_input(request.message)
+def chat(request: ChatRequest):
+    try:
+        response = turns.run(
+            lambda abandoned: engine.process_input(request.message, aborted=abandoned)
+        )
+    except TurnBusy:
+        return JSONResponse({"error": "The previous turn is still in progress."}, status_code=409)
+    except TurnTimeout:
+        return JSONResponse({"error": "This turn took too long. Nothing was saved."}, status_code=504)
     vitals = {
         "stamina": engine.physics.energy.stamina,
         "dopamine": engine.physics.energy.dopamine,
