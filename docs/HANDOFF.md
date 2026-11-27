@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-11-27. The depletion milestone from the BoneAmanita pull list is complete._
+_Last updated: 2026-11-27. The recall milestone from the BoneAmanita pull list is complete._
 
 ## Current state
 
@@ -26,6 +26,11 @@ Spore and Muscaria now spend ATP for a delivered reply. Below 30 ATP they append
 at zero ATP they refuse new work before charging or calling the model, and `/rest` restores 45 ATP
 without touching dopamine or cortisol. A model outage or a firewall stop refunds the turn's ATP.
 
+Core Chat answers a question that reaches past the six-exchange window from up to three older turns in the
+same saved chat. The evidence is read out of the stored transcript by word overlap, so no index, embedding,
+or second copy exists, and deleting the chat withdraws the memory. Recall stays inside one chat and leaves
+an attached snapshot as separate fictional context.
+
 GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 `lichen/The Compass Engine.pdf` during the session wrap-up.
 
@@ -39,6 +44,7 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 - [OBSERVED] A Lichen HTTP restart recovered Hall, recent dialogue, the Workshop pickup, and the south
   return route. The Power Pack was still in Workshop.
 - [OBSERVED] A live run through the default Core Chat API delivered three HTTP 200 replies and recalled Juniper and fern after a subject change.
+- [OBSERVED] A matched live recall pair on `gemma4:12b` answered the old fern name only with the recall block, and neither arm invented an unrecorded pot. [Recall trial](archive/RECALL_RESULTS.md)
 - [OBSERVED] The 3x manual validates its structure and local evidence and has zero strict review findings. [Documentation map](README.md#3x-manual)
 - [CONTRACT] The core dependency, database, schema, and chat retention constraints have stable references. [Invariant index](INVARIANTS.md)
 - [OBSERVED] Both systems delivered replies on all ten matched turns in P4-04. The maintainer preferred BoneAmanita in all three blind pairs and flagged its repeated greeting. [Results and trace](archive/CONVERSATION_RESULTS.md)
@@ -47,24 +53,19 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 
 ## Next steps
 
-1. Start milestone 4 of the [proposed BoneAmanita pulls](../ROADMAP.md#proposed-boneamanita-pulls):
-   agree on who owns a memory, then retrieve evidence from an existing saved conversation.
-2. Read the new low-ATP behavior beside the parent's brief low-energy reply in the sibling
+1. Start milestone 5 of the [proposed BoneAmanita pulls](../ROADMAP.md#proposed-boneamanita-pulls):
+   extend the mode with the strongest demonstrated need.
+2. Read the [recall trial](archive/RECALL_RESULTS.md) replies as a maintainer and decide whether a
+   cross-chat or person-level memory earns its own trial.
+3. Read the new low-ATP behavior beside the parent's brief low-energy reply in the sibling
    BoneAmanita checkout.
-3. Resume P4-10 at the Text Adventure rule and live replay work in the
+4. Resume P4-10 at the Text Adventure rule and live replay work in the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
-4. Keep Free Adventure in preview until a shared premise can survive restart in both modes.
+5. Keep Free Adventure in preview until a shared premise can survive restart in both modes.
 
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 5 (2026-11-26)
-
-Completed P4-06. All three fruiting bodies send measured drag, and Lichen and Muscaria recompose with updated
-vitals after a rejection. Muscaria validates its first draft and uses one call if it passes. New offline
-regressions reproduced the drag and draft-handling defects before the fix. The full offline run reported
-48 passed.
 
 ### Session 6 (2026-11-26)
 
@@ -225,3 +226,29 @@ Completed milestone 3 of the proposed BoneAmanita pulls.
   lighthouse prompt in one sentence. Both spent 1.2 ATP, so a technical answer stays usable at low ATP.
 - The parent's live low-energy reply was not compared here: its checkout sits outside this repository.
   The comparison in the record is the parent's brief reply and Lichen's tested low-stamina beat.
+
+### Session 15 (2026-11-27)
+
+Completed milestone 4 of the proposed BoneAmanita pulls.
+
+- An ordinary fact now belongs to the chat that recorded it (D-008). Core Chat reads up to three older turns
+  out of that chat's own stored transcript by word overlap, names each turn's position, and says a later
+  turn outweighs an earlier one, so a renamed plant stays resolvable beside its old name.
+- Nothing is indexed or embedded and no second copy is written, so deleting a chat removes the only copy.
+  Recall stays inside one chat, ignores filler words, excerpts each field to 300 characters, and is skipped
+  when the six-exchange window already carries the answer or a snapshot answers a pickup directly.
+- New offline tests cover an old fact, a later correction, a deferred question, the same name in another
+  chat, an attached snapshot, restart, and deletion. They also check the three-turn bound, the excerpt
+  limit, and a stopword-only question recalling nothing. The four offline suites reported 160 passed.
+- [OBSERVED] A matched live pair on `gemma4:12b` shared one twelve-turn history and three probes. With the
+  window alone the model denied ever hearing the fern's name; with recall it answered "You originally
+  called the fern Juniper, but your niece renamed it Basil." The deferred-question probe did not separate
+  the arms, because turn 8 inside the window already referred to the March trip. Neither arm invented the
+  pot. Recall added about 900 characters to a 2,500-character prompt and one call per probe.
+- [OBSERVED] A deterministic paraphrase probe used twelve turns outside the window and fourteen questions.
+  Inflected word forms sharing a four-letter stem raised finding the right older turn from 9/14 to 11/14
+  and first place from 6/14 to 8/14, with no previously found turn lost. The three misses share no word with
+  the turn that holds the answer, which is the case for an embedding later.
+  [Paraphrase probe](archive/RECALL_RESULTS.md#paraphrase-probe)
+- The maintainer has not read the pair yet; the recorded judgment is this session's reading.
+  [Recall trial](archive/RECALL_RESULTS.md)

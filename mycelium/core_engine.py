@@ -10,6 +10,7 @@ from .composer import PromptComposer, ResponseValidator
 from .lexicon import LinguisticAnalyzer
 from .llm import OllamaInterface
 from .physics import PhysicsPacket
+from .recall import format_recall, recalled_turns
 
 
 MAX_MESSAGE_CHARS = 4_000
@@ -75,6 +76,8 @@ class MyceliumEngine:
             session.exchanges.append((text, answer))
             return answer
 
+        # The transcript is the only copy, so a question that reaches past the window reads it directly.
+        recalled = recalled_turns(session.exchanges, text, MAX_EXCHANGES)
         for _ in range(3):
             # Cortisol from a rejected draft shapes the next attempt's prompt.
             prompt = self.composer.compose(
@@ -82,6 +85,7 @@ class MyceliumEngine:
                 session.vitals(),
                 physics.to_dict()["space"],
                 history=session.exchanges[-MAX_EXCHANGES:],
+                recalled_context=format_recall(recalled) if recalled else None,
                 adventure_context=snapshot.model_dump_json() if snapshot else None,
             )
             try:

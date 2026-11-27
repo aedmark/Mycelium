@@ -43,6 +43,17 @@ which keeps a technical answer usable while the tank is low. `/rest` restores 45
 vital, so recovery is judged separately from chemistry. The parent's brief low-energy reply is the model;
 Lichen's opt-in pause already uses the same 45-ATP breather.
 
+## D-008 Recall a memory from the chat that recorded it (2026-11-27, accepted)
+
+An ordinary fact belongs to the chat that recorded it. Core Chat keeps the one stored transcript and reads
+it when a question reaches past the six-exchange window, so a memory is recalled only in its own chat and
+withdrawn when that chat is deleted. The trial adds a bounded, verbatim evidence block scored by word
+overlap: no index, no embedding, and no second store. Cross-chat and person-level memory stay out of scope
+until this read shows value, and the explicit Lichen snapshot remains the only channel for another app's
+state. Naming each turn's position is what lets a later correction outweigh the fact it replaces. A question
+that reuses a stored word in another form matches it; a true synonym does not, which the paraphrase probe
+records as the remaining gap before any embedding earns its place. [Recall trial](archive/RECALL_RESULTS.md)
+
 ## Q-001 Conversation retention and credential handling (2026-11-26, decided for P4-03)
 
 Conversation stores its transcript and vitals locally so the user can resume after a browser refresh, a

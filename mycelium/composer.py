@@ -57,7 +57,7 @@ class PromptComposer:
         self, user_query: str, bio_state: Dict[str, Any], physics_state: Dict[str, Any],
         template_key: str = "DEFAULT", *, history: Iterable[tuple[str, str]] = (),
         adventure_context: str | None = None, include_vitals: bool = True,
-        scene_context: str | None = None,
+        scene_context: str | None = None, recalled_context: str | None = None,
     ) -> str:
         template = self.system_prompts.get(template_key, "You are Mycelium.\n{self_claims}")
         claims_text = self._compile_claims(bio_state)
@@ -69,6 +69,9 @@ class PromptComposer:
         if include_vitals:
             prompt += f"[BIOLOGY] Stamina: {bio_state.get('stamina', 100):.1f} | Cortisol: {bio_state.get('cortisol', 0.1):.2f}\n"
             prompt += f"[PHYSICS] Drag: {physics_state.get('narrative_drag', 0.6):.2f}\n\n"
+        # Older evidence comes before the window so the prompt reads oldest turn first.
+        if recalled_context:
+            prompt += recalled_context + "\n\n"
         exchanges = [{"user": user, "assistant": reply} for user, reply in history]
         if exchanges:
             prompt += f"Earlier chat exchanges (JSON):\n{json.dumps(exchanges, ensure_ascii=False)}\n\n"

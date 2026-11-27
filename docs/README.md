@@ -43,6 +43,7 @@ under the [MIT license](../tools/three_x/LICENSE).
 | [Single-pass prompt results](archive/SINGLE_PASS_RESULTS.md) | Maintainers | Prompt variant, human judgments, and measured behavior | General claims about model quality |
 | [Blind model comparison](archive/MODEL_TRIAL_PANEL.md) | Reviewers | Matched live replies for the P4-08 model read | Model identities or final model choice |
 | [Model trial results](archive/MODEL_TRIAL_RESULTS.md) | Maintainers | Blind preferences and conditions for the Core Chat model recommendation | General claims about model quality |
+| [Recall trial results](archive/RECALL_RESULTS.md) | Maintainers | Matched window-only and window-plus-recall replies, and the conditions for the memory decision | General claims about model quality |
 | `DECISIONS.md` | Future decision-makers | Rationale and alternatives for durable choices | Routine implementation detail |
 | `TESTING.md` | Contributors and release owners | Verification commands, coverage boundaries, known pitfalls | A duplicate of current test results |
 | `SECURITY.md` | Users and developers | Sensitive assets, trust boundaries, reporting, secure defaults | Full operational incident history |

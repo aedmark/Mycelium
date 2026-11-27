@@ -19,6 +19,11 @@ generation settings recorded.
 The offline Core Chat API suite checks that the default generation request sends `gemma4:12b` and
 `think: false`. Use the [local setup](../README.md#usage) for a live check.
 
+`mycelium/tests/test_recall.py` covers recall from the chat's own transcript: an old fact, a later
+correction, a deferred question, session isolation, an attached snapshot, restart, and deletion, plus the
+three-turn bound and excerpt limit. Judge recall wording in live transcripts; the offline tests verify which
+evidence reaches the prompt.
+
 The Lichen snapshot tests use deterministic room drafts so pickup state, item identity, and origin are
 repeatable. Core Chat tests verify attachment intake, session isolation, and persistence after restart.
 Lichen's Adventure tests also exercise checkpoint recovery, rollback on save failure, reciprocal routes,

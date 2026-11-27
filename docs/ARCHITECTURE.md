@@ -56,6 +56,15 @@ number of exchanges it last saw so it can reconcile a lost reply before a retry.
 model call and do not enter the transcript. Only successful exchanges enter the transcript. A restart during a
 turn can interrupt it before it commits.
 
+A question that reaches past that window is answered from up to three older turns read out of the same
+stored transcript by word overlap, with a newer turn winning a tie and each field excerpted to 300
+characters. The evidence block names each turn's position and says a later turn outweighs an earlier one,
+so a correction stays readable beside the fact it replaces. There is no index, embedding, or second copy,
+which keeps deletion complete. Recall stays inside one chat and leaves an attached snapshot as separate
+fictional context. Word forms that share a four-letter stem count as the same evidence, so "repot" finds
+"repotted"; a true synonym does not, and that measured gap is the case for an embedding rather than an
+index. [Recall](../mycelium/recall.py) · [Recall trial](archive/RECALL_RESULTS.md)
+
 ## Lichen snapshot handoff
 
 Lichen lists takeable objects separately from points of interest. A successful `/take` moves the

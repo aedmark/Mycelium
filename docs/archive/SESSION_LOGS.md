@@ -28,3 +28,10 @@ and the follow-up with local Ollama returned `Fern` from the recovered context.
 Adopted the 3x manual and selected Vedas evidence practices. Reviewed Hypervisor v7.0 against the running
 architecture and fixed the approved stamina threshold gap. The [foundation review](FOUNDATION_REVIEW.md)
 records the exact inputs and remaining transfer work. Live conversation quality remains to be measured in P4-04.
+
+### Session 5 (2026-11-26)
+
+Completed P4-06. All three fruiting bodies send measured drag, and Lichen and Muscaria recompose with updated
+vitals after a rejection. Muscaria validates its first draft and uses one call if it passes. New offline
+regressions reproduced the drag and draft-handling defects before the fix. The full offline run reported
+48 passed.
