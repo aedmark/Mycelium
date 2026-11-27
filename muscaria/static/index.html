@@ -28,14 +28,23 @@
     <script>
         const inp = document.getElementById('inp');
         const out = document.getElementById('output');
+        // Prompts and replies may quote code or HTML. Keep them literal rather than
+        // letting the browser interpret a draft as markup.
+        function appendLine(text, color) {
+            const line = document.createElement('div');
+            line.textContent = text;
+            line.style.marginTop = '1em';
+            if (color) line.style.color = color;
+            out.appendChild(line);
+        }
         inp.addEventListener('keypress', async (e) => {
             if(e.key === 'Enter' && inp.value) {
                 const text = inp.value; inp.value = '';
-                out.innerHTML += `\n\n<span style="color:#ff99ff;">> ${text}</span>`;
+                appendLine(`> ${text}`, '#ff99ff');
                 out.scrollTop = out.scrollHeight;
                 const res = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text})});
                 const data = await res.json();
-                out.innerHTML += `\n\n${data.response}`;
+                appendLine(data.response);
                 out.scrollTop = out.scrollHeight;
                 document.getElementById('v-stam').innerText = data.vitals.stamina.toFixed(1);
                 document.getElementById('b-stam').style.width = Math.min(100, data.vitals.stamina) + '%';

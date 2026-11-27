@@ -2,12 +2,15 @@
 
 import re
 from collections import Counter
+from datetime import datetime
 from typing import TYPE_CHECKING, Annotated, Literal
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from pydantic import Field, StringConstraints, model_validator
 
-from mycelium.adventure_snapshot import Label
+from mycelium.adventure_snapshot import (
+    AdventureSnapshot, Label, SnapshotItem, SnapshotPickup, SnapshotRoom,
+)
 
 from .inventory import item_name_key
 from .story_objects import (
@@ -288,6 +291,41 @@ class Story(TurnRecord):
     def possessions(self) -> list[StoryEntry]:
         return [entry for entry in self.entries if entry.kind == "object" and entry.location == "player"]
 
+    def scene_name_at(self, turn: int) -> str:
+        """Name the scene the player occupied when a saved event happened."""
+        names = {scene.scene_id: scene.name for scene in self.scenes}
+        if not self.scene_events:
+            return self.scene
+        if turn < self.scene_events[0].turn:
+            return names[self.scene_events[0].origin]
+        return names[next(event for event in reversed(self.scene_events) if event.turn <= turn).destination]
+
+    def snapshot(self, captured_at: datetime) -> AdventureSnapshot:
+        """Project the story for Core Chat: the scene, its objects, and confirmed pickups."""
+        objects = [entry for entry in self.entries if entry.kind == "object"]
+        last_pickup = None
+        for event in reversed(self.object_events):
+            if event.field != "custody" or event.after != "player":
+                continue
+            # The receiving room is where the player stood when the transfer happened,
+            # not where the later story ends.
+            if item := next((entry for entry in objects if entry.entry_id == event.object_id), None):
+                scene = self.scene_name_at(event.turn)
+                last_pickup = SnapshotPickup(
+                    item=SnapshotItem(id=item.entry_id, name=item.name),
+                    room=SnapshotRoom(id=scene_slug(scene), name=scene),
+                )
+            break
+        return AdventureSnapshot(
+            version=1, source="lichen", captured_at=captured_at,
+            room=SnapshotRoom(id=scene_slug(self.scene), name=self.scene), exits=(),
+            visible_items=tuple(SnapshotItem(id=entry.entry_id, name=entry.name)
+                                for entry in objects if entry.location != "player"
+                                and object_is_nearby(entry, self.entries, self.scene)),
+            inventory=tuple(SnapshotItem(id=entry.entry_id, name=entry.name) for entry in self.possessions),
+            last_pickup=last_pickup,
+        )
+
     def scene_payload(self) -> dict:
         notes = []
         characters = []
@@ -435,6 +473,10 @@ class Story(TurnRecord):
                     and re.search(actor + REPEATED_RECOVERY, narration, re.I)
                     and not re.search(actor + NEW_FALL, narration, re.I)):
                 raise ValueError(f"{character.name} already got up. Continue from where they ended the last beat.")
+
+
+def scene_slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "scene"
 
 
 def story_from_room(

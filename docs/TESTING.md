@@ -7,8 +7,8 @@
 | Module | `<mode>/tests/` | fruiting body turn logic, prompt vitals, retry paths | live LLM | seconds |
 
 ## Commands
-- Run the offline suites with `python -m pytest mycelium/tests lichen/tests muscaria/tests spore/tests`.
-  Root-level `test_*.py` scripts include live Ollama calls during collection.
+- Run the offline suites with plain `pytest`. `pytest.ini` collects only the four package suites.
+  Root-level `test_*.py` scripts are manual smoke runs; they call Ollama and use a temporary database.
 - Run core tests: `pytest mycelium/tests/`
 - Check repository references and handoff evidence with `python3 tools/check_docs.py`. Run the validation
   and build drift checks in the [documentation map](README.md#3x-manual) for manual changes.

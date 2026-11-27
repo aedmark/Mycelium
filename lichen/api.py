@@ -1,11 +1,10 @@
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ValidationError, model_validator
 import os
 import json
 import sqlite3
-import re
 from datetime import datetime, timezone
 from lichen import checkpoint
 from lichen.cartographer import Room
@@ -14,7 +13,7 @@ from lichen.opening import PlayMode, STARTER_ACTIONS
 from lichen.story import Story
 from lichen.turn import PendingTransfer
 from mycelium.physics import PhysicsPacket
-from mycelium.adventure_snapshot import AdventureSnapshot, SnapshotItem, SnapshotPickup, SnapshotRoom
+from mycelium.adventure_snapshot import SnapshotPickup
 from typing import Literal
 from uuid import UUID
 from pydantic import Field, ConfigDict
@@ -94,6 +93,9 @@ class AdventureFile(BaseModel):
     seeded_opening: bool = False
     legacy_prose: bool = False
     story: Story | None = None
+    # The typed Story fills a default version on a versionless file. Remember the
+    # version the file declared so checkpoint migration still recognizes an old save.
+    story_version: int | None = Field(default=None, exclude=True)
     rooms: list[Room]
     current_room: str | None
     offer: tuple[str, str] | None = None
@@ -107,6 +109,14 @@ class AdventureFile(BaseModel):
     visible_from: int = Field(default=0, ge=0)
     turn_receipts: dict[UUID, int] = Field(default_factory=dict)
     physics: PhysicsPacket
+
+    @model_validator(mode="before")
+    @classmethod
+    def note_story_version(cls, values):
+        story = values.get("story") if isinstance(values, dict) else None
+        if isinstance(story, dict):
+            values["story_version"] = story.get("version")
+        return values
 
 
 @app.get("/api/adventure/save")
@@ -136,6 +146,8 @@ async def archived_adventure(archive_id: UUID):
 @app.post("/api/adventure/open")
 async def open_adventure(save: AdventureFile, legacy_mode: PlayMode | None = None):
     data = save.model_dump(mode="json")
+    if save.story is not None and save.story_version is None:
+        data["story"].pop("version", None)
     transcript = save.history if save.transcript is None else save.transcript
     rooms = {room.slug: room for room in save.rooms}
     pending = save.pending_exit
@@ -231,18 +243,8 @@ async def chat(request: ChatRequest):
 @app.get("/api/context-snapshot")
 async def export_snapshot():
     try:
-        if engine.story is None:
-            snapshot = engine.cmd_processor.snapshot()
-        else:
-            scene = engine.story.scene
-            slug = re.sub(r"[^a-z0-9]+", "_", scene.lower()).strip("_") or "scene"
-            snapshot = AdventureSnapshot(
-                version=1, source="lichen", captured_at=datetime.now(timezone.utc),
-                room=SnapshotRoom(id=slug, name=scene), exits=(), visible_items=(),
-                inventory=tuple(SnapshotItem(id=entry.entry_id, name=entry.name)
-                                for entry in engine.story.possessions),
-                last_pickup=None,
-            )
+        snapshot = (engine.cmd_processor.snapshot() if engine.story is None
+                    else engine.story.snapshot(datetime.now(timezone.utc)))
     except ValidationError:
         return JSONResponse({"error": "The current room contains labels that cannot be shared."}, status_code=422)
     if snapshot is None:

@@ -799,6 +799,71 @@ def test_older_story_rebuilds_missed_arrival_and_pickup_without_editing_history(
     assert recovered.store.get_record(checkpoint.CHECKPOINT_KEY)["story"]["version"] == 5
 
 
+def test_versionless_story_file_import_matches_checkpoint_recovery(tmp_path, monkeypatch):
+    database = str(tmp_path / "active.db")
+    monkeypatch.setenv("LICHEN_DB", database)
+    from lichen import api
+
+    engine = LichenEngine(database)
+    monkeypatch.setattr(api, "engine", engine)
+    engine.start_adventure("free", None)
+    versionless = checkpoint.capture(engine)
+    versionless["story"].pop("version")
+    versionless["transcript"] += [
+        ("I take the letter.", LAST_TABLE_PICKUP),
+        ("I head to the mill.", "You arrive at the old mill. The wheel rattles in the current."),
+    ]
+
+    engine.store.put_record(checkpoint.CHECKPOINT_KEY, versionless)
+    restarted = LichenEngine(database)
+    assert restarted.story.scene == "Old Mill"
+    assert [entry.name for entry in restarted.story.possessions] == ["Letter"]
+
+    # The typed import fills a default version unless the file's own version survives.
+    imported_database = str(tmp_path / "imported.db")
+    imported = LichenEngine(imported_database)
+    monkeypatch.setattr(api, "engine", imported)
+    status, state = post_chat(api.app, "/api/adventure/open", **versionless)
+    assert status == 200
+    assert state["room"]["name"] == "Old Mill"
+    assert state["inventory"] == ["Letter"]
+    reopened = LichenEngine(imported_database)
+    assert reopened.story.scene == "Old Mill"
+    assert [entry.name for entry in reopened.story.possessions] == ["Letter"]
+
+
+def test_free_adventure_snapshot_exports_objects_and_pickup_origin(tmp_path, monkeypatch):
+    database = str(tmp_path / "active.db")
+    monkeypatch.setenv("LICHEN_DB", database)
+    from lichen import api
+    from mycelium.adventure_snapshot import AdventureSnapshot
+
+    engine = LichenEngine(database)
+    monkeypatch.setattr(api, "engine", engine)
+    engine.start_adventure("free", None)
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = [
+        draft("You pocket the letter.", object_changes=[change("custody", "on the table", "player")]),
+        draft("You arrive at the old mill. Inside, a lever clatters.",
+              {"kind": "object", "name": "Lever", "location": "on the wall"}, scene="Old Mill"),
+    ]
+    engine.process_input("I pocket the letter.")
+    engine.process_input("I head to the old mill.")
+
+    response = asyncio.run(api.export_snapshot())
+    assert response.status_code == 200
+    snapshot = AdventureSnapshot.model_validate(json.loads(response.body))
+    assert (snapshot.room.id, snapshot.room.name) == ("old_mill", "Old Mill")
+    assert [item.name for item in snapshot.inventory] == ["Letter"]
+    assert [item.name for item in snapshot.visible_items] == ["Lever"]
+    assert snapshot.last_pickup.item.name == "Letter"
+    assert snapshot.last_pickup.room.name == "The Last Table"
+    assert snapshot.pickup_answer("Where did I pick up the letter?") == (
+        "In the saved Lichen snapshot, you picked up Letter in The Last Table."
+    )
+    assert "no confirmed pickup for that item" in snapshot.pickup_answer("Where did I pick up the lantern?")
+
+
 def test_play_history_survives_clear_new_and_import(tmp_path, monkeypatch):
     database = str(tmp_path / "active.db")
     monkeypatch.setenv("LICHEN_DB", database)

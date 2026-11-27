@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-11-26. Free Adventure commits arrivals and pickups and retrieves earlier notes._
+_Last updated: 2026-11-27. The independent repair milestone from the BoneAmanita pull list is complete._
 
 ## Current state
 
@@ -38,19 +38,15 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 
 ## Next steps
 
-1. Resume P4-10 at the Text Adventure rule and live replay work in the
+1. Start milestone 2 of the [proposed BoneAmanita pulls](../ROADMAP.md#proposed-boneamanita-pulls):
+   protect the lifetime of a turn and move blocking generation off the event loop.
+2. Resume P4-10 at the Text Adventure rule and live replay work in the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
-2. Keep Free Adventure in preview until a shared premise can survive restart in both modes.
-3. Trace and test [shared biological state and co-regulation](LICHEN_TURN_PLAN.md#how-biology-should-color-play),
-   starting with a [blind read of the opt-in stamina trial](LICHEN_TURN_PLAN.md#blind-pacing-read).
+3. Keep Free Adventure in preview until a shared premise can survive restart in both modes.
 
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 2: 2026-11-26: Capture the BoneAmanita transition
-
-Recorded predecessor evidence and proposed successor boundaries. Documentation-only handoff.
 
 ### Session 3 (2026-11-26)
 
@@ -179,3 +175,18 @@ dialogue, and cave carving inspection. Firefox checks covered desktop and mobile
 The maintainer approved designing Text Adventure and Free Adventure as distinct play styles with guided
 openings. Mode persistence, the onboarding UI, and the durable Free Adventure story record remain
 pending. The next session should begin from the proposed implementation sequence in the turn plan.
+
+### Session 12 (2026-11-27)
+
+Completed milestone 1 of the proposed BoneAmanita pulls.
+
+- Spore and Muscaria render prompt lines and replies with `textContent`, so an HTML example in a
+  message reaches the terminal verbatim. The innerHTML interpolation that built live markup is gone.
+- Plain `pytest` now discovers only the four package suites through `pytest.ini`. The root smoke
+  scripts stay manual, and the Lichen smoke run uses a temporary checkpoint instead of `lichen.db`.
+- Lichen file import keeps the story version the file declared. The typed model no longer fills a
+  default version before checkpoint migration, so a versionless save recovers the same arrival and
+  pickup from a file as from its own checkpoint.
+- The Free Adventure snapshot exports objects at the current scene and the scene where the last
+  transfer into the player's possession happened. Core Chat answers the pickup from that origin and
+  withholds an item the record never shows.
