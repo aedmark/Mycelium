@@ -9,6 +9,16 @@ from mycelium.store import HalcyonStore
 from mycelium.llm import OllamaInterface
 from mycelium.turn_guard import TurnTimeout
 
+# A low tank shortens the answer; an empty tank stops work until the muse dozes.
+LOW_STAMINA = 30.0
+RESTED_STAMINA = 45.0
+REST_COMMANDS = {"/rest", "/recharge"}
+LOW_STAMINA_HINT = (
+    "\n[STAMINA] ATP is low. Offer one short image or idea in at most three sentences. "
+    "Leave further variations and branches for a rested turn.\n"
+)
+EXHAUSTED = "[System] The creative spark fades. You are exhausted. (ATP = 0) Type /rest to recover."
+
 class MuscariaEngine:
     """
     The Creative Mode Fruiting Body.
@@ -62,6 +72,19 @@ class MuscariaEngine:
         return reply
 
     def _turn(self, text: str) -> str:
+        # A prompt is paid for by the reply it receives, so an empty tank is refused first.
+        stamina_before = self.physics.energy.stamina
+
+        if text.strip().casefold().rstrip(" .!?") in REST_COMMANDS:
+            if stamina_before > LOW_STAMINA:
+                return "[System] The muse is still awake. Save /rest for a low tank."
+            # Rest moves ATP only. Inspiration and stress from the last turn stay as they were.
+            self.physics.energy.stamina = RESTED_STAMINA
+            return f"[System] The muse dozes. Stamina recovered to {RESTED_STAMINA:.0f}."
+
+        if stamina_before <= 0.0:
+            return EXHAUSTED
+
         # 1. Biological Processing via Mycelium
         vector = self.lexicon.vectorize(text)
         
@@ -71,19 +94,22 @@ class MuscariaEngine:
         flow = vector.get("flow", 0.0)
         self.physics.energy.dopamine = min(1.0, self.physics.energy.dopamine + (flow * 0.1))
         
-        if self.physics.energy.stamina <= 0.0:
-            return "[System] The creative spark fades. You are exhausted. (ATP = 0)"
-            
         max_retries = 3
         for attempt in range(max_retries):
             # Each rejection changes the stress and inspiration that shape the next draft.
             state = self.physics.to_dict()
             prompt = self.composer.compose(text, state["energy"], state["space"], "CREATIVE")
+            if stamina_before <= LOW_STAMINA:
+                prompt += LOW_STAMINA_HINT
             try:
                 raw_response = self.llm.generate(prompt, temperature=0.8)
             except (OSError, ValueError, AttributeError):
+                # Nothing reached the writer, so the turn is not charged.
+                self.physics.energy.stamina = stamina_before
                 return "[System] LLM offline."
-            if not raw_response: return "[System] LLM offline."
+            if not raw_response:
+                self.physics.energy.stamina = stamina_before
+                return "[System] LLM offline."
             try:
                 self.validator.validate(raw_response)
                 return raw_response
@@ -91,4 +117,6 @@ class MuscariaEngine:
                 self.physics.energy.cortisol = min(1.0, self.physics.energy.cortisol + 0.2)
                 self.physics.energy.dopamine = max(0.0, self.physics.energy.dopamine - 0.1)
                 if attempt == max_retries - 1:
+                    # The firewall kept every draft: stress remains, the ATP charge does not.
+                    self.physics.energy.stamina = stamina_before
                     return f"[FIREWALL REJECTION]: {e}"

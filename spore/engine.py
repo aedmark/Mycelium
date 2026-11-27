@@ -9,6 +9,16 @@ from mycelium.store import HalcyonStore
 from mycelium.llm import OllamaInterface
 from mycelium.turn_guard import TurnTimeout
 
+# A low tank shortens the answer; an empty tank stops work until the kernel rests.
+LOW_STAMINA = 30.0
+RESTED_STAMINA = 45.0
+REST_COMMANDS = {"/rest", "/recharge"}
+LOW_STAMINA_HINT = (
+    "\n[STAMINA] ATP is low. Answer in at most three short sentences and keep code and "
+    "commands exact. Leave alternatives and follow-up tests for a rested turn.\n"
+)
+EXHAUSTED = "[System] Kernel Panic: Exhaustion. (ATP = 0) Type /rest to recover."
+
 class SporeEngine:
     """
     The Technical Mode Fruiting Body.
@@ -62,16 +72,28 @@ class SporeEngine:
         return reply
 
     def _turn(self, text: str) -> str:
+        # A command is paid for by the reply it receives, so an empty tank is refused first.
+        stamina_before = self.physics.energy.stamina
+
+        if text.strip().casefold().rstrip(" .!?") in REST_COMMANDS:
+            if stamina_before > LOW_STAMINA:
+                return "[System] The kernel still has charge. Save /rest for a low tank."
+            # Rest moves ATP only. The chemistry of the last turn stays as it was.
+            self.physics.energy.stamina = RESTED_STAMINA
+            return f"[System] The kernel idles. Stamina recovered to {RESTED_STAMINA:.0f}."
+
+        if stamina_before <= 0.0:
+            return EXHAUSTED
+
         # 1. Biological Processing via Mycelium
         vector = self.lexicon.vectorize(text)
         self.physics.apply_vector(vector)
-        
-        if self.physics.energy.stamina <= 0.0:
-            return "[System] Kernel Panic: Exhaustion. (ATP = 0)"
-            
+
         # 2. Compose Prompt via Mycelium
         state = self.physics.to_dict()
         prompt = self.composer.compose(text, state["energy"], state["space"], "TECHNICAL")
+        if stamina_before <= LOW_STAMINA:
+            prompt += LOW_STAMINA_HINT
 
         # Spore leaves its vitals steady after a rejected draft, so its prompt stays valid.
         max_retries = 3
@@ -79,11 +101,17 @@ class SporeEngine:
             try:
                 raw_response = self.llm.generate(prompt, temperature=0.1)
             except (OSError, ValueError, AttributeError):
+                # Nothing reached the engineer, so the turn is not charged.
+                self.physics.energy.stamina = stamina_before
                 return "[System] LLM offline."
-            if not raw_response: return "[System] LLM offline."
+            if not raw_response:
+                self.physics.energy.stamina = stamina_before
+                return "[System] LLM offline."
             try:
                 self.validator.validate(raw_response)
                 return raw_response
             except ValueError as e:
                 if attempt == max_retries - 1:
+                    # The firewall kept every draft; there is no reply to charge for.
+                    self.physics.energy.stamina = stamina_before
                     return f"[FIREWALL REJECTION]: {e}"

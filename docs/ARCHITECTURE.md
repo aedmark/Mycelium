@@ -32,6 +32,11 @@ Each fruiting body sends the current spatial drag and energy values to the compo
 metabolism once and allows up to three generation calls, stopping as soon as a draft passes validation
 or the model returns no response. Lichen applies an accepted room description after validation.
 
+Stamina pays for a delivered reply. Below 30 ATP Spore and Muscaria append a brevity instruction, so a
+low tank shortens the answer instead of ending the session. At zero ATP they refuse the turn before the
+vector is applied, which costs nothing and reaches no model. `/rest` restores 45 ATP below that threshold
+and leaves dopamine and cortisol alone; a model outage or a firewall stop refunds the turn's ATP.
+
 ## Proposed successor boundaries
 
 See [successor decisions](DECISIONS.md) for the session, turn, and context boundaries. Each fruiting body defines

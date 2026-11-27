@@ -22,3 +22,9 @@ The retention decision was then revised to save completed exchanges and vitals t
 and server restart, with explicit controls to start, reopen, and delete conversations.
 The revised offline suites passed (31 tests). An actual Uvicorn restart preserved the transcript and vitals,
 and the follow-up with local Ollama returned `Fern` from the recovered context.
+
+### Session 4 (2026-11-26)
+
+Adopted the 3x manual and selected Vedas evidence practices. Reviewed Hypervisor v7.0 against the running
+architecture and fixed the approved stamina threshold gap. The [foundation review](FOUNDATION_REVIEW.md)
+records the exact inputs and remaining transfer work. Live conversation quality remains to be measured in P4-04.

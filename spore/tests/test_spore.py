@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, Mock
 import pytest
 
 from mycelium.tests.test_chat_api import post_chat
-from spore.engine import SporeEngine
+from spore.engine import EXHAUSTED, SporeEngine
 
 def test_spore_initialization():
     engine = SporeEngine(db_path=":memory:")
@@ -22,15 +22,16 @@ def test_spore_code_friction():
 
 
 @pytest.mark.parametrize(
-    ("drafts", "accepted"),
+    ("drafts", "accepted", "cost"),
     [
-        (["def answer(): pass"], "def answer(): pass"),
-        (["In conclusion", "def answer(): pass"], "def answer(): pass"),
-        (["In conclusion"] * 3, "[FIREWALL REJECTION]"),
-        ([None], "[System] LLM offline."),
+        (["def answer(): pass"], "def answer(): pass", 1.8),
+        (["In conclusion", "def answer(): pass"], "def answer(): pass", 1.8),
+        # A reply pays for the turn; an outage or a firewall stop pays nothing.
+        (["In conclusion"] * 3, "[FIREWALL REJECTION]", 0.0),
+        ([None], "[System] LLM offline.", 0.0),
     ],
 )
-def test_turn_sends_actual_drag_and_keeps_technical_retry_policy(drafts, accepted):
+def test_turn_sends_actual_drag_and_keeps_technical_retry_policy(drafts, accepted, cost):
     engine = SporeEngine(db_path=":memory:")
     engine.lexicon.vectorize = MagicMock(return_value={"narrative_drag": 0.9})
     engine.llm = MagicMock()
@@ -44,7 +45,82 @@ def test_turn_sends_actual_drag_and_keeps_technical_retry_policy(drafts, accepte
         assert "[PHYSICS] Drag: 0.90" in call.args[0]
         assert "Cortisol: 0.10" in call.args[0]
         assert call.kwargs == {"temperature": 0.1}
-    assert engine.physics.energy.stamina == pytest.approx(98.2)
+    assert engine.physics.energy.stamina == pytest.approx(100.0 - cost)
+
+
+def test_depleted_kernel_refuses_work_rests_and_answers_again():
+    engine = SporeEngine(db_path=":memory:")
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "def tick(): pass"
+
+    # Drive the tank down through the ordinary chat path until it runs dry.
+    turns = 0
+    while engine.physics.energy.stamina > 0.0:
+        assert engine.process_input("Define a function.") == "def tick(): pass"
+        turns += 1
+    assert turns == 84
+
+    calls, cortisol = engine.llm.generate.call_count, engine.physics.energy.cortisol
+    assert engine.process_input("Define the next function.") == EXHAUSTED
+    assert "/rest" in EXHAUSTED
+    assert engine.physics.energy.stamina == 0.0
+    # A refused command reaches no model and leaves the chemistry where it was.
+    assert engine.llm.generate.call_count == calls
+    assert engine.physics.energy.cortisol == cortisol
+
+    assert "recovered to 45" in engine.process_input("/rest")
+    assert engine.physics.energy.stamina == 45.0
+    assert engine.physics.energy.cortisol == cortisol
+
+    assert engine.process_input("Define a function.") == "def tick(): pass"
+    assert engine.physics.energy.stamina == pytest.approx(43.8)
+
+
+def test_rest_is_refused_while_the_kernel_has_charge():
+    engine = SporeEngine(db_path=":memory:")
+    engine.llm = Mock()
+
+    assert "still has charge" in engine.process_input("/rest")
+    assert engine.physics.energy.stamina == 100.0
+    assert not engine.llm.generate.called
+
+
+def test_low_stamina_asks_for_brief_exact_work():
+    engine = SporeEngine(db_path=":memory:")
+    engine.physics.energy.stamina = 20.0
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "def ok(): pass"
+
+    assert engine.process_input("Define a function.") == "def ok(): pass"
+
+    prompt = engine.llm.generate.call_args.args[0]
+    assert "[STAMINA] ATP is low." in prompt
+    assert "[PHYSICS] Drag" in prompt
+    assert engine.physics.energy.stamina == pytest.approx(18.8)
+
+
+def test_http_path_surfaces_exhaustion_and_rest(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    from spore import api
+
+    engine = SporeEngine(db_path=str(tmp_path / "spore.db"))
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "def held(): pass"
+    monkeypatch.setattr(api, "engine", engine)
+    engine.physics.energy.stamina = 0.0
+
+    status, result = post_chat(api.app, message="Define a function.")
+    assert (status, result["response"]) == (200, EXHAUSTED)
+    assert result["vitals"]["stamina"] == 0.0
+
+    status, result = post_chat(api.app, message="/rest")
+    assert status == 200
+    assert result["vitals"]["stamina"] == 45.0
+    assert not engine.llm.generate.called
+
+    status, result = post_chat(api.app, message="Define a function.")
+    assert (status, result["response"]) == (200, "def held(): pass")
+    assert result["vitals"]["stamina"] == pytest.approx(43.8)
 
 
 @pytest.mark.parametrize("late", ["success", "crash"])

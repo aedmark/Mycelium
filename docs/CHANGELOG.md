@@ -13,3 +13,4 @@
 - Lichen keeps recent narrated replies and command outcomes in the active game's model context so follow-up questions can refer to clues and actions.
 - Lichen maps a bold room title without brackets when the draft includes structured room sections.
 - Lichen resumes its native adventure after restart, keeps confirmed return routes and pickup origins, and answers common world questions from saved state.
+- Spore and Muscaria ask for a briefer answer below 30 ATP, refuse new work at zero ATP until `/rest`, and charge ATP only for a delivered reply.

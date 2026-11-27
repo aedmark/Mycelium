@@ -34,6 +34,15 @@ that state. Confirm movement and pickup before changing the world. Preserve item
 confirmed routes across restart. The maintainer prioritized native Lichen saves when choosing
 the compatibility scope. [Lichen architecture](ARCHITECTURE.md#native-lichen-adventure)
 
+## D-007 Charge for delivered replies and rest on stamina alone (2026-11-27, accepted)
+
+Spore and Muscaria charge a turn's drag cost when a reply reaches the user. A model outage or a firewall
+stop refunds that cost, and a turn refused at zero ATP is refused before the vector lands, so it makes no
+model call and no charge. Below 30 ATP each app appends a brevity instruction instead of refusing work,
+which keeps a technical answer usable while the tank is low. `/rest` restores 45 ATP and changes no other
+vital, so recovery is judged separately from chemistry. The parent's brief low-energy reply is the model;
+Lichen's opt-in pause already uses the same 45-ATP breather.
+
 ## Q-001 Conversation retention and credential handling (2026-11-26, decided for P4-03)
 
 Conversation stores its transcript and vitals locally so the user can resume after a browser refresh, a
