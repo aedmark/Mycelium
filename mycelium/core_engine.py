@@ -1,4 +1,5 @@
 import json
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -10,12 +11,14 @@ from .composer import PromptComposer, ResponseValidator
 from .lexicon import LinguisticAnalyzer
 from .llm import OllamaInterface
 from .physics import PhysicsPacket
-from .recall import format_recall, recalled_turns
+from .recall import format_recall, recalled_turns, rewrite_prompt
 
 
 MAX_MESSAGE_CHARS = 4_000
 MAX_REPLY_CHARS = 4_000
 MAX_EXCHANGES = 6
+# Off by default: the rewrite spends a model call whenever the word read finds nothing past the window.
+RECALL_REWRITE_ENV = "MYCELIUM_RECALL_REWRITE"
 
 
 @dataclass
@@ -42,7 +45,7 @@ class ChatTurnError(Exception):
 
 
 class MyceliumEngine:
-    def __init__(self, llm: OllamaInterface | None = None):
+    def __init__(self, llm: OllamaInterface | None = None, *, recall_rewrite: bool | None = None):
         lore = Path(__file__).with_name("lore")
         with (lore / "style_crimes.json").open() as file:
             style_crimes = json.load(file)
@@ -57,6 +60,17 @@ class MyceliumEngine:
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
         self.llm = llm if llm is not None else OllamaInterface(model="gemma4:12b", think=False)
+        self.recall_rewrite = (
+            os.environ.get(RECALL_REWRITE_ENV) == "1" if recall_rewrite is None else recall_rewrite
+        )
+
+    def _rewrite_query(self, question: str, older: list[tuple[str, str]]) -> str | None:
+        """Ask the model for the transcript's own words, so a synonym can reach a turn the stem read misses."""
+        try:
+            reply = self.llm.generate(rewrite_prompt(question, older), temperature=0.0)
+        except (OSError, ValueError, AttributeError):
+            return None
+        return reply
 
     def process_input(self, text: str, session: ChatSession) -> str:
         if has_credential(text):
@@ -77,7 +91,12 @@ class MyceliumEngine:
             return answer
 
         # The transcript is the only copy, so a question that reaches past the window reads it directly.
-        recalled = recalled_turns(session.exchanges, text, MAX_EXCHANGES)
+        recalled = recalled_turns(
+            session.exchanges,
+            text,
+            MAX_EXCHANGES,
+            rewrite=self._rewrite_query if self.recall_rewrite else None,
+        )
         for _ in range(3):
             # Cortisol from a rejected draft shapes the next attempt's prompt.
             prompt = self.composer.compose(

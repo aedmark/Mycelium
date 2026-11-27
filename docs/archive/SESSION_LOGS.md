@@ -35,3 +35,14 @@ Completed P4-06. All three fruiting bodies send measured drag, and Lichen and Mu
 vitals after a rejection. Muscaria validates its first draft and uses one call if it passes. New offline
 regressions reproduced the drag and draft-handling defects before the fix. The full offline run reported
 48 passed.
+
+### Session 6 (2026-11-26)
+
+Ran three matched conversations with `mistral-nemo:latest` and fresh local state. The Mycelium baseline was
+`49ec743` with the foundation changes in the working tree. The BoneAmanita baseline was `c906852` with its
+current Conversation changes. Each engine used its native generation settings. BoneAmanita used its hash
+embedding backend for this same-session probe, and its critic used the same installed model as the primary
+reply path. The comparison tests ordinary turns. Associative recall and cross-session memory were outside
+the probe. The maintainer preferred BoneAmanita in all three blind pairs and flagged its repetitive address
+in Open studio. [Results](CONVERSATION_RESULTS.md) records the grades, unblinded mapping, request counts,
+and what changed at each traced stage.

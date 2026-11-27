@@ -63,7 +63,10 @@ so a correction stays readable beside the fact it replaces. There is no index, e
 which keeps deletion complete. Recall stays inside one chat and leaves an attached snapshot as separate
 fictional context. Word forms that share a four-letter stem count as the same evidence, so "repot" finds
 "repotted"; a true synonym does not, and that measured gap is the case for an embedding rather than an
-index. [Recall](../mycelium/recall.py) · [Recall trial](archive/RECALL_RESULTS.md)
+index. An opt-in gate (`MYCELIUM_RECALL_REWRITE=1`) asks the model to restate the question in the
+transcript's own words or answer `NONE` when that read finds no turn; the restatement only widens the words
+the search accepts, so a refusal, or a model that cannot answer, leaves the word-stem read exactly as it was.
+[Recall](../mycelium/recall.py) · [Recall trial](archive/RECALL_RESULTS.md)
 
 ## Lichen snapshot handoff
 

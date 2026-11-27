@@ -22,7 +22,9 @@ The offline Core Chat API suite checks that the default generation request sends
 `mycelium/tests/test_recall.py` covers recall from the chat's own transcript: an old fact, a later
 correction, a deferred question, session isolation, an attached snapshot, restart, and deletion, plus the
 three-turn bound and excerpt limit. Judge recall wording in live transcripts; the offline tests verify which
-evidence reaches the prompt.
+evidence reaches the prompt. The opt-in rewrite gate is covered there too: a rewrite that widens the search,
+the `NONE` sentinel, refusal prose, a failing model call that falls back to the word read, a word-read hit
+that skips the call, the `MYCELIUM_RECALL_REWRITE` switch off and on, and a prompt bounded to forty turns.
 
 The Lichen snapshot tests use deterministic room drafts so pickup state, item identity, and origin are
 repeatable. Core Chat tests verify attachment intake, session isolation, and persistence after restart.

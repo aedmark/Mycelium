@@ -53,8 +53,13 @@ until this read shows value, and the explicit Lichen snapshot remains the only c
 state. Naming each turn's position is what lets a later correction outweigh the fact it replaces. A question
 that reuses a stored word in another form matches it; a true synonym does not, which the paraphrase probe
 records as the remaining gap before any embedding earns its place. A local embedding was then trialled: it
-found every question, but a safe similarity floor sat 0.017 from both a false and a true hit, so recall stays
-lexical and deletion stays complete. [Recall trial](archive/RECALL_RESULTS.md)
+ranked the right turn first in 33 of 34 paraphrases, but no similarity floor separated a paraphrase from an
+absent topic, so recall stays lexical and deletion stays complete. Rewriting a question into the transcript's
+own words was trialled next: with a single refusal sentinel it recovered both word-stem misses without adding
+false evidence. Measured end to end on a saved chat, that call cost 0.25–0.46 s, so the gate asks only after
+the word read comes back empty: restating a hit returned the same turns for a second call. The gate ships
+behind `MYCELIUM_RECALL_REWRITE=1`, off by default, and it widens search terms only, so the single copy and
+deletion stay as accepted. [Recall trial](archive/RECALL_RESULTS.md)
 
 ## Q-001 Conversation retention and credential handling (2026-11-26, decided for P4-03)
 

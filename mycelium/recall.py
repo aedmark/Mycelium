@@ -10,10 +10,15 @@ copy is what makes deletion complete.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 RECALL_LIMIT = 3
 RECALL_FIELD_LIMIT = 300
+# A rewrite reads the older turns, so its own prompt needs a bound of its own.
+REWRITE_TURNS_LIMIT = 40
+REWRITE_FIELD_LIMIT = 200
+REWRITE_REPLY_LIMIT = 300
 # Word forms share the stem they grow from, so four letters of agreement count as the same evidence.
 _MIN_STEM = 4
 
@@ -28,6 +33,21 @@ _STOPWORDS = frozenset(
     """.split()
 )
 _WORD = re.compile(r"[a-z0-9]+")
+
+# The refusal sentinel is not decoration: without a way to decline, the model answers in prose, and that
+# prose matched real turns through words like "keeping" and "every", granting evidence to absent questions.
+_REWRITE_PROMPT = """Rewrite the question below in the words this transcript already uses, so a word search
+can find the turn that answers it. Keep every fact the question asks about. Use only words from the
+transcript. If no turn in the transcript answers the question, reply with exactly NONE and nothing else.
+
+Transcript:
+{transcript}
+
+Question: {question}
+
+Rewritten question:"""
+
+_REFUSALS = ("does not contain", "impossible", "no information")
 
 
 @dataclass(frozen=True)
@@ -67,15 +87,27 @@ def _excerpt(text: str, limit: int = RECALL_FIELD_LIMIT) -> str:
     return text[:limit].rsplit(" ", 1)[0] + " …"
 
 
-def recalled_turns(
-    exchanges: list[tuple[str, str]], query: str, window: int, limit: int = RECALL_LIMIT
-) -> list[RecalledTurn]:
-    """Score the turns outside the prompt window and return the best few, oldest first."""
-    older = exchanges[:-window] if window > 0 else list(exchanges)
-    query_terms = _terms(query)
-    if not query_terms or not older:
-        return []
+def rewrite_prompt(question: str, older: list[tuple[str, str]]) -> str:
+    """Frame the question against the older turns so the model can answer in their words or decline."""
+    transcript = "\n".join(f"- {_excerpt(user, REWRITE_FIELD_LIMIT)}" for user, _ in older[-REWRITE_TURNS_LIMIT:])
+    return _REWRITE_PROMPT.format(transcript=transcript, question=question)
 
+
+def parse_rewrite(reply: str | None) -> str | None:
+    """Keep a rewrite the model stood behind, and discard a refusal in any form."""
+    if not reply:
+        return None
+    text = " ".join(reply.split()).strip().strip('"').strip()
+    if not text or text.upper() == "NONE":
+        return None
+    lowered = text.casefold()
+    if any(marker in lowered for marker in _REFUSALS):
+        return None
+    return _excerpt(text, REWRITE_REPLY_LIMIT)
+
+
+def _scored(older: list[tuple[str, str]], query_terms: set[str]) -> list[tuple[int, int, str, str]]:
+    """Rank the turns that match at least one query term, strongest first."""
     scored = []
     for index, (user, reply) in enumerate(older):
         overlap = _overlap(query_terms, _terms(user) | _terms(reply))
@@ -83,6 +115,38 @@ def recalled_turns(
             scored.append((overlap, index, user, reply))
     # A stronger overlap wins. A newer turn breaks a tie because it is likelier to correct the older one.
     scored.sort(key=lambda entry: (-entry[0], -entry[1]))
+    return scored
+
+
+def recalled_turns(
+    exchanges: list[tuple[str, str]],
+    query: str,
+    window: int,
+    limit: int = RECALL_LIMIT,
+    rewrite: Callable[[str, list[tuple[str, str]]], str | None] | None = None,
+) -> list[RecalledTurn]:
+    """Score the turns outside the prompt window and return the best few, oldest first.
+
+    A rewrite only widens the words the search accepts. It never adds a turn of its own, and it is asked
+    only for turns already outside the window, so the stored transcript stays the single copy.
+    """
+    older = exchanges[:-window] if window > 0 else list(exchanges)
+    query_terms = _terms(query)
+    if not query_terms or not older:
+        return []
+
+    scored = _scored(older, query_terms)
+    # A rewrite can only add words, so it earns its model call only where the word read came back empty:
+    # on a hit it restates evidence already in hand, for the same turns and about 0.4 s more.
+    if not scored and rewrite is not None:
+        try:
+            expanded = parse_rewrite(rewrite(query, older))
+        except (OSError, ValueError, AttributeError):
+            # Recall is optional evidence, so a rewrite that fails leaves the word-stem read intact.
+            expanded = None
+        if expanded:
+            scored = _scored(older, query_terms | _terms(expanded))
+
     chosen = sorted(scored[:limit], key=lambda entry: entry[1])
     return [RecalledTurn(index + 1, _excerpt(user), _excerpt(reply)) for _, index, user, reply in chosen]
 

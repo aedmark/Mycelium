@@ -29,7 +29,9 @@ without touching dopamine or cortisol. A model outage or a firewall stop refunds
 Core Chat answers a question that reaches past the six-exchange window from up to three older turns in the
 same saved chat. The evidence is read out of the stored transcript by word overlap, so no index, embedding,
 or second copy exists, and deleting the chat withdraws the memory. Recall stays inside one chat and leaves
-an attached snapshot as separate fictional context.
+an attached snapshot as separate fictional context. An opt-in rewrite gate restates the question in the
+transcript's own words when that read finds no turn (`MYCELIUM_RECALL_REWRITE=1`); it widens the words the
+search accepts and nothing else, and stays off by default because it spends a model call.
 
 GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 `lichen/The Compass Engine.pdf` during the session wrap-up.
@@ -66,17 +68,6 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 6 (2026-11-26)
-
-Ran three matched conversations with `mistral-nemo:latest` and fresh local state. The Mycelium baseline was
-`49ec743` with the foundation changes in the working tree. The BoneAmanita baseline was `c906852` with its
-current Conversation changes. Each engine used its native generation settings. BoneAmanita used its hash
-embedding backend for this same-session probe, and its critic used the same installed model as the primary
-reply path. The comparison tests ordinary turns. Associative recall and cross-session memory were outside
-the probe. The maintainer preferred BoneAmanita in all three blind pairs and flagged its repetitive address
-in Open studio. [Results](archive/CONVERSATION_RESULTS.md) records the grades, unblinded mapping, request
-counts, and what changed at each traced stage.
 
 ### Session 7 (2026-11-26)
 
@@ -250,10 +241,42 @@ Completed milestone 4 of the proposed BoneAmanita pulls.
   and first place from 6/14 to 8/14, with no previously found turn lost. The three misses share no word with
   the turn that holds the answer, which is the case for an embedding later.
   [Paraphrase probe](archive/RECALL_RESULTS.md#paraphrase-probe)
-- [OBSERVED] A local `nomic-embed-text` trial on the same questions found 14/14 against the stem scorer's 11/14,
-  including all three pure synonyms, at 7 ms per question. It was not adopted: across twenty-four absent-topic
-  questions the highest score was 0.633 and the weakest real synonym hit 0.650, so the floor that would keep
-  a false positive out sits 0.017 from a true hit, and vectors would have to be written beside the transcript.
+- [OBSERVED] A local `nomic-embed-text` trial ranked the right turn first in 33 of 34 paraphrases, including
+  both pure synonyms the stem scorer misses, at 7 ms per question. It was not adopted: on a thirty-turn
+  calibration battery an absent-topic question scored 0.684 while a genuine paraphrase scored 0.508, so a
+  similarity floor either keeps 2/34 paraphrases or admits most absent topics. Ranking is useful; confidence
+  is not, and vectors would need a second copy beside the transcript.
   [Embedding trial](archive/RECALL_RESULTS.md#embedding-trial)
+- [OBSERVED] Rewriting the question into the transcript's words, with a single `NONE` refusal sentinel, found
+  both word-stem misses and added no false evidence (34/34 paraphrases, 12/30 absent topics unchanged) at
+  0.57 s per question. Without the sentinel the refusal prose itself matched turns and absent-topic evidence
+  rose to 30/30, so any wiring must keep the sentinel contract.
+  [Rewrite trial](archive/RECALL_RESULTS.md#query-rewriting-trial)
 - The maintainer has not read the pair yet; the recorded judgment is this session's reading.
   [Recall trial](archive/RECALL_RESULTS.md)
+
+### Session 16 (2026-11-27)
+
+Wired the rewrite gate behind an opt-in flag.
+
+- `mycelium/recall.py` gained `rewrite_prompt`, `parse_rewrite`, and a `rewrite` callback on
+  `recalled_turns`. The callback can only widen the words the search accepts, and a refusal in any form, a
+  raised error, or an empty reply leaves the word-stem read exactly as it was.
+- `MYCELIUM_RECALL_REWRITE=1`, or `MyceliumEngine(..., recall_rewrite=True)`, sends the older turns and
+  the question at temperature 0 and requires the `NONE` sentinel. It runs only when turns exist outside the
+  window and the word read finds nothing, and it is off by default because it costs one model call.
+- Fifteen offline tests cover a synonym the words alone miss, the sentinel, refusal prose, a failing
+  rewrite that falls back, the flag both off and on, that a rewrite cannot summon a turn, that a word-read
+  hit skips the call, that it receives only the turns outside the window, and the bounded prompt. The four
+  offline package suites reported 180 passed.
+- [OBSERVED] A live `gemma4:12b` turn through the HTTP chat path showed the gate working: the rewrite saw
+  only the turn outside the window, answered "The sill faces east.", the evidence block appeared, and the
+  reply said the window faces east. A question already answered inside the window returned `NONE` and was
+  answered from the window with no evidence block, so the gate declines rather than guesses.
+- [OBSERVED] End to end on a saved thirty-turn chat, the gate cost 0.40 s when the rewrite restated a
+  question the word read already answered, and 0.03 s when it recovered a synonym that the shorter answer
+  then made cheaper. A sixty-turn chat paid 0.47 s for a `NONE`, because the rewrite prompt shows only the
+  newest forty older turns and the fact sat at turn 2. [Cost of the gate](archive/RECALL_RESULTS.md#cost-of-the-gate)
+- The gate now asks only after the word read comes back empty. Skipping the redundant call keeps 33 of the
+  34 paraphrases the miss-only arm of the earlier trial kept, rather than 34, and spends nothing on the
+  questions the word read already answers.

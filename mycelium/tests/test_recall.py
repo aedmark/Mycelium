@@ -1,8 +1,14 @@
 import pytest
 
 from mycelium.api import create_app
-from mycelium.core_engine import MAX_EXCHANGES, MyceliumEngine
-from mycelium.recall import RECALL_FIELD_LIMIT, RECALL_LIMIT, recalled_turns
+from mycelium.core_engine import MAX_EXCHANGES, RECALL_REWRITE_ENV, MyceliumEngine
+from mycelium.recall import (
+    RECALL_FIELD_LIMIT,
+    RECALL_LIMIT,
+    parse_rewrite,
+    recalled_turns,
+    rewrite_prompt,
+)
 from mycelium.tests.test_chat_api import StubOllama, post_chat, sample_snapshot
 
 
@@ -147,6 +153,151 @@ def test_a_three_letter_word_does_not_match_a_longer_word():
     # "pot" must not reach "pothos" through the stem rule, or every short word would pull noise in.
     turns = recalled_turns([("I repotted the pothos.", "Understood.")], "What about the pot?", window=0)
     assert turns == []
+
+
+class RewritingOllama(StubOllama):
+    """Answers the rewrite prompt separately so a test can see which words reached the search."""
+
+    def __init__(self, rewrite, *replies):
+        super().__init__(*replies)
+        self.rewrite = rewrite
+        self.rewrite_prompts = []
+
+    def generate(self, prompt, temperature=0.7, **_):
+        if "Rewritten question:" in prompt:
+            self.rewrite_prompts.append(prompt)
+            return self.rewrite
+        return super().generate(prompt)
+
+
+def test_the_rewrite_gate_reaches_a_turn_the_words_alone_miss(tmp_path):
+    model = RewritingOllama("The sill faces east, so it gets morning sun.")
+    app = create_app(MyceliumEngine(model, recall_rewrite=True), database=tmp_path / "chat.db")
+    session_id = converse(app, FILLER)
+
+    status, _ = post_chat(
+        app, message="Which way does the morning sun come in?", session_id=session_id
+    )
+    assert status == 200
+    # The sun question shares no word with the sill turn, so only the rewrite can carry it.
+    assert "- The sill faces east." in model.rewrite_prompts[0]
+    assert "turn 1 | user: The sill faces east." in model.prompts[-1]
+
+
+def test_a_refusal_keeps_the_gate_closed(tmp_path):
+    model = RewritingOllama("NONE")
+    app = create_app(MyceliumEngine(model, recall_rewrite=True), database=tmp_path / "chat.db")
+    session_id = converse(app, FILLER)
+
+    status, _ = post_chat(app, message="Where is the lantern?", session_id=session_id)
+    assert status == 200
+    assert len(model.rewrite_prompts) == 1
+    assert "Earlier turns recalled" not in model.prompts[-1]
+
+
+def test_a_broken_rewrite_does_not_fail_the_turn(tmp_path):
+    class FailingRewrite(StubOllama):
+        def generate(self, prompt, temperature=0.7, **_):
+            if "Rewritten question:" in prompt:
+                raise ValueError("rewrite failed")
+            return super().generate(prompt)
+
+    model = FailingRewrite()
+    app = create_app(MyceliumEngine(model, recall_rewrite=True), database=tmp_path / "chat.db")
+    session_id = converse(app, FILLER)
+
+    status, result = post_chat(
+        app, message="Which way does the morning sun come in?", session_id=session_id
+    )
+    assert (status, result["response"]) == (200, "A direct reply.")
+    # The gate only widens evidence, so its failure costs the missed turns and nothing else.
+    assert "Earlier turns recalled" not in model.prompts[-1]
+
+
+def test_the_gate_stays_off_unless_the_environment_asks_for_it(tmp_path, monkeypatch):
+    monkeypatch.delenv(RECALL_REWRITE_ENV, raising=False)
+    model = RewritingOllama("The sill faces east.")
+    app = create_app(MyceliumEngine(model), database=tmp_path / "chat.db")
+    session_id = converse(app, FILLER)
+    post_chat(app, message="Which way does the morning sun come in?", session_id=session_id)
+
+    assert model.rewrite_prompts == []
+    assert "Earlier turns recalled" not in model.prompts[-1]
+    assert len(model.prompts) == len(FILLER) + 1
+
+    monkeypatch.setenv(RECALL_REWRITE_ENV, "1")
+    enabled = RewritingOllama("The sill faces east.")
+    other = create_app(MyceliumEngine(enabled), database=tmp_path / "other.db")
+    enabled_session = converse(other, FILLER)
+    post_chat(other, message="Which way does the morning sun come in?", session_id=enabled_session)
+    assert enabled.rewrite_prompts
+
+
+def test_a_rewrite_only_widens_the_search_and_cannot_summon_a_turn():
+    exchanges = [("The sill faces east.", "Noted."), ("The kettle is loud.", "Noted.")]
+    seen = []
+
+    def rewrite(question, older):
+        seen.append([user for user, _ in older])
+        return "sill east"
+
+    turns = recalled_turns(exchanges, "Which way does that window look?", window=0, rewrite=rewrite)
+    assert [turn.turn for turn in turns] == [1]
+    assert seen == [["The sill faces east.", "The kettle is loud."]]
+    assert recalled_turns(exchanges, "Where is the lantern?", window=0, rewrite=lambda q, o: "xylophone") == []
+
+
+def test_a_word_read_that_already_matches_skips_the_rewrite():
+    exchanges = [("The sill faces east.", "Noted.")]
+    calls = []
+
+    def rewrite(question, older):
+        calls.append(question)
+        return "sill east"
+
+    turns = recalled_turns(exchanges, "Which direction does it face?", window=0, rewrite=rewrite)
+    assert [turn.turn for turn in turns] == [1]
+    # Restating a hit would spend a model call for the turns already in hand.
+    assert calls == []
+
+
+def test_a_declined_or_broken_rewrite_leaves_the_word_read_unchanged():
+    exchanges = [("The sill faces east.", "Noted.")]
+    question = "Which way does that window look?"
+
+    assert recalled_turns(exchanges, question, window=0, rewrite=lambda q, o: "NONE") == []
+
+    def broken(question, older):
+        raise OSError("model went away")
+
+    assert recalled_turns(exchanges, question, window=0, rewrite=broken) == []
+
+
+@pytest.mark.parametrize(
+    ("reply", "expected"),
+    [
+        (None, None),
+        ("", None),
+        ("  NONE  ", None),
+        ("none", None),
+        ("The transcript does not contain any information about a lantern.", None),
+        ("It is impossible to rewrite the question from the transcript.", None),
+        ('"The sill faces east."', "The sill faces east."),
+    ],
+)
+def test_only_a_rewrite_the_model_stood_behind_is_kept(reply, expected):
+    assert parse_rewrite(reply) == expected
+
+
+def test_the_rewrite_prompt_is_bounded_and_names_the_older_turns():
+    older = [(f"turn {index} " + "detail " * 200, "Noted.") for index in range(1, 60)]
+
+    prompt = rewrite_prompt("Where is the lantern?", older)
+
+    assert prompt.count("\n- ") == 40
+    assert "turn 60" not in prompt
+    assert "reply with exactly NONE" in prompt
+    assert prompt.rstrip().endswith("Rewritten question:")
 
 
 def test_recall_excerpts_long_fields_and_ignores_filler_words():

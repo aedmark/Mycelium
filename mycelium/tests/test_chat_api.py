@@ -19,7 +19,7 @@ class StubOllama:
         self.replies = deque(replies)
         self.prompts = []
 
-    def generate(self, prompt):
+    def generate(self, prompt, temperature=0.7, **_):
         self.prompts.append(prompt)
         if self.replies:
             return self.replies.popleft()

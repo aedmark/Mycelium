@@ -97,17 +97,86 @@ similarity.
 - [OBSERVED] The embedding found all three questions that share no word with the answer turn: "call the plant"
   reached the fern's first name, "give the plants a drink" reached Sunday watering, and "anything for
   humidity" reached the humidifier.
-- [OBSERVED] A question with no answer in the transcript still scores, so an embedding read needs a floor that
-  a lexical read does not. Across twenty-four absent-topic questions the highest score was 0.633, while the
-  weakest genuine synonym hit was 0.650; four of the twenty-four also cleared the lexical scorer's weakest
-  true hit of 0.569.
 - [OBSERVED] Embedding eighteen turns took 869 ms and each question 7 ms at 768 dimensions. Keeping vectors
   across turns therefore means writing them beside the transcript, which is the second copy deletion would
   then have to chase.
-- [JUDGMENT] The embedding closes the paraphrase gap, but on this battery the floor that would make it safe
-  lies 0.017 from both a false positive and a true hit. That is too thin to change the engine, and it would
-  trade a read that returns nothing for an absent question against a schema change and a model dependency.
-  A later trial would need a larger calibration set or a rerank step first.
+
+### Floor calibration
+
+That first battery left only a 0.017 gap between the highest absent-topic score and the weakest genuine
+synonym. A larger battery did not repeat it: thirty turns, thirty-four paraphrased questions and thirty
+absent-topic questions, embedded the same way.
+
+| Measure | Value |
+| --- | --- |
+| Right turn ranked first | 33/34 |
+| Right turn in the three recalled | 34/34 |
+| Word-stem scorer, right turn in the three recalled | 32/34 |
+| Correct-turn similarity, paraphrased questions | min 0.365, p10 0.379, median 0.467 |
+| Best similarity, absent-topic questions | median 0.573, p90 0.664, max 0.684 |
+| Lowest floor with no false accept | 0.69, keeping 2/34 |
+
+- [OBSERVED] The only two questions word overlap missed are the pure synonyms "Which way does that window
+  look?" and "Did I buy something for humidity?"; the embedding ranked both first.
+- [OBSERVED] Similarity ranks the right turn well and grades it badly. "What is my landlord's phone number?"
+  reached 0.684 against a transcript that never mentions a landlord's phone, while "How do I get to work?"
+  scored 0.508 against the very turn that answers it.
+- [JUDGMENT] A fixed floor cannot separate a paraphrase from an absent topic, so an embedding cannot decide
+  whether to recall at all — it can only order candidates. Recall therefore stays lexical, and the next
+  attempt at the synonym gap should gate with words and rank with meaning, or rewrite the question into the
+  transcript's own words, rather than add a vector store and a threshold it cannot trust.
+
+## Query rewriting trial
+
+2026-11-27, local `gemma4:12b`, the same thirty turns and the same thirty-four paraphrased and thirty
+absent-topic questions as the floor calibration. Before the lexical read, the model was shown the older
+transcript and asked to rewrite the question in the words the transcript uses, or reply `NONE`.
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Paraphrased questions found in the three recalled | 32/34 | 34/34 |
+| Absent-topic questions granting any evidence | 12/30 | 12/30 |
+
+- [OBSERVED] The two misses were the same pure synonyms the embedding recovered: "Which way does that window
+  look?" became "The sill faces east, so it gets morning sun.", and "Did I buy something for humidity?" became
+  "I bought a humidifier for the plants."
+- [OBSERVED] Without a way to decline, the gate leaked badly. Asked only to rewrite, the model answered "The
+  transcript does not contain..." and that prose matched turns through words like "keeping" and "every",
+  taking absent-topic evidence from 12/30 to 30/30; it also swapped "the lantern" for "the spare key". One
+  `NONE` sentence closed it: 30/30 refusals, no prose refusals, and two runs produced identical numbers.
+- [OBSERVED] Each rewrite took 0.57 s. The twelve absent-topic questions that still grant evidence are the ones
+  the word-stem read already matched; the rewrite added none, so the model call buys the two synonyms and
+  nothing else.
+- [JUDGMENT] Rewriting closes the synonym gap without vectors, a similarity floor, or a second copy, and it
+  needs only one refusal sentinel. It is worth wiring only if the engine can spend a model call and about
+  0.6 s before an answer that reaches past the window, since the transcript it reads is sent twice.
+
+### Cost of the gate
+
+2026-11-27, local `gemma4:12b` through `/api/chat` with reasoning disabled. Every timed turn ran on a fresh
+copy of the identical saved chat, so both arms saw the same history; the gate was switched per request, the
+arms alternated, and warm-up turns were discarded. Each question was paired against one the word read already
+answers and one synonym it misses.
+
+| Chat | Question | Gate off | Gate on | Paired delta |
+| --- | --- | --- | --- | --- |
+| 30 turns | Word read already matches | 0.59 s | 0.97 s | +0.40 s, slower in 14 of 16 pairs |
+| 30 turns | Pure synonym, restated by the rewrite | 0.74 s | 0.73 s | +0.03 s |
+| 60 turns | Pure synonym | 0.66 s | 1.12 s | +0.47 s, slower in 8 of 8 pairs |
+
+- [OBSERVED] The rewrite call alone took 0.23–0.64 s, median 0.25–0.40 s: a 1.7 KB prompt at twenty-four
+  older turns, 2.6 KB at the forty-turn cap. The answer call moved by +0.04 s on a hit and fell from 0.74 s
+  to 0.34 s on the synonym, where the reply shrank from 108 to 22 characters. Per-turn noise is about ±0.2 s
+  and tracks reply length, so only the paired delta is trustworthy.
+- [OBSERVED] The first row is the redundancy. The word read already held the turn, the rewrite restated it,
+  and the proposition did not change: gate off answered "I don't know which window you are referring to..."
+  and gate on answered "The window faces east." — both correct, one after a second model call.
+- [OBSERVED] The rewrite prompt shows only the newest forty older turns, so on the sixty-turn chat the fact
+  at turn 2 was never sent. The gate returned `NONE` and still paid its call; the word read itself scores the
+  whole transcript, so the miss stayed a miss rather than becoming a wrong turn.
+- [JUDGMENT] The gate now asks only when the word read finds nothing. That keeps 33 of the 34 paraphrases
+  the earlier miss-only arm kept instead of 34, leaves absent-topic evidence at 12/30, and spends nothing on
+  questions the word read already answers.
 
 ## Remainder
 
