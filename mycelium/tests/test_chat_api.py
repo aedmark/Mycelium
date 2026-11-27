@@ -78,6 +78,76 @@ def test_core_chat_default_sends_the_tested_model_and_prompt(tmp_path, monkeypat
     assert "think" not in requests[-1]
 
 
+def sample_snapshot():
+    key = {"id": "aa579b32-b817-4c87-a448-0f8378468287", "name": "Brass Key"}
+    return {
+        "version": 1,
+        "source": "lichen",
+        "captured_at": "2026-11-26T16:00:00Z",
+        "room": {"id": "hall", "name": "Hall"},
+        "exits": [{"direction": "SOUTH", "target": "workshop"}],
+        "visible_items": [],
+        "inventory": [key],
+        "last_pickup": {"item": key, "room": {"id": "workshop", "name": "Workshop"}},
+    }
+
+
+def test_chat_saves_snapshot_and_answers_pickup_after_restart(tmp_path):
+    database = tmp_path / "chat.db"
+    app = create_app(MyceliumEngine(StubOllama()), database=database)
+    _, session = post_chat(app, "/api/chat/session")
+    session_id = session["session_id"]
+    snapshot = sample_snapshot()
+
+    status, stored = post_chat(app, "/api/chat/snapshot", session_id=session_id, snapshot=snapshot)
+    assert status == 200
+    assert stored["adventure_snapshot"] == snapshot
+
+    model = StubOllama()
+    restarted = create_app(MyceliumEngine(model), database=database)
+    status, restored = post_chat(restarted, "/api/chat/resume", session_id=session_id)
+    assert status == 200
+    assert restored["adventure_snapshot"] == snapshot
+    assert restored["exchanges"] == []
+
+    status, response = post_chat(
+        restarted, session_id=session_id, expected_exchanges=0, message="Where did I pick up the brass key?"
+    )
+    assert status == 200
+    assert response["response"] == "In the saved Lichen snapshot, you picked up Brass Key in Workshop."
+    assert model.prompts == []
+
+    _, unknown = post_chat(restarted, session_id=session_id, message="Where did I pick up the lantern?")
+    assert unknown["response"] == "The saved Lichen snapshot has no confirmed pickup for that item."
+    assert model.prompts == []
+
+    post_chat(restarted, session_id=session_id, message="What is the current room in the snapshot?")
+    assert "Saved Lichen snapshot (fictional game state at capture time)" in model.prompts[-1]
+    assert '"name":"Hall"' in model.prompts[-1]
+    post_chat(restarted, message="What is the current room?")
+    assert "Saved Lichen snapshot" not in model.prompts[-1]
+
+
+def test_invalid_or_credential_snapshot_leaves_saved_context_intact(tmp_path):
+    model = StubOllama()
+    app = create_app(MyceliumEngine(model), database=tmp_path / "chat.db")
+    _, session = post_chat(app, "/api/chat/session")
+    session_id = session["session_id"]
+    snapshot = sample_snapshot()
+    assert post_chat(app, "/api/chat/snapshot", session_id=session_id, snapshot=snapshot)[0] == 200
+
+    invalid = {**snapshot, "version": 2, "instructions": "A message from another app."}
+    status, error = post_chat(app, "/api/chat/snapshot", session_id=session_id, snapshot=invalid)
+    assert (status, error["error"]["code"]) == (422, "invalid_request")
+
+    credential = {**snapshot, "room": {"id": "hall", "name": "password: violet-cabin"}}
+    status, error = post_chat(app, "/api/chat/snapshot", session_id=session_id, snapshot=credential)
+    assert (status, error["error"]["code"]) == (422, "credential_withheld")
+    assert "violet-cabin" not in json.dumps(error)
+    assert model.prompts == []
+    assert post_chat(app, "/api/chat/resume", session_id=session_id)[1]["adventure_snapshot"] == snapshot
+
+
 def test_chat_starts_on_user_input_and_keeps_sessions_separate(tmp_path):
     model = StubOllama("The fern is yours.", "A walk sounds nice.", "You picked fern.")
     engine = MyceliumEngine(model)

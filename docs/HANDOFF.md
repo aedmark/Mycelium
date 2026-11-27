@@ -1,21 +1,29 @@
 # Handoff
 
-_Last updated: 2026-11-26, session 8. Core Chat default switched to the tested Gemma 4 setup._
+_Last updated: 2026-11-26, session 11. Structured Lichen preview tested and onboarding design recorded._
 
 ## Current state
 
-Mycelium has a shared biological core and separate web entry points for core chat, Lichen, Muscaria, and Spore.
-Core Chat opens on user input and saves each conversation and its vitals locally. It resumes after refresh,
-connection loss, or server restart. **New chat** preserves earlier saved conversations. A detected credential
-is rejected before Ollama receives the message. Core Chat now runs `gemma4:12b` with reasoning mode disabled
-and the prompt selected in the blind trial.
-The [transition record](archive/BONEAMANITA_TRANSITION.md) captures the evidence from BoneAmanita and
-FractalOS. The [decisions](DECISIONS.md) propose app-owned sessions, explicit context sharing, and a
-Conversation-first milestone.
+Core Chat uses Gemma 4 12B with reasoning disabled and resumes saved conversations locally. Lichen can
+attach a read-only world snapshot to a Core Chat conversation and also saves its own resumable adventure.
+
+Lichen's structured preview uses Mistral Nemo with `LICHEN_STRUCTURED_TURNS=1`. It validates room
+discovery, routes, identity, and handoffs. It saves the full transcript and checks state before committing
+a turn. The UI renders rich narration and lists characters and inventory. The launch flag still selects
+the turn path. The two player-facing modes and their onboarding are design work queued for next session.
+
+GitHub's default branch is `master`. Gordon confirmed the intentional removal of
+`lichen/The Compass Engine.pdf` during the session wrap-up.
 
 ## What works
 
-- [OBSERVED] The four offline package suites passed 49 tests. The Core Chat API test checks the default model, reasoning option, and prompt. [Core Chat tests](../mycelium/tests/test_chat_api.py)
+- [OBSERVED] The four package suites passed 92 tests. They cover the structured turn contract,
+  reconciliation of bold mentions, and close-up inspection that saves discoveries without repeating
+  the room. [Turn tests](../lichen/tests/test_turn.py) · [Core Chat tests](../mycelium/tests/test_chat_api.py)
+- [OBSERVED] In the two-server snapshot check, Lichen exported Hall as the current room. Core Chat restarted
+  and answered that the Brass Key was picked up in Workshop.
+- [OBSERVED] A Lichen HTTP restart recovered Hall, recent dialogue, the Workshop pickup, and the south
+  return route. The Power Pack was still in Workshop.
 - [OBSERVED] A live run through the default Core Chat API delivered three HTTP 200 replies and recalled Juniper and fern after a subject change.
 - [OBSERVED] The 3x manual validates its structure and local evidence and has zero strict review findings. [Documentation map](README.md#3x-manual)
 - [CONTRACT] The core dependency, database, schema, and chat retention constraints have stable references. [Invariant index](INVARIANTS.md)
@@ -25,15 +33,15 @@ Conversation-first milestone.
 
 ## Next steps
 
-1. Specify the P4-05 Lichen-to-chat context handoff. The launcher stays downstream of the Conversation milestone.
+1. Resume P4-10 from the [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
+   Start by persisting a mode per adventure. Add the start screen, Continue, and guided openings for
+   The Lantern Station and The Last Table. Verify refresh, restart, and importing older save files.
+2. Develop the Free Adventure story record for facts, characters, significant possessions, and open
+   questions. Keep that mode a preview until a shared premise can survive restart in both modes.
 
 ## Session logs
 
-### Session 1 (2026-10-01)
-
-Gordon and the agent extracted four packages from BoneAmanita, wired their Uvicorn entry points to local
-Ollama with retry firewalls, and adopted the Hypervisor Agent Template. The local package suites reported
-12/12 core tests and 3/3 tests in each fruiting body.
+[Earlier sessions](archive/SESSION_LOGS.md)
 
 ### Session 2: 2026-11-26: Capture the BoneAmanita transition
 
@@ -121,3 +129,48 @@ Completed P4-08 after maintainer approval. The default Core Chat transport sends
 `think: false` alongside the tested prompt. The new payload regression failed against the old
 default and passed after the change. The offline run reported 49 passed. A live Core Chat run
 recalled “You named it Juniper, and it's a fern.”
+
+### Session 9 (2026-11-26)
+
+Completed P4-05. A confirmed pickup moves an identified item into Lichen inventory and records the source
+room. The user downloads a versioned snapshot and attaches it to a Core Chat conversation. The two-server
+check used deterministic Lichen room drafts, restarted Core Chat, and recovered the saved Workshop pickup
+with Hall still recorded as the capture room. The four offline suites reported 52 passed.
+
+Fixed the terminal layout after the maintainer reported clipped output and a missing download control.
+Headless Firefox verified scrollable output and visible input and download controls at 1280×720 and 390×640.
+
+The maintainer then reported that Lichen was forgetting earlier turns. The original run yielded no
+recoverable transcript. An offline probe reproduced prose replies and command outcomes dropping out
+of the next prompt. Lichen now supplies six recent complete exchanges and the last confirmed pickup.
+The live smoke exposed an unbracketed room title, so Lichen also accepts that format with structured
+room sections. Both regressions failed before the fixes and passed after them. The offline run reported 54 passes.
+
+### Session 10 (2026-11-26)
+
+Completed P4-09 using BoneAmanita's confirmed traversal, access, scene projection, and checkpoint
+patterns. The maintainer selected native Lichen saves first. An actual Lichen server restart recovered
+the room, pickup origin, dialogue, and return route from a temporary checkpoint. Offline tests also
+verified distinct IDs for same-name objects and rollback on an injected checkpoint write failure.
+In a separate live Mistral run, Lichen reopened Workshop from disk and recalled the clue “blue heron.”
+
+A follow-up audit found the six-exchange narrator window also limited browser recovery. Lichen now
+saves the full text of completed exchanges and restores the history available in older checkpoints.
+The look command charts an unexplored destination after restart. A locked placement overrides a
+generic item listing across command handling, scene projection, and snapshot export. All 60 tests passed.
+Remaining Adventure comparisons include BoneAmanita's unresolved-action retries and carried container
+contents. Long-range recall of narrative clues beyond the six-exchange window remains open.
+
+### Session 11 (2026-11-26)
+
+Turned the recurring pickup and narration mismatches into P4-10 using SLASH as a review lens. The
+structured preview sends proposals through the native checkpoint and pickup rules. It differentiates
+observation, social narration, and transfer. It can preserve a pending handoff or a character's
+identity across restart and rejects turns that lose or duplicate recorded entities. Compounds in
+free-form narration can still miss part of a player's request.
+
+Live Mistral Nemo runs exercised the toy-store key, helmet offer, Carousel route, tavern identity and
+dialogue, and cave carving inspection. Firefox checks covered desktop and mobile transcript layout.
+The maintainer approved designing Text Adventure and Free Adventure as distinct play styles with guided
+openings. Mode persistence, the onboarding UI, and the durable Free Adventure story record remain
+pending. The next session should begin from the proposed implementation sequence in the turn plan.

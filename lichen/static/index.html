@@ -21,9 +21,11 @@
             margin: 0;
             padding: 20px;
             display: grid;
-            grid-template-columns: 250px 1fr 300px;
+            grid-template-columns: minmax(0, 250px) minmax(0, 1fr) minmax(0, 300px);
+            grid-template-rows: minmax(0, 1fr);
             gap: 20px;
             height: 100vh;
+            height: 100dvh;
             box-sizing: border-box;
             overflow: hidden;
         }
@@ -35,6 +37,10 @@
             padding: 15px;
             display: flex;
             flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-wrap: anywhere;
         }
 
         .panel-title {
@@ -69,36 +75,129 @@
 
         /* Terminal Panel */
         .terminal-wrapper {
-            display: flex;
-            flex-direction: column;
-            height: 100%;
             grid-column: 2;
+            overflow: hidden;
         }
 
+        .terminal-header {
+            display: flex;
+            flex: none;
+            flex-direction: column;
+            container-type: inline-size;
+            gap: 8px;
+            border-bottom: 1px solid var(--dim);
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+
+        .terminal-header .panel-title { margin: 0; padding: 0; border: 0; }
+
+        .adventure-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        @container (min-width: 28rem) {
+            .adventure-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @container (min-width: 47rem) {
+            .adventure-actions { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        }
+        #adventure-dialog {
+            box-sizing: border-box;
+            width: min(26rem, calc(100% - 32px));
+            padding: 20px;
+            border: 1px solid var(--accent);
+            background: var(--bg);
+            color: var(--fg);
+            font: inherit;
+        }
+        #adventure-dialog h2 { margin-top: 0; font-size: 1.15rem; }
+        #adventure-dialog::backdrop { background: rgb(0 0 0 / 70%); }
+        #adventure-dialog form { display: flex; gap: 8px; justify-content: end; }
+        .terminal-header button, #adventure-dialog button {
+            background: var(--dim);
+            border: 1px solid var(--accent);
+            border-radius: 4px;
+            color: var(--accent);
+            font: inherit;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+        #export-snapshot:disabled { opacity: 0.65; cursor: wait; }
+        #snapshot-status { flex: none; font-size: 0.9em; margin: 0 0 10px; }
+        #snapshot-status:empty { display: none; }
+
         #output {
-            flex-grow: 1;
+            flex: 1 1 0;
+            min-height: 0;
             overflow-y: auto;
+            scrollbar-color: #548154 var(--bg);
             padding-right: 10px;
             margin-bottom: 15px;
+            scrollbar-gutter: stable;
+        }
+
+        .user-msg {
+            color: var(--accent);
+            margin: 1.15rem 0 0.55rem;
+            padding: 0.6rem 0.8rem;
+            border-left: 2px solid #4e9177;
+            background: #11251d;
             line-height: 1.5;
             white-space: pre-wrap;
         }
 
-        .user-msg { color: var(--accent); margin-top: 10px; }
-        .sys-msg { color: var(--fg); margin-bottom: 10px; }
-        .error-msg { color: var(--warn); margin-bottom: 10px; }
+        .sys-msg {
+            color: #b6cbb9;
+            margin-bottom: 0.75rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+        .error-msg { color: #ff9696; margin-bottom: 0.75rem; }
+
+        .narrator-msg {
+            max-width: 68ch;
+            padding: 0.3rem 0.85rem 0.85rem;
+            color: #e3eadd;
+            font-family: "PT Serif", Georgia, serif;
+            font-size: 1.0625rem;
+            line-height: 1.65;
+        }
+        .narrator-msg > * { margin: 0 0 0.7rem; }
+        .narrator-msg > :last-child { margin-bottom: 0; }
+        .narrator-msg .scene-heading {
+            color: #a3efd0;
+            font-size: 1.45rem;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+        .narrator-msg .scene-section {
+            color: #b9d4be;
+            font: 700 0.82rem/1.4 var(--font);
+            letter-spacing: 0.035em;
+            margin: 0.9rem 0 0.3rem;
+        }
+        .narrator-msg strong { color: #f5f8ef; }
+        .narrator-msg ul,
+        .narrator-msg ol { padding-inline-start: 1.35rem; }
+        .narrator-msg li + li { margin-top: 0.2rem; }
+        .narrator-msg li::marker { color: #a3efd0; }
+        .narrator-msg code { font-family: var(--font); font-size: 0.9em; }
 
         .input-line {
             display: flex;
+            flex: none;
             align-items: center;
             border-top: 1px solid var(--dim);
             padding-top: 10px;
         }
 
         .prompt { margin-right: 10px; color: var(--accent); }
-        
+
         #command-input {
             flex-grow: 1;
+            min-width: 0;
             background: transparent;
             border: none;
             color: var(--fg);
@@ -119,11 +218,29 @@
             border-bottom: 1px dashed var(--dim);
             font-size: 0.9em;
         }
+        .sidebar-heading { margin-top: 1.25rem; }
+        #character-list { list-style: none; padding: 0; margin: 0; }
+        .character-name { color: #d2efda; font-weight: 700; }
+        .character-detail { color: #a6baab; line-height: 1.45; margin-top: 0.25rem; }
 
         /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: var(--bg); }
-        ::-webkit-scrollbar-thumb { background: var(--dim); }
+        ::-webkit-scrollbar-thumb { background: #548154; }
+
+        @media (max-width: 880px) {
+            body {
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                padding: 12px;
+                height: auto;
+                min-height: 100dvh;
+                overflow: visible;
+            }
+            .terminal-wrapper { order: -2; flex: none; height: 72dvh; }
+            .world-sidebar { order: -1; }
+        }
 
     </style>
 </head>
@@ -153,108 +270,342 @@
 
     <!-- Center Panel: Terminal -->
     <div class="panel terminal-wrapper">
-        <div class="panel-title">Lichen Terminal</div>
-        <div id="output">
-            <div class="sys-msg">Initializing Lichen Interface...</div>
-            <div class="sys-msg">Type /look to see your surroundings, or /inventory to check your pockets.</div>
+        <div class="terminal-header">
+            <div class="panel-title">Lichen Terminal</div>
+            <div class="adventure-actions">
+            <button id="new-adventure" type="button">New adventure</button>
+            <button id="open-adventure" type="button">Open adventure</button>
+            <input id="adventure-file" type="file" accept=".json" hidden>
+            <button id="save-adventure" type="button">Save adventure</button>
+            <button id="clear-conversation" type="button">Clear conversation</button>
+            <button id="export-snapshot" type="button">Download chat snapshot</button>
+            </div>
+        </div>
+        <p id="snapshot-status" role="status"></p>
+        <div id="output" role="log" aria-label="Lichen transcript" tabindex="0">
+
+            <div class="sys-msg">What do you do? Describe where you are, what you notice, or what you try next.</div>
         </div>
         <div class="input-line">
             <span class="prompt">>&nbsp;</span>
-            <input type="text" id="command-input" autocomplete="off" autofocus spellcheck="false">
+            <input type="text" id="command-input" aria-label="Your adventure action"
+                   autocomplete="off" autofocus spellcheck="false">
         </div>
     </div>
 
-    <!-- Right Panel: Room & Inventory -->
-    <div class="panel">
+    <!-- Right Panel: Room, Characters & Inventory -->
+    <div class="panel world-sidebar">
         <div class="panel-title">Cartographer Map</div>
         <div id="room-info" class="room-details">
             <div class="room-name">Nowhere</div>
             <div class="room-desc">The map is empty. Move to chart the world.</div>
         </div>
-        
-        <div class="panel-title" style="margin-top: 20px;">GordonKnot</div>
+
+        <div class="panel-title sidebar-heading">Characters</div>
+        <ul id="character-list" aria-label="Characters in this room"></ul>
+        <div class="panel-title sidebar-heading">Inventory</div>
         <div id="inventory-list">
             <!-- Inventory items injected here -->
         </div>
         <div style="margin-top: 10px; font-size: 0.8em; color: var(--dim);" id="inv-capacity">Capacity: 0/0</div>
     </div>
 
+    <dialog id="adventure-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-message">
+        <h2 id="dialog-title"></h2>
+        <p id="dialog-message"></p>
+        <form method="dialog">
+            <button value="cancel" autofocus>Cancel</button>
+            <button id="dialog-accept" value="accept"></button>
+        </form>
+    </dialog>
     <script>
         const input = document.getElementById('command-input');
+        let pendingDelivery = null;
         const output = document.getElementById('output');
+        const exportSnapshot = document.getElementById('export-snapshot');
+        const snapshotStatus = document.getElementById('snapshot-status');
+
+        function appendText(parent, className, text) {
+            const node = document.createElement('div');
+            node.className = className;
+            node.textContent = text;
+            parent.appendChild(node);
+            return node;
+        }
+
+        function appendInline(parent, text) {
+            // Narration and imported saves are untrusted text. Only create the elements we support.
+            const inline = /(`([^`\n]+)`|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*)/g;
+            let offset = 0;
+            for (const match of text.matchAll(inline)) {
+                parent.append(text.slice(offset, match.index));
+                const element = document.createElement(match[2] ? 'code' : match[3] ? 'strong' : 'em');
+                element.textContent = match[2] ?? match[3] ?? match[4];
+                parent.append(element);
+                offset = match.index + match[0].length;
+            }
+            parent.append(text.slice(offset));
+        }
+
+        function appendReply(reply) {
+            if (/^\[(?:System|FIREWALL REJECTION)\]/i.test(reply)) {
+                appendText(output, reply.startsWith('[FIREWALL') ? 'error-msg' : 'sys-msg', reply);
+                return;
+            }
+
+            const article = document.createElement('article');
+            article.className = 'narrator-msg';
+            let paragraph = null;
+            let list = null;
+            for (const line of reply.trim().split(/\r?\n/)) {
+                const text = line.trim();
+                if (!text) {
+                    paragraph = list = null;
+                    continue;
+                }
+                const bullet = text.match(/^(?:([-+*])|(\d+)[.)])\s+(.+)$/);
+                if (bullet) {
+                    paragraph = null;
+                    const tag = bullet[2] ? 'ol' : 'ul';
+                    if (list?.localName !== tag) {
+                        list = document.createElement(tag);
+                        if (bullet[2]) list.start = Number(bullet[2]);
+                        article.append(list);
+                    }
+                    const item = document.createElement('li');
+                    appendInline(item, bullet[3]);
+                    list.append(item);
+                    continue;
+                }
+                list = null;
+
+                const heading = text.match(/^#{1,6}\s+(.+)$/)?.[1] ??
+                    text.match(/^\*\*([^*]+)\*\*$/)?.[1];
+                const label = heading ?? text;
+                const section = /^(?:Points of Interest|Items|Exits):$/i.test(label);
+                if (section || heading) {
+                    paragraph = null;
+                    const title = document.createElement(section ? 'h3' : 'h2');
+                    title.className = section ? 'scene-section' : 'scene-heading';
+                    appendInline(title, label.replace(/^\[([^\]]+)\]$/, '$1'));
+                    article.append(title);
+                    continue;
+                }
+                if (paragraph === null) {
+                    paragraph = document.createElement('p');
+                    article.append(paragraph);
+                } else {
+                    paragraph.append(document.createElement('br'));
+                }
+                appendInline(paragraph, text);
+            }
+            output.append(article);
+        }
+
+        function renderHistory(history) {
+            output.replaceChildren();
+            for (const [message, reply] of history) {
+                appendText(output, 'user-msg', '> ' + message);
+                appendReply(reply);
+            }
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function renderState(data) {
+            document.getElementById('stamina-val').innerText = data.vitals.stamina.toFixed(1);
+            document.getElementById('stamina-bar').style.width = `${Math.min(100, Math.max(0, data.vitals.stamina))}%`;
+
+            document.getElementById('dopamine-val').innerText = data.vitals.dopamine.toFixed(2);
+            document.getElementById('dopamine-bar').style.width = `${Math.min(100, data.vitals.dopamine * 100)}%`;
+
+            document.getElementById('cortisol-val').innerText = data.vitals.cortisol.toFixed(2);
+            document.getElementById('cortisol-bar').style.width = `${Math.min(100, data.vitals.cortisol * 100)}%`;
+
+            document.getElementById('drag-val').innerText = data.vitals.drag.toFixed(2);
+
+            const rInfo = document.getElementById('room-info');
+            rInfo.replaceChildren();
+            appendText(rInfo, 'room-name', data.room?.name || 'Unmapped');
+            if (data.room) {
+                appendText(rInfo, 'room-desc', data.room.description);
+                for (const [label, values] of [
+                    ['Points of interest', data.room.pois],
+                    ['Items', data.room.items],
+                    ['Exits', data.room.exits],
+                ]) {
+                    if (!values.length) continue;
+                    appendText(rInfo, 'room-desc', label);
+                    values.forEach(value => appendText(rInfo, 'list-item', value));
+                }
+            }
+
+            const invList = document.getElementById('inventory-list');
+            invList.replaceChildren();
+            if (data.inventory.length === 0) {
+                appendText(invList, 'inv-slot', '[Empty Pockets]');
+            } else {
+                data.inventory.forEach(item => appendText(invList, 'inv-slot', item));
+            }
+            document.getElementById('inv-capacity').innerText = `Capacity: ${data.inventory.length}/${data.max_slots}`;
+
+            const characterList = document.getElementById('character-list');
+            characterList.replaceChildren();
+            const characters = data.room?.characters ?? [];
+            if (!characters.length) {
+                const entry = document.createElement('li');
+                entry.className = 'character-detail';
+                entry.textContent = 'No characters recorded here.';
+                characterList.append(entry);
+            }
+            for (const {name, description} of characters) {
+                const entry = document.createElement('li');
+                entry.className = 'inv-slot';
+                appendText(entry, 'character-name', name);
+                if (description) appendText(entry, 'character-detail', description);
+                characterList.append(entry);
+            }
+        }
+
+        async function restoreAdventure() {
+            input.disabled = exportSnapshot.disabled = true;
+            try {
+                const response = await fetch('/api/state');
+                if (!response.ok) throw new Error('Lichen state request failed');
+                const data = await response.json();
+                if (data.history.length || data.cleared) renderHistory(data.history);
+                renderState(data);
+            } catch {
+                appendText(output, 'error-msg', 'Could not load the saved adventure.');
+            } finally {
+                input.disabled = exportSnapshot.disabled = false;
+                input.focus();
+            }
+        }
+
+        async function changeAdventure(action, body) {
+            if (input.disabled) return;
+            input.disabled = exportSnapshot.disabled = true;
+            try {
+                const response = await fetch('/api/adventure/' + action, {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body
+                });
+                if (!response.ok) throw new Error(action === 'open'
+                    ? 'Could not open this file. Choose a Lichen adventure save.' : 'Could not update the adventure.');
+                pendingDelivery = null;
+                const state = await response.json();
+                renderHistory(state.history);
+                renderState(state);
+                output.scrollTop = output.scrollHeight;
+                snapshotStatus.textContent = {new: 'New adventure started.', open: 'Adventure resumed.', clear: 'Screen cleared. Your history is saved.'}[action];
+            } catch (error) {
+                snapshotStatus.textContent = error.message;
+            } finally {
+                input.disabled = exportSnapshot.disabled = false;
+                input.focus();
+            }
+        }
+        const dialog = document.querySelector('#adventure-dialog');
+        function confirmAdventure(title, message, action) {
+            dialog.querySelector('h2').textContent = title;
+            dialog.querySelector('p').textContent = message;
+            dialog.querySelector('#dialog-accept').textContent = action;
+            dialog.returnValue = '';
+            const choice = new Promise(resolve => {
+                dialog.addEventListener('close', () => resolve(dialog.returnValue === 'accept'), {once: true});
+            });
+            dialog.showModal();
+            return choice;
+        }
+        document.querySelector('#new-adventure').onclick = async () => {
+            if (!input.disabled && await confirmAdventure('Start a new adventure?', 'Erase the active Lichen database and start over? Use Save adventure first to keep a copy.', 'Start over')) {
+                changeAdventure('new', '{"confirmed":true}');
+            }
+        };
+        document.querySelector('#clear-conversation').onclick = () => changeAdventure('clear', '{"confirmed":true}');
+        document.querySelector('#save-adventure').onclick = () => {
+            if (!input.disabled) window.location.assign('/api/adventure/save');
+        };
+        const adventureFile = document.querySelector('#adventure-file');
+        document.querySelector('#open-adventure').onclick = () => {
+            if (!input.disabled) adventureFile.click();
+        };
+        adventureFile.onchange = async () => {
+            const file = adventureFile.files[0];
+            adventureFile.value = '';
+            if (file && await confirmAdventure('Open adventure?', 'Replace the active adventure with ' + file.name + '?', 'Open save')) {
+                await changeAdventure('open', await file.text());
+            }
+        };
+
+        exportSnapshot.addEventListener('click', async () => {
+            exportSnapshot.disabled = input.disabled = true;
+            snapshotStatus.textContent = '';
+            try {
+                const response = await fetch('/api/context-snapshot');
+                if (!response.ok) {
+                    const data = await response.json();
+                    snapshotStatus.textContent = data.error;
+                    return;
+                }
+                const url = URL.createObjectURL(await response.blob());
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'lichen-snapshot.json';
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                snapshotStatus.textContent = 'Choose this file in Core Chat to save it with a conversation.';
+            } catch {
+                snapshotStatus.textContent = 'Could not download a Lichen snapshot.';
+            } finally {
+                input.disabled = false;
+                exportSnapshot.disabled = false;
+            }
+        });
 
         input.addEventListener('keypress', async function(e) {
             if (e.key === 'Enter' && input.value.trim() !== '') {
                 const text = input.value.trim();
+                if (pendingDelivery?.message !== text) {
+                    pendingDelivery = { message: text, request_id: crypto.randomUUID?.() };
+                }
                 input.value = '';
-                
-                const uDiv = document.createElement('div');
-                uDiv.className = 'user-msg';
-                uDiv.innerText = `> ${text}`;
-                output.appendChild(uDiv);
+                exportSnapshot.disabled = input.disabled = true;
+                snapshotStatus.textContent = '';
+
+                const userMessage = appendText(output, 'user-msg', `> ${text}`);
                 output.scrollTop = output.scrollHeight;
 
                 try {
                     const res = await fetch('/api/chat', {
                         method: 'POST',
                         headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({ message: text })
+                        body: JSON.stringify(pendingDelivery)
                     });
-                    
+
+                    if (!res.ok) throw new Error('Lichen turn request failed');
                     const data = await res.json();
-                    
-                    const sDiv = document.createElement('div');
-                    sDiv.className = data.response.includes('FIREWALL') ? 'error-msg' : 'sys-msg';
-                    sDiv.innerText = data.response;
-                    output.appendChild(sDiv);
+                    pendingDelivery = null;
+
+                    appendReply(data.response);
                     output.scrollTop = output.scrollHeight;
 
-                    document.getElementById('stamina-val').innerText = data.vitals.stamina.toFixed(1);
-                    document.getElementById('stamina-bar').style.width = `${Math.min(100, Math.max(0, data.vitals.stamina))}%`;
-                    
-                    document.getElementById('dopamine-val').innerText = data.vitals.dopamine.toFixed(2);
-                    document.getElementById('dopamine-bar').style.width = `${Math.min(100, data.vitals.dopamine * 100)}%`;
-                    
-                    document.getElementById('cortisol-val').innerText = data.vitals.cortisol.toFixed(2);
-                    document.getElementById('cortisol-bar').style.width = `${Math.min(100, data.vitals.cortisol * 100)}%`;
-                    
-                    document.getElementById('drag-val').innerText = data.vitals.drag.toFixed(2);
-
-                    if (data.room) {
-                        const rInfo = document.getElementById('room-info');
-                        let rHtml = `<div class="room-name">${data.room.name}</div>`;
-                        rHtml += `<div class="room-desc">${data.room.description}</div>`;
-                        
-                        if (data.room.pois && data.room.pois.length > 0) {
-                            rHtml += `<div style="color:var(--accent)">Points of Interest:</div>`;
-                            data.room.pois.forEach(p => rHtml += `<div class="list-item">${p}</div>`);
-                        }
-                        if (data.room.exits && data.room.exits.length > 0) {
-                            rHtml += `<div style="color:var(--accent); margin-top:5px;">Exits:</div>`;
-                            data.room.exits.forEach(e => rHtml += `<div class="list-item">${e}</div>`);
-                        }
-                        rInfo.innerHTML = rHtml;
-                    }
-
-                    const invList = document.getElementById('inventory-list');
-                    invList.innerHTML = '';
-                    if (data.inventory.length === 0) {
-                        invList.innerHTML = '<div class="inv-slot" style="color:var(--dim)">[Empty Pockets]</div>';
-                    } else {
-                        data.inventory.forEach(item => {
-                            invList.innerHTML += `<div class="inv-slot">${item}</div>`;
-                        });
-                    }
-                    document.getElementById('inv-capacity').innerText = `Capacity: ${data.inventory.length}/${data.max_slots}`;
+                    renderState(data);
 
                 } catch (err) {
+                    userMessage.remove();
+                    input.value = text;
                     const eDiv = document.createElement('div');
                     eDiv.className = 'error-msg';
                     eDiv.innerText = `[API Error] Failed to connect to Lichen server.`;
                     output.appendChild(eDiv);
+                } finally {
+                    input.disabled = false;
+                    exportSnapshot.disabled = false;
+                    input.focus();
                 }
             }
         });
+        void restoreAdventure();
     </script>
 </body>
 </html>

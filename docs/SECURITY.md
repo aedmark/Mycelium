@@ -5,3 +5,13 @@ Core Chat runs on a loopback address in the documented setup. It uses opaque cha
 The Core Chat database stores completed messages and vitals as local SQLite data. It is excluded from Git. Core Chat screens common credential formats before passing input to Ollama. Detection is heuristic. The Core Chat transcript renderer uses text nodes for model and user content. [Architecture](ARCHITECTURE.md) · [Intake](../mycelium/chat_intake.py) · [Browser UI](../mycelium/static/index.html)
 
 The fruiting bodies have their own entry points and turn handling. The Core Chat intake and recovery checks cover the Core Chat path. [Verification](TESTING.md)
+
+Lichen stores its active Adventure world and up to six recent exchanges in its local database. Its
+turn path screens input and drafts for detected credentials before retaining dialogue or world state.
+The checkpoint is local to Lichen. [Native Adventure](ARCHITECTURE.md#native-lichen-adventure)
+
+Lichen snapshots travel through a user-selected JSON file. The versioned format accepts only selected
+game fields and is screened for detected credentials when exporting and attaching. The format does not
+authenticate edited files. Core Chat treats snapshot values as user-shared data, and storing an attachment
+adds it to the chosen chat's local record. Deleting the chat removes the stored attachment.
+[Snapshot contract](ARCHITECTURE.md#lichen-snapshot-handoff)

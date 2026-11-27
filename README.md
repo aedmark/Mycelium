@@ -23,3 +23,12 @@ or delete it.
 The fruiting bodies use `mistral-nemo:latest`. Make it available with `ollama pull mistral-nemo:latest`
 and run the intended API. For Lichen, use
 `uvicorn lichen.api:app --host 127.0.0.1 --port 8000`
+
+Lichen saves the active adventure locally after each turn that changes it. Reopen the same server
+address after a restart to resume your room, inventory, confirmed routes, and recent exchanges.
+Use a separate `LICHEN_DB` path ending in `.db` for a separate adventure.
+
+To bring a Lichen playthrough into Core Chat, use **Download chat snapshot** at the top of the Lichen terminal once a room is mapped.
+Open Core Chat on a separate port if Lichen is still running. Choose **Attach Lichen snapshot**,
+select the downloaded JSON file, and confirm saving it to the chat. Core Chat labels the room and
+capture time. The attachment survives refresh and server restart along with the conversation.

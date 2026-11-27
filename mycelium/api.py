@@ -10,6 +10,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from .adventure_snapshot import AdventureSnapshot
+from .chat_intake import has_credential
 from .chat_store import ChatStore
 from .core_engine import MAX_MESSAGE_CHARS, ChatSession, ChatTurnError, MyceliumEngine
 
@@ -30,6 +32,10 @@ class ResumeRequest(BaseModel):
 
 class SavedChatsRequest(BaseModel):
     session_ids: list[UUID]
+
+
+class SnapshotRequest(ResumeRequest):
+    snapshot: AdventureSnapshot
 
 
 def chat_error(code: str, message: str, status: int, session: ChatSession | None = None) -> JSONResponse:
@@ -81,10 +87,10 @@ def create_app(
     def resume_chat(request: ResumeRequest):
         try:
             with open_session(request.session_id) as (session, _):
-                return JSONResponse(
-                    {"exchanges": session.exchanges, "vitals": session.vitals()},
-                    headers={"Cache-Control": "no-store"},
-                )
+                body = {"exchanges": session.exchanges, "vitals": session.vitals()}
+                if session.adventure_snapshot is not None:
+                    body["adventure_snapshot"] = session.adventure_snapshot.model_dump(mode="json")
+                return JSONResponse(body, headers={"Cache-Control": "no-store"})
         except ChatTurnError as error:
             return chat_error(error.code, str(error), error.status)
 
@@ -93,6 +99,24 @@ def create_app(
         session_id = uuid4()
         store.create(session_id, ChatSession())
         return {"session_id": str(session_id)}
+
+    @app.post("/api/chat/snapshot")
+    def attach_snapshot(request: SnapshotRequest):
+        # Serialize only the validated projection. Unknown fields are rejected during intake.
+        snapshot = request.snapshot
+        if has_credential(snapshot.model_dump_json()):
+            return chat_error("credential_withheld", "This snapshot appears to contain a credential.", 422)
+        try:
+            with open_session(request.session_id) as (session, revision):
+                session.adventure_snapshot = snapshot
+                if not store.save(request.session_id, session, revision):
+                    return chat_error("transcript_changed", "This chat changed. Reconnecting…", 409)
+        except ChatTurnError as error:
+            return chat_error(error.code, str(error), error.status)
+        return JSONResponse(
+            {"adventure_snapshot": snapshot.model_dump(mode="json")},
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.post("/api/chat/saved")
     def saved_chats(request: SavedChatsRequest):

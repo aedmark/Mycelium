@@ -50,3 +50,37 @@ when reopening a saved chat. Messages and replies are limited to 4,000 character
 number of exchanges it last saw so it can reconcile a lost reply before a retry. Detected credentials make no
 model call and do not enter the transcript. Only successful exchanges enter the transcript. A restart during a
 turn can interrupt it before it commits.
+
+## Lichen snapshot handoff
+
+Lichen lists takeable objects separately from points of interest. A successful `/take` moves the
+same item ID from its room to inventory and records the source room. The last successful pickup
+stays available when the player moves to another room.
+
+`GET /api/context-snapshot` exports the mapped room ID and label, known exits, visible items,
+inventory, the last confirmed pickup, and capture time. The user downloads the file and explicitly
+attaches it to a selected chat. Core Chat validates the versioned projection and stores it alongside
+the conversation. Old chats can load without an attachment. Attaching a newer snapshot replaces it.
+The saved attachment remains at its original capture time until replaced.
+
+Core Chat answers a direct pickup-location question from the snapshot. Other model prompts can use
+its values as game context. Core Chat has no command channel back to Lichen.
+
+## Native Lichen Adventure
+
+Lichen saves one active adventure in a versioned Halcyon record in `lichen.db`. It commits the
+mapped rooms, confirmed routes, item IDs, inventory, pickup origins, vitals, and the transcript of completed exchanges together.
+Only the six most recent exchanges enter the narrator prompt, limited to 2,000 characters per side. A failed checkpoint write restores the prior turn's state. The browser
+loads the recovered room and saved transcript from `GET /api/state`. Set `LICHEN_DB` to select
+another local save and use one Lichen process per save.
+
+This follows BoneAmanita's native Adventure pattern. The narrator reads a JSON projection of the
+current room, visible objects, confirmed routes, carried items, and latest pickup. Native commands
+resolve standalone movement, inspection, and pickups. Known traversals establish valid return
+routes. A draft for an uncharted destination must match the pending route. Room omissions leave
+charted objects in place, and confirmed pickups remove the object from its room. Loose placement
+provides access evidence. A matching contained or blocked label stays outside the takeable set.
+
+World questions about the room, inventory, pickup origin, and visible exits can be answered directly.
+Lichen keeps its native checkpoint independently of the selected Core Chat attachment.
+[BoneAmanita native Adventure design](https://github.com/aedmark/BoneAmanita/blob/c9068525243b27accbf575685aea628be1ac0d35/docs/FRACTALOS_INTEGRATION.md#native-adventure-state-p13-19-d-059)

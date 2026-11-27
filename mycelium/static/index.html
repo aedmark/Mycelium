@@ -9,8 +9,9 @@
         #output { flex-grow: 1; overflow-y: auto; overflow-wrap: anywhere; margin-bottom: 10px; white-space: pre-wrap; }
         #status { color: #ffbd75; margin-bottom: 10px; }
         #status:empty { display: none; }
-        form, .saved-chats { display: flex; gap: 10px; }
+        form, .saved-chats, .snapshot-controls { display: flex; gap: 10px; }
         .saved-chats { margin-bottom: 10px; }
+        .snapshot-controls { align-items: center; margin-bottom: 10px; }
         select { min-width: 0; flex: 1; background: #111; color: #fff; border: 1px solid #444; font: inherit; }
         button { background: #111; border: 1px solid #444; color: #fff; padding: 10px; font: inherit; white-space: nowrap; }
         button:disabled { opacity: 0.5; }
@@ -33,6 +34,11 @@
             <button id="open-chat" type="button">Open</button>
             <button id="delete-chat" type="button">Delete</button>
         </div>
+        <div class="snapshot-controls">
+            <button id="attach-snapshot" type="button">Attach Lichen snapshot</button>
+            <input id="snapshot-file" type="file" accept=".json,application/json" hidden>
+            <span id="snapshot-summary" hidden></span>
+        </div>
         <div id="output" role="log"></div>
         <div id="status" role="status"></div>
         <form id="chat-form">
@@ -52,6 +58,9 @@
         const saved = document.getElementById('saved');
         const openChat = document.getElementById('open-chat');
         const deleteChat = document.getElementById('delete-chat');
+        const attachSnapshot = document.getElementById('attach-snapshot');
+        const snapshotFile = document.getElementById('snapshot-file');
+        const snapshotSummary = document.getElementById('snapshot-summary');
         const activeKey = 'mycelium-chat-active';
         const savedPrefix = 'mycelium-chat-saved.';
         let sessionId = sessionStorage.getItem(activeKey);
@@ -74,6 +83,7 @@
 
         function controls() {
             send.disabled = busy || needsRestore || missing;
+            attachSnapshot.disabled = send.disabled;
             newChat.disabled = busy;
             reconnect.hidden = !needsRestore || missing;
             reconnect.disabled = busy;
@@ -105,6 +115,25 @@
                 clearTimeout(timer);
                 if (track) activeRequest = null;
             }
+        }
+
+        async function ensureSession() {
+            if (sessionId) return true;
+            const {ok, data} = await post('/api/chat/session', {}, 8_000, true);
+            if (!ok) {
+                status.textContent = data.error?.message || 'Could not start a chat.';
+                return false;
+            }
+            selectSession(data.session_id);
+            localStorage.setItem(savedPrefix + sessionId, String(Date.now()));
+            return true;
+        }
+
+        function showSnapshot(snapshot) {
+            snapshotSummary.hidden = !snapshot;
+            snapshotSummary.textContent = snapshot
+                ? `Saved Lichen snapshot · ${snapshot.room.name} · ${new Date(snapshot.captured_at).toLocaleString()}`
+                : '';
         }
 
         let savedRefresh = 0;
@@ -157,6 +186,7 @@
                     exchangeCount = data.exchanges.length;
                     out.scrollTop = out.scrollHeight;
                     updateVitals(data.vitals);
+                    showSnapshot(data.adventure_snapshot);
                     needsRestore = false;
                     missing = false;
                     status.textContent = afterDisconnect ? 'Chat reconnected. Check whether your last message appears.' : '';
@@ -180,15 +210,7 @@
             controls();
             status.textContent = 'Waiting for a reply…';
             try {
-                if (!sessionId) {
-                    const {ok, data} = await post('/api/chat/session', {}, 8_000, true);
-                    if (!ok) {
-                        status.textContent = data.error?.message || 'Could not start a chat.';
-                        return;
-                    }
-                    selectSession(data.session_id);
-                    localStorage.setItem(savedPrefix + sessionId, String(Date.now()));
-                }
+                if (!await ensureSession()) return;
                 inp.value = '';
                 const {ok, data} = await post('/api/chat', {
                     message: text, session_id: sessionId, expected_exchanges: exchangeCount,
@@ -223,6 +245,7 @@
             needsRestore = Boolean(id);
             missing = false;
             out.textContent = status.textContent = inp.value = '';
+            showSnapshot(null);
             updateVitals({stamina: 100, dopamine: 0.1, cortisol: 0.1, drag: 0.6});
             controls();
             if (needsRestore) void restoreChat();
@@ -234,6 +257,48 @@
         openChat.addEventListener('click', () => switchChat(saved.value));
         saved.addEventListener('change', controls);
         reconnect.addEventListener('click', () => restoreChat(true));
+        attachSnapshot.addEventListener('click', () => snapshotFile.click());
+        snapshotFile.addEventListener('change', async () => {
+            const [file] = snapshotFile.files;
+            snapshotFile.value = '';
+            if (!file || attachSnapshot.disabled) return;
+            if (file.size > 32_768) {
+                status.textContent = 'Choose a Lichen snapshot file under 32 KiB.';
+                return;
+            }
+            busy = true;
+            controls();
+            try {
+                const snapshot = JSON.parse(await file.text());
+                if (snapshot?.source !== 'lichen' || snapshot.version !== 1 || typeof snapshot.room?.name !== 'string') {
+                    status.textContent = 'Choose a snapshot exported from Lichen.';
+                    return;
+                }
+                if (!window.confirm(`Save the Lichen snapshot from ${snapshot.room.name} to this chat?`)) return;
+                if (!await ensureSession()) return;
+                const {ok, data} = await post('/api/chat/snapshot', {session_id: sessionId, snapshot}, 8_000, true);
+                if (!ok) {
+                    missing = data.error?.code === 'session_expired';
+                    needsRestore = ['turn_in_progress', 'transcript_changed'].includes(data.error?.code);
+                    status.textContent = data.error?.code === 'invalid_request'
+                        ? 'This file is not a valid Lichen snapshot.'
+                        : data.error?.message || 'Could not save the Lichen snapshot.';
+                    return;
+                }
+                showSnapshot(data.adventure_snapshot);
+                status.textContent = 'Lichen snapshot saved to this chat.';
+                void listSavedChats();
+            } catch (error) {
+                needsRestore = Boolean(sessionId) && !(error instanceof SyntaxError);
+                status.textContent = error instanceof SyntaxError
+                    ? 'This file is not valid JSON.'
+                    : 'Could not verify whether the Lichen snapshot was saved.';
+            } finally {
+                busy = false;
+                controls();
+                if (needsRestore) void restoreChat();
+            }
+        });
         window.addEventListener('offline', () => activeRequest?.abort());
         window.addEventListener('online', () => {
             void restoreChat(true);

@@ -5,6 +5,7 @@ from contextlib import closing
 from pathlib import Path
 from uuid import UUID
 
+from .adventure_snapshot import AdventureSnapshot
 from .core_engine import ChatSession
 from .physics import EnergyState, PhysicsPacket, SpatialState
 
@@ -41,10 +42,13 @@ class ChatStore:
 
     @staticmethod
     def encode(session: ChatSession) -> str:
-        return json.dumps({
+        state = {
             "physics": session.physics.to_dict(),
             "exchanges": session.exchanges,
-        }, ensure_ascii=False)
+        }
+        if session.adventure_snapshot is not None:
+            state["adventure_snapshot"] = session.adventure_snapshot.model_dump(mode="json")
+        return json.dumps(state, ensure_ascii=False)
 
     def create(self, session_id: UUID, session: ChatSession) -> None:
         with closing(self.connect()) as connection, connection:
@@ -63,9 +67,11 @@ class ChatStore:
 
         data = json.loads(row[0])
         physics = data["physics"]
+        snapshot = data.get("adventure_snapshot")
         return ChatSession(
             physics=PhysicsPacket(EnergyState(**physics["energy"]), SpatialState(**physics["space"])),
             exchanges=[tuple(exchange) for exchange in data["exchanges"]],
+            adventure_snapshot=AdventureSnapshot.model_validate(snapshot) if snapshot else None,
         ), row[1]
 
     def save(self, session_id: UUID, session: ChatSession, revision: int) -> bool:

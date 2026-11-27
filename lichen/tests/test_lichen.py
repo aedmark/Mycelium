@@ -1,3 +1,5 @@
+import json
+import sqlite3
 from unittest.mock import Mock
 
 import pytest
@@ -33,6 +35,19 @@ It is very dark here. You hear bats.
     assert "A shiny rock" in room.points_of_interest
     assert room.exits["NORTH"] == "sunlight_clearing"
     assert room.exits["WEST"] == "deep_chasm"
+
+
+def test_cartographer_accepts_a_bold_room_title_with_structured_sections():
+    cartographer = Cartographer()
+    room = cartographer.parse_room(
+        "**Workshop**\nA bench and tools.\n**Items:**\n- Brass Key\n**Exits:**\n- North to [Hall]"
+    )
+    assert room is not None
+    assert room.name == "Workshop"
+    assert room.items[0].name == "Brass Key"
+    assert room.exits == {"NORTH": "hall"}
+    assert cartographer.parse_room("**Clue**\nThe note said blue heron.") is None
+    assert cartographer.current_room == "workshop"
     
 def test_commands():
     inv = GordonKnot()
@@ -43,7 +58,7 @@ def test_commands():
     processor = CommandProcessor(inv, c)
     assert "Lantern" in processor.execute("/inventory")
     assert "A place." in processor.execute("/look")
-    assert "Moving NORTH..." in processor.execute("/go north")
+    assert processor.execute("/go north") is None
     assert c.current_room == "end"
 
 
@@ -53,7 +68,7 @@ def test_turn_retries_with_current_vitals_and_keeps_world_context(tmp_path, monk
     engine.lexicon.vectorize = Mock(return_value={"narrative_drag": 0.9})
     engine.physics.energy.cortisol = 0.65
     engine.cartographer.parse_room("**[Start]**\nA quiet clearing.")
-    engine.context_history.append("Narrator: You entered the clearing.")
+    engine.context_history.append(("Walk into the clearing.", "You entered the clearing."))
     rejected = "**[Wrong Room]**\nIn conclusion, this room should never be mapped."
     accepted = "**[Dark Cave]**\nYou hear bats."
     engine.llm = Mock()
@@ -64,15 +79,14 @@ def test_turn_retries_with_current_vitals_and_keeps_world_context(tmp_path, monk
     first, retry = engine.llm.generate.call_args_list
     for call in (first, retry):
         prompt = call.args[0]
-        assert "[PHYSICS] Drag: 0.90" in prompt
-        assert "[CURRENT ROOM]: Start" in prompt
-        assert "[MUD STATE]" in prompt
-        assert "Narrator: You entered the clearing." in prompt
+        assert all(term not in prompt.casefold() for term in ("lichen", "mycelium", "[physics]", "[biology]", "cortisol"))
+        scene = json.loads(prompt.split("[SCENE]\n", 1)[1])
+        assert scene["room"]["name"] == "Start"
+        assert [item["name"] for item in scene["inventory"]] == ["Compass", "Flask"]
+        assert "You entered the clearing." in prompt
         assert call.kwargs == {"temperature": 0.7}
-    assert "Cortisol: 0.65" in first.args[0]
-    assert "Cortisol: 0.75" in retry.args[0]
-    assert "The user is in danger." not in first.args[0]
-    assert "The user is in danger." in retry.args[0]
+    assert "Keep the next description concise" not in first.args[0]
+    assert "Keep the next description concise" in retry.args[0]
     assert engine.physics.energy.stamina == pytest.approx(98.2)
     assert engine.cartographer.current_room == "dark_cave"
     assert engine.cartographer.get_room("wrong_room") is None
@@ -98,4 +112,429 @@ def test_failed_turn_respects_call_limit_and_preserves_room(tmp_path, monkeypatc
     assert engine.llm.generate.call_count == len(drafts)
     assert engine.physics.energy.cortisol == pytest.approx(cortisol)
     assert engine.cartographer.current_room == "start"
-    assert engine.context_history == []
+    assert not engine.context_history
+
+
+def test_snapshot_tracks_confirmed_pickup_across_two_rooms(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    engine = LichenEngine()
+    workshop = (
+        "**[Workshop]**\nA bench and tools.\n**Points of Interest:**\n- A torn note\n"
+        "**Items:**\n- Brass Key\n**Exits:**\n- North to [Hall]"
+    )
+    hall = "**[Hall]**\nA drafty passage.\n**Items:**\n- Old Lantern\n**Exits:**\n- South to [Workshop]"
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = [workshop, hall, workshop]
+
+    engine.process_input("Look around the workshop.")
+    assert "Brass Key" in engine.process_input("/look")
+    initial = engine.cmd_processor.snapshot()
+    assert initial.last_pickup is None
+    key = initial.visible_items[0]
+    assert "no confirmed loose placement" in engine.process_input("/take torn note")
+
+    assert engine.process_input("/take brass key") == "[System] You picked up Brass Key."
+    assert "Brass Key" in engine.process_input("/inventory")
+    assert "Brass Key" not in engine.process_input("/look")
+    assert "drafty passage" in engine.process_input("/go north")
+    assert "no such item" in engine.process_input("/take brass key")
+
+    shared = engine.cmd_processor.snapshot()
+    assert shared.room.name == "Hall"
+    assert [item.name for item in shared.visible_items] == ["Old Lantern"]
+    assert key in shared.inventory
+    assert shared.last_pickup.item == key
+    assert shared.last_pickup.room.name == "Workshop"
+    assert shared.exits[0].target == "workshop"
+    assert len(engine.llm.generate.call_args_list) == 2
+
+    assert "A bench and tools" in engine.process_input("/go south")
+    assert engine.llm.generate.call_count == 2
+    engine.process_input("Look around again.")
+    assert "Brass Key" not in engine.process_input("/look")
+    assert shared.room.name == "Hall"
+    assert initial.visible_items[0] == key
+
+
+def test_lichen_carries_prose_and_command_outcomes_into_follow_up(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    engine = LichenEngine()
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = [
+        "**[Workshop]**\nA quiet bench.\n**Items:**\n- Brass Key",
+        "The clue on the note is blue heron.",
+        "The note said blue heron.",
+    ]
+    engine.process_input("Explore the workshop.")
+    engine.process_input("/take brass key")
+    engine.process_input("Read the note.")
+    assert engine.process_input("What was the clue again?") == "The note said blue heron."
+
+    prompt = engine.llm.generate.call_args.args[0]
+    assert "The clue on the note is blue heron." in prompt
+    assert "Read the note." in prompt
+    assert "/take brass key" in prompt
+    assert "You picked up Brass Key." in prompt
+    scene = json.loads(prompt.split("[SCENE]\n", 1)[1])
+    assert scene["last_pickup"]["item"]["name"] == "Brass Key"
+    assert engine.cartographer.current_room == "workshop"
+
+
+def test_adventure_checkpoint_restores_routes_identity_and_recent_dialogue(tmp_path):
+    database = str(tmp_path / "lichen.db")
+    lichen = LichenEngine(database)
+    lichen.llm = Mock()
+    lichen.llm.generate.return_value = (
+        "**[Workshop]**\nA Brass Key lies on the bench. The note says blue heron.\n**Items:**\n- Brass Key (on the bench)\n"
+        "- Power Pack\n**Exits:**\n- North to [Hall]"
+    )
+
+    lichen.process_input("Explore the workshop.")
+    key = lichen.cartographer.get_room("workshop").items[0]
+    assert lichen.process_input("examine key") == "Brass Key (on the bench)"
+    assert "picked up Brass Key" in lichen.process_input("take the key")
+    assert "lies on the bench" not in lichen.process_input("look")
+    lichen.llm.generate.return_value = None
+    assert "offline" in lichen.process_input("go north")
+
+    resumed = LichenEngine(database)
+    assert resumed.cartographer.current_room == "hall"
+    assert resumed.cmd_processor.snapshot() is None
+    resumed.llm = Mock()
+    resumed.llm.generate.side_effect = [
+        "**[Wrong Room]**\nAn unrelated place.",
+        "**[Hall]**\nA quiet passage.\n**Items:**\n- Brass Key\n**Exits:**\n- South to [Wrong Room]",
+    ]
+    assert "quiet passage" in resumed.process_input("Look around the hall.")
+    assert resumed.cartographer.get_room("wrong_room") is None
+    assert resumed.cartographer.get_room("hall").exits == {"SOUTH": "workshop"}
+    assert resumed.cartographer.get_room("hall").confirmed_exits == {"SOUTH": "workshop"}
+    assert "blue heron" in resumed.llm.generate.call_args.args[0]
+    second_key = resumed.cartographer.get_room("hall").items[0]
+    assert second_key.item_id != key.item_id
+    assert "picked up Brass Key" in resumed.process_input("take brass key")
+    assert "Workshop" in resumed.process_input("south")
+
+    again = LichenEngine(database)
+    again.llm = Mock()
+    assert again.process_input("Where am I?") == "You're in Workshop."
+    assert again.process_input("What did I pick up in Hall?") == "You picked up Brass Key in Hall."
+    assert again.process_input("Where did I pick up the brass key?") == "You picked up Brass Key in Workshop, Hall."
+    assert again.process_input("What am I carrying?").count("Brass Key") == 2
+    again.llm.generate.assert_not_called()
+    assert {item.item_id for item in again.inventory.inventory if item.name == "Brass Key"} == {
+        key.item_id, second_key.item_id,
+    }
+    snapshot = again.cmd_processor.snapshot()
+    assert snapshot.last_pickup.item.id == second_key.item_id
+    assert snapshot.exits[0].target == "hall"
+    assert [item.name for item in snapshot.visible_items] == ["Power Pack"]
+
+    again.llm.generate.return_value = (
+        "**[Workshop]**\nA Brass Key lies on the bench.\n**Items:**\n- Brass Key\n**Exits:**\n- North to [Wrong Room]"
+    )
+    answer = again.process_input("Describe the workshop again.")
+    assert "NORTH to Hall" in answer
+    assert "Power Pack" in answer
+    assert "Brass Key" not in answer
+
+
+def test_checkpoint_write_failure_rolls_back_pickup_and_allows_retry(tmp_path, monkeypatch):
+    database = str(tmp_path / "lichen.db")
+    engine = LichenEngine(database)
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "**[Workshop]**\nA quiet bench.\n**Items:**\n- Brass Key"
+    engine.process_input("Explore.")
+    old_history = list(engine.context_history)
+    with monkeypatch.context() as patch:
+        patch.setattr(engine.store, "put_record", Mock(side_effect=sqlite3.OperationalError("injected")))
+        assert engine.process_input("/take brass key") == "[System] Could not save this turn. Try again."
+    assert list(engine.context_history) == old_history
+    assert not engine.inventory.has("Brass Key")
+    assert engine.cmd_processor.snapshot().visible_items[0].name == "Brass Key"
+    assert engine.cmd_processor.last_pickup is None
+    assert "picked up Brass Key" in engine.process_input("/take brass key")
+    reopened = LichenEngine(database)
+    assert reopened.inventory.has("Brass Key")
+    assert not reopened.cmd_processor.snapshot().visible_items
+
+
+def test_adventure_take_requires_confirmed_access_and_keeps_other_objects(tmp_path):
+    engine = LichenEngine(str(tmp_path / "lichen.db"))
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = [
+        "**[Depot]**\nA dusty shelf.\n**Points of Interest:**\n- Power Pack (on shelf)\n"
+        "**Items:**\n- Brass Key (inside a locked case)",
+        "**[Depot]**\nThe case opens.\n**Points of Interest:**\n- Brass Key lies on the shelf.",
+    ]
+    engine.process_input("Explore the depot.")
+    assert "no confirmed loose placement" in engine.process_input("take brass key")
+    assert [item.name for item in engine.cmd_processor.snapshot().visible_items] == ["Power Pack"]
+    engine.process_input("Open the case.")
+    assert "picked up Brass Key" in engine.process_input("take brass key")
+    assert [item.name for item in engine.cmd_processor.snapshot().visible_items] == ["Power Pack"]
+    assert "Brass Key" not in engine.process_input("look")
+
+
+def test_older_save_keeps_its_history_and_new_full_transcript(tmp_path):
+    from lichen import checkpoint
+
+    db = str(tmp_path / "lichen.db")
+    engine = LichenEngine(db)
+    old = checkpoint.capture(engine)
+    old.pop("transcript")
+    old["history"] = [["old message", "old reply"]]
+    engine.store.put_record(checkpoint.CHECKPOINT_KEY, old)
+    engine = LichenEngine(db)
+    engine.llm = Mock()
+    long_reply = "The note reads " + "violet " * 400
+    engine.llm.generate.return_value = long_reply
+    engine.process_input("Read the note.")
+    for _ in range(7):
+        engine.process_input("inventory")
+    resumed = LichenEngine(db)
+    assert resumed.transcript[:2] == [("old message", "old reply"), ("Read the note.", long_reply)]
+    assert len(resumed.transcript) == 9
+    assert len(resumed.context_history) == 6
+    assert all(message == "inventory" for message, _ in resumed.context_history)
+
+
+def test_look_charts_start_and_resumed_pending_destination(tmp_path):
+    db = str(tmp_path / "lichen.db")
+    engine = LichenEngine(db)
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "**[Depot]**\nA platform.\n**Exits:**\n- East to [Yard]"
+    assert "platform" in engine.process_input("/look")
+    engine.llm.generate.return_value = None
+    assert "offline" in engine.process_input("east")
+    resumed = LichenEngine(db)
+    resumed.llm = Mock()
+    resumed.llm.generate.side_effect = [None, "**[Yard]**\nA rail yard."]
+    assert "offline" in resumed.process_input("look")
+    assert "rail yard" in resumed.process_input("/look")
+    assert "WEST to Depot" in resumed.process_input("look")
+    assert resumed.llm.generate.call_count == 2
+
+
+def test_blocked_placement_overrides_item_listing_until_opened(tmp_path):
+    db = str(tmp_path / "lichen.db")
+    engine = LichenEngine(db)
+    engine.llm = Mock()
+    engine.llm.generate.return_value = (
+        "**[Depot]**\nGlass cases.\n**Items:**\n- Brass Key\n"
+        "**Points of Interest:**\n- Brass Key (inside a locked case)"
+    )
+    engine.process_input("look")
+    item_id = engine.cartographer.get_room("depot").items[0].item_id
+    resumed = LichenEngine(db)
+    assert not resumed.cmd_processor.snapshot().visible_items
+    assert not resumed.cmd_processor.scene()["room"]["visible_items"]
+    assert "no confirmed loose placement" in resumed.process_input("take brass key")
+    resumed.llm = Mock()
+    resumed.llm.generate.return_value = "**[Depot]**\nAn open case.\n**Items:**\n- Brass Key (on shelf)"
+    resumed.process_input("Open the case.")
+    assert "picked up" in resumed.process_input("take brass key")
+    assert resumed.cmd_processor.last_pickup.item.id == item_id
+
+
+def test_reading_recall_uses_saved_exchange_after_restart(tmp_path):
+    db = str(tmp_path / "lichen.db")
+    engine = LichenEngine(db)
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "Two words: blue heron."
+    engine.process_input("Read the folded note.")
+    for _ in range(10):
+        engine.process_input("inventory")
+    resumed = LichenEngine(db)
+    resumed.llm = Mock()
+    assert "Two words: blue heron." in resumed.process_input("What did the folded note say?")
+    assert "couldn't find" in resumed.process_input("What did the ledger say?")
+    resumed.llm.generate.assert_not_called()
+
+
+def test_plain_english_play_uses_saved_world_and_leaves_improvisation_to_narrator(tmp_path):
+    engine = LichenEngine(str(tmp_path / "adventure.db"))
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = [
+        "**[Workshop]**\nA workbench.\n**Items:**\n- Brass Key\n**Exits:**\n- North to [Hall]",
+        "The smell of pine steadies you.",
+        "**[Hall]**\nThe tiles gleam.",
+    ]
+    engine.process_input("I wake up in an old workshop.")
+    assert "picked up Brass Key" in engine.process_input("I pick up the brass key.")
+    assert "Brass Key" in engine.process_input("I check my pockets.")
+    assert "pine" in engine.process_input("I take a deep breath.")
+    assert "tiles gleam" in engine.process_input("I head north.")
+    assert engine.llm.generate.call_count == 3
+
+
+def test_adventure_controls_round_trip(tmp_path, monkeypatch):
+    import asyncio
+    from mycelium.tests.test_chat_api import post_chat
+    monkeypatch.setenv("LICHEN_DB", str(tmp_path / "active.db"))
+    from lichen import api
+    engine = LichenEngine()
+    monkeypatch.setattr(api, "engine", engine)
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "**[Workshop]**\nA bench.\n**Items:**\n- Key"
+    engine.process_input("look")
+    engine.process_input("take key")
+    save = json.loads(asyncio.run(api.download_adventure()).body)
+    confirmed = {"confirmed": True}
+    assert post_chat(api.app, "/api/adventure/clear", **confirmed)[1]["history"] == []
+    resumed = LichenEngine()
+    assert resumed.visible_from == len(resumed.transcript) == 2
+    assert resumed.inventory.has("Key")
+    assert post_chat(api.app, "/api/adventure/new", **confirmed)[1]["room"] is None
+    assert LichenEngine().transcript == []
+    state = post_chat(api.app, "/api/adventure/open", **save)[1]
+    assert state["room"]["name"] == "Workshop"
+    assert state["history"] == save["transcript"]
+    assert "Key" in state["inventory"]
+    assert post_chat(api.app, "/api/adventure/open", version=1)[0] == 422
+    assert LichenEngine().inventory.has("Key")
+
+
+def test_straw_features_merge_and_empty_item_is_not_pickable(tmp_path):
+    engine = LichenEngine(str(tmp_path / "straw.db"))
+    engine.llm = Mock()
+    scene = (
+        "**Straw**\nA clear tube.\n**Points of Interest:**\n"
+        "- The opening of the straw, where the light is brighter.\n"
+        "- The walls of the straw, covered in condensation.\n"
+        "**Items:**\n- None visible.\n**Exits:**\n"
+    )
+    engine.llm.generate.side_effect = [
+        scene + "USER: What can I do?\nYou have two options here.",
+        scene.replace("brighter", "brightest").replace("condensation", "lichen"),
+    ]
+    assert "two options" not in engine.process_input("I'm inside a straw.")
+    engine.process_input("I move toward the light.")
+    resumed = LichenEngine(str(tmp_path / "straw.db"))
+    look = resumed.process_input("look")
+    assert look.count("opening of the straw") == look.count("walls of the straw") == 1
+    assert "brighter" in look and "covered in condensation" in look
+    assert not resumed.cmd_processor.snapshot().visible_items
+    hint = resumed.process_input("What can I do?")
+    assert "opening" in hint and "try something of your own" in hint
+
+
+def test_crossing_the_straw_opening_charts_the_other_side(tmp_path):
+    engine = LichenEngine(str(tmp_path / "straw.db"))
+    engine.llm = Mock()
+    straw = "**[Straw]**\nA clear tube.\n**Points of Interest:**\n- The opening of the straw, where the light is brightest."
+    engine.llm.generate.side_effect = [straw, straw, "**[Cup Rim]**\nA ceramic ledge."]
+    engine.process_input("I'm inside a straw.")
+    reply = engine.process_input("I move quickly and attempt to exit through the opening")
+    assert "ceramic ledge" in reply
+    assert engine.cartographer.current_room == "cup_rim"
+    assert engine.cartographer.world_map["straw"].exits["OUT"] == "cup_rim"
+    assert "Straw" in engine.process_input("go in")
+
+
+def test_inspect_guard_in_scene_without_making_guard_portable(tmp_path):
+    engine = LichenEngine(str(tmp_path / "mansion.db"))
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = [
+        "**[Lego Mansion]**\nA Lego figure stands guard.\n**Points of Interest:**\n"
+        "- The Lego guard and his miniature armor\n**Items:**\n- Brass Key\n- Iron Key",
+        "The guard stands beside a miniature suit of armor.",
+    ]
+    engine.process_input("I'm inside a Lego mansion.")
+    assert "miniature suit" in engine.process_input("Look at the lego guard")
+    assert "The Lego guard and his miniature armor" in engine.llm.generate.call_args.args[0]
+    assert engine.cartographer.current_room == "lego_mansion"
+    assert {item.name for item in engine.cmd_processor.snapshot().visible_items} == {"Brass Key", "Iron Key"}
+    assert "Which one" in engine.process_input("examine key")
+    assert "Brass Key" in engine.process_input("inspect brass key")
+    assert engine.llm.generate.call_count == 2
+
+
+def test_narrated_helmet_and_optional_second_parchment(tmp_path):
+    db = str(tmp_path / "hall.db")
+    engine = LichenEngine(db)
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = [
+        "**[Hall]**\nThe guard has a helmet.",
+        "The guard hands you his helmet.\n[[OFFER: helmet]]",
+        "He holds out a second parchment.\n[[OFFER: second parchment]]",
+    ]
+    engine.process_input("I approach the guard.")
+    engine.process_input("I accept his helmet.")
+    assert engine.inventory.has("helmet")
+    assert "Would you like to carry" in engine.process_input("I reach for it.")
+    engine = LichenEngine(db)
+    assert not engine.inventory.has("second parchment")
+    assert "helmet" in engine.process_input("What am I carrying?")
+    assert "picked up" in engine.process_input("yes")
+    assert engine.cmd_processor.last_pickup.room.name == "Hall"
+    assert LichenEngine(db).inventory.has("second parchment")
+
+
+def test_toy_store_pickup_handles_descriptive_item_and_hides_inline_markers(tmp_path):
+    db = str(tmp_path / "toy-store.db")
+    engine = LichenEngine(db)
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = [
+        "**Toy Store**\nTowering shelves fill the room.\n**Points of Interest:**\n"
+        "- A large dollhouse stands against the far wall.\n**Items:**\n"
+        "- A small, tarnished key lies beneath a nearby shelf.\n"
+        "- A dusty, forgotten music box sits on a high shelf.\n**Exits:**\n"
+        "- North, towards the dollhouse ([Dollhouse Room])\n\n"
+        '“I can help you explore,” says Robby. [[OFFER: Robby\'s assistance]]',
+        '“Welcome to the toy store,” says Robby. [[OFFER: Robby\'s insight into the toy store]]',
+    ]
+    reply = engine.process_input("I'm pea-sized and lost inside a toy store.")
+    assert "I can help you explore" in reply and "[[OFFER" not in reply
+    assert engine.cartographer.get_room("toy_store").exits == {"NORTH": "dollhouse_room"}
+    assert "[[OFFER" not in engine.process_input("Ask Robby where we are")
+    assert engine.cmd_processor.offer is None
+    assert engine.process_input("Pick up the key") == "[System] You picked up A small, tarnished key."
+    assert engine.llm.generate.call_count == 2
+    resumed = LichenEngine(db)
+    assert resumed.inventory.has("small, tarnished key")
+    assert [item.name for item in resumed.cmd_processor.snapshot().visible_items] == ["A dusty, forgotten music box"]
+
+
+def test_legacy_toy_store_save_recovers_key_from_prose(tmp_path):
+    from lichen import checkpoint
+    from lichen.inventory import Item
+
+    db = str(tmp_path / "toy-store.db")
+    engine = LichenEngine(db)
+    room = engine.cartographer.parse_room("**[Toy Store]**\nTowering shelves.")
+    label = "A small, tarnished key lies beneath a nearby shelf"
+    key = Item(label, "")
+    room.items = [key, Item(label + ". *Picked up*", "")]
+    room.discovered_items = {item.name.casefold() for item in room.items}
+    engine.store.put_record(checkpoint.CHECKPOINT_KEY, checkpoint.capture(engine))
+
+    resumed = LichenEngine(db)
+    assert len(resumed.cmd_processor.snapshot().visible_items) == 1
+    assert "picked up" in resumed.process_input("Pick up the key")
+    assert resumed.cmd_processor.last_pickup.item.id == key.item_id
+    assert not resumed.cmd_processor.snapshot().visible_items
+
+
+def test_whispering_woods_maps_bold_items_after_a_greeting(tmp_path):
+    engine = LichenEngine(str(tmp_path / "woods.db"))
+    engine.llm = Mock()
+    engine.llm.generate.return_value = (
+        "**Welcome, traveler!**\n\n"
+        "You find yourself in the **Whispering Woods**, the sun dappling through the dense canopy above.\n\n"
+        "**Points of Interest:**\n- A **towering oak tree** with initials carved into its trunk.\n"
+        "- A small, bubbling stream cutting through the forest floor.\n\n"
+        "**Items:**\n- A **Gnarled Stick** (useful for prodding or support) leans against the oak tree.\n"
+        "- A **Wicker Basket** sits by the stream, half-buried in leaves.\n\n"
+        "**Exits:**\n- North, deeper into the woods.\n- South, towards a faint clearing.\n\n"
+        "You're carrying:\n- A **Compass**\n- A **Flask**"
+    )
+    engine.process_input("Take me on an adventure; you pick")
+    snapshot = engine.cmd_processor.snapshot()
+    assert snapshot.room.name == "Whispering Woods"
+    assert [item.name for item in snapshot.visible_items] == ["A Gnarled Stick", "A Wicker Basket"]
+    assert "sun dappling" in engine.process_input("look")
+    assert "picked up" in engine.process_input("take stick")
+    engine.llm.generate.assert_called_once()
+    assert engine.inventory.has("gnarled stick")
+    assert [item.name for item in engine.cmd_processor.snapshot().visible_items] == ["A Wicker Basket"]

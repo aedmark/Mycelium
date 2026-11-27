@@ -1,22 +1,88 @@
 import json
-import yaml
 import os
+import re
+import sqlite3
+from collections import deque
+from pathlib import Path
+
+import yaml
+from pydantic import ValidationError
+
+from mycelium.chat_intake import has_credential
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.physics import PhysicsPacket
 from mycelium.composer import PromptComposer, ResponseValidator
 from mycelium.store import HalcyonStore
 from mycelium.llm import OllamaInterface
 
-from lichen.inventory import GordonKnot, Item
-from lichen.cartographer import Cartographer
-from lichen.commands import CommandProcessor
+from lichen.inventory import GordonKnot, item_name_key
+from lichen.cartographer import Cartographer, Room
+from lichen.commands import ACCEPT_OFFER, DECLINE_OFFER, CommandProcessor
+from lichen import checkpoint
+from lichen.turn import (
+    NARRATION_SCHEMA, OBSERVATION_SCHEMA, SOCIAL_PROMPT, SOCIAL_TURN_SCHEMA, TURN_SCHEMA,
+    AdventureTurn, Character, NarrationDraft, PendingTransfer,
+)
+
+MAX_RECENT_EXCHANGES = 6
+MAX_HISTORY_TEXT = 2_000
+MOVEMENT = re.compile(r"^(?:i\s+)?(?:enter|explore|move|go|walk|head|step|cross|climb|descend)\s+", re.I)
+OBSERVATION = re.compile(
+    r"^(?:i\s+)?(?:look|peer|peek|examine|inspect|observe|study|listen|read)\b", re.I
+)
+ROOM_OVERVIEW = re.compile(r"^(?:i\s+)?look(?:\s+around(?: the room)?)?[.!]?$", re.I)
+SOCIAL_ACTION = re.compile(r"^(?:i\s+)?(?:sit|chat|talk|greet|ask|thank)\b", re.I)
+WORLD_ACTION = re.compile(
+    r"\b(?:take|grab|carry|pick up|hand|give|accept|offer|open|unlock|go|walk|enter|leave)\b", re.I
+)
+HANDOFF_INTENT = re.compile(
+    r"\b(?:accept|take|pick up|put on|wear|carry|grab|reach for|hand|hands|give|lend)\b", re.I
+)
+
+
+class UnresolvedTurn(Exception):
+    """The current turn failed before a reply could be committed."""
+
+
+def outward_passage(text: str, room: Room | None) -> str | None:
+    if room is None or "?" in text or re.search(r"\b(?:not|never|avoid|without)\b", text, re.I) or not re.match(r"^(?:i\s+)?(?:move|go|exit|leave|step|climb|crawl|squeeze|try|attempt|walk)\b", text, re.I):
+        return None
+    match = re.search(r"\b(?:through|via) (?:the |an? )?(opening|gap|doorway|hole)\b", text, re.I)
+    if not match:
+        return None
+    feature = re.compile(r"\b" + match[1] + r"\b", re.I)
+    labels = [point for point in room.visible_points() if feature.search(point.split(",")[0])]
+    if len(labels) == 1 and not re.search(r"\b(?:blocked|sealed|locked|closed|barred|too narrow)\b", labels[0], re.I):
+        return labels[0]
+    return None
+
+
+# Adapt BoneAmanita gate/recall.py's word overlap and recency ranking to saved dialogue.
+READING_RECALL = re.compile(r"what did (?:the |that |my )?(.+?) (?:say|read)(?: again)?[?.!]*$", re.I)
+
+
+def recall_reading(question: str, transcript: list[tuple[str, str]]) -> str | None:
+    match = READING_RECALL.fullmatch(question)
+    if not match:
+        return None
+    subject = set(re.findall(r"\w+", match[1].casefold())) - {"the", "a", "an"}
+    if not subject:
+        return None
+    for turn in range(len(transcript) - 1, -1, -1):
+        action, reply = transcript[turn]
+        if not re.match(r"^(?:i )?(?:read|decipher)\b", action, re.I):
+            continue
+        if subject <= set(re.findall(r"\w+", action.casefold())):
+            return f'When you wrote “{action}”, the recorded reply was:\n{reply}'
+    return f"I couldn't find a recorded reading of {match[1]}."
+
 
 class LichenEngine:
     """
     The Adventure Mode Fruiting Body.
     Wraps Mycelium biological processing with MUD mechanics and live Ollama.
     """
-    def __init__(self):
+    def __init__(self, db_path: str | None = None, *, structured_turns: bool | None = None):
         print("[Lichen] Booting Adventure Mode...")
         self.lore_dir = os.path.join(os.path.dirname(__file__), "lore")
         
@@ -29,6 +95,11 @@ class LichenEngine:
             self_claims = yaml.safe_load(f)
         with open(os.path.join(self.lore_dir, "lexicon.json")) as f:
             lex_data = json.load(f)
+        system_prompts["STRUCTURED_ADVENTURE"] = (Path(self.lore_dir) / "structured_turn.txt").read_text()
+        system_prompts["SOCIAL_ADVENTURE"] = SOCIAL_PROMPT
+        self.structured_turns = (
+            os.environ.get("LICHEN_STRUCTURED_TURNS") == "1" if structured_turns is None else structured_turns
+        )
             
         print("[Lichen] Lore loaded. Booting Mycelium Core...")
         
@@ -38,49 +109,105 @@ class LichenEngine:
         
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
-        self.store = HalcyonStore("lichen.db")
+        self.store = HalcyonStore(db_path or os.environ.get("LICHEN_DB", "lichen.db"))
         self.llm = OllamaInterface(model="mistral-nemo:latest")
         
         print("[Lichen] Booting MUD Mechanics...")
         
+        self.reset_world()
+        if saved := self.store.get_record(checkpoint.CHECKPOINT_KEY):
+            checkpoint.restore(self, saved)
+
+        print("[Lichen] Stage Manager is Ready.\n")
+
+    def reset_world(self):
+        self.physics = PhysicsPacket.void_state()
+        self.visible_from = 0
         self.inventory = GordonKnot(starters=["Compass", "Flask"])
         self.cartographer = Cartographer()
         self.cmd_processor = CommandProcessor(self.inventory, self.cartographer)
         
-        # We start in a void, LLM will generate the first room based on context
-        self.context_history = []
-        
-        print("[Lichen] Stage Manager is Ready.\n")
+        self.transcript: list[tuple[str, str]] = []
+        self.context_history: deque[tuple[str, str]] = deque(maxlen=MAX_RECENT_EXCHANGES)
+        self.turn_receipts: dict[str, int] = {}
 
-    def process_input(self, text: str) -> str:
-        if text.startswith('/'):
-            return self.cmd_processor.execute(text)
+    def _remember(self, message: str, reply: str) -> None:
+        self.transcript.append((message, reply))
+        self.context_history.append((message[:MAX_HISTORY_TEXT], reply[:MAX_HISTORY_TEXT]))
+
+    def process_input(self, text: str, request_id: str | None = None) -> str:
+        text = text.strip()
+        if not text:
+            return "[System] Enter an adventure turn."
+        if has_credential(text):
+            return "[System] This message appears to contain a credential."
+        if request_id is not None and request_id in self.turn_receipts:
+            original, reply = self.transcript[self.turn_receipts[request_id]]
+            return reply if text == original else "[System] That turn ID was already used for a different action."
+
+        before = checkpoint.capture(self)
+        try:
+            reply = self._run_turn(text)
+        except UnresolvedTurn as error:
+            checkpoint.restore(self, before)
+            return str(error)
+        after = checkpoint.capture(self)
+        if before != after:
+            if request_id is not None:
+                if len(self.transcript) == len(before["transcript"]):
+                    self._remember(text, reply)
+                    after = checkpoint.capture(self)
+                self.turn_receipts[request_id] = len(self.transcript) - 1
+                after["turn_receipts"][request_id] = self.turn_receipts[request_id]
+            try:
+                checkpoint.verify_turn(before, after)
+                self.store.put_record(checkpoint.CHECKPOINT_KEY, after)
+            except checkpoint.InconsistentTurn as error:
+                checkpoint.restore(self, before)
+                print(f"[Lichen] Turn rolled back: {error}")
+                return "[System] That turn conflicted with the saved world. You can try again."
+            except sqlite3.Error as error:
+                checkpoint.restore(self, before)
+                print(f"[Lichen] Checkpoint write failed: {type(error).__name__}")
+                return "[System] Could not save this turn. Try again."
+            if self.structured_turns:
+                candidates = self.cmd_processor.untracked_mentions(reply)
+                if candidates:
+                    print(f"[Lichen] Unverified bold mentions: {json.dumps(candidates, ensure_ascii=False)}")
+        return reply
+
+    def _run_turn(self, text: str) -> str:
+        if reply := self.cmd_processor.execute(text) or recall_reading(text, self.transcript):
+            self._remember(text, reply)
+            return reply
             
         # 1. Biological Processing
         vector = self.lexicon.vectorize(text)
         self.physics.apply_vector(vector)
         
         if self.physics.energy.stamina <= 0.0:
-            return "[System] You collapse from exhaustion. (ATP = 0)"
-            
-        # All attempts describe the same room and inventory until a draft is accepted.
-        context = ""
-        if self.cartographer.current_room:
-            r = self.cartographer.get_room(self.cartographer.current_room)
-            context += f"\n[CURRENT ROOM]: {r.name}\n{r.description}\n"
+            return "[System] You collapse from exhaustion."
 
-        context += f"\n[MUD STATE]\n{self.inventory.render_block()}\n"
-        if self.context_history:
-            history_str = "\n".join(self.context_history[-3:])
-            context += f"\n[RECENT HISTORY]\n{history_str}\n"
+        if self.structured_turns:
+            reply = self._structured_turn(text)
+            self._remember(text, reply)
+            return reply
 
-        context += "\nRespond ONLY with the room format."
+        # Drafts see the same world facts until Lichen accepts and charts a room.
+        scene = self.cmd_processor.scene()
+        context = f"\n[SCENE]\n{json.dumps(scene, ensure_ascii=False)}\n"
 
+        origin = self.cartographer.get_room(self.cartographer.current_room)
+        passage = outward_passage(text, origin)
+        if passage:
+            context += f"\nThe player is crossing {passage} Describe the destination as a new structured room now. An empty exit list means no route has been charted yet."
         max_retries = 3
         for attempt in range(1, max_retries + 1):
             # Rebuild the prompt so rejection-induced cortisol can shape the next draft.
             state = self.physics.to_dict()
-            prompt = self.composer.compose(text, state["energy"], state["space"], "ADVENTURE")
+            prompt = self.composer.compose(
+                text, state["energy"], state["space"], "ADVENTURE", history=self.context_history, include_vitals=False
+            )
             prompt += context
             raw_response = self.llm.generate(prompt, temperature=0.7)
             if not raw_response:
@@ -88,6 +215,24 @@ class LichenEngine:
                 
             try:
                 self.validator.validate(raw_response)
+                if has_credential(raw_response):
+                    raise ValueError("The draft appears to contain a credential.")
+                raw_response = re.split(r"(?im)^\s*USER:\s*", raw_response, maxsplit=1)[0]
+                if not raw_response.strip():
+                    raise ValueError("The draft supplied only a player turn.")
+                marker = r"\[\[OFFER:[^\]\r\n]*\]\]"
+                offer = re.search(r"(?im)^\[\[OFFER: ([^\[\]\r\n]{1,96})\]\]\s*\Z", raw_response)
+                if re.search(marker, raw_response, re.I):
+                    raw_response = re.sub(marker, "", raw_response, flags=re.I).rstrip()
+                if offer and offer[1].casefold() not in raw_response.casefold():
+                    raise ValueError("The offered item must be named in the scene.")
+                room = self.cartographer.read_room(raw_response)
+                if passage and (room is None or room.slug == origin.slug):
+                    if attempt < max_retries:
+                        continue
+                    return "The narrator could not chart the other side of the opening. You can try crossing again."
+                if not passage and not self._room_matches_turn(text, room):
+                    raise ValueError("The draft changed rooms without confirming the requested route.")
                 break
             except ValueError as e:
                 print(f"[Lichen] Firewall Block (Attempt {attempt}/{max_retries}): {e}")
@@ -96,13 +241,206 @@ class LichenEngine:
                 if attempt == max_retries:
                     return f"[FIREWALL REJECTION]: {e}"
                     
-        # 4. Spatial Mapping
-        parsed_room = self.cartographer.parse_room(raw_response)
-        if not parsed_room:
-            # If it didn't format properly, just return it as a narrative event
-            return raw_response
-            
-        self.context_history.append(f"User: {text}")
-        self.context_history.append(f"Narrator: Moved to {parsed_room.name}")
-        
+        if room is not None:
+            draft_exits = dict(room.exits)
+            draft_points = list(room.points_of_interest)
+            draft_labels = [item.name for item in room.items]
+            recorded = self.cartographer.record_room(room, text)
+            assert recorded is not None  # The accepted draft already matched the pending route.
+            if passage and "OUT" not in origin.exits:
+                self.cartographer.confirm_traversal(origin.slug, "OUT", recorded.slug)
+            if (
+                recorded.exits != draft_exits
+                or [item.name for item in recorded.available_items()] != draft_labels
+                or recorded.visible_points() != draft_points
+                or recorded.visible_description() != recorded.description
+            ):
+                # The player sees the same exits and loose items that commands and export use.
+                raw_response = self.cmd_processor.describe_room(recorded)
+        if offer:
+            name = offer[1].strip()
+            if self.cmd_processor.explicitly_accepts(text, name):
+                outcome = self.cmd_processor.accept_offer(name)
+            else:
+                outcome = self.cmd_processor.offer_item(name)
+            raw_response += "\n\n" + outcome
+        self._remember(text, raw_response)
         return raw_response
+
+    def _structured_turn(self, text: str) -> str:
+        scene = self.cmd_processor.scene()
+        origin = self.cartographer.get_room(self.cartographer.current_room)
+        passage = outward_passage(text, origin)
+        context = f"\n[SCENE]\n{json.dumps(scene, ensure_ascii=False)}\n"
+        recent_mentions = self.cmd_processor.untracked_mentions(
+            "\n".join(reply for _, reply in self.context_history)
+        )
+        if recent_mentions:
+            context += (
+                "\nEarlier bold phrases without a matching record (unverified, may be emphasis): "
+                f"{json.dumps(recent_mentions, ensure_ascii=False)}. If relevant here, register only "
+                "entities actually established or revealed. Use characters for people and room "
+                "data for items and places. Bold text gives no evidence of access or possession.\n"
+            )
+        route = self.cartographer.pending_exit
+        if route and origin and route[1] in origin.uncharted_exits:
+            context += f"\nThe player is following the uncharted exit {route[1]}. Name the destination.\n"
+        elif origin is None and not route:
+            context += "\nThis is the opening turn. Establish a room from the player's premise.\n"
+        observation = bool(OBSERVATION.match(text))
+        social = bool(
+            origin and not route and not passage
+            and SOCIAL_ACTION.match(text) and not WORLD_ACTION.search(text)
+        )
+        if origin and observation and not ROOM_OVERVIEW.fullmatch(text):
+            context += (
+                "\nThis is an observation. In narration, focus on the feature the player "
+                "examined or ask which one they mean. Save any discoveries in the room data. "
+                "Leave handoff null.\n"
+            )
+        if social:
+            steps = re.split(r"\s+(?:and|then)\s+(?=(?:i\s+)?(?:sit|chat|talk|greet|ask|thank)\b)", text, flags=re.I)
+            context += (
+                "\nResolve each part of the social action here. If the player already ordered "
+                "something, have the character respond to that order. Use null for room and handoff. "
+                "Record any character introductions.\n"
+            )
+            if len(steps) > 1:
+                context += f"Resolve these player actions in order: {json.dumps(steps, ensure_ascii=False)}\n"
+        if passage:
+            context += f"Propose the new room reached by crossing this opening: {passage}\n"
+
+        correction = ""
+        schema = SOCIAL_TURN_SCHEMA if social else OBSERVATION_SCHEMA if observation else TURN_SCHEMA
+        for attempt in range(2):
+            state = self.physics.to_dict()
+            prompt = self.composer.compose(
+                text, state["energy"], state["space"],
+                "SOCIAL_ADVENTURE" if social else "STRUCTURED_ADVENTURE",
+                history=self.context_history, include_vitals=False, scene_context=context + correction,
+            )
+            raw = self.llm.generate(prompt, temperature=0.35 if social else 0.7, response_schema=schema)
+            if not raw:
+                raise UnresolvedTurn("[System] LLM offline or timed out.")
+            try:
+                if schema is NARRATION_SCHEMA:
+                    if has_credential(raw):
+                        raise ValueError("The draft appears to contain a credential.")
+                    narration = NarrationDraft.model_validate_json(raw).narration
+                    self.validator.validate(narration)
+                    return narration
+                draft, room, transfer, characters = self._validate_turn(raw, text, origin, passage)
+                if social and (room is not None or transfer is not None):
+                    raise ValueError("Resolve this social action in place without a room change or handoff.")
+                break
+            except ValidationError as error:
+                fields = {"narration", "room", "handoff", "characters"}
+                problems = sorted({
+                    f"{issue['loc'][0] if issue['loc'] and issue['loc'][0] in fields else 'response'}: {issue['type']}"
+                    for issue in error.errors(include_input=False)
+                })
+                reason = ", ".join(problems)
+                if social or (origin and observation and not route and not passage):
+                    schema = NARRATION_SCHEMA
+            except ValueError as error:
+                reason = str(error)
+                if social:
+                    schema = NARRATION_SCHEMA
+            print(f"[Lichen] Structured draft {attempt + 1} rejected: {reason}")
+            correction = (
+                "\nReturn only a JSON object with the narration field. Continue this interaction "
+                "in place. Do not claim inventory changes or a move to a different room.\n"
+                if schema is NARRATION_SCHEMA
+                else f"\nThe previous proposal was rejected. Correct these validation errors: {reason}.\n"
+            )
+        else:
+            raise UnresolvedTurn("[System] The narrator couldn't resolve this turn. You can try again.")
+
+        if room is not None:
+            if (origin and room.slug != origin.slug and not passage and not route):
+                named_routes = [direction for direction, target in origin.exits.items() if target == room.slug]
+                if len(named_routes) == 1:
+                    self.cartographer.pending_exit = (origin.slug, named_routes[0])
+                    self.cartographer.current_room = room.slug
+            recorded = self.cartographer.record_room(room, text)
+            assert recorded is not None  # The proposed room already matched the pending route.
+            if characters is not None:
+                recorded.characters = characters
+            if passage and origin and "OUT" not in origin.exits:
+                self.cartographer.confirm_traversal(origin.slug, "OUT", recorded.slug)
+            if origin is not recorded:
+                self.cmd_processor.pending_transfer = None
+            if origin is not recorded or route:
+                return self.cmd_processor.describe_room(recorded)
+            return draft.narration
+        if origin and characters is not None:
+            origin.characters = characters
+        if transfer is not None:
+            if self.cmd_processor.explicitly_accepts(text, transfer.item.name):
+                self.cmd_processor.pending_transfer = None
+                return self.cmd_processor.accept_transfer(transfer)
+            self.cmd_processor.pending_transfer = transfer
+            return f"Would you like to carry {transfer.item.name} as an item?"
+        return draft.narration
+
+    def _validate_turn(
+        self, raw: str, text: str, origin: Room | None, passage: str | None
+    ) -> tuple[AdventureTurn, Room | None, PendingTransfer | None, list[Character] | None]:
+        if has_credential(raw):
+            raise ValueError("The draft appears to contain a credential.")
+        draft = AdventureTurn.decode(raw)
+        self.validator.validate(draft.narration)
+        if draft.room and draft.handoff:
+            raise ValueError("Resolve a room change and a handoff on separate turns.")
+        room = self.cartographer.proposed_room(draft.room) if draft.room else None
+        if passage and origin and (room is None or room.slug == origin.slug):
+            raise ValueError("Describe the room on the other side of the opening.")
+        if not passage and not self._room_matches_turn(text, room):
+            raise ValueError("The draft must match the requested route and keep established locations.")
+        if (origin and room and room.slug != origin.slug and not passage
+                and not self.cartographer.pending_exit and room.slug not in origin.exits.values()):
+            raise ValueError("Use an established exit or describe how to reach the route first.")
+        if origin is None and room is None:
+            raise ValueError("Provide the initial or requested destination room.")
+        if origin and OBSERVATION.match(text) and not ROOM_OVERVIEW.fullmatch(text):
+            narration = " ".join(re.findall(r"\w+", draft.narration.casefold()))
+            overview = self.cmd_processor.describe_room(origin)
+            if any(narration == " ".join(re.findall(r"\w+", known.casefold()))
+                   for known in (origin.visible_description(), overview)):
+                raise ValueError("Describe the feature being examined and what a closer look reveals.")
+        characters = None
+        if draft.characters:
+            destination = (self.cartographer.get_room(room.slug) or room) if room else origin
+            try:
+                characters = destination.with_character_updates(draft.characters)
+            except ValueError as error:
+                print(f"[Lichen] Skipping character updates: {error}")
+        if draft.handoff:
+            if origin is None:
+                raise ValueError("The handoff needs a mapped location.")
+            if OBSERVATION.match(text):
+                raise ValueError("Describe the observation or clarify its target. Leave handoff null.")
+            if text.casefold().strip(" .!?") in ACCEPT_OFFER | DECLINE_OFFER:
+                raise ValueError("There is no pending handoff to answer. Continue the established dialogue.")
+            if draft.handoff.new_item_name:
+                name = item_name_key(draft.handoff.new_item_name)
+                reference = re.compile(r"(?<!\w)" + re.escape(name) + r"(?!\w)", re.I)
+                mentioned = reference.search(text) or any(
+                    reference.search(line) for exchange in self.context_history for line in exchange
+                )
+                if not mentioned:
+                    raise ValueError("Introduce the object in the story before proposing a transfer.")
+                if not HANDOFF_INTENT.search(text):
+                    print("[Lichen] Skipping new item handoff without a transfer action.")
+                    return draft, room, None, characters
+            return draft, room, self.cmd_processor.prepare_transfer(origin, draft.handoff), characters
+        return draft, room, None, characters
+
+    def _room_matches_turn(self, text: str, room: Room | None) -> bool:
+        current = self.cartographer.current_room
+        if self.cartographer.pending_exit:
+            origin, direction = self.cartographer.pending_exit
+            if direction in self.cartographer.world_map[origin].uncharted_exits:
+                return room is not None and room.slug != origin
+            return room is not None and room.slug == current
+        return room is None or not current or room.slug == current or bool(MOVEMENT.match(text))

@@ -27,6 +27,13 @@ maintainer preferred this combination in all four pairs. Gemma paired with the p
 internal vitals in every sampled reply. Follow-up questions can show genuine curiosity or help the
 person move forward while respecting requested output formats. [Model trial](archive/MODEL_TRIAL_RESULTS.md)
 
+## D-006 Adapt BoneAmanita's native Adventure checkpoint in Lichen (2026-11-26, accepted)
+
+Lichen owns its Adventure checkpoint and derives narration facts, direct answers, and export from
+that state. Confirm movement and pickup before changing the world. Preserve item identity and
+confirmed routes across restart. The maintainer prioritized native Lichen saves when choosing
+the compatibility scope. [Lichen architecture](ARCHITECTURE.md#native-lichen-adventure)
+
 ## Q-001 Conversation retention and credential handling (2026-11-26, decided for P4-03)
 
 Conversation stores its transcript and vitals locally so the user can resume after a browser refresh, a
@@ -34,7 +41,13 @@ lost connection, or a server restart. **New chat** preserves the prior saved con
 removes a selected conversation. A message with a detected credential is rejected in full before Ollama
 receives it, with an explanation in the chat UI.
 
+## Q-002 Save an explicit Lichen snapshot in Core Chat (2026-11-26, decided for P4-05)
+
+The maintainer chose to save the snapshot with the chat. Lichen exports the current room, known exits,
+visible items, inventory, and most recent confirmed pickup with its source room. The user explicitly
+attaches the file. Core Chat keeps the capture time and can answer a pickup question from the saved data
+after restart. Lichen remains the authority for running commands and updating the world.
+
 ## Open questions
 
-- **Q-002** What is the smallest user-authorized Lichen context projection that supports the demonstrated Adventure-to-chat handoff?
 - **Q-003** Which BoneAmanita behaviors should be carried over after the first Conversation comparison, and which saves or exports need migration?

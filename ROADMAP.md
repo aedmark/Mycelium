@@ -31,4 +31,6 @@ comparison.
 - [x] P4-04 Compare ordinary multi-turn Conversation with BoneAmanita at the same model setting. [Human judgments and call trace](docs/archive/CONVERSATION_RESULTS.md)
 - [x] P4-07 Compare the current Core Chat prompt with a grounded single-pass variant. [Blind read and measurements](docs/archive/SINGLE_PASS_RESULTS.md)
 - [x] P4-08 Compare Gemma 4 with Mistral Nemo and adopt the tested Gemma 4 12B model and prompt for Core Chat. [Blind results](docs/archive/MODEL_TRIAL_RESULTS.md)
-- [ ] P4-05 Specify an explicit Lichen-to-chat context handoff. Rehearse the two-room pickup and recall case while preserving each app's state ownership.
+- [x] P4-05 Export an explicit Lichen snapshot and save it with Core Chat. Rehearse a two-room pickup and recall after Core Chat restarts. [Snapshot contract](docs/ARCHITECTURE.md#lichen-snapshot-handoff)
+- [x] P4-09 Adapt BoneAmanita's native Adventure checkpoint, confirmed routes, and state-based commands in Lichen. [Native Lichen Adventure](docs/ARCHITECTURE.md#native-lichen-adventure)
+- [~] P4-10 Give Lichen a structured turn contract, starting with pickups and NPC handoffs. [SLASH implementation plan](docs/LICHEN_TURN_PLAN.md)

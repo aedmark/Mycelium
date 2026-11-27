@@ -1,11 +1,19 @@
-from dataclasses import dataclass
-from typing import List, Dict, Optional
+from dataclasses import dataclass, field
+from typing import List, Optional
+from uuid import UUID, uuid4
+
+
+def item_name_key(name: str) -> str:
+    normalized = " ".join(name.casefold().split())
+    article, _, rest = normalized.partition(" ")
+    return rest if rest and article in ("a", "an", "the") else normalized
 
 @dataclass
 class Item:
     name: str
     description: str
     traits: List[str] = None
+    item_id: UUID = field(default_factory=uuid4)
 
     def __post_init__(self):
         if self.traits is None:
@@ -25,18 +33,18 @@ class GordonKnot:
                 self.acquire(Item(name=s, description="A starting item."))
 
     def has(self, item_name: str) -> bool:
-        return any(i.name.lower() == item_name.lower() for i in self.inventory)
+        return self.get_item(item_name) is not None
 
     def get_item(self, item_name: str) -> Optional[Item]:
         for i in self.inventory:
-            if i.name.lower() == item_name.lower():
+            if item_name_key(i.name) == item_name_key(item_name):
                 return i
         return None
 
     def acquire(self, item: Item) -> bool:
         if len(self.inventory) >= self.max_slots:
             return False
-        if not self.has(item.name):
+        if all(carried.item_id != item.item_id for carried in self.inventory):
             self.inventory.append(item)
             return True
         return False

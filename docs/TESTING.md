@@ -19,6 +19,11 @@ generation settings recorded.
 The offline Core Chat API suite checks that the default generation request sends `gemma4:12b` and
 `think: false`. Use the [local setup](../README.md#usage) for a live check.
 
+The Lichen snapshot tests use deterministic room drafts so pickup state, item identity, and origin are
+repeatable. Core Chat tests verify attachment intake, session isolation, and persistence after restart.
+Lichen's Adventure tests also exercise checkpoint recovery, rollback on save failure, reciprocal routes,
+blocked pickups, and same-name items in distinct rooms.
+
 ## Manual checks
 The UI logic and Live Ollama firewalls must be tested manually by booting the FastAPI servers and injecting known slop:
 1. Boot Spore: `uvicorn spore.api:app --host 127.0.0.1 --port 8000`

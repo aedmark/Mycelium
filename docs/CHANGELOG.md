@@ -8,3 +8,8 @@
 - Core Chat and Muscaria now apply the configured stamina thresholds when composing claims about fatigue or alertness.
 - Lichen, Muscaria, and Spore now send the actual turn drag to Ollama. Lichen and Muscaria include updated vitals in retries. Muscaria uses the first draft when it passes validation.
 - Core Chat defaults to Gemma 4 12B with reasoning mode disabled and the conversation prompt preferred in the blind trial.
+- Lichen can pick up room items and download a read-only snapshot. Attach it in Core Chat to preserve the room, inventory, and last confirmed pickup across restarts.
+- Lichen terminal output scrolls within the terminal. The snapshot download is in the terminal header.
+- Lichen keeps recent narrated replies and command outcomes in the active game's model context so follow-up questions can refer to clues and actions.
+- Lichen maps a bold room title without brackets when the draft includes structured room sections.
+- Lichen resumes its native adventure after restart, keeps confirmed return routes and pickup origins, and answers common world questions from saved state.

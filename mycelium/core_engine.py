@@ -4,6 +4,7 @@ from pathlib import Path
 
 import yaml
 
+from .adventure_snapshot import AdventureSnapshot
 from .chat_intake import has_credential
 from .composer import PromptComposer, ResponseValidator
 from .lexicon import LinguisticAnalyzer
@@ -21,6 +22,7 @@ class ChatSession:
     physics: PhysicsPacket = field(default_factory=PhysicsPacket.void_state)
     # Stamina charges each completed turn, bounding the transcript even when the prompt window rolls forward.
     exchanges: list[tuple[str, str]] = field(default_factory=list)
+    adventure_snapshot: AdventureSnapshot | None = None
 
     def vitals(self) -> dict[str, float]:
         return {
@@ -68,6 +70,11 @@ class MyceliumEngine:
         if physics.energy.stamina <= 0:
             raise ChatTurnError("exhausted", "This chat is exhausted. Start a new chat.", 409)
 
+        snapshot = session.adventure_snapshot
+        if snapshot and (answer := snapshot.pickup_answer(text)):
+            session.exchanges.append((text, answer))
+            return answer
+
         for _ in range(3):
             # Cortisol from a rejected draft shapes the next attempt's prompt.
             prompt = self.composer.compose(
@@ -75,6 +82,7 @@ class MyceliumEngine:
                 session.vitals(),
                 physics.to_dict()["space"],
                 history=session.exchanges[-MAX_EXCHANGES:],
+                adventure_context=snapshot.model_dump_json() if snapshot else None,
             )
             try:
                 reply = self.llm.generate(prompt)
