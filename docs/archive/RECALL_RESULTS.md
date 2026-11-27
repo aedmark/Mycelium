@@ -83,6 +83,32 @@ never recorded and found nothing in either scorer.
   remaining three needs meaning, so an embedding is the next step that could earn its place; an index
   alone would not.
 
+## Embedding trial
+
+2026-11-27, local `nomic-embed-text` on port 11434, the same eighteen turns and the same fourteen questions as
+the paraphrase probe. Each turn was embedded as a document and each question as a query, then ranked by cosine
+similarity.
+
+| Scorer | Right turn in the three recalled | Right turn first |
+| --- | --- | --- |
+| Word stem | 11/14 | 8/14 |
+| Embedding | 14/14 | 12/14 |
+
+- [OBSERVED] The embedding found all three questions that share no word with the answer turn: "call the plant"
+  reached the fern's first name, "give the plants a drink" reached Sunday watering, and "anything for
+  humidity" reached the humidifier.
+- [OBSERVED] A question with no answer in the transcript still scores, so an embedding read needs a floor that
+  a lexical read does not. Across twenty-four absent-topic questions the highest score was 0.633, while the
+  weakest genuine synonym hit was 0.650; four of the twenty-four also cleared the lexical scorer's weakest
+  true hit of 0.569.
+- [OBSERVED] Embedding eighteen turns took 869 ms and each question 7 ms at 768 dimensions. Keeping vectors
+  across turns therefore means writing them beside the transcript, which is the second copy deletion would
+  then have to chase.
+- [JUDGMENT] The embedding closes the paraphrase gap, but on this battery the floor that would make it safe
+  lies 0.017 from both a false positive and a true hit. That is too thin to change the engine, and it would
+  trade a read that returns nothing for an absent question against a schema change and a model dependency.
+  A later trial would need a larger calibration set or a rerank step first.
+
 ## Remainder
 
 The offline suite covers what a transcript cannot: another chat does not supply the name, an attached

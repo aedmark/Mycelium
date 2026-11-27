@@ -52,7 +52,9 @@ overlap: no index, no embedding, and no second store. Cross-chat and person-leve
 until this read shows value, and the explicit Lichen snapshot remains the only channel for another app's
 state. Naming each turn's position is what lets a later correction outweigh the fact it replaces. A question
 that reuses a stored word in another form matches it; a true synonym does not, which the paraphrase probe
-records as the remaining gap before any embedding earns its place. [Recall trial](archive/RECALL_RESULTS.md)
+records as the remaining gap before any embedding earns its place. A local embedding was then trialled: it
+found every question, but a safe similarity floor sat 0.017 from both a false and a true hit, so recall stays
+lexical and deletion stays complete. [Recall trial](archive/RECALL_RESULTS.md)
 
 ## Q-001 Conversation retention and credential handling (2026-11-26, decided for P4-03)
 

@@ -250,5 +250,10 @@ Completed milestone 4 of the proposed BoneAmanita pulls.
   and first place from 6/14 to 8/14, with no previously found turn lost. The three misses share no word with
   the turn that holds the answer, which is the case for an embedding later.
   [Paraphrase probe](archive/RECALL_RESULTS.md#paraphrase-probe)
+- [OBSERVED] A local `nomic-embed-text` trial on the same questions found 14/14 against the stem scorer's 11/14,
+  including all three pure synonyms, at 7 ms per question. It was not adopted: across twenty-four absent-topic
+  questions the highest score was 0.633 and the weakest real synonym hit 0.650, so the floor that would keep
+  a false positive out sits 0.017 from a true hit, and vectors would have to be written beside the transcript.
+  [Embedding trial](archive/RECALL_RESULTS.md#embedding-trial)
 - The maintainer has not read the pair yet; the recorded judgment is this session's reading.
   [Recall trial](archive/RECALL_RESULTS.md)
