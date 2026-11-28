@@ -24,7 +24,7 @@ Goal: Prove sustained Conversation and establish app boundaries before expanding
 See [successor decisions](docs/DECISIONS.md). The launcher and multimodal expansion follow the Conversation
 comparison.
 - [x] P4-01 Build a unified launcher or dashboard to manage the fruiting bodies. (`hub.py` mounts `/chat`, `/lichen`, `/muscaria`, and `/spore` with first-run onboarding, `~/.config/mycelium/config.json` persistence, and live auto-populated Ollama model dropdowns.)
-- [ ] P4-02 Add multi-modal inputs (e.g. vision support for Muscaria).
+- [x] P4-02 Add multi-modal inputs (e.g. vision support for Muscaria). (`OllamaInterface.generate` accepts base64 `images`; Muscaria supports up to 4 PNG/JPEG/WebP/GIF uploads or clipboard pastes per turn, and both Muscaria and Spore now persist conversation history and vitals in Halcyon SQLite with `GET /api/state` and `POST /api/session/new`.)
 
 - [x] P4-03 Give the Mycelium chat entry point a bounded, chat-owned session that starts on user input. Offline checks cover plain startup, continuity, session isolation, withholding, and structured failures.
 - [x] P4-06 Correct the fruiting bodies' physics-to-prompt and retry paths identified in the [foundation review](docs/archive/FOUNDATION_REVIEW.md). Offline checks trace non-default drag, changes to retry prompts, generation counts, and the retry limit.

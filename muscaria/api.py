@@ -1,11 +1,19 @@
+import base64
+import os
+import re
+
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
-import os
-from .engine import MuscariaEngine
+from pydantic import BaseModel, Field
+
 from mycelium.model_routes import attach_model_routes
 from mycelium.turn_guard import TurnBusy, TurnGuard, TurnTimeout
+from .engine import MuscariaEngine
+
+MAX_IMAGES_PER_TURN = 4
+MAX_IMAGE_B64_CHARS = 5_600_000  # ~4 MiB raw image
+_DATA_URL_RE = re.compile(r"^data:image/(?:png|jpeg|jpg|webp|gif);base64,(.+)$", re.I | re.S)
 
 app = FastAPI(title="Muscaria Creative")
 engine = MuscariaEngine()
@@ -20,27 +28,88 @@ attach_model_routes(
     is_busy=lambda: turns.is_busy,
 )
 
-class ChatRequest(BaseModel): message: str
+
+class ChatRequest(BaseModel):
+    message: str = ""
+    images: list[str] = Field(default_factory=list, max_length=MAX_IMAGES_PER_TURN)
+
+
+def _vitals_payload() -> dict[str, float]:
+    return {
+        "stamina": engine.physics.energy.stamina,
+        "dopamine": engine.physics.energy.dopamine,
+        "cortisol": engine.physics.energy.cortisol,
+        "drag": engine.physics.space.narrative_drag,
+    }
+
+
+def _validate_images(images: list[str]) -> list[str]:
+    cleaned: list[str] = []
+    for raw in images:
+        text = raw.strip()
+        if not text:
+            continue
+        match = _DATA_URL_RE.match(text)
+        b64_data = match.group(1) if match else text
+        if len(b64_data) > MAX_IMAGE_B64_CHARS:
+            raise ValueError("Attached image exceeds the 4 MiB limit.")
+        try:
+            decoded = base64.b64decode(b64_data, validate=True)
+        except Exception as exc:
+            raise ValueError("Attached image must be valid base64 image data.") from exc
+        if not decoded:
+            raise ValueError("Attached image is empty.")
+        cleaned.append(b64_data)
+    return cleaned
+
+
+@app.get("/api/state")
+def state():
+    return JSONResponse(
+        {
+            "exchanges": [list(pair) for pair in engine.exchanges],
+            "vitals": _vitals_payload(),
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/session/new")
+def new_session():
+    if turns.is_busy:
+        return JSONResponse({"error": "A turn is currently in progress."}, status_code=409)
+    engine.reset_session()
+    return JSONResponse(
+        {"exchanges": [], "vitals": _vitals_payload()},
+        headers={"Cache-Control": "no-store"},
+    )
+
 
 @app.post("/api/chat")
 def chat(request: ChatRequest):
-    # Pass input to the Muscaria Engine. Note: current process_input only expects 'text'.
+    try:
+        images = _validate_images(request.images)
+    except ValueError as err:
+        return JSONResponse({"error": str(err)}, status_code=422)
+    if not request.message.strip() and not images:
+        return JSONResponse({"error": "Enter a prompt or attach an image."}, status_code=422)
+
     try:
         response = turns.run(
-            lambda abandoned: engine.process_input(request.message, aborted=abandoned)
+            lambda abandoned: engine.process_input(
+                request.message,
+                aborted=abandoned,
+                images=images or None,
+            )
         )
     except TurnBusy:
         return JSONResponse({"error": "The previous turn is still in progress."}, status_code=409)
     except TurnTimeout:
         return JSONResponse({"error": "This turn took too long. Nothing was saved."}, status_code=504)
-    vitals = {
-        "stamina": engine.physics.energy.stamina,
-        "dopamine": engine.physics.energy.dopamine,
-        "cortisol": engine.physics.energy.cortisol,
-        "drag": engine.physics.space.narrative_drag
-    }
-    return {"response": response, "vitals": vitals}
+    return {"response": response, "vitals": _vitals_payload()}
+
 
 @app.get("/", response_class=HTMLResponse)
 async def serve_ui():
-    with open(os.path.join(static_dir, "index.html"), "r") as f: return f.read()
+    with open(os.path.join(static_dir, "index.html"), "r") as f:
+        return HTMLResponse(f.read(), headers={"Cache-Control": "no-store"})

@@ -1,35 +1,54 @@
 import json
-import yaml
 import os
 from copy import deepcopy
-from mycelium.lexicon import LinguisticAnalyzer
-from mycelium.physics import PhysicsPacket
+from typing import Sequence
+
+import yaml
+
 from mycelium.composer import PromptComposer, ResponseValidator
-from mycelium.store import HalcyonStore
 from mycelium.config import resolve_model_settings
+from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import OllamaInterface
+from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
+from mycelium.recall import format_recall, recalled_turns
+from mycelium.store import HalcyonStore
 from mycelium.turn_guard import TurnTimeout
+from mycelium.vector_index import OllamaEmbedder
 
 # A low tank shortens the answer; an empty tank stops work until the muse dozes.
 LOW_STAMINA = 30.0
 RESTED_STAMINA = 45.0
+MAX_EXCHANGES = 6
+SESSION_KEY = "muscaria.session.v1"
 REST_COMMANDS = {"/rest", "/recharge"}
 LOW_STAMINA_HINT = (
     "\n[STAMINA] ATP is low. Offer one short image or idea in at most three sentences. "
     "Leave further variations and branches for a rested turn.\n"
 )
 EXHAUSTED = "[System] The creative spark fades. You are exhausted. (ATP = 0) Type /rest to recover."
+DEFAULT_IMAGE_PROMPT = "Describe what you see and let it spark an idea."
+
+
+def _baseline_physics() -> PhysicsPacket:
+    physics = PhysicsPacket.void_state()
+    physics.energy.stamina = 100.0
+    physics.energy.dopamine = 0.8   # Very high baseline inspiration
+    physics.energy.cortisol = 0.05  # Low initial stress
+    return physics
+
 
 class MuscariaEngine:
     """
     The Creative Mode Fruiting Body.
-    Wraps Mycelium biological processing with elevated neurochemistry
-    and relaxed physical friction for unbounded ideation.
+    Wraps Mycelium biological processing with elevated neurochemistry,
+    Halcyon session persistence, and multi-modal image prompts.
     """
-    def __init__(self, db_path="muscaria.db"):
+
+    def __init__(self, db_path: str = "muscaria.db"):
         print("[Muscaria] Booting Creative Mode...")
+        self.db_path = db_path
         self.lore_dir = os.path.join(os.path.dirname(__file__), "lore")
-        
+
         # Load Localized Lore
         with open(os.path.join(self.lore_dir, "style_crimes.json")) as f:
             style_crimes = json.load(f)
@@ -39,18 +58,13 @@ class MuscariaEngine:
             self_claims = yaml.safe_load(f)
         with open(os.path.join(self.lore_dir, "lexicon.json")) as f:
             lex_data = json.load(f)
-            
+
         print("[Muscaria] Lore loaded. Booting Mycelium Core...")
-        
-        # Initialize Mycelium Core dependencies
+
         self.lexicon = LinguisticAnalyzer(lex_data["VOCAB"], lex_data["LINGUISTICS"])
-        self.physics = PhysicsPacket.void_state()
-        
-        # Elevated Neurochemistry Baseline for Creative Mode
-        self.physics.energy.stamina = 100.0
-        self.physics.energy.dopamine = 0.8  # Very high baseline inspiration
-        self.physics.energy.cortisol = 0.05 # Low initial stress
-        
+        self.physics = _baseline_physics()
+        self.exchanges: list[tuple[str, str]] = []
+
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
         self.store = HalcyonStore(db_path)
@@ -58,69 +72,160 @@ class MuscariaEngine:
             "muscaria", default_model="mistral-nemo:latest", default_think=None
         )
         self.llm = OllamaInterface(model=model, host=host, think=think)
-        
+        self.embedder = OllamaEmbedder(host=host)
+
+        self._restore_session()
         print("[Muscaria] The Muse is Awake.\n")
 
-    def process_input(self, text: str, aborted=None) -> str:
-        before = deepcopy(self.physics)
+    def _restore_session(self) -> None:
+        if self.db_path == ":memory:":
+            return
+        saved = self.store.get_record(SESSION_KEY)
+        if not isinstance(saved, dict) or saved.get("version") != 1:
+            return
+        physics = saved.get("physics")
+        if isinstance(physics, dict) and "energy" in physics and "space" in physics:
+            self.physics = PhysicsPacket(
+                EnergyState(**physics["energy"]),
+                SpatialState(**physics["space"]),
+            )
+        raw_exchanges = saved.get("exchanges")
+        if isinstance(raw_exchanges, list):
+            self.exchanges = [
+                (str(u), str(r))
+                for pair in raw_exchanges
+                if isinstance(pair, (list, tuple)) and len(pair) == 2
+                for u, r in [pair]
+            ]
+
+    def _save_session(self) -> None:
+        if self.db_path == ":memory:":
+            return
+        self.store.put_record(
+            SESSION_KEY,
+            {
+                "version": 1,
+                "exchanges": [list(pair) for pair in self.exchanges],
+                "physics": self.physics.to_dict(),
+            },
+        )
+
+    def reset_session(self) -> None:
+        """Start a fresh creative session and restore baseline vitals."""
+        self.physics = _baseline_physics()
+        self.exchanges = []
+        self._save_session()
+
+    def process_input(
+        self,
+        text: str,
+        aborted=None,
+        *,
+        images: Sequence[str] | None = None,
+    ) -> str:
+        before_physics = deepcopy(self.physics)
+        before_exchanges = list(self.exchanges)
         try:
-            reply = self._turn(text)
+            reply, commit_exchange, persist = self._turn(text, images=images)
         except BaseException:
             # A crash during generation must not leave half a turn charged.
-            self.physics = before
+            self.physics = before_physics
+            self.exchanges = before_exchanges
             raise
         if aborted is not None and aborted():
             # The caller stopped waiting, so neither draft nor chemistry lands.
-            self.physics = before
+            self.physics = before_physics
+            self.exchanges = before_exchanges
             raise TurnTimeout()
+        if commit_exchange is not None:
+            self.exchanges.append(commit_exchange)
+        if persist:
+            self._save_session()
         return reply
 
-    def _turn(self, text: str) -> str:
+    def _turn(
+        self, text: str, *, images: Sequence[str] | None = None
+    ) -> tuple[str, tuple[str, str] | None, bool]:
         # A prompt is paid for by the reply it receives, so an empty tank is refused first.
         stamina_before = self.physics.energy.stamina
+        image_list = [img for img in (images or ()) if img]
+        effective_text = text.strip() or (DEFAULT_IMAGE_PROMPT if image_list else "")
 
-        if text.strip().casefold().rstrip(" .!?") in REST_COMMANDS:
+        if not image_list and effective_text.casefold().rstrip(" .!?") in REST_COMMANDS:
             if stamina_before > LOW_STAMINA:
-                return "[System] The muse is still awake. Save /rest for a low tank."
+                return "[System] The muse is still awake. Save /rest for a low tank.", None, False
             # Rest moves ATP only. Inspiration and stress from the last turn stay as they were.
             self.physics.energy.stamina = RESTED_STAMINA
-            return f"[System] The muse dozes. Stamina recovered to {RESTED_STAMINA:.0f}."
+            return f"[System] The muse dozes. Stamina recovered to {RESTED_STAMINA:.0f}.", None, True
 
         if stamina_before <= 0.0:
-            return EXHAUSTED
+            return EXHAUSTED, None, False
 
         # 1. Biological Processing via Mycelium
-        vector = self.lexicon.vectorize(text)
-        
-        # We manually apply the vector to leverage Muscaria's unique rules
+        vector = self.lexicon.vectorize(effective_text)
+
         # In Muscaria, dopamine increases with 'flow' (kinetic/poetic words)
         self.physics.apply_vector(vector)
         flow = vector.get("flow", 0.0)
         self.physics.energy.dopamine = min(1.0, self.physics.energy.dopamine + (flow * 0.1))
-        
+
+        recalled = recalled_turns(
+            self.exchanges,
+            effective_text,
+            MAX_EXCHANGES,
+            embedder=self.embedder,
+            cortisol=self.physics.energy.cortisol,
+        )
+        recalled_text = format_recall(recalled) if recalled else None
+
+        if image_list:
+            prefix = "[image attached]" if len(image_list) == 1 else f"[{len(image_list)} images attached]"
+            recorded_input = f"{prefix} {text.strip()}".strip()
+        else:
+            recorded_input = text
+
         max_retries = 3
         for attempt in range(max_retries):
             # Each rejection changes the stress and inspiration that shape the next draft.
             state = self.physics.to_dict()
-            prompt = self.composer.compose(text, state["energy"], state["space"], "CREATIVE")
+            prompt = self.composer.compose(
+                effective_text,
+                state["energy"],
+                state["space"],
+                "CREATIVE",
+                history=self.exchanges[-MAX_EXCHANGES:],
+                recalled_context=recalled_text,
+            )
             if stamina_before <= LOW_STAMINA:
                 prompt += LOW_STAMINA_HINT
+            gen_kwargs: dict = {"temperature": 0.8}
+            if image_list:
+                gen_kwargs["images"] = image_list
             try:
-                raw_response = self.llm.generate(prompt, temperature=0.8)
+                raw_response = self.llm.generate(prompt, **gen_kwargs)
             except (OSError, ValueError, AttributeError):
                 # Nothing reached the writer, so the turn is not charged.
                 self.physics.energy.stamina = stamina_before
-                return "[System] LLM offline."
+                return "[System] LLM offline.", None, False
             if not raw_response:
                 self.physics.energy.stamina = stamina_before
-                return "[System] LLM offline."
+                last_err = (getattr(self.llm, "last_error", None) or "").lower()
+                if image_list and any(word in last_err for word in ("image", "vision", "multimodal", "unsupported", "400")):
+                    return (
+                        "[System] The active model could not process images. "
+                        "Switch to a vision-capable model (such as gemma4:12b) in the Model dropdown.",
+                        None,
+                        False,
+                    )
+                return "[System] LLM offline.", None, False
             try:
                 self.validator.validate(raw_response)
-                return raw_response
+                return raw_response, (recorded_input, raw_response), True
             except ValueError as e:
                 self.physics.energy.cortisol = min(1.0, self.physics.energy.cortisol + 0.2)
                 self.physics.energy.dopamine = max(0.0, self.physics.energy.dopamine - 0.1)
                 if attempt == max_retries - 1:
                     # The firewall kept every draft: stress remains, the ATP charge does not.
                     self.physics.energy.stamina = stamina_before
-                    return f"[FIREWALL REJECTION]: {e}"
+                    return f"[FIREWALL REJECTION]: {e}", None, True
+        return "[System] LLM offline.", None, False

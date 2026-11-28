@@ -192,3 +192,43 @@ def test_abandoned_turn_cannot_change_the_next_reply(tmp_path, monkeypatch, late
     status, result = post_chat(api.app, message="Write the next function.")
     assert (status, result["response"]) == (200, "def next(): pass")
     assert engine.physics.energy.stamina == pytest.approx(stamina - 1.2)
+
+
+def test_spore_persists_session_history_across_restarts_and_resets(tmp_path, monkeypatch):
+    import asyncio
+    import json
+    from spore import api
+
+    db = str(tmp_path / "spore.db")
+    engine = SporeEngine(db_path=db)
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "def add(a, b): return a + b"
+    assert engine.process_input("Write add(a, b).") == "def add(a, b): return a + b"
+
+    restarted = SporeEngine(db_path=db)
+    assert restarted.exchanges == [("Write add(a, b).", "def add(a, b): return a + b")]
+    assert restarted.physics.energy.stamina == pytest.approx(98.8)
+
+    # Next prompt includes prior exchange history.
+    restarted.llm = Mock()
+    restarted.llm.generate.return_value = "def add(a: int, b: int) -> int: return a + b"
+    restarted.process_input("Add type hints.")
+    assert "Write add(a, b)." in restarted.llm.generate.call_args.args[0]
+
+    monkeypatch.setattr(api, "engine", restarted)
+
+    async def get_state():
+        msgs = []
+        async def recv(): return {"type": "http.request", "body": b"", "more_body": False}
+        async def send(m): msgs.append(m)
+        await api.app({"type": "http", "method": "GET", "path": "/api/state", "query_string": b"", "headers": []}, recv, send)
+        return msgs[0]["status"], json.loads(msgs[1]["body"])
+
+    status, state = asyncio.run(get_state())
+    assert status == 200
+    assert len(state["exchanges"]) == 2
+
+    status, cleared = post_chat(api.app, "/api/session/new")
+    assert status == 200
+    assert cleared["exchanges"] == []
+    assert SporeEngine(db_path=db).exchanges == []

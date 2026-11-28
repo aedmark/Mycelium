@@ -36,6 +36,11 @@ Stamina pays for a delivered reply. Below 30 ATP Spore and Muscaria append a bre
 low tank shortens the answer instead of ending the session. At zero ATP they refuse the turn before the
 vector is applied, which costs nothing and reaches no model. `/rest` restores 45 ATP below that threshold
 and leaves dopamine and cortisol alone; a model outage or a firewall stop refunds the turn's ATP.
+Both Spore (`spore.db`) and Muscaria (`muscaria.db`) persist completed exchanges and vitals in Halcyon
+records (`spore.session.v1`, `muscaria.session.v1`), pass the six most recent exchanges plus optional
+`recalled_turns` to the composer, restore on `GET /api/state`, and reset deliberately via `POST /api/session/new`.
+Muscaria also accepts up to four validated base64 images per turn (upload or clipboard paste) and forwards
+them through `OllamaInterface.generate(..., images=...)` for vision-capable local models such as `gemma4:12b`.
 
 ## Proposed successor boundaries
 

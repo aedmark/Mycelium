@@ -4,10 +4,12 @@
     <title>Spore | Kernel Mode</title>
     <style>
         body { background: #00111a; color: #00ffff; font-family: 'Consolas', monospace; display: flex; height: 100vh; margin:0; padding:20px; box-sizing: border-box; gap: 20px;}
-        .vitals { width: 250px; border: 2px solid #00ffff; padding: 15px; background: rgba(0, 17, 26, 0.9); box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);}
-        .chat { flex-grow: 1; border: 2px solid #00ffff; padding: 15px; display: flex; flex-direction: column; background: rgba(0, 17, 26, 0.9); box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);}
-        #output { flex-grow: 1; overflow-y: auto; margin-bottom: 10px; white-space: pre-wrap; font-size: 14px;}
+        .vitals { width: 250px; border: 2px solid #00ffff; padding: 15px; background: rgba(0, 17, 26, 0.9); box-shadow: 0 0 15px rgba(0, 255, 255, 0.2); display: flex; flex-direction: column; }
+        .chat { flex-grow: 1; min-width: 0; border: 2px solid #00ffff; padding: 15px; display: flex; flex-direction: column; background: rgba(0, 17, 26, 0.9); box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);}
+        #output { flex-grow: 1; overflow-y: auto; margin-bottom: 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px;}
         input { background: #000; border: 1px solid #00ffff; color: #ff9900; padding: 12px; width: 100%; box-sizing: border-box; font-family: inherit; font-size: 14px; outline: none;}
+        .btn { background: #001a26; border: 1px solid #00ffff; color: #00ffff; padding: 8px 10px; font: inherit; font-size: 12px; cursor: pointer; text-transform: uppercase; }
+        .btn:hover { background: #003344; }
         .bar { height: 8px; background: #003333; margin: 5px 0 20px 0; border: 1px solid #00ffff;}
         .fill { height: 100%; transition: width 0.3s; }
         h3 { color: #ff9900; letter-spacing: 2px; text-transform: uppercase; border-bottom: 2px dashed #00ffff; padding-bottom: 10px;}
@@ -18,14 +20,17 @@
     <div class="vitals">
         <a href="../" id="hub-link" hidden style="display:inline-block; margin-bottom:10px; color:#ff9900; text-decoration:none; font-size:0.85em;">&larr; Hub</a>
         <h3>[KERNEL]</h3>
-        ATP <span id="v-stam" style="float:right">100</span><div class="bar"><div id="b-stam" class="fill" style="width:100%; background:#00ffff;"></div></div>
-        DOP <span id="v-dopa" style="float:right">0.1</span><div class="bar"><div id="b-dopa" class="fill" style="width:10%; background:#00ffff;"></div></div>
-        COR <span id="v-cort" style="float:right">0.1</span><div class="bar"><div id="b-cort" class="fill" style="width:10%; background:#ff3333;"></div></div>
-        DRG <span id="v-drag" style="float:right">0.6</span>
+        <div>ATP <span id="v-stam" style="float:right">100.0</span><div class="bar"><div id="b-stam" class="fill" style="width:100%; background:#00ffff;"></div></div></div>
+        <div>DOP <span id="v-dopa" style="float:right">0.10</span><div class="bar"><div id="b-dopa" class="fill" style="width:10%; background:#00ffff;"></div></div></div>
+        <div>COR <span id="v-cort" style="float:right">0.10</span><div class="bar"><div id="b-cort" class="fill" style="width:10%; background:#ff3333;"></div></div></div>
+        <div>DRG <span id="v-drag" style="float:right">0.60</span></div>
         <div style="margin-top:20px; border-top:1px dashed #00ffff; padding-top:12px;">
             <label for="model-select" style="display:block; margin-bottom:6px; font-size:0.85em; color:#ff9900;">MODEL</label>
             <select id="model-select" aria-label="Ollama model" style="width:100%; background:#000; color:#00ffff; border:1px solid #00ffff; padding:6px; font:inherit;"></select>
             <div id="model-status" style="margin-top:6px; font-size:0.78em; color:#ff9900;"></div>
+        </div>
+        <div style="margin-top:auto; padding-top:14px;">
+            <button id="new-session" class="btn" type="button" style="width:100%;">New Session</button>
         </div>
     </div>
     <div class="chat">
@@ -38,6 +43,18 @@
     <script>
         const inp = document.getElementById('inp');
         const out = document.getElementById('output');
+        const newSessionBtn = document.getElementById('new-session');
+
+        function updateVitals(vitals) {
+            document.getElementById('v-stam').innerText = vitals.stamina.toFixed(1);
+            document.getElementById('b-stam').style.width = Math.min(100, Math.max(0, vitals.stamina)) + '%';
+            document.getElementById('v-dopa').innerText = vitals.dopamine.toFixed(2);
+            document.getElementById('b-dopa').style.width = Math.min(100, vitals.dopamine * 100) + '%';
+            document.getElementById('v-cort').innerText = vitals.cortisol.toFixed(2);
+            document.getElementById('b-cort').style.width = Math.min(100, vitals.cortisol * 100) + '%';
+            document.getElementById('v-drag').innerText = vitals.drag.toFixed(2);
+        }
+
         // Prompts and replies carry code and markup. Render them as text so a fenced
         // HTML sample reaches the terminal verbatim instead of becoming live elements.
         function appendLine(text, color) {
@@ -48,14 +65,12 @@
             out.appendChild(line);
         }
         inp.addEventListener('keypress', async (e) => {
-            if(e.key === 'Enter' && inp.value) {
+            if (e.key === 'Enter' && inp.value) {
                 const text = inp.value; inp.value = '';
                 appendLine(`root@spore:~$ ${text}`, '#ff9900');
                 out.scrollTop = out.scrollHeight;
                 const res = await fetch('api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text})});
-                if(!res.ok) {
-                    // A busy or expired turn saved nothing, so the command stays in
-                    // the prompt and can be sent again without losing the draft.
+                if (!res.ok) {
                     const problem = await res.json().catch(() => ({}));
                     inp.value = text;
                     appendLine(`[API Error] ${problem.error ?? 'The turn request failed.'}`, '#ff3333');
@@ -65,15 +80,36 @@
                 const data = await res.json();
                 appendLine(data.response);
                 out.scrollTop = out.scrollHeight;
-                document.getElementById('v-stam').innerText = data.vitals.stamina.toFixed(1);
-                document.getElementById('b-stam').style.width = Math.min(100, data.vitals.stamina) + '%';
-                document.getElementById('v-dopa').innerText = data.vitals.dopamine.toFixed(2);
-                document.getElementById('b-dopa').style.width = (data.vitals.dopamine*100) + '%';
-                document.getElementById('v-cort').innerText = data.vitals.cortisol.toFixed(2);
-                document.getElementById('b-cort').style.width = (data.vitals.cortisol*100) + '%';
-                document.getElementById('v-drag').innerText = data.vitals.drag.toFixed(2);
+                updateVitals(data.vitals);
             }
         });
+
+        newSessionBtn.addEventListener('click', async () => {
+            if (!window.confirm('Reset the Spore kernel session?')) return;
+            const res = await fetch('api/session/new', {method: 'POST'});
+            if (!res.ok) return;
+            const data = await res.json();
+            out.textContent = 'Spore kernel initialized. Awaiting commands...';
+            updateVitals(data.vitals);
+        });
+
+        async function restoreState() {
+            try {
+                const res = await fetch('api/state');
+                if (!res.ok) return;
+                const data = await res.json();
+                updateVitals(data.vitals);
+                if (data.exchanges && data.exchanges.length) {
+                    out.textContent = '';
+                    for (const [u, r] of data.exchanges) {
+                        appendLine(`root@spore:~$ ${u}`, '#ff9900');
+                        appendLine(r);
+                    }
+                    out.scrollTop = out.scrollHeight;
+                }
+            } catch {}
+        }
+
         if (/^\/(chat|lichen|muscaria|spore)(\/|$)/.test(window.location.pathname)) {
             document.getElementById('hub-link').hidden = false;
         }
@@ -110,6 +146,7 @@
             }
         });
         void loadModels();
+        void restoreState();
     </script>
 </body>
 </html>

@@ -4,56 +4,177 @@
     <title>Muscaria | Creative Mode</title>
     <style>
         body { background: #1a051a; color: #e6ccff; font-family: 'Palatino Linotype', serif; display: flex; height: 100vh; margin:0; padding:20px; box-sizing: border-box; gap: 20px;}
-        .vitals { width: 250px; border: 1px solid #660066; padding: 15px; background: rgba(20,0,20,0.8); border-radius: 10px;}
-        .chat { flex-grow: 1; border: 1px solid #660066; padding: 25px; display: flex; flex-direction: column; background: rgba(20,0,20,0.8); border-radius: 10px; font-size: 1.1em; line-height: 1.6;}
-        #output { flex-grow: 1; overflow-y: auto; margin-bottom: 10px; white-space: pre-wrap; }
-        input { background: #000; border: 1px solid #cc66ff; color: #e6ccff; padding: 15px; width: 100%; box-sizing: border-box; font-family: inherit; font-size: 1.1em; border-radius: 5px;}
+        .vitals { width: 250px; border: 1px solid #660066; padding: 15px; background: rgba(20,0,20,0.8); border-radius: 10px; display: flex; flex-direction: column; }
+        .chat { flex-grow: 1; min-width: 0; border: 1px solid #660066; padding: 25px; display: flex; flex-direction: column; background: rgba(20,0,20,0.8); border-radius: 10px; font-size: 1.1em; line-height: 1.6;}
+        #output { flex-grow: 1; overflow-y: auto; margin-bottom: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .composer-row { display: flex; gap: 10px; align-items: center; }
+        input[type="text"] { flex: 1; min-width: 0; background: #000; border: 1px solid #cc66ff; color: #e6ccff; padding: 13px 15px; box-sizing: border-box; font-family: inherit; font-size: 1.05em; border-radius: 5px;}
+        .btn { background: #2a082a; border: 1px solid #cc66ff; color: #e6ccff; padding: 11px 14px; font-family: inherit; font-size: 0.9em; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+        .btn:hover { background: #4a0e4a; }
+        .btn:disabled { opacity: 0.5; cursor: default; }
         .bar { height: 6px; background: #220022; margin: 5px 0 20px 0; border-radius: 3px; overflow: hidden;}
         .fill { height: 100%; transition: width 0.8s ease; }
         h3 { color: #ff99ff; letter-spacing: 2px; text-transform: uppercase; border-bottom: 1px solid #660066; padding-bottom: 10px;}
+        #image-tray { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        #image-tray:empty { display: none; }
+        .thumb-wrap { position: relative; border: 1px solid #cc66ff; border-radius: 4px; padding: 2px; background: #000; }
+        .thumb-wrap img { display: block; height: 56px; max-width: 96px; object-fit: cover; border-radius: 2px; }
+        .thumb-rm { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #ff99ff; background: #1a051a; color: #ff99ff; font-size: 12px; line-height: 14px; cursor: pointer; padding: 0; }
+        .msg-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+        .msg-thumbs img { height: 96px; max-width: 180px; object-fit: cover; border: 1px solid #660066; border-radius: 4px; }
     </style>
 </head>
 <body>
     <div class="vitals">
         <a href="../" id="hub-link" hidden style="display:inline-block; margin-bottom:10px; color:#ff99ff; text-decoration:none; font-size:0.85em;">&larr; Hub</a>
         <h3>THE MUSE</h3>
-        Stamina <span id="v-stam" style="float:right">100</span><div class="bar"><div id="b-stam" class="fill" style="width:100%; background:#cc99ff;"></div></div>
-        Dopamine <span id="v-dopa" style="float:right">0.8</span><div class="bar"><div id="b-dopa" class="fill" style="width:80%; background:#ff33cc;"></div></div>
-        Cortisol <span id="v-cort" style="float:right">0.05</span><div class="bar"><div id="b-cort" class="fill" style="width:5%; background:#ff3333;"></div></div>
-        Narrative Drag <span id="v-drag" style="float:right">0.6</span>
+        <div>Stamina <span id="v-stam" style="float:right">100.0</span><div class="bar"><div id="b-stam" class="fill" style="width:100%; background:#cc99ff;"></div></div></div>
+        <div>Dopamine <span id="v-dopa" style="float:right">0.80</span><div class="bar"><div id="b-dopa" class="fill" style="width:80%; background:#ff33cc;"></div></div></div>
+        <div>Cortisol <span id="v-cort" style="float:right">0.05</span><div class="bar"><div id="b-cort" class="fill" style="width:5%; background:#ff3333;"></div></div></div>
+        <div>Narrative Drag <span id="v-drag" style="float:right">0.60</span></div>
         <div style="margin-top:20px; border-top:1px solid #660066; padding-top:12px;">
             <label for="model-select" style="display:block; margin-bottom:6px; font-size:0.9em; color:#ff99ff;">Model</label>
             <select id="model-select" aria-label="Ollama model" style="width:100%; background:#000; color:#e6ccff; border:1px solid #cc66ff; padding:6px; font:inherit; border-radius:4px;"></select>
             <div id="model-status" style="margin-top:6px; font-size:0.8em; color:#cc99ff;"></div>
         </div>
+        <div style="margin-top:auto; padding-top:14px;">
+            <button id="new-session" class="btn" type="button" style="width:100%;">New Session</button>
+        </div>
     </div>
     <div class="chat">
-        <div id="output" style="font-style: italic; opacity: 0.8;">The Muse awaits your prompt...</div>
-        <input type="text" id="inp" autofocus placeholder="Write something beautiful...">
+        <div id="output" style="font-style: italic; opacity: 0.85;">The Muse awaits your prompt...</div>
+        <div id="image-tray" aria-label="Attached images"></div>
+        <div class="composer-row">
+            <input type="file" id="image-file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+            <button id="attach-image" class="btn" type="button" title="Attach image (or paste from clipboard)">+ Image</button>
+            <input type="text" id="inp" autofocus placeholder="Write something beautiful, or paste an image...">
+            <button id="send-btn" class="btn" type="button">Send</button>
+        </div>
     </div>
     <script>
         const inp = document.getElementById('inp');
         const out = document.getElementById('output');
+        const imageTray = document.getElementById('image-tray');
+        const imageFile = document.getElementById('image-file');
+        const attachImageBtn = document.getElementById('attach-image');
+        const sendBtn = document.getElementById('send-btn');
+        const newSessionBtn = document.getElementById('new-session');
+        const pendingImages = [];
+        let busy = false;
+
+        function updateVitals(vitals) {
+            document.getElementById('v-stam').innerText = vitals.stamina.toFixed(1);
+            document.getElementById('b-stam').style.width = Math.min(100, Math.max(0, vitals.stamina)) + '%';
+            document.getElementById('v-dopa').innerText = vitals.dopamine.toFixed(2);
+            document.getElementById('b-dopa').style.width = Math.min(100, vitals.dopamine * 100) + '%';
+            document.getElementById('v-cort').innerText = vitals.cortisol.toFixed(2);
+            document.getElementById('b-cort').style.width = Math.min(100, vitals.cortisol * 100) + '%';
+            document.getElementById('v-drag').innerText = vitals.drag.toFixed(2);
+        }
+
         // Prompts and replies may quote code or HTML. Keep them literal rather than
         // letting the browser interpret a draft as markup.
-        function appendLine(text, color) {
+        function appendLine(text, color, thumbs = []) {
             const line = document.createElement('div');
             line.textContent = text;
             line.style.marginTop = '1em';
             if (color) line.style.color = color;
+            if (thumbs.length) {
+                const row = document.createElement('div');
+                row.className = 'msg-thumbs';
+                for (const src of thumbs) {
+                    const img = document.createElement('img');
+                    img.src = src;
+                    img.alt = 'Attached image';
+                    row.appendChild(img);
+                }
+                line.appendChild(row);
+            }
             out.appendChild(line);
         }
-        inp.addEventListener('keypress', async (e) => {
-            if(e.key === 'Enter' && inp.value) {
-                const text = inp.value; inp.value = '';
-                appendLine(`> ${text}`, '#ff99ff');
-                out.scrollTop = out.scrollHeight;
-                const res = await fetch('api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text})});
-                if(!res.ok) {
-                    // A busy or expired turn saved nothing, so the prompt stays in the
-                    // box and the writer can send the same idea again.
+
+        function renderTray() {
+            imageTray.replaceChildren();
+            pendingImages.forEach((dataUrl, idx) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'thumb-wrap';
+                const img = document.createElement('img');
+                img.src = dataUrl;
+                img.alt = 'Pending attachment';
+                const rm = document.createElement('button');
+                rm.type = 'button';
+                rm.className = 'thumb-rm';
+                rm.textContent = '×';
+                rm.setAttribute('aria-label', 'Remove image');
+                rm.onclick = () => { pendingImages.splice(idx, 1); renderTray(); };
+                wrap.append(img, rm);
+                imageTray.append(wrap);
+            });
+        }
+
+        function addImageFiles(files) {
+            for (const file of files) {
+                if (pendingImages.length >= 4) break;
+                if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) continue;
+                if (file.size > 4 * 1024 * 1024) {
+                    appendLine('[System] Image exceeds the 4 MiB limit.', '#ff9999');
+                    continue;
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (typeof reader.result === 'string' && pendingImages.length < 4) {
+                        pendingImages.push(reader.result);
+                        renderTray();
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        attachImageBtn.addEventListener('click', () => imageFile.click());
+        imageFile.addEventListener('change', () => {
+            addImageFiles(imageFile.files || []);
+            imageFile.value = '';
+        });
+        inp.addEventListener('paste', (e) => {
+            const items = e.clipboardData?.items || [];
+            const files = [];
+            for (const item of items) {
+                if (item.kind === 'file' && item.type.startsWith('image/')) {
+                    const f = item.getAsFile();
+                    if (f) files.push(f);
+                }
+            }
+            if (files.length) addImageFiles(files);
+        });
+
+        async function sendTurn() {
+            const text = inp.value;
+            const images = pendingImages.slice();
+            if (busy || (!text.trim() && !images.length)) return;
+            busy = true;
+            inp.disabled = sendBtn.disabled = attachImageBtn.disabled = true;
+            inp.value = '';
+            pendingImages.length = 0;
+            renderTray();
+
+            const label = images.length
+                ? `> ${text.trim() || '[image attached]'}`
+                : `> ${text}`;
+            appendLine(label, '#ff99ff', images);
+            out.scrollTop = out.scrollHeight;
+
+            try {
+                const res = await fetch('api/chat', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({message: text, images}),
+                });
+                if (!res.ok) {
                     const problem = await res.json().catch(() => ({}));
                     inp.value = text;
+                    pendingImages.push(...images);
+                    renderTray();
                     appendLine(`[API Error] ${problem.error ?? 'The turn request failed.'}`, '#ff9999');
                     out.scrollTop = out.scrollHeight;
                     return;
@@ -61,15 +182,45 @@
                 const data = await res.json();
                 appendLine(data.response);
                 out.scrollTop = out.scrollHeight;
-                document.getElementById('v-stam').innerText = data.vitals.stamina.toFixed(1);
-                document.getElementById('b-stam').style.width = Math.min(100, data.vitals.stamina) + '%';
-                document.getElementById('v-dopa').innerText = data.vitals.dopamine.toFixed(2);
-                document.getElementById('b-dopa').style.width = (data.vitals.dopamine*100) + '%';
-                document.getElementById('v-cort').innerText = data.vitals.cortisol.toFixed(2);
-                document.getElementById('b-cort').style.width = (data.vitals.cortisol*100) + '%';
-                document.getElementById('v-drag').innerText = data.vitals.drag.toFixed(2);
+                updateVitals(data.vitals);
+            } finally {
+                busy = false;
+                inp.disabled = sendBtn.disabled = attachImageBtn.disabled = false;
+                inp.focus();
             }
+        }
+
+        inp.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') void sendTurn();
         });
+        sendBtn.addEventListener('click', () => void sendTurn());
+
+        newSessionBtn.addEventListener('click', async () => {
+            if (busy || !window.confirm('Start a new Muscaria session?')) return;
+            const res = await fetch('api/session/new', {method: 'POST'});
+            if (!res.ok) return;
+            const data = await res.json();
+            out.textContent = 'The Muse awaits your prompt...';
+            updateVitals(data.vitals);
+        });
+
+        async function restoreState() {
+            try {
+                const res = await fetch('api/state');
+                if (!res.ok) return;
+                const data = await res.json();
+                updateVitals(data.vitals);
+                if (data.exchanges && data.exchanges.length) {
+                    out.textContent = '';
+                    for (const [u, r] of data.exchanges) {
+                        appendLine(`> ${u}`, '#ff99ff');
+                        appendLine(r);
+                    }
+                    out.scrollTop = out.scrollHeight;
+                }
+            } catch {}
+        }
+
         if (/^\/(chat|lichen|muscaria|spore)(\/|$)/.test(window.location.pathname)) {
             document.getElementById('hub-link').hidden = false;
         }
@@ -106,6 +257,7 @@
             }
         });
         void loadModels();
+        void restoreState();
     </script>
 </body>
 </html>

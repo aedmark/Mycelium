@@ -1,7 +1,7 @@
 import json
 import urllib.request
 import urllib.error
-from typing import Optional
+from typing import Optional, Sequence
 
 
 def list_ollama_models(
@@ -41,6 +41,7 @@ class OllamaInterface:
         self.host = host.rstrip("/")
         self.api_url = f"{self.host}/api/generate"
         self.think = think
+        self.last_error: str | None = None
 
     def set_model(self, model: str, *, think: bool | None = None, host: str | None = None) -> None:
         """Switch the active model (and optionally thinking mode or host) in place."""
@@ -55,8 +56,14 @@ class OllamaInterface:
             self.api_url = f"{self.host}/api/generate"
 
     def generate(
-        self, prompt: str, temperature: float = 0.7, *, response_schema: dict | None = None
+        self,
+        prompt: str,
+        temperature: float = 0.7,
+        *,
+        response_schema: dict | None = None,
+        images: Sequence[str] | None = None,
     ) -> Optional[str]:
+        self.last_error = None
         payload = {
             "model": self.model,
             "prompt": prompt,
@@ -69,6 +76,11 @@ class OllamaInterface:
             payload["think"] = self.think
         if response_schema is not None:
             payload["format"] = response_schema
+        if images:
+            payload["images"] = [
+                img.split(",", 1)[1] if img.startswith("data:") and "," in img else img
+                for img in images
+            ]
         
         req = urllib.request.Request(
             self.api_url, 
@@ -80,6 +92,16 @@ class OllamaInterface:
             with urllib.request.urlopen(req, timeout=120) as response:
                 result = json.loads(response.read().decode('utf-8'))
                 return result.get("response", "").strip()
+        except urllib.error.HTTPError as e:
+            detail = ""
+            try:
+                detail = e.read().decode("utf-8", errors="replace").strip()
+            except OSError:
+                pass
+            self.last_error = detail or str(e)
+            print(f"[OllamaInterface] HTTP {e.code} from {self.host}: {self.last_error}")
+            return None
         except (urllib.error.URLError, TimeoutError) as e:
+            self.last_error = str(e)
             print(f"[OllamaInterface] Error connecting to {self.host}: {e}")
             return None

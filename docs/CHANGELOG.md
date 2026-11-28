@@ -8,6 +8,8 @@
 - Reordered Free Adventure `StoryTurn` so `narration` comes before structured updates and added hidden Core-6 inline narrator tags (`npc`, `item`, `doc`, `quote`, `clue`, `place`) with defensive bracket stripping, plural-crowd filtering, and an optional **Show tagged spans** sidebar audit toggle.
 - Added deterministic `SCENE_ARRIVAL` detection in `lichen/story_presence.py` so newly entering NPCs (e.g. someone bursting into a room without heading directly to the player) join the character roster automatically.
 - Added shared `ordvec` (`SignBitmap` + 4-bit `RankQuant`) semantic vector retrieval in `mycelium/vector_index.py` with cached local Ollama embeddings (`nomic-embed-text:latest`), cortisol-modulated recall breadth, integration into Lichen's verbatim Journal ranking, and margin-gated in-memory semantic fallback in Core Chat recall (`mycelium/recall.py`).
+- Added Halcyon SQLite session persistence, multi-turn history/recall, `GET /api/state`, and **New Session** (`POST /api/session/new`) to both Muscaria and Spore.
+- Added multi-modal image input support (`P4-02`) to `OllamaInterface.generate(..., images=...)` and Muscaria (file upload, clipboard paste, thumbnail preview, 4-image / 4 MiB validation, and vision-model guidance when a text-only model is active).
 
 ## 0.1.0 (2026-11-27)
 

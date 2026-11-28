@@ -1,11 +1,13 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-import os
-from .engine import SporeEngine
+
 from mycelium.model_routes import attach_model_routes
 from mycelium.turn_guard import TurnBusy, TurnGuard, TurnTimeout
+from .engine import SporeEngine
 
 app = FastAPI(title="Spore Technical")
 engine = SporeEngine()
@@ -20,7 +22,41 @@ attach_model_routes(
     is_busy=lambda: turns.is_busy,
 )
 
-class ChatRequest(BaseModel): message: str
+
+class ChatRequest(BaseModel):
+    message: str
+
+
+def _vitals_payload() -> dict[str, float]:
+    return {
+        "stamina": engine.physics.energy.stamina,
+        "dopamine": engine.physics.energy.dopamine,
+        "cortisol": engine.physics.energy.cortisol,
+        "drag": engine.physics.space.narrative_drag,
+    }
+
+
+@app.get("/api/state")
+def state():
+    return JSONResponse(
+        {
+            "exchanges": [list(pair) for pair in engine.exchanges],
+            "vitals": _vitals_payload(),
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/session/new")
+def new_session():
+    if turns.is_busy:
+        return JSONResponse({"error": "A turn is currently in progress."}, status_code=409)
+    engine.reset_session()
+    return JSONResponse(
+        {"exchanges": [], "vitals": _vitals_payload()},
+        headers={"Cache-Control": "no-store"},
+    )
+
 
 @app.post("/api/chat")
 def chat(request: ChatRequest):
@@ -32,14 +68,10 @@ def chat(request: ChatRequest):
         return JSONResponse({"error": "The previous turn is still in progress."}, status_code=409)
     except TurnTimeout:
         return JSONResponse({"error": "This turn took too long. Nothing was saved."}, status_code=504)
-    vitals = {
-        "stamina": engine.physics.energy.stamina,
-        "dopamine": engine.physics.energy.dopamine,
-        "cortisol": engine.physics.energy.cortisol,
-        "drag": engine.physics.space.narrative_drag
-    }
-    return {"response": response, "vitals": vitals}
+    return {"response": response, "vitals": _vitals_payload()}
+
 
 @app.get("/", response_class=HTMLResponse)
 async def serve_ui():
-    with open(os.path.join(static_dir, "index.html"), "r") as f: return f.read()
+    with open(os.path.join(static_dir, "index.html"), "r") as f:
+        return HTMLResponse(f.read(), headers={"Cache-Control": "no-store"})
