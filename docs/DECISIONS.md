@@ -78,6 +78,29 @@ after restart. Lichen remains the authority for running commands and updating th
 container's contents travel with the inventory as an optional `contents` field, so the attachment answers
 what is packed without giving Core Chat a command channel.
 
+## D-009 Set a carried item down as a room item (2026-11-27, accepted)
+
+Custody ran one way once containers shipped: a player could lift what a room held and pack it, but never put
+anything back. `put`/`set`/`drop … down` and `… on a surface` now remove the item from inventory and enter it in
+the current room with that surface as its placement, so the same item ID crosses the boundary in both directions
+and the checkpoint refuses a turn that merely loses it. The room is the only receiver: dropping a container
+carries its contents with it, a packed item must be taken out first, and the narrator has no proposal field for
+placement, so a narrated set-down still depends on the typed command. A dropped item is placement, not a pickup:
+the pickup history keeps the entry that first moved the item, so `where did I take …` answers from how it entered
+play. [Coverage and replay](archive/PREMISE_COVERAGE_RESULTS.md)
+
+## D-010 Seed a resting prop but not a possessed one (2026-11-27, accepted)
+
+A premise that names an object without a placement verb ("a key card lies on the desk") left the prop to the
+opening draft, which registered it inconsistently. The seed now also reads an indefinite or possessed object
+resting in the scene, and reads every coordinated object after a verb ("a drink and a room key"). A definite
+subject ("the tavern sits at the crossroads") stays scenery, and verbs that only hold an object (grip, carry) no
+longer seed one. Four classes stay out: possession ("I carry a knife"), action verbs ("knocks over a bottle"),
+fire and light ("a candle burns"), and prepositional states with no verb ("with a folded map"). On twenty
+player-written openings that reads 16 of 24 expected props with no scenery false positive. The corpus is a test,
+so widening a class needs its own evidence rather than another regex.
+[Coverage and replay](archive/PREMISE_COVERAGE_RESULTS.md)
+
 ## Open questions
 
 - **Q-003** Which BoneAmanita behaviors should be carried over after the first Conversation comparison, and which saves or exports need migration?

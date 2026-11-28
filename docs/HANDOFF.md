@@ -61,44 +61,22 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 
 ## Next steps
 
-1. Decide whether container contents join the read-only Core Chat snapshot and whether a narrator turn may
-   propose a pack; both change contracts the maintainer owns.
-2. Read the [recall trial](archive/RECALL_RESULTS.md) replies as a maintainer and decide whether a
+1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
+   and judge it as a first-time player per the
+   [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
+2. Decide whether a possessed prop ("I carry a knife") belongs in the starting inventory. The seed deliberately
+   leaves possession out, and the four unseeded classes are recorded in the
+   [coverage results](archive/PREMISE_COVERAGE_RESULTS.md).
+3. Read the [recall trial](archive/RECALL_RESULTS.md) replies as a maintainer and decide whether a
    cross-chat or person-level memory earns its own trial.
-3. Read the new low-ATP behavior beside the parent's brief low-energy reply in the sibling
+4. Read the new low-ATP behavior beside the parent's brief low-energy reply in the sibling
    BoneAmanita checkout.
-4. Play the sealed-letter premise in both modes through the browser and judge the seeded opening as a
-   first-time player, per the [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
-5. Keep Free Adventure in preview until more than one premise has been played through both modes.
+5. Keep Free Adventure in preview until a premise the narrator did not pre-describe behaves the same way. Two
+   premises have now been played in both modes.
 
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 14 (2026-11-27)
-
-Completed milestone 3 of the proposed BoneAmanita pulls.
-
-- Spore and Muscaria refuse a turn at zero ATP before the semantic vector is applied. The refusal makes
-  no model call, charges no stamina, and leaves the chemistry untouched. It names `/rest` as the way out.
-- `/rest` or `/recharge` is refused while the app holds more than 30 ATP. Below that it restores 45 ATP,
-  the same breather Lichen uses, and changes no other vital, so recovery is read separately from chemistry.
-- Below 30 ATP each app appends a brevity instruction to its prompt. Spore keeps code and commands exact
-  and drops alternatives; Muscaria offers one short image. A low tank shortens the answer instead of
-  ending the session, which follows the parent's brief low-energy reply and Lichen's two-sentence beat.
-- ATP now pays for a delivered reply. A model outage or a firewall stop refunds the turn's cost, while
-  Muscaria keeps the cortisol its retries produced. A delivered reply costs its drag price, 1.2 at the
-  default drag.
-- New offline tests drive each app through 84 mocked turns to zero, check that a refused command makes no
-  model call, rest, and complete a useful turn in the same session. The same drive runs over the HTTP
-  chat route, so the browser receives the refusal, the recovered vitals, and the later reply. They also
-  check the cost of an outage, a firewall stop, and a delivered reply, and that a technical answer stays
-  usable at low ATP. The four offline package suites reported 152 passed.
-- [OBSERVED] Live `mistral-nemo:latest` turns at 28 ATP carried the brevity instruction and used one
-  call each. Spore answered with a fenced `def reverse_string(s): return s[::-1]`; Muscaria answered a
-  lighthouse prompt in one sentence. Both spent 1.2 ATP, so a technical answer stays usable at low ATP.
-- The parent's live low-energy reply was not compared here: its checkout sits outside this repository.
-  The comparison in the record is the parent's brief reply and Lichen's tested low-stamina beat.
 
 ### Session 15 (2026-11-27)
 
@@ -297,3 +275,24 @@ Showed packed contents in the Lichen sidebar and played the scenario through the
   lines, and the sidebar read "Compass", "Flask" with "holds Brass Key" and "Capacity: 2/10" at both widths. At
   390 px the page stacks into one column and the terminal log stays pinned to the newest turn.
 - The four offline suites reported 201 passed.
+
+### Session 24 (2026-11-27)
+
+Added placement, measured premise coverage, and replayed a second premise in both modes.
+
+- [CONTRACT] `set … down` and `drop … on the counter` return a carried item to the current room with that surface
+  as its placement; the turn guard now accepts an inventory item that entered a room, a packed item must be taken
+  out first, and dropping a container carries its contents. The narrator has no placement proposal, so a narrated
+  set-down still waits for the command.
+- [OBSERVED] The ferry premise in Text Adventure seeded `Chipped Enamel Mug` from a placement verb and `Coiled Rope`
+  from a resting verb, took both, set the mug down, took it again, and survived two restarts with the room item
+  intact. The first live attempt failed on exact-name matching in `set … down` and in `Where did I take …?`;
+  carried and pickup lookups now match a trailing word as `take` already did, and the re-ask answered
+  "You picked up Chipped Enamel Mug in Port Peril Docks." in 0.01 s.
+- [OBSERVED] The same premise reached Free Adventure's opening as prose: the narrator granted the mug (3.98 s),
+  refused the rope ("That's not yours to take") with inventory unchanged, and answered where the mug came from
+  before and after a restart. Two premises have now been played in both modes.
+- [OBSERVED] Twenty player-written openings seeded 16 of 24 expected props (67%) with no scenery false positive.
+  Possession, action verbs, fire and light, and verbless prepositional states stay out; the corpus is frozen as a
+  test. [Coverage and replay](archive/PREMISE_COVERAGE_RESULTS.md)
+- The four offline suites reported 224 passed.

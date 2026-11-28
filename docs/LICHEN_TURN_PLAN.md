@@ -247,6 +247,12 @@ contents, so a container holding an item can never look like a lost inventory it
 its contents across a room boundary, a save, and a server restart, and both the `inventory` command and the
 sidebar read `Flask (holds Brass Key)`.
 
+Setting something down is the other direction: `set the mug down`, `drop the key`, and `drop the key on the
+counter` return a carried item to the current room with that surface as its placement, and the turn guard accepts
+an inventory item that entered a room rather than calling it lost. A packed item has to be taken out first, and
+dropping the container carries its contents with it. Item names and pickup answers match a trailing word, so "the
+mug" finds `Chipped Enamel Mug` when setting down, packing, and asking `Where did I take …?`.
+
 The live replay used the preset Lantern Station with a temporary save: take the brass key, pack it, cross east
 to the Lower Platform, stop Uvicorn, restart it, then take the key from the flask. The same item ID came back.
 Both follow-ups landed on 2026-11-27. The read-only snapshot's inventory items carry an optional `contents` list,

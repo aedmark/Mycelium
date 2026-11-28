@@ -23,3 +23,6 @@
 - The read-only Lichen snapshot keeps what a carried container holds, as an optional `contents` field on each inventory item, so Core Chat can answer what is packed; a snapshot written before containers still loads.
 - Text Adventure's structured narrator can propose a pack or unpack by item and container ID, and the engine applies the same container rules as the typed commands.
 - The Lichen sidebar lists what each carried container holds, under the container's own entry.
+- Text Adventure lets a player set a carried item down (`set … down`, `drop … on the counter`): the item leaves inventory for the current room, keeps its identity across restarts, and the checkpoint accepts that transfer.
+- A premise's resting props (`a key card lies on the desk`) and every coordinated object after a verb (`a drink and a room key`) now seed. Possession, action verbs, fire and light, and verbless prepositional states still stay with the opening draft.
+- Carried items and pickup answers accept a trailing word, so `the mug` finds `Chipped Enamel Mug` when setting down, packing, unpacking, and asking `Where did I take …?`.

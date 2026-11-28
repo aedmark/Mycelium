@@ -44,11 +44,12 @@ def verify_turn(before: dict, after: dict) -> None:
             raise InconsistentTurn("Earlier scene records changed.")
     old_inventory = {item["item_id"] for item in stored_items(before["inventory"])}
     inventory = {item["item_id"]: item["name"] for item in stored_items(after["inventory"])}
-    if not old_inventory <= inventory.keys():
-        raise InconsistentTurn("An inventory item disappeared.")
-
     old_rooms = {room["slug"]: room for room in before["rooms"]}
     rooms = {room["slug"]: room for room in after["rooms"]}
+    # An item may leave inventory only by entering a container or a room it was set down in.
+    placed = {item["item_id"] for room in rooms.values() for item in room["items"]}
+    if not old_inventory <= inventory.keys() | placed:
+        raise InconsistentTurn("An inventory item disappeared.")
     if not old_rooms.keys() <= rooms.keys():
         raise InconsistentTurn("A mapped room disappeared.")
 

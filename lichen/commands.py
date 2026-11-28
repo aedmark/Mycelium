@@ -45,6 +45,17 @@ UNPACK_FROM = re.compile(
     re.I,
 )
 EMPTY_CONTAINER = re.compile(r"^(?:i\s+)?(?:unpack|empty)\s+(?P<container>.+?)[.!]?$", re.I)
+# Setting an item down puts it back in the room, with the surface in its placement.
+PLACE_ON = re.compile(
+    r"^(?:i\s+)?(?:put|place|set|lay|drop)\s+(?P<item>.+?)\s+(?:down\s+)?"
+    r"(?P<where>on|onto|beside|under|next to)\s+(?P<surface>.+?)[.!]?$",
+    re.I,
+)
+PLACE_DOWN = re.compile(r"^(?:i\s+)?(?:put|set|lay)\s+(?P<item>.+?)\s+down[.!]?$", re.I)
+PLACE = re.compile(r"^(?:i\s+)?(?:drop|place)\s+(?P<item>.+?)[.!]?$", re.I)
+PREPOSITION_IN_NAME = re.compile(
+    r"\b(?:in|into|inside|on|onto|from|out of|under|behind|beside)\b", re.I
+)
 CONTAINER_SLOTS = 4
 
 class CommandProcessor:
@@ -241,6 +252,8 @@ class CommandProcessor:
                 return answer
             if packed := self._container_action(text):
                 return packed
+            if placed := self._placement_action(text):
+                return placed
             action = re.sub(r"^i\s+", "", text.strip().rstrip(".!"), flags=re.I)
             action = re.sub(r"^(?:pick up|grab)\s+", "take ", action, flags=re.I)
             action = re.sub(r"^look at\s+", "inspect ", action, flags=re.I)
@@ -296,35 +309,36 @@ class CommandProcessor:
         return None
 
     def _pack_into(self, item_name: str, container_name: str) -> str | None:
-        container = self.inventory.get_item(container_name)
+        container = self._container(container_name)
         if container is None:
             # A drawer, a crate, or someone else's pack belongs to the narrator.
             return None
-        item = self.inventory.get_item(item_name)
-        if item is None:
+        matches = self._carried_items(item_name)
+        if len(matches) != 1:
             return f"[System] You aren't carrying {item_name.strip()}."
+        item = matches[0]
         if refusal := self.pack_refusal(item, container):
             return f"[System] {refusal}"
         self.pack(item, container)
         return f"[System] You pack {item.name} in {container.name}."
 
     def _unpack_from(self, item_name: str, container_name: str) -> str | None:
-        container = self.inventory.get_item(container_name)
+        container = self._container(container_name)
         if container is None:
             return None
         if not container.contents:
             return f"[System] {container.name} is empty."
-        item = next((content for content in container.contents
-                     if item_name_key(content.name) == item_name_key(item_name)), None)
-        if item is None:
+        matches = self._named(container.contents, item_name)
+        if not matches:
             return f"[System] {item_name.strip()} isn't in {container.name}."
+        item = matches[0]
         if refusal := self.unpack_refusal(container, item):
             return f"[System] {refusal}"
         self.unpack(item, container)
         return f"[System] You take {item.name} from {container.name}."
 
     def _unpack_all(self, container_name: str) -> str | None:
-        container = self.inventory.get_item(container_name)
+        container = self._container(container_name)
         if container is None:
             return None
         if not container.contents:
@@ -342,6 +356,41 @@ class CommandProcessor:
             f"[System] You empty {container.name}: {', '.join(taken)}."
             + (f" {', '.join(left)} stays inside." if left else "")
         )
+
+    def _placement_action(self, text: str) -> str | None:
+        if "?" in text or any(word.casefold() in {"and", "then", "or"} for word in text.split()):
+            return None
+        action = text.strip()
+        if match := PLACE_ON.fullmatch(action):
+            return self._place(match["item"], f"{match['where']} {match['surface']}")
+        if match := PLACE_DOWN.fullmatch(action):
+            return self._place(match["item"], None)
+        if match := PLACE.fullmatch(action):
+            return self._place(match["item"], None)
+        return None
+
+    def _place(self, item_name: str, surface: str | None) -> str | None:
+        room = self.cartographer.get_room(self.cartographer.current_room)
+        if room is None or PREPOSITION_IN_NAME.search(item_name):
+            # A phrase that names a preposition is a sentence for the narrator, not a placement.
+            return None
+        matches = self._carried_items(item_name)
+        item = matches[0] if len(matches) == 1 else None
+        if item is None:
+            holder, held = next(
+                ((carried, packed) for carried in self.inventory.inventory
+                 for packed in self._named(carried.contents, item_name)),
+                (None, None),
+            )
+            if holder is not None:
+                return f"[System] {held.name} is in {holder.name}. Take it out first."
+            return f"[System] You aren't carrying {item_name.strip()}."
+        placement = (surface or "").strip() or "on the ground"
+        item.description = placement
+        self.inventory.inventory.remove(item)
+        room.items.append(item)
+        room.discovered_items.add(item_name_key(item.name))
+        return f"[System] You set {item.name} down {placement}."
 
     def pack_refusal(self, item: Item, container: Item) -> str | None:
         """The one set of custody rules for typed commands and narrator proposals."""
@@ -395,7 +444,11 @@ class CommandProcessor:
             names = ", ".join(pickup.item.name for pickup in pickups)
             return f"You picked up {names} in {pickups[0].room.name}."
         if match := re.fullmatch(r"where did i (?:pick up|take) (.+)", question):
-            pickups = [pickup for pickup in self.pickups if item_name_key(pickup.item.name) == item_name_key(match[1])]
+            # "the mug" answers from the pickup of "Chipped Enamel Mug".
+            key = item_name_key(match[1])
+            pickups = [pickup for pickup in self.pickups
+                       if item_name_key(pickup.item.name) == key
+                       or item_name_key(pickup.item.name).endswith(f" {key}")]
             if not pickups:
                 return "There is no confirmed pickup recorded for that item."
             places = ", ".join(dict.fromkeys(pickup.room.name for pickup in pickups))
@@ -513,7 +566,19 @@ class CommandProcessor:
         return f"[System] You picked up {item.name}."
 
     @staticmethod
-    def _room_items(room: Room, name: str) -> list[Item]:
+    def _named(items: list[Item], name: str) -> list[Item]:
+        # "the mug" finds "Chipped Enamel Mug": exact name first, then a trailing word match.
         key = item_name_key(name)
-        matches = [item for item in room.available_items() if item_name_key(item.name) == key]
-        return matches or [item for item in room.available_items() if item_name_key(item.name).endswith(f" {key}")]
+        matches = [item for item in items if item_name_key(item.name) == key]
+        return matches or [item for item in items if item_name_key(item.name).endswith(f" {key}")]
+
+    @staticmethod
+    def _room_items(room: Room, name: str) -> list[Item]:
+        return CommandProcessor._named(room.available_items(), name)
+
+    def _carried_items(self, name: str) -> list[Item]:
+        return self._named(self.inventory.inventory, name)
+
+    def _container(self, name: str) -> Item | None:
+        matches = self._carried_items(name)
+        return matches[0] if len(matches) == 1 else None

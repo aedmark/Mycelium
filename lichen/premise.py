@@ -5,8 +5,9 @@ premise produced different rooms. A prop the premise hands over therefore has to
 the saved state even when the draft omits it, and it has to enter as an addressable
 object rather than a note, so a narrated handoff can carry a custody change.
 
-Extraction is deliberately narrow. A prop counts only when a placement verb puts it in
-the scene, which keeps scenery ("rain hammers the glass") and body parts out.
+Extraction is deliberately narrow. A prop counts when a placement verb puts it in the
+scene or when an object introduced by a or my rests there ("a key card lies on the desk").
+That pairing keeps scenery ("the tavern sits at the crossroads") and body parts out.
 """
 
 import re
@@ -20,15 +21,27 @@ from .inventory import Item, item_name_key
 from .story import Story, StoryEntry
 
 
-# Verbs that put a physical thing somewhere. A premise that merely names an object
-# ("a lantern hangs by the door") stays the draft's business.
+# Verbs that put a physical thing somewhere, with the object after the verb.
 PLACEMENT_VERB = (
     r"(?:sets?|slides?|pushes?|shoves?|hands?|gives?|gave|offers?|places?|placed|"
-    r"tucks?|drops?|leaves?|left|holds? out|presents?|shows?|puts?|put|brings?|brought|"
-    r"carries|clutches?|grips?|slides? over)"
+    r"tucks?|drops?|leaves?|left|holds? out|presents?|shows?|puts?|put|brought|slides? over)"
+)
+# A prop can also be resting in the scene, named before the verb: "a key card lies on the desk".
+RESTING_VERB = (
+    r"(?:sits?|sitting|stands?|standing|lies?|lying|rests?|resting|hangs?|hanging|waits?|waiting"
+    r"|(?:is|are)\s+(?=on\b|under\b|beside\b|inside\b|behind\b|within\b|near\b|next to\b))"
 )
 PHRASE = re.compile(
-    rf"\b{PLACEMENT_VERB}\s+(?:(?:me|you|us)\s+)?(?P<phrase>[^.!?;]{{1,60}})", re.I,
+    rf"\b(?:{PLACEMENT_VERB}|{RESTING_VERB})\s+(?:(?:me|you|us)\s+)?(?P<phrase>[^.!?;]{{1,80}})",
+    re.I,
+)
+# An indefinite or possessed object that rests somewhere is loose enough to pick up;
+# "the tavern sits at the crossroads" stays scenery.
+RESTING_FIRST = re.compile(
+    r"\b(?P<phrase>(?:an?|my|your|his|her|their|its)\s+[^.!?;,]{2,60}?)\s+"
+    rf"{RESTING_VERB}\b"
+    r"(?:\s+(?P<where>on|under|beside|inside|in|behind|near|next to)\s+(?P<surface>[^.!?;,]{1,40}))?",
+    re.I,
 )
 DETERMINER = re.compile(r"^(?:a|an|the|another|this|that|his|her|their|its|my|your)\s+", re.I)
 # A placement starts at the first spatial preposition after the noun.
@@ -119,26 +132,45 @@ def _placement(preposition: str, rest: str) -> str | None:
     return _label(f"{preposition} {rest}") or None
 
 
+def _candidates(phrase: str) -> list[tuple[str, str | None]]:
+    """Read each determiner-led object in a phrase, so "a drink and a key" yields both."""
+    found = []
+    for segment in re.split(r"[,\s]*\b(?:and|then)\b[,\s]*", phrase):
+        segment = re.sub(r"^(?:me|you|us)\s+", "", segment.strip(), flags=re.I)
+        if not DETERMINER.match(segment):
+            continue
+        body = DETERMINER.sub("", segment)
+        placement = None
+        if split := PLACE_SPLIT.search(body):
+            body, placement = body[:split.start()], _placement(split[1], split[2])
+        words = [word for word in re.split(r"\s+", body) if word]
+        if not words or len(words) > MAX_PROP_WORDS:
+            continue
+        if re.sub(r"[^a-z]", "", words[-1].casefold()) in NOT_A_PROP:
+            continue
+        name = _name(" ".join(words))
+        if name and any(char.isalpha() for char in name):
+            found.append((name, placement))
+    return found
+
+
 def premise_objects(text: str) -> list[PremiseObject]:
     props: dict[str, PremiseObject] = {}
     for sentence in _sentences(text):
-        for clause in _clauses(_plain(sentence)):
-            for match in PHRASE.finditer(clause):
-                phrase = DETERMINER.sub("", match["phrase"].strip())
-                placement = None
-                if split := PLACE_SPLIT.search(phrase):
-                    phrase, placement = phrase[:split.start()], _placement(split[1], split[2])
-                words = [word for word in re.split(r"\s+", phrase) if word]
-                if not words or len(words) > MAX_PROP_WORDS:
-                    continue
-                if re.sub(r"[^a-z]", "", words[-1].casefold()) in NOT_A_PROP:
-                    continue
-                name = _name(" ".join(words))
-                if not name or not any(char.isalpha() for char in name):
-                    continue
-                key = item_name_key(name)
-                if key not in props:
-                    props[key] = PremiseObject(name=name, placement=placement)
+        plain = _plain(sentence)
+        # The whole sentence keeps coordinated objects ("a drink and a room key"); each
+        # clause keeps a second verb from being swallowed by the first phrase.
+        for source in (plain, *(_plain(clause) for clause in _clauses(plain))):
+            for match in PHRASE.finditer(source):
+                for name, placement in _candidates(match["phrase"]):
+                    props.setdefault(item_name_key(name), PremiseObject(name=name, placement=placement))
+            for match in RESTING_FIRST.finditer(source):
+                placement = _placement(match["where"], match["surface"]) if match["where"] else None
+                for index, (name, _) in enumerate(_candidates(match["phrase"])):
+                    props.setdefault(
+                        item_name_key(name),
+                        PremiseObject(name=name, placement=placement if index == 0 else None),
+                    )
     return list(props.values())
 
 

@@ -8,7 +8,8 @@ checkpoint. Mycelium provides language analysis, biology, and model transport.
 Choose **Text Adventure** to explore a mapped world or **Free Adventure (Preview)** to improvise
 a story with the GM. Start at The Lantern Station or The Last Table, write a premise, or choose
 **Surprise me**. Suggested actions fill the input so you can edit them before sending.
-Play in plain English. Slash commands are optional shortcuts.
+Play in plain English. Slash commands are optional shortcuts. Move what you find with `take`, `put … in …`,
+`take … from …`, and `set … down on …`; the last one returns an item to the room with that placement.
 Ask “Where am I?” or “What did I pick up in Workshop?” for answers based on recorded game state.
 Moving through an exit describes the destination in the same turn. If narration is interrupted, use `look` to finish charting the room.
 

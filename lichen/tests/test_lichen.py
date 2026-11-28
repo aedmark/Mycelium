@@ -696,6 +696,40 @@ def test_premise_extraction_reads_props_and_routes(opening, props, passages):
     assert [(passage.name, passage.direction) for passage in premise_passages(opening)] == passages
 
 
+# Twenty player-written openings: what the premise names, not what the draft registers.
+# Possession ("I carry a knife"), action verbs ("knocks over a bottle"), and fire verbs ("a candle
+# burns") stay out on purpose; see docs/archive/PREMISE_COVERAGE.md.
+PREMISE_CORPUS = [
+    ("A market at dawn. A fishmonger hands me a wrapped parcel and points me toward the harbour gate.",
+     {"Wrapped parcel"}),
+    ("I wake in a cell. A guard slides a bowl of water through the bars and leaves a rusted key on the floor.",
+     {"Bowl of water", "Rusted key"}),
+    ("A snowbound cabin. My brother sets a rifle on the table between us and says nothing.", {"Rifle"}),
+    ("The harbour at night. Someone has left a lantern on the pier.", {"Lantern"}),
+    ("A sealed letter sits on the table in front of me.", {"Sealed letter"}),
+    ("The ferry cabin. My case of tools is under the bunk.", {"Case of tools"}),
+    ("A tavern. A stranger offers me a drink and a room key.", {"Drink", "Room key"}),
+    ("A laboratory. My mentor hands me a sealed envelope marked urgent.", {"Sealed envelope marked urgent"}),
+    ("A rooftop at midnight. I grip the ledge and pull myself up.", set()),
+    ("A dock at dawn. A sailor hands me a manifest and points at the ship.", {"Manifest"}),
+    ("A train platform. The conductor sets my suitcase beside me.", {"Suitcase"}),
+    ("An empty office. A key card lies on the desk.", {"Key card"}),
+    ("A basement. Someone has put a crowbar on the workbench.", {"Crowbar"}),
+    ("A lighthouse. The keeper hands me a brass telescope and a logbook.", {"Brass telescope", "Logbook"}),
+    ("I stand in a rain-soaked street with a folded map.", set()),
+    ("An alley behind the bakery. A cat knocks over a milk bottle.", set()),
+    ("A quiet chapel. A candle burns on the altar.", set()),
+    ("The tavern sits at the crossroads.", set()),
+    ("Storm clouds gather over the yard. The gate is open.", set()),
+    ("I carry a long knife and a coil of rope.", set()),
+]
+
+
+@pytest.mark.parametrize(("opening", "expected"), PREMISE_CORPUS)
+def test_premise_corpus_seeds_the_named_props(opening, expected):
+    assert {prop.name for prop in premise_objects(opening)} == expected
+
+
 def test_a_premise_prop_behind_a_lock_stays_scenery():
     room = Room("vault", "Vault", "A cold room.")
     assert seed_room(room, "She sets a brass key inside a locked cabinet.")
@@ -747,6 +781,59 @@ def test_packed_container_crosses_a_room_boundary_and_survives_restart(tmp_path,
     assert resumed.inventory.has("Brass Key")
     assert resumed.inventory.get_item("Brass Key").item_id == key_id
     assert not resumed.inventory.get_item("Flask").contents
+
+
+def test_a_carried_item_can_be_set_down_and_taken_again(tmp_path):
+    database = str(tmp_path / "place.db")
+    engine = LichenEngine(database)
+    engine.llm = Mock()
+    engine.start_adventure("text", None)
+    assert "picked up Brass Key" in engine.process_input("Take the brass key.")
+    key_id = engine.inventory.get_item("Brass Key").item_id
+
+    assert engine.process_input("Drop the brass key on the counter.") == (
+        "[System] You set Brass Key down on the counter."
+    )
+    room = engine.cartographer.get_room(engine.cartographer.current_room)
+    assert [(item.name, item.description, item.item_id) for item in room.items] == [
+        ("Brass Key", "on the counter", key_id)
+    ]
+    assert not engine.inventory.has("Brass Key")
+    assert [item.name for item in engine.cmd_processor.snapshot().visible_items] == ["Brass Key"]
+
+    resumed = LichenEngine(database)
+    room = resumed.cartographer.get_room(resumed.cartographer.current_room)
+    assert [(item.name, item.item_id) for item in room.items] == [("Brass Key", key_id)]
+    assert resumed.process_input("Take the brass key.") == "[System] You picked up Brass Key."
+    assert resumed.inventory.get_item("Brass Key").item_id == key_id
+    assert not resumed.cartographer.get_room("lantern_station").items
+
+
+def test_a_short_name_answers_where_a_long_named_item_was_taken(tmp_path):
+    engine = LichenEngine(str(tmp_path / "recall.db"))
+    engine.llm = Mock()
+    engine.start_adventure("text", None)
+    room = engine.cartographer.get_room(engine.cartographer.current_room)
+    room.items.append(Item(name="Chipped Enamel Mug", description="A chipped enamel mug."))
+    assert engine.process_input("Take the mug.") == "[System] You picked up Chipped Enamel Mug."
+    assert engine.process_input("Where did I take the mug?") == (
+        f"You picked up Chipped Enamel Mug in {room.name}."
+    )
+
+
+def test_a_packed_item_must_be_taken_out_before_it_is_set_down(tmp_path):
+    engine = LichenEngine(str(tmp_path / "place.db"))
+    engine.llm = Mock()
+    engine.start_adventure("text", None)
+    engine.process_input("Take the brass key.")
+    engine.process_input("Put the brass key in the flask.")
+    assert engine.process_input("Drop the brass key.") == (
+        "[System] Brass Key is in Flask. Take it out first."
+    )
+    assert engine.process_input("Take the brass key from the flask.") == (
+        "[System] You take Brass Key from Flask."
+    )
+    assert "set Brass Key down on the ground" in engine.process_input("Drop the brass key.")
 
 
 def test_container_commands_name_the_obstacle(tmp_path):

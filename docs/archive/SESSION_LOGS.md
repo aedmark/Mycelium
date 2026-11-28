@@ -170,3 +170,28 @@ Completed milestone 2 of the proposed BoneAmanita pulls.
   late crash, then verify the next reply and saved world. A lost Lichen response retried with the same
   turn ID returns the original reply with one action, one stamina charge, and one receipt.
 - The four offline package suites reported 144 passed.
+
+### Session 14 (2026-11-27)
+
+Completed milestone 3 of the proposed BoneAmanita pulls.
+
+- Spore and Muscaria refuse a turn at zero ATP before the semantic vector is applied. The refusal makes
+  no model call, charges no stamina, and leaves the chemistry untouched. It names `/rest` as the way out.
+- `/rest` or `/recharge` is refused while the app holds more than 30 ATP. Below that it restores 45 ATP,
+  the same breather Lichen uses, and changes no other vital, so recovery is read separately from chemistry.
+- Below 30 ATP each app appends a brevity instruction to its prompt. Spore keeps code and commands exact
+  and drops alternatives; Muscaria offers one short image. A low tank shortens the answer instead of
+  ending the session, which follows the parent's brief low-energy reply and Lichen's two-sentence beat.
+- ATP now pays for a delivered reply. A model outage or a firewall stop refunds the turn's cost, while
+  Muscaria keeps the cortisol its retries produced. A delivered reply costs its drag price, 1.2 at the
+  default drag.
+- New offline tests drive each app through 84 mocked turns to zero, check that a refused command makes no
+  model call, rest, and complete a useful turn in the same session. The same drive runs over the HTTP
+  chat route, so the browser receives the refusal, the recovered vitals, and the later reply. They also
+  check the cost of an outage, a firewall stop, and a delivered reply, and that a technical answer stays
+  usable at low ATP. The four offline package suites reported 152 passed.
+- [OBSERVED] Live `mistral-nemo:latest` turns at 28 ATP carried the brevity instruction and used one
+  call each. Spore answered with a fenced `def reverse_string(s): return s[::-1]`; Muscaria answered a
+  lighthouse prompt in one sentence. Both spent 1.2 ATP, so a technical answer stays usable at low ATP.
+- The parent's live low-energy reply was not compared here: its checkout sits outside this repository.
+  The comparison in the record is the parent's brief reply and Lichen's tested low-stamina beat.
