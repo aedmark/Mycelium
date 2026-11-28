@@ -219,25 +219,25 @@ Pacing: Below 30 ATP — brevity instruction appended; 0 ATP refuses turn.`
         core: {
             app: 'Core Chat (mycelium/ · Hub /chat/)',
             model: 'Any local Ollama model (default: gemma4:12b, reasoning off; live dropdown)',
-            mechanics: '6-exchange window + word-stem and margin-gated ordvec semantic recall from mycelium-chat.db, credential intake screening, firewall recomposition, and explicit Lichen snapshot import.',
+            mechanics: 'SomaticBudget + PartnerState constraints, ephemeral bounded /checkin [2-12] (zero SQLite write until /checkin keep), StageArbiter & fixed-line crisis guard, Luhn/SSN/entropy intake, 0 ms inline repair + soft-crime salvage, word-stem + ordvec recall, Lichen snapshot import, and /api/diag.',
             launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or mycelium.api:app'
         },
         lichen: {
             app: 'Lichen — Adventure Mode (lichen/ · Hub /lichen/)',
             model: 'Any local Ollama model (default: mistral-nemo:latest; live dropdown)',
-            mechanics: 'Text & Free Adventure with shared Stamina/Cortisol/Dopamine pacing, single-custody containers, deterministic verbatim Journal + ordvec semantic recall, hidden Core-6 inline narrator tags, two-pass continuity + /review, and Halcyon checkpoints.',
+            mechanics: 'Text & Free Adventure with shared Stamina/Cortisol/Dopamine pacing, single-custody containers, deterministic verbatim Journal + ordvec recall, hidden Core-6 inline tags, story-safe puzzle passwords (in_story=True), observation-stall guard, two-pass continuity + /review, Halcyon checkpoints, and /api/diag.',
             launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or lichen.api:app'
         },
         muscaria: {
             app: 'Muscaria — Creative Mode (muscaria/ · Hub /muscaria/)',
             model: 'Any local Ollama model (default: mistral-nemo:latest; vision with gemma4:12b)',
-            mechanics: 'Multi-modal vision (upload or Ctrl+V paste up to 4 images), Halcyon SQLite session persistence (muscaria.db), multi-turn recall, relaxed friction, and ATP brevity pacing.',
+            mechanics: 'Exploratory vs. directive creative posture, inline steering micro-tags ([!r], [!k], [!l], [!s]), multi-modal vision (upload or Ctrl+V paste up to 4 images), SomaticBudget temperature banding, soft-crime salvage, Halcyon persistence (muscaria.db), and /api/diag.',
             launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or muscaria.api:app'
         },
         spore: {
             app: 'Spore — Technical Mode (spore/ · Hub /spore/)',
             model: 'Any local Ollama model (default: mistral-nemo:latest; live dropdown)',
-            mechanics: 'Strict technical & code generation with prose-only code firewall, Halcyon SQLite session persistence (spore.db), multi-turn history + recall, and fixed-prompt retries.',
+            mechanics: 'Strict technical kernel with POINT_OF_NO_RETURN /confirm gate (force-push, DROP TABLE, rm -rf, prod deploy), prose-only code firewall, code-fence-safe low-ATP trimming, Halcyon persistence (spore.db), multi-turn recall, and /api/diag.',
             launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or spore.api:app'
         }
     };
@@ -274,16 +274,10 @@ Pacing: Below 30 ATP — brevity instruction appended; 0 ATP refuses turn.`
     const immuneText = document.getElementById('immune-text');
     const pathogenLog = document.getElementById('pathogen-log');
 
-    const BANNED_PHRASES = [
-        'as an ai',
-        'i am a language model',
-        'synergy',
-        'delve',
-        'tapestry'
-    ];
     const FENCE_LINE = /^\s*(?:```|~~~)/;
     const INLINE_CODE = /`[^`\n]+`/g;
     const BANNED_REGEX = /\b(as an ai|i am a language model|synergy|delve|tapestry)\b/gi;
+    const SOFT_CRIME_REGEX = /(\*(?:sighs?|exhales?|nods?|pauses?|leans? [^*\n]{1,24})\*|\((?:sighs?|pauses?|quietly)\)|\b(?:that['’]s a heavy (?:burden|weight|word|place)|gut punch|that['’]s a lot to carry)\b)/gi;
 
     // Ported from mycelium/composer.py: only complete fences are masked.
     function proseOnly(text) {
@@ -309,11 +303,11 @@ Pacing: Below 30 ATP — brevity instruction appended; 0 ATP refuses turn.`
             .join('\n');
     }
 
-    function findMatches(text) {
+    function findMatches(text, regex = BANNED_REGEX) {
         const matches = [];
-        BANNED_REGEX.lastIndex = 0;
+        regex.lastIndex = 0;
         let m;
-        while ((m = BANNED_REGEX.exec(text)) !== null) {
+        while ((m = regex.exec(text)) !== null) {
             const phrase = m[1].toLowerCase();
             if (!matches.includes(phrase)) matches.push(phrase);
         }
@@ -323,21 +317,23 @@ Pacing: Below 30 ATP — brevity instruction appended; 0 ATP refuses turn.`
     firewallInput.addEventListener('input', () => {
         const raw = firewallInput.value;
         const prose = proseOnly(raw);
-        const proseHits = findMatches(prose);
-        const rawHits = findMatches(raw);
+        const proseHits = findMatches(prose, BANNED_REGEX);
+        const softHits = findMatches(prose, SOFT_CRIME_REGEX);
+        const rawHits = findMatches(raw, BANNED_REGEX);
         const maskedOnlyHits = rawHits.filter((h) => !proseHits.includes(h));
 
-        if (proseHits.length > 0) {
+        if (proseHits.length > 0 || softHits.length > 0) {
             immuneLed.className = 'led red';
-            immuneText.textContent = 'Lexical Firewall Violation';
+            immuneText.textContent = proseHits.length > 0 ? 'Lexical Firewall Violation' : 'Soft Style Crime (Salvageable)';
             immuneText.style.color = 'var(--blood)';
-            let logHtml = proseHits
-                .map((h) => `Rejected in prose: <span class="pathogen-hl">${escapeHtml(h)}</span>`)
-                .join('<br>');
+            const lines = [
+                ...proseHits.map((h) => `Rejected in prose: <span class="pathogen-hl">${escapeHtml(h)}</span>`),
+                ...softHits.map((h) => `Soft crime (salvage / retry): <span class="pathogen-hl">${escapeHtml(h)}</span>`),
+            ];
             if (maskedOnlyHits.length > 0) {
-                logHtml += `<br><span class="code-note">Masked in code block (ignored): ${maskedOnlyHits.map(escapeHtml).join(', ')}</span>`;
+                lines.push(`<span class="code-note">Masked in code block (ignored): ${maskedOnlyHits.map(escapeHtml).join(', ')}</span>`);
             }
-            pathogenLog.innerHTML = logHtml;
+            pathogenLog.innerHTML = lines.join('<br>');
             cort = Math.min(1.0, cort + 0.05);
             updateVitals();
         } else {

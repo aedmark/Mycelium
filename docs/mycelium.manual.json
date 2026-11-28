@@ -2,7 +2,7 @@
   "$schema": "../tools/three_x/manual.schema.json",
   "project": {
     "name": "Mycelium",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "repository": "https://github.com/aedmark/Mycelium"
   },
   "manual": {
@@ -10,9 +10,9 @@
     "subtitle": "Core Chat, fruiting bodies, and project maintenance",
     "description": "Explore the project by behavior, mechanism, and rationale. Evidence paths are relative to the repository root.",
     "reviewed": {
-      "date": "2026-11-27",
-      "commit": "3088e9ce42738aba9c3b5ce396046362656a881d",
-      "by": "Codebuff",
+      "date": "2026-11-28",
+      "commit": "ec7c41a61b9655f030a9f57347752542ebdc64b6",
+      "by": "Antigravity",
       "interval_days": 180
     }
   },
@@ -144,7 +144,7 @@
           "how": "Use the commands in docs/TESTING.md. The package suites contain deterministic tests. Record live checks with model and observed behavior when the change calls for them.",
           "why": "Deterministic checks establish repeatable controls and state transitions. Live runs provide evidence about generated behavior under a specific model.",
           "why_basis": "recorded",
-          "evidence": ["docs/TESTING.md", "docs/HANDOFF.md", "mycelium/tests", "lichen/tests", "muscaria/tests", "spore/tests", "tests"],
+          "evidence": ["docs/TESTING.md", "docs/LIVE_TRIAL_GUIDE.md", "docs/HANDOFF.md", "mycelium/tests", "lichen/tests", "muscaria/tests", "spore/tests", "tests"],
           "related": ["documentation-workflow", "conversation-comparison"],
           "synopsis": "python -m pytest"
         },

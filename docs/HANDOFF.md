@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-11-28. Phase 4 (P4-01 through P4-10) and Phase 5 (P5-01 through P5-03) are complete._
+_Last updated: 2026-11-28. Release `v0.2.0` ships Phase 4 (P4-01–P4-10) and Phase 5 (P5-01–P5-03)._
 
 ## Current state
 
@@ -25,8 +25,10 @@ steering micro-tags, soft-crime salvage, and multi-modal image prompts (`P4-02`)
 the `POINT_OF_NO_RETURN` `/confirm` gate for irreversible commands and code-fence-safe low-ATP trimming. All
 four apps expose `GET /api/diag`, and `python -m mycelium.doctor` checks local substrate readiness.
 
-GitHub's default branch is `main`, and it is the repository's only branch. The static project homepage lives
-at `docs/index.html` alongside the generated 3x manual at `docs/manual.html`.
+GitHub's default branch is `main`, and it is the repository's only branch. Release `v0.2.0` is documented
+across `docs/CHANGELOG.md`, `docs/index.html`, `docs/manual.html`, and the step-by-step
+[Live Trial Guide](LIVE_TRIAL_GUIDE.md). `P5-04` (Memory Zones & Sūtra Consolidation) is scoped awaiting
+schema approval (`INV-003`), and Phase 6 (`P6-01`, `P6-02`) tracks sandboxed local tooling for Spore.
 
 ## What works
 

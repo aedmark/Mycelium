@@ -43,7 +43,9 @@ bans in prose reaches the reply verbatim, indentation included, while a banned p
 still costs a draft. The manual check below sends the same shape through the terminal.
 
 ## Manual checks
-The UI logic and Live Ollama firewalls must be tested manually by booting the FastAPI servers and injecting known slop:
+For a complete step-by-step live Ollama walkthrough covering the Unified Hub, Core Chat (`/checkin`, SomaticBudget, recall), Lichen (custom Free Adventure premise, puzzle passwords, Journal), Muscaria (posture, micro-tags, vision), Spore (`POINT_OF_NO_RETURN` `/confirm` gate, fenced code), and Hub Diagnostics, see the [Live Trial Guide](LIVE_TRIAL_GUIDE.md).
+
+Quick standalone Spore smoke check:
 1. Boot Spore: `uvicorn spore.api:app --host 127.0.0.1 --port 8000`
 2. Input flowery language: "I hope this helps! Here is the architecture."
 3. Observe the rejection in the terminal and the clean output in the UI.

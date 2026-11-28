@@ -32,7 +32,7 @@
             <path d="M12 20V10M12 10C12 6 8 4 5 5M12 10C12 6 16 4 19 5M12 14C9 12 6 13 4 15M12 14C15 12 18 13 20 15" class="pulse-path"/>
         </svg>
         <span class="vital-title">Vitals</span>
-        <span class="version">Core 01</span>
+        <span class="version">v0.2.0</span>
     </span>
     <div class="vital-stats">
         <div class="stat">
@@ -67,9 +67,9 @@
             <span class="chan-tag">Overview</span>
         </div>
         <div class="channel-body">
-            <p class="kicker">Mycelium Network · Extracted Biological Core &amp; Fruiting Bodies</p>
+            <p class="kicker">Mycelium Network v0.2.0 · Extracted Biological Core &amp; Fruiting Bodies</p>
             <h1 id="overview-title">One Core. Many Fruiting Bodies.</h1>
-            <p class="lede">Mycelium was extracted from the BoneAmanita monolith to isolate generic semantic physics, stamina (ATP), neurochemistry (cortisol and dopamine), lexical validation, and Halcyon SQLite persistence into an independent Python library. Specialized fruiting bodies—Lichen, Muscaria, and Spore—plus Core Chat layer their own lore, prompts, and turn loops on top of <code>mycelium/</code> without ever reversing the dependency (INV-001).</p>
+            <p class="lede">Mycelium was extracted from the BoneAmanita monolith to isolate semantic physics, stamina (ATP), neurochemistry (cortisol and dopamine), <code>SomaticBudget</code> reply constraints, soft-crime lexical salvage, silent-failure diagnostics, and Halcyon SQLite persistence into an independent Python library. Specialized fruiting bodies—Lichen, Muscaria, and Spore—plus Core Chat mount behind one unified Hub without ever reversing the dependency (INV-001).</p>
 
             <dl class="specs">
                 <div>
@@ -96,6 +96,11 @@
                     <span class="dir-name">MANUAL.HTML</span>
                     <span class="dir-dots" aria-hidden="true"></span>
                     <span class="dir-go">OPEN ↗</span>
+                </a>
+                <a class="dir-row" href="https://github.com/aedmark/Mycelium/blob/main/docs/LIVE_TRIAL_GUIDE.md">
+                    <span class="dir-name">LIVE_TRIAL_GUIDE.MD</span>
+                    <span class="dir-dots" aria-hidden="true"></span>
+                    <span class="dir-go">TRY ↗</span>
                 </a>
                 <a class="dir-row" href="https://github.com/aedmark/Mycelium/blob/main/docs/ARCHITECTURE.md">
                     <span class="dir-name">ARCHITECTURE.MD</span>
@@ -133,10 +138,10 @@
         </div>
         <div class="channel-body">
             <div class="chan-head">
-                <h2 id="physics-title">Semantic Physics &amp; Prompt State</h2>
-                <span class="sys">mycelium/lexicon.py → physics.py → composer.py</span>
+                <h2 id="physics-title">Semantic Physics &amp; SomaticBudget</h2>
+                <span class="sys">lexicon.py → physics.py → somatic_budget.py → composer.py</span>
             </div>
-            <p class="copy">Every turn passes user text through <code>LinguisticAnalyzer.vectorize()</code> into <code>PhysicsPacket.apply_vector()</code>. Narrative drag equals heavy weight plus half of tension (minimum 0.60), each turn drains <code>2.0 × drag</code> stamina (ATP), and cortisol rises with tension while dropping with kinetic flow. Before calling Ollama, <code>PromptComposer.compose()</code> injects live vitals and gates claims from <code>self_claims.yaml</code> on actual energy and stress.</p>
+            <p class="copy">Every turn passes user text through <code>LinguisticAnalyzer.vectorize()</code> into <code>PhysicsPacket.apply_vector()</code> and settles toward homeostasis after delivery. <code>PartnerState</code> and <code>SomaticBudget</code> translate partner fatigue/distress and engine stamina/cortisol into concrete word/sentence caps (never splitting fenced code blocks), temperature bands, closing-question bans, and stage-direction blocks alongside gated <code>self_claims.yaml</code>.</p>
 
             <div class="interactive-grid">
                 <div class="vials" role="group" aria-label="Simulate semantic state">
@@ -221,14 +226,14 @@ Pacing: Baseline metabolism. Standard reply budget.</pre>
         </div>
         <div class="channel-body">
             <div class="chan-head">
-                <h2 id="firewall-title">Lexical Firewall &amp; Halcyon Memory</h2>
-                <span class="sys">composer.py · store.py · recall.py</span>
+                <h2 id="firewall-title">Lexical Firewall, Safety Gates &amp; Memory</h2>
+                <span class="sys">composer.py · chat_intake.py · gate.py · store.py</span>
             </div>
-            <p class="copy"><code>ResponseValidator</code> runs <code>prose_only()</code> to mask complete fenced and inline code spans before scanning prose for banned corporate or RLHF tropes. Rejected drafts recompose with updated vitals (up to 3 attempts in Core Chat, Lichen, and Muscaria), while Core Chat screens detected credentials before any model call. Accepted exchanges persist locally in Halcyon SQLite (<code>.db</code>), paired with lexical stem recall and derived in-memory <code>ordvec</code> (<code>SignBitmap</code> + 4-bit <code>RankQuant</code>) semantic recall over local Ollama embeddings so deletion remains complete.</p>
+            <p class="copy"><code>ResponseValidator</code> strips zero-width/homoglyph characters, removes leading sycophancy at 0 ms, masks fenced/inline code with <code>prose_only()</code>, flags banned tropes, stock empathy, non-siding, and stage directions, and salvages soft-crime sentences (≤ 50% cut) on the final attempt. <code>chat_intake.py</code> screens Luhn cards, SSNs, API keys, and entropy blobs (with <code>in_story=True</code> for Lichen puzzle passwords), while Core Chat protects crisis turns with a fixed non-LLM line and keeps <code>/checkin</code> strictly in memory unless explicitly kept. Accepted turns persist in Halcyon SQLite with lexical + <code>ordvec</code> semantic recall.</p>
 
             <div class="terminal-box">
-                <label class="screen-label" for="firewall-input">Draft under test (prose is checked; backtick code is masked)</label>
-                <textarea id="firewall-input" placeholder="Try prose vs code: Let's delve into synergy, or keep `delve` inside backticks..."></textarea>
+                <label class="screen-label" for="firewall-input">Draft under test (prose &amp; soft crimes checked; backtick code is masked)</label>
+                <textarea id="firewall-input" placeholder="Try banned prose, *sighs*, 'that's a heavy burden', or keep `delve` inside backticks..."></textarea>
                 <div class="analysis">
                     <div class="status-indicator" role="status">
                         <div id="immune-status" class="led green" aria-hidden="true"></div>
@@ -250,14 +255,15 @@ Pacing: Baseline metabolism. Standard reply budget.</pre>
                 <h2 id="quickstart-title">Quickstart &amp; Substrate</h2>
                 <span class="sys">ollama:11434 · uvicorn</span>
             </div>
-            <p class="copy">Run everything locally with Ollama on port <code>11434</code>. Boot the unified Hub with <code>uvicorn hub:app</code> for first-run Ollama onboarding, home-directory config (<code>~/.config/mycelium/config.json</code>), and live auto-populated model dropdowns across Core Chat, Lichen, Muscaria (with vision support), and Spore. Add <code>nomic-embed-text</code> for <code>ordvec</code> semantic recall.</p>
+            <p class="copy">Run everything locally with Ollama on port <code>11434</code>. Verify readiness with <code>python -m mycelium.doctor</code>, then boot the unified Hub with <code>uvicorn hub:app</code> for first-run onboarding, live model dropdowns, and the topbar <strong>Diagnostics</strong> drawer aggregating <code>ReceiptLedger</code> scorecards (<code>/api/diag</code>) across all four apps.</p>
 
             <div class="terminal-box">
-                <p class="screen-label">Local terminal / boot sequence</p>
-                <pre class="quickstart-pre"><code># Pull any Ollama models you want to run (+ optional embeddings for ordvec recall)
+                <p class="screen-label">Local terminal / doctor &amp; boot sequence</p>
+                <pre class="quickstart-pre"><code># Pull local Ollama models (+ optional embeddings for ordvec recall)
 ollama pull gemma4:12b
 ollama pull nomic-embed-text
 pip install -r requirements.txt
+python -m mycelium.doctor
 uvicorn hub:app --host 127.0.0.1 --port 8000</code></pre>
             </div>
 

@@ -40,7 +40,12 @@ Goal: Port BoneAmanita's empirically validated core primitives and mode-specific
 - [x] P5-01 Core primitives (`mycelium/somatic_budget.py`, `mycelium/composer.py` soft-crime salvage & 0ms inline repairs, `mycelium/physics.py` `settle_homeostasis()`, upgraded Luhn/SSN/entropy/`in_story` `mycelium/chat_intake.py`, `mycelium/receipts.py` `/api/diag`, `mycelium/doctor.py`).
 - [x] P5-02 Core Chat safety & bounded check-in (`mycelium/gate.py` `StageArbiter`, `mycelium/checkin.py` ephemeral `/checkin [2-12]` with opt-in `/checkin keep`, opt-in `mycelium/distress.py` `DistressReader`/`RiskReader` with fixed non-LLM crisis line, UI check-in controls).
 - [x] P5-03 Fruiting body upgrades & Hub diagnostics (Lichen `in_story=True` puzzle passwords + observation stall guard; Muscaria exploratory/directive posture + `[!r]`/`[!k]`/`[!l]`/`[!s]` micro-tags + creative salvage; Spore `POINT_OF_NO_RETURN` `/confirm` gate + code-safe low-ATP trimming; Hub `/api/hub/doctor`, `/api/hub/diag`, and Diagnostics drawer).
-- [ ] P5-04 Memory zones / Sūtra consolidation (deferred; requires maintainer confirmation before altering `HalcyonStore` or `PhysicsPacket` schemas per `INV-003`).
+- [ ] P5-04 Memory zones & Sūtra consolidation — scoped for maintainer schema review (`INV-003`): 3-tier memory lifecycle (`working` → `episodic` → distilled `sutra`) with opt-in consolidation, credential scrubbing (`chat_intake.scrub_all()`), strict per-chat/opt-in scope, and complete deletion (`INV-004`).
+
+## Phase 6: Local Kernel Tooling (Planned)
+Goal: Give Spore strictly bounded, auditable local repository inspection without turning Mycelium into an unbounded shell agent.
+- [ ] P6-01 Sandboxed read-only workspace tooling for Spore — jail file reads, directory listings, ripgrep/pattern search, and `git diff` / `git status` inside an explicitly configured root directory (`SPORE_WORKSPACE`), rejecting path traversal, symlinks escaping the jail, and credential files (`.env`, private keys, `.db`). Evidence: offline path-escape, symlink-escape, and secret-file refusal tests plus a live repo inspection transcript.
+- [ ] P6-02 Opt-in staged patch workflow for Spore — propose unified diffs in memory and apply only after explicit `/confirm` + clean `POINT_OF_NO_RETURN` gate clearance, with automatic rollback on failed test verification. Evidence: offline apply/rollback fixtures and zero unconfirmed disk mutations.
 
 ## Proposed BoneAmanita pulls
 

@@ -1,10 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-11-28)
+
+Phase 4 completion (Unified Hub, `ordvec` semantic recall, Free Adventure Journal & inline narrator tags, Muscaria vision & session persistence) and Phase 5 BoneAmanita Harvest (`SomaticBudget`, safety gates, bounded `/checkin`, fruiting body guards, and Substrate Doctor).
 
 - **Phase 5 BoneAmanita Harvest (core primitives):** Added `mycelium/somatic_budget.py` (`PartnerState`, `SomaticBudget`, code-fence-safe word/sentence trimming, temperature banding), upgraded `ResponseValidator` in `mycelium/composer.py` (homoglyph/zero-width cleaning, 0 ms leading-sycophancy repair, `STOCK_EMPATHY`/`JUDGES_THE_OTHER_PERSON`/`STAGE_DIRECTION`/`DISTRESS_ADVICE`/`CHECKIN_HOOK` checks, 6+-word opener-rut guard, soft-crime sentence salvage), added `PhysicsPacket.settle_homeostasis()`, upgraded `mycelium/chat_intake.py` (Luhn card, SSN, mixed hex, high-entropy token blobs, `in_story=True`, `redact`, `scrub_all`), and added `mycelium/receipts.py` (`ReceiptLedger` + `/api/diag`) and `mycelium/doctor.py` (`python -m mycelium.doctor`).
 - **Phase 5 Core Chat safety & bounded `/checkin`:** Added `mycelium/gate.py` (`StageArbiter`), `mycelium/checkin.py` (ephemeral `/checkin [2-12]` 3-phase arc with opt-in `/checkin keep` and UI toggle), and `mycelium/distress.py` (opt-in `DistressReader`, `RiskReader` with fixed non-LLM crisis support line, and `trim_companion_opener`).
 - **Phase 5 Fruiting Body upgrades & Hub diagnostics:** Enabled `in_story=True` puzzle passwords and observation-stall retry in Lichen; added exploratory/directive posture, `[!r]`/`[!k]`/`[!l]`/`[!s]` steering micro-tags, and soft-crime salvage in Muscaria; added `POINT_OF_NO_RETURN` `/confirm` gate and code-safe low-ATP trimming in Spore; and added `GET /api/hub/doctor`, `GET /api/hub/diag`, and a collapsible **Diagnostics** drawer in the Unified Hub.
+- **Live Trial Guide & Homepage refresh:** Added [docs/LIVE_TRIAL_GUIDE.md](LIVE_TRIAL_GUIDE.md) and updated the static homepage (`docs/index.html`, `docs/app.js`) and 3x manual (`docs/manual.html`) for `v0.2.0`.
 - The documentation site opens with a self-contained homepage: a vitals monitor, a semantic-physics and composer preview, a fruiting-body inspector with each launch command, a prose-aware firewall demo that masks fenced and inline code, and the Ollama quickstart.
 - Added the unified Uvicorn Hub (`hub.py`) mounting Core Chat (`/chat/`), Lichen (`/lichen/`), Muscaria (`/muscaria/`), and Spore (`/spore/`) with first-run Ollama onboarding, home-directory configuration (`~/.config/mycelium/config.json`), per-app model env overrides, and auto-populated live model dropdowns in every app's sidebar (`P4-01`).
 - Added a deterministic verbatim **Journal** (`document`, `dialogue`, `clue`, `pact`) to Lichen Free Adventure with zero-LLM document quote extraction, cross-pass deduplication, GM prompt injection, and a filterable sidebar Journal panel.

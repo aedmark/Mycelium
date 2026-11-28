@@ -49,6 +49,7 @@ under the [MIT license](../tools/three_x/LICENSE).
 | [Recall trial results](archive/RECALL_RESULTS.md) | Maintainers | Matched window-only and window-plus-recall replies, and the conditions for the memory decision | General claims about model quality |
 | `DECISIONS.md` | Future decision-makers | Rationale and alternatives for durable choices | Routine implementation detail |
 | `TESTING.md` | Contributors and release owners | Verification commands, coverage boundaries, known pitfalls | A duplicate of current test results |
+| [Live Trial Guide](LIVE_TRIAL_GUIDE.md) | Users and reviewers | Step-by-step live Ollama walkthrough across the Hub, Core Chat, Lichen, Muscaria, Spore, and Diagnostics | Automated offline assertions |
 | `SECURITY.md` | Users and developers | Sensitive assets, trust boundaries, reporting, secure defaults | Full operational incident history |
 | `CHANGELOG.md` | Users | Released and unreleased user-visible changes | Commit-by-commit history |
 
