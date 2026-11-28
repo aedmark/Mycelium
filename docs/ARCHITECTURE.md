@@ -150,6 +150,7 @@ stays ambiguous is left to the reader rather than guessed. Declines print
 
 Story version 6 carries `observations` and `reviewed_turn`. Opening a pre-6 save replays the deterministic
 passes over the turns since its last scene event, and an imported save whose observation or review turn
-points past its transcript is rejected as invalid. The [checkpoint](../lichen/checkpoint.py) treats
-observations as append-only: `verify_turn` refuses a turn that rewrites an earlier record, and a failed
+points past its transcript is rejected as invalid. The [checkpoint](../lichen/checkpoint.py) treats observations as append-only: `verify_turn` refuses a turn that rewrites an earlier record, and a failed
 write restores the prior state, roster included.
+[D-013](DECISIONS.md#d-013-verify-the-free-adventure-roster-twice-2026-11-27-accepted) records why the two
+passes stay separate.

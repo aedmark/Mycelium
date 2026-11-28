@@ -122,6 +122,30 @@ with a room change or a handoff, because the current room is the only receiver, 
 turns cannot place. Free Adventure already stored physical custody in its custody field; it now requires that
 change when the prose sets a held item down instead of only warning that the player still holds it.
 
+## D-013 Verify the Free Adventure roster twice (2026-11-27, accepted)
+
+A Free Adventure turn settles the fiction first, then Lichen reads that same accepted narration a second time
+for anyone joining, leaving, revealing a name, or a consumed or destroyed object, and keeps the supporting
+passage with each change. The reader may only cite a numbered passage from the turn it read and an entity
+reference the prompt offered. An invalid reading gets one repair attempt on that passage; if it fails again
+the validated turn commits with `reviewed_turn` unset and `/review` can re-read the same beat. A new
+participant's label must appear verbatim in the cited passage, a revealed name binds to the existing record
+instead of forming a second one, a name another character already answers to is refused, and a consumed or
+destroyed object must be resolved and supported by a completed outcome rather than an attempt or a threat.
+
+The narrator cannot be relied on to apply a roster rule on every turn. In the reported run a hooded figure
+approached the player and gave the name Shadow in dialogue, and the sidebar kept calling them a hooded figure
+because the draft never recorded the identification. Deterministic checks therefore run as well and take
+precedence wherever the prose is explicit: a person who stops within reach, leaves, or returns changes the
+roster without a model, and a self-introduction binds when a dialogue tag, or a pronoun tag whose neighbouring
+sentence names exactly one person, pins the speaker, with a bare untagged introduction following the most
+recently named character. Player-attributed speech is never an introduction, and ambiguity is declined rather
+than guessed, with each decline printing `[Lichen] Name reveal declined (<reason>)` so a live run shows how
+often the reader was needed. The passes stay separate because the reader can reason about an unusual sentence
+but cannot be trusted to always notice one, while the patterns are certain on the shapes they cover and cheap
+to check first. [Story](../lichen/story.py) · [Reader](../lichen/story_observations.py) ·
+[Roster checks](../lichen/story_presence.py) · [Checks](../lichen/tests/test_observations.py)
+
 ## Open questions
 
 None.

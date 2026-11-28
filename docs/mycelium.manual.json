@@ -81,7 +81,7 @@
           "how": "After a draft passes validation, Lichen reads the same narration a second time for someone joining or leaving, a newly revealed name, or an object consumed or destroyed, and saves the supporting passage and turn with each change. Approaches, departures, returns, and a self-introduction the prose pins to a speaker are also checked without a model. A reading that fails twice leaves the validated turn in place, and /review reads that beat again; an unattributed or ambiguous introduction prints a [Lichen] Name reveal declined line.",
           "why": "A model cannot be relied on to apply a roster rule on every turn, so the facts the sidebar shows are verified twice: deterministically where the prose is explicit, and by a reader that may only cite a passage from the turn it read.",
           "why_basis": "recorded",
-          "evidence": ["docs/ARCHITECTURE.md", "lichen/story_observations.py", "lichen/story_presence.py", "lichen/story.py", "lichen/tests/test_observations.py"],
+          "evidence": ["docs/ARCHITECTURE.md", "docs/DECISIONS.md", "lichen/story_observations.py", "lichen/story_presence.py", "lichen/story.py", "lichen/tests/test_observations.py"],
           "related": ["fruiting-bodies", "lichen-snapshot"]
         }
       ]
