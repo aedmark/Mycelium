@@ -15,6 +15,7 @@ from .adventure_snapshot import AdventureSnapshot
 from .chat_intake import has_credential
 from .chat_store import ChatStore
 from .checkin import CheckInState
+from .config import resolve_db_path
 from .core_engine import MAX_MESSAGE_CHARS, ChatSession, ChatTurnError, MyceliumEngine
 from .gate import StageArbiter
 from .memory_zones import GLOBAL_SCOPE, MemoryZoneStore
@@ -24,21 +25,11 @@ from .somatic_budget import PartnerState
 
 
 STATIC_DIR = Path(__file__).with_name("static")
-
-
-def _default_chat_database() -> Path:
-    if env_path := os.environ.get("MYCELIUM_CHAT_DB", "").strip():
-        return Path(env_path).expanduser()
-    pkg_root = Path(__file__).resolve().parent.parent
-    # When installed as a wheel into site-packages, never write SQLite state inside site-packages.
-    if "site-packages" in pkg_root.parts or "dist-packages" in pkg_root.parts:
-        data_dir = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "mycelium"
-        data_dir.mkdir(parents=True, exist_ok=True)
-        return data_dir / "mycelium-chat.db"
-    return pkg_root / "mycelium-chat.db"
-
-
-CHAT_DATABASE = _default_chat_database()
+CHAT_DATABASE = resolve_db_path(
+    "mycelium-chat.db",
+    env_var="MYCELIUM_CHAT_DB",
+    repo_dir=Path(__file__).resolve().parent.parent,
+)
 
 
 class ChatRequest(BaseModel):

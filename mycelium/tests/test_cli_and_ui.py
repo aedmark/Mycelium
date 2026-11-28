@@ -36,16 +36,16 @@ def test_cli_routes_hub_standalone_workspace_and_doctor(tmp_path, monkeypatch):
     def fake_server(target: str, host: str, port: int) -> None:
         started.append((target, host, port))
 
-    # Default launches Unified Hub.
+    # Default launches Unified Hub via collision-free mycelium_hub package.
     assert cli_main([], run_server=fake_server) == 0
-    assert started[-1] == ("hub:app", "127.0.0.1", 8000)
+    assert started[-1] == ("mycelium_hub.app:app", "127.0.0.1", 8000)
 
     # --workspace and --verify-cmd configure Spore env vars cleanly.
     assert cli_main(
         ["hub", "--host", "0.0.0.0", "--port", "9001", "--workspace", str(tmp_path), "--verify-cmd", "pytest -q"],
         run_server=fake_server,
     ) == 0
-    assert started[-1] == ("hub:app", "0.0.0.0", 9001)
+    assert started[-1] == ("mycelium_hub.app:app", "0.0.0.0", 9001)
     assert os.environ["SPORE_WORKSPACE"] == str(tmp_path.resolve())
     assert os.environ["SPORE_VERIFY_CMD"] == "pytest -q"
 

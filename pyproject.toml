@@ -7,6 +7,11 @@ name = "mycelium-network"
 version = "0.3.0"
 description = "Biological AI core (semantic drag, ATP, neurochemistry, SomaticBudget, Halcyon memory) and specialized fruiting bodies (Lichen, Muscaria, Spore)."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Gordon Knot", email = "a.edmark@gmail.com" },
+]
 requires-python = ">=3.10"
 keywords = ["ai", "ollama", "llm", "fastapi", "sqlite", "agent", "interactive-fiction"]
 classifiers = [
@@ -42,15 +47,12 @@ dev = [
 mycelium = "mycelium.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["mycelium*", "lichen*", "muscaria*", "spore*", "hub_static*"]
+include = ["mycelium*", "mycelium_hub*", "lichen*", "muscaria*", "spore*"]
 exclude = ["*.tests*", "tests*"]
-
-[tool.setuptools]
-py-modules = ["hub"]
 
 [tool.setuptools.package-data]
 mycelium = ["lore/*", "static/*"]
+mycelium_hub = ["static/*"]
 lichen = ["lore/*", "static/*"]
 muscaria = ["lore/*", "static/*"]
 spore = ["lore/*", "static/*"]
-hub_static = ["*.html"]

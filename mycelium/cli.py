@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 TARGET_APPS: dict[str, str] = {
-    "hub": "hub:app",
-    "serve": "hub:app",
+    "hub": "mycelium_hub.app:app",
+    "serve": "mycelium_hub.app:app",
     "core": "mycelium.api:app",
     "lichen": "lichen.api:app",
     "muscaria": "muscaria.api:app",

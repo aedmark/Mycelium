@@ -13,7 +13,7 @@ from mycelium.composer import (
     ResponseValidator,
     clean_invisible_and_homoglyphs,
 )
-from mycelium.config import resolve_model_settings
+from mycelium.config import resolve_db_path, resolve_model_settings
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import OllamaInterface
 from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
@@ -78,13 +78,17 @@ class SporeEngine:
 
     def __init__(
         self,
-        db_path: str = "spore.db",
+        db_path: str | None = None,
         *,
         workspace: str | Path | None = None,
         verify_fn: Callable[[Path], tuple[bool, str]] | None = None,
     ):
         print("[Spore] Booting Technical Kernel...")
-        self.db_path = db_path
+        self.db_path = (
+            db_path
+            if db_path is not None
+            else str(resolve_db_path("spore.db", env_var="SPORE_DB"))
+        )
         self.lore_dir = os.path.join(os.path.dirname(__file__), "lore")
 
         # Load Localized Lore
@@ -106,7 +110,7 @@ class SporeEngine:
 
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
-        self.store = HalcyonStore(db_path)
+        self.store = HalcyonStore(self.db_path)
         self.memory_zones = MemoryZoneStore(self.store)
         self.sandbox: WorkspaceSandbox | None = resolve_configured_workspace(workspace)
         self.stager: PatchStager | None = (

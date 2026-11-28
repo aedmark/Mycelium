@@ -15,20 +15,31 @@ The extracted biological core and its specialized fruiting bodies, grown from th
 
 Requires **Python 3.10+** and a local **[Ollama](https://ollama.com/)** instance listening on port `11434`.
 
+### Install globally without cloning (recommended on Linux/Arch/macOS)
+
+```sh
+# Pull local models (+ optional embeddings for ordvec semantic recall)
+ollama pull gemma4:12b
+ollama pull nomic-embed-text
+
+# Install isolated with uv (or pipx) — avoids PEP 668 system-Python conflicts
+uv tool install "git+https://github.com/aedmark/Mycelium.git"
+mycelium doctor
+mycelium
+```
+
+### Or run from a local git clone (development)
+
 ```sh
 # 1. Create and activate a virtual environment, then install editable package + CLI
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
 
-# 2. Pull a local chat/vision model (+ optional embedding model for ordvec semantic recall)
-ollama pull gemma4:12b
-ollama pull nomic-embed-text
-
-# 3. Verify your local setup (Python, packages, SQLite, Ollama, models, embeddings)
+# 2. Verify your local setup (Python, packages, SQLite, Ollama, models, embeddings)
 mycelium doctor
 
-# 4. Boot the Unified Hub (all 4 apps under one local server; add --workspace . for Spore sandbox)
+# 3. Boot the Unified Hub (all 4 apps under one local server; add --workspace . for Spore sandbox)
 mycelium --workspace .
 ```
 

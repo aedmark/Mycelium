@@ -15,7 +15,7 @@ from mycelium.physics import PhysicsPacket
 from mycelium.composer import PromptComposer, ResponseValidator
 from mycelium.receipts import ReceiptLedger
 from mycelium.store import HalcyonStore
-from mycelium.config import resolve_model_settings
+from mycelium.config import resolve_db_path, resolve_model_settings
 from mycelium.llm import OllamaInterface
 from mycelium.vector_index import OllamaEmbedder
 from mycelium.turn_guard import TurnTimeout
@@ -161,7 +161,9 @@ class LichenEngine:
         
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
-        self.store = HalcyonStore(db_path or os.environ.get("LICHEN_DB", "lichen.db"))
+        self.store = HalcyonStore(
+            db_path or str(resolve_db_path("lichen.db", env_var="LICHEN_DB"))
+        )
         model, think, host = resolve_model_settings(
             "lichen", default_model="mistral-nemo:latest", default_think=None
         )

@@ -1,0 +1,120 @@
+name: Release to PyPI
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: "Target package index"
+        required: true
+        default: "testpypi"
+        type: choice
+        options:
+          - testpypi
+          - pypi
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build:
+    name: Verify offline suite and build distributions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install project and test dependencies
+        run: uv sync --python 3.12 --extra dev --no-install-project || uv venv --python 3.12 && uv pip install --python .venv/bin/python -r requirements.txt
+
+      - name: Run offline test suite
+        run: .venv/bin/python -m pytest -q
+
+      - name: Check documentation links and invariants
+        run: |
+          python3 tools/check_docs.py
+          (! grep -rnE '^\s*(from|import)\s+(lichen|muscaria|spore)\b' mycelium/ --exclude-dir=tests)
+
+      - name: Build sdist and wheel
+        run: uv build --out-dir dist
+
+      - name: Sanity-check wheel contents
+        run: |
+          python3 - <<'PY'
+          import glob, zipfile
+          whls = glob.glob("dist/*.whl")
+          assert len(whls) == 1, f"Expected 1 wheel, got {whls}"
+          with zipfile.ZipFile(whls[0]) as z:
+              names = set(z.namelist())
+          required = [
+              "mycelium_hub/app.py",
+              "mycelium_hub/static/index.html",
+              "mycelium/static/safe_markdown.js",
+              "lichen/lore/structured_turn.txt",
+              "muscaria/lore/system_prompts.json",
+              "spore/lore/style_crimes.json",
+          ]
+          for item in required:
+              assert item in names, f"Missing {item} from wheel!"
+          assert "hub.py" not in names, "Top-level hub.py must not be packaged in wheel!"
+          assert not any(n.endswith(".db") for n in names), "SQLite .db file leaked into wheel!"
+          print(f"Wheel verified OK ({len(names)} files): {whls[0]}")
+          PY
+
+      - name: Upload built distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: mycelium-network-dist
+          path: dist/
+
+  publish-testpypi:
+    name: Publish to TestPyPI
+    if: github.event_name == 'workflow_dispatch' && inputs.repository == 'testpypi'
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/mycelium-network
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: mycelium-network-dist
+          path: dist/
+
+      - name: Publish to TestPyPI via Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  publish-pypi:
+    name: Publish to PyPI
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.repository == 'pypi')
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/mycelium-network
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: mycelium-network-dist
+          path: dist/
+
+      - name: Publish to PyPI via Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1

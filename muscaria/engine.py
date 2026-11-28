@@ -11,7 +11,7 @@ from mycelium.composer import (
     ResponseValidator,
     clean_invisible_and_homoglyphs,
 )
-from mycelium.config import resolve_model_settings
+from mycelium.config import resolve_db_path, resolve_model_settings
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import OllamaInterface
 from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
@@ -82,9 +82,13 @@ class MuscariaEngine:
     Halcyon session persistence, steering micro-tags, and multi-modal image prompts.
     """
 
-    def __init__(self, db_path: str = "muscaria.db"):
+    def __init__(self, db_path: str | None = None):
         print("[Muscaria] Booting Creative Mode...")
-        self.db_path = db_path
+        self.db_path = (
+            db_path
+            if db_path is not None
+            else str(resolve_db_path("muscaria.db", env_var="MUSCARIA_DB"))
+        )
         self.lore_dir = os.path.join(os.path.dirname(__file__), "lore")
 
         # Load Localized Lore
@@ -105,7 +109,7 @@ class MuscariaEngine:
 
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
-        self.store = HalcyonStore(db_path)
+        self.store = HalcyonStore(self.db_path)
         self.memory_zones = MemoryZoneStore(self.store)
         model, think, host = resolve_model_settings(
             "muscaria", default_model="mistral-nemo:latest", default_think=None

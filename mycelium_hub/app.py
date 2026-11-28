@@ -1,0 +1,160 @@
+"""Unified Mycelium Hub: onboarding, model assignment, diagnostics, and mounted fruiting bodies.
+
+Run with:
+    mycelium
+    # or: uvicorn mycelium_hub.app:app --host 127.0.0.1 --port 8000
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel
+
+from lichen.api import app as lichen_app, engine as lichen_engine
+from muscaria.api import app as muscaria_app, engine as muscaria_engine
+from mycelium.api import app as core_app
+from mycelium.config import DEFAULT_OLLAMA_HOST, get_config_path, load_config, save_config
+from mycelium.doctor import doctor_report
+from mycelium.llm import list_ollama_models
+from spore.api import app as spore_app, engine as spore_engine
+
+HUB_STATIC_DIR = Path(__file__).with_name("static")
+
+APP_REGISTRY: dict[str, dict[str, Any]] = {
+    "core": {
+        "title": "Core Chat",
+        "path": "/chat/",
+        "description": "Ordinary conversation with SomaticBudget, bounded /checkin, Memory Zones, recall, credential intake, and Lichen snapshot import.",
+        "get_llm": lambda: core_app.state.engine.llm,
+        "get_ledger": lambda: core_app.state.engine.ledger,
+    },
+    "lichen": {
+        "title": "Lichen",
+        "path": "/lichen/",
+        "description": "Adventure mode (Text Adventure & Free Adventure) with Cartographer mapping, Journal, containers, and Halcyon checkpoints.",
+        "get_llm": lambda: lichen_engine.llm,
+        "get_ledger": lambda: lichen_engine.ledger,
+    },
+    "muscaria": {
+        "title": "Muscaria",
+        "path": "/muscaria/",
+        "description": "Creative mode with elevated dopamine baseline, steering micro-tags, vision input, and ATP-paced prose.",
+        "get_llm": lambda: muscaria_engine.llm,
+        "get_ledger": lambda: muscaria_engine.ledger,
+    },
+    "spore": {
+        "title": "Spore",
+        "path": "/spore/",
+        "description": "Technical & kernel mode with strict syntax validation, irreversible-ops gate, workspace sandbox, and code-safe trimming.",
+        "get_llm": lambda: spore_engine.llm,
+        "get_ledger": lambda: spore_engine.ledger,
+    },
+}
+
+
+class AppModelChoice(BaseModel):
+    model: str
+    think: bool | None = None
+
+
+class OnboardRequest(BaseModel):
+    ollama_host: str | None = None
+    models: dict[str, AppModelChoice]
+
+
+def _build_status() -> dict[str, Any]:
+    cfg = load_config()
+    host = cfg.get("ollama_host") or DEFAULT_OLLAMA_HOST
+    ollama_ok, available, ollama_error = list_ollama_models(host)
+
+    apps_payload: dict[str, dict[str, Any]] = {}
+    for key, meta in APP_REGISTRY.items():
+        llm = meta["get_llm"]()
+        apps_payload[key] = {
+            "title": meta["title"],
+            "path": meta["path"],
+            "description": meta["description"],
+            "model": llm.model,
+            "think": llm.think,
+        }
+
+    return {
+        "onboarded": bool(cfg.get("onboarded", False)),
+        "config_path": str(get_config_path()),
+        "ollama_ok": ollama_ok,
+        "ollama_host": host,
+        "ollama_error": ollama_error,
+        "available_models": available,
+        "apps": apps_payload,
+    }
+
+
+def create_hub_app() -> FastAPI:
+    hub = FastAPI(title="Mycelium Network Hub")
+
+    @hub.get("/api/hub/status")
+    def hub_status():
+        return JSONResponse(_build_status(), headers={"Cache-Control": "no-store"})
+
+    @hub.get("/api/hub/doctor")
+    def hub_doctor(probe: bool = False):
+        cfg = load_config()
+        host = cfg.get("ollama_host") or DEFAULT_OLLAMA_HOST
+        return JSONResponse(
+            doctor_report(host=host, probe_chat=probe),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @hub.get("/api/hub/diag")
+    def hub_diag():
+        apps = {key: meta["get_ledger"]().scorecard() for key, meta in APP_REGISTRY.items()}
+        return JSONResponse({"apps": apps}, headers={"Cache-Control": "no-store"})
+
+    @hub.post("/api/hub/onboard")
+    def hub_onboard(request: OnboardRequest):
+        cfg = load_config()
+        host = (request.ollama_host or cfg.get("ollama_host") or DEFAULT_OLLAMA_HOST).strip().rstrip("/")
+        if not host:
+            return JSONResponse({"error": "Ollama host must not be empty."}, status_code=422)
+
+        for app_key, choice in request.models.items():
+            if app_key not in APP_REGISTRY:
+                return JSONResponse({"error": f"Unknown app '{app_key}'."}, status_code=422)
+            clean_model = choice.model.strip()
+            if not clean_model:
+                return JSONResponse({"error": f"Model for '{app_key}' must not be empty."}, status_code=422)
+            cfg["models"][app_key] = {"model": clean_model, "think": choice.think}
+
+        cfg["ollama_host"] = host
+        cfg["onboarded"] = True
+        save_config(cfg)
+
+        for app_key, meta in APP_REGISTRY.items():
+            saved_entry = cfg["models"][app_key]
+            llm = meta["get_llm"]()
+            llm.set_model(saved_entry["model"], think=saved_entry["think"], host=host)
+            if saved_entry["think"] is None:
+                llm.think = None
+
+        return JSONResponse(_build_status(), headers={"Cache-Control": "no-store"})
+
+    @hub.get("/")
+    async def serve_hub():
+        return FileResponse(
+            HUB_STATIC_DIR / "index.html",
+            media_type="text/html",
+            headers={"Cache-Control": "no-store"},
+        )
+
+    hub.mount("/chat", core_app)
+    hub.mount("/lichen", lichen_app)
+    hub.mount("/muscaria", muscaria_app)
+    hub.mount("/spore", spore_app)
+    return hub
+
+
+app = create_hub_app()

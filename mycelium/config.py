@@ -39,6 +39,33 @@ def get_config_path() -> Path:
     return base / "mycelium" / "config.json"
 
 
+def resolve_db_path(
+    filename: str,
+    *,
+    env_var: str | None = None,
+    repo_dir: Path | None = None,
+) -> Path:
+    """Resolve an app's default SQLite path cleanly for both git checkouts and wheel installs.
+
+    - Honors an explicit environment variable when set.
+    - When installed as a wheel inside ``site-packages`` / ``dist-packages``, stores databases
+      under ``~/.local/share/mycelium/`` (or ``$XDG_DATA_HOME/mycelium/``) so saves persist
+      across working directories and upgrades without writing inside ``site-packages``.
+    - In a local checkout, preserves repo-root / current-directory defaults.
+    """
+    if env_var:
+        override = os.environ.get(env_var, "").strip()
+        if override:
+            return Path(override).expanduser()
+    here = Path(__file__).resolve()
+    if "site-packages" in here.parts or "dist-packages" in here.parts:
+        xdg_data = os.environ.get("XDG_DATA_HOME", "").strip()
+        data_dir = (Path(xdg_data).expanduser() if xdg_data else Path.home() / ".local" / "share") / "mycelium"
+        data_dir.mkdir(parents=True, exist_ok=True)
+        return data_dir / filename
+    return (repo_dir / filename) if repo_dir is not None else Path(filename)
+
+
 def default_config() -> dict[str, Any]:
     """Return a fresh default configuration dictionary."""
     return {
