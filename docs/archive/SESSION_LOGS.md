@@ -281,3 +281,19 @@ Spread the rewrite gate's bound over the whole older history.
   delta is the call itself. [The tax](RECALL_RESULTS.md#the-tax-a-question-with-no-answer-in-the-transcript)
 - The offline suite reported 180 passed, with the bounded-prompt test now asserting that both ends survive
   the bound.
+
+### Session 18 (2026-11-27)
+
+Started milestone 5 with the Spore half, and confirmed the gate is free on a short chat.
+
+- [OBSERVED] A three-exchange chat has nothing outside the six-exchange window, so the rewrite gate was never
+  asked: zero rewrite prompts across eighteen timed turns, 0.54 s against 0.62 s end to end, paired +0.04 s
+  and slower in 6 of 8 — noise, since both arms send the identical prompt.
+  [Short chat](../archive/RECALL_RESULTS.md#a-chat-with-nothing-older)
+- [OBSERVED] `SporeEngine` validated the whole reply against its style crimes, so a fenced sample containing
+  `delve` or `symphony` was rejected as prose. `ResponseValidator` now masks complete fenced blocks and inline
+  code before matching, and an unterminated fence stays prose so it cannot hide a banned phrase.
+- The Spore fixtures send a fenced sample with banned identifiers and keep its indentation, and check that a
+  banned phrase in the prose around the code still costs a draft. The four offline suites reported 184 passed.
+- The Text Adventure half of milestone 5 (carried containers) still waits on the shared-premise replay, which
+  the turn plan records as open.

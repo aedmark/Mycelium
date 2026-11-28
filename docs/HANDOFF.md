@@ -12,7 +12,10 @@ discovery, routes, identity, and handoffs. It saves the full transcript and chec
 a turn. The UI renders rich narration and lists characters and inventory. New adventures save the
 selected play mode and opening. Free Adventure saves story notes, character presence, and significant
 possessions through the turn checkpoint. The Last Table recovers the courier's departure and the
-letter's opening from matching action and outcome pairs in older saves. Play history includes the
+letter's opening from matching action and outcome pairs in older saves. Each accepted Free Adventure
+beat is also read a second time for arrivals, departures, revealed names, and spent objects, while
+deterministic checks catch local approaches, exits, and self-introductions the prose pins to a speaker.
+Shared stamina pacing applies to both adventure modes. Play history includes the
 full active log and archived adventures. The GM receives relevant older notes and turns within a
 fixed context budget.
 The launch flag supplies the mode for an older active checkpoint during its first upgrade.
@@ -42,9 +45,10 @@ an attached snapshot as separate fictional context. An opt-in rewrite gate resta
 transcript's own words when that read finds no turn (`MYCELIUM_RECALL_REWRITE=1`); it widens the words the
 search accepts and nothing else, and stays off by default because it spends a model call.
 
-GitHub's default branch is `main`, and the legacy `master` branch mirrors it at the same commit;
-the older feature branches were retired once their commits were confirmed in `main`. Gordon
-confirmed the intentional removal of `lichen/The Compass Engine.pdf` during the session wrap-up.
+GitHub's default branch is `main`, and it is the repository's only branch: every older branch was
+removed once its commits were confirmed in `main`, so a clone starts on `main` and nothing waits on a
+side branch. Gordon confirmed the intentional removal of `lichen/The Compass Engine.pdf` during the
+session wrap-up.
 
 ## What works
 
@@ -87,22 +91,6 @@ confirmed the intentional removal of `lichen/The Compass Engine.pdf` during the 
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 18 (2026-11-27)
-
-Started milestone 5 with the Spore half, and confirmed the gate is free on a short chat.
-
-- [OBSERVED] A three-exchange chat has nothing outside the six-exchange window, so the rewrite gate was never
-  asked: zero rewrite prompts across eighteen timed turns, 0.54 s against 0.62 s end to end, paired +0.04 s
-  and slower in 6 of 8 — noise, since both arms send the identical prompt.
-  [Short chat](archive/RECALL_RESULTS.md#a-chat-with-nothing-older)
-- [OBSERVED] `SporeEngine` validated the whole reply against its style crimes, so a fenced sample containing
-  `delve` or `symphony` was rejected as prose. `ResponseValidator` now masks complete fenced blocks and inline
-  code before matching, and an unterminated fence stays prose so it cannot hide a banned phrase.
-- The Spore fixtures send a fenced sample with banned identifiers and keep its indentation, and check that a
-  banned phrase in the prose around the code still costs a draft. The four offline suites reported 184 passed.
-- The Text Adventure half of milestone 5 (carried containers) still waits on the shared-premise replay, which
-  the turn plan records as open.
 
 ### Session 19 (2026-11-27)
 
@@ -248,14 +236,14 @@ Gave Free Adventure the same carrying rules as Text Adventure.
 
 Brought the records up to date and released the accumulated work.
 
-- The merge was a no-op: `feature/chat-sessions`, `feature/lichen-turn-continuity`, and `master` are all
+- The merge was a no-op: `feature/chat-sessions` and `feature/lichen-turn-continuity` were already
   ancestors of `main`, so `git merge-base --is-ancestor` confirmed nothing waited to land.
 - The audit found stale records rather than missing ones: HANDOFF still reported 92 tests, ROADMAP did not
   mention containers or placement, ARCHITECTURE described carrying as commands only, and the documentation
   map listed a `CONTRIBUTING.md` the repository does not have.
-- GitHub's remote HEAD is `master`. It was fast-forwarded from `5c19ca3` to `9e10b46`, so `master` and `main`
-  name the same commit and nothing was deleted. The earlier note that called `main` the default branch was
-  wrong and is corrected here. Q-003 closed with no BoneAmanita migration owed, because no such save, export,
+- The remote HEAD then pointed at a second branch. It was fast-forwarded from `5c19ca3` to `9e10b46`, so
+  both names pointed at one commit and nothing was deleted. The earlier note that called `main` the default
+  branch was wrong and is corrected here. Q-003 closed with no BoneAmanita migration owed, because no such save, export,
   or client exists in this checkout.
 - The changelog gained the turn lease, literal rendering, retry messaging, save-version import, Free
   Adventure snapshot export, and the offline-only `pytest` default, all of which had shipped without entries.
@@ -268,7 +256,7 @@ Brought the records up to date and released the accumulated work.
 Switched the default branch and verified the stamina thresholds on the live HTTP path.
 
 - GitHub's default branch is now `main` (`gh repo edit --default-branch main`). `refs/heads/main` is the
-  remote HEAD and `master` mirrors it at the same commit, so a clone starts on `main`.
+  remote HEAD, so a clone starts on `main`.
 - [OBSERVED] Muscaria through its HTTP route at 28 ATP answered in 2.18 s with one model call, carried the
   brevity instruction in its prompt, and delivered a one-sentence reply. Stamina fell from 28.0 to 26.8 and
   dopamine and cortisol stayed at 0.8 and 0.05.
@@ -276,3 +264,21 @@ Switched the default branch and verified the stamina thresholds on the live HTTP
   `/rest` message then restored 45.0 ATP while both chemistry values were unchanged.
 - No engine code changed, so the offline suites were not rerun for this check; the live run used a temporary
   `muscaria-live-check.db` that was removed afterwards. The last suite run reported 230 passed.
+
+### Session 28 (2026-11-27)
+
+Landed Free Adventure continuity on `main` and reduced the repository to one branch.
+
+- The narrator's roster, revealed names, and spent objects no longer rest on the narrator noticing them. A
+  second local pass reads the accepted prose for arrivals, departures, revealed names, and consumed or
+  destroyed objects, storing the supporting passage and turn with the entity; a failed reading keeps the
+  validated turn and offers `/review`. Deterministic checks in `lichen/story_presence.py` catch local
+  approaches, named departures, and self-introductions whose speaker the prose pins down, including bare
+  untagged quotes resolved to the most recently named character. Declines print as
+  `[Lichen] Name reveal declined (<reason>)` so a live run shows how often the reader was needed.
+- Shared stamina pacing now runs in both adventure modes instead of behind `LICHEN_SHARED_BIOLOGY`.
+- [OBSERVED] The work landed as `59eafd0` on `feature/free-adventure-continuity` and merged into `main` as
+  `1c7d607` with `--no-ff`. The four offline suites reported 244 passed in 2.83 s on the merged tree.
+- Deleted every branch except `main`, locally and on the remote, after `git merge-base --is-ancestor`
+  confirmed each one was already contained in `main`; the legacy `master` branch and the merged feature
+  branch are gone, and `refs/heads/main` is the only remote head.
