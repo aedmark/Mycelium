@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-11-28)
 
+First PyPI release (`mycelium-network`), Phase 7 UX & packaging polish, collision-free `mycelium_hub` wheel packaging, unified `~/.local/share/mycelium/` database paths for wheel installs, and GitHub Actions OIDC Trusted Publishing.
+
+- **PyPI Packaging & Release Automation:** Added MIT `LICENSE`, moved the Unified Hub into `mycelium_hub/` (keeping root `hub.py` as a checkout shim), added `muscaria/__init__.py` and `spore/__init__.py`, unified default wheel `.db` paths under `~/.local/share/mycelium/` via `resolve_db_path()`, and added `.github/workflows/release.yml` for zero-secret PyPI Trusted Publishing.
 - **Phase 7 UX & Packaging Polish (`P7-01`, `P7-02`):** Added `pyproject.toml` and `mycelium/cli.py` providing the one-command `mycelium` CLI (`mycelium [--workspace .]`, `mycelium doctor`, `mycelium core|lichen|muscaria|spore`); added a shared XSS-safe Markdown & code-block Copy renderer (`mycelium/static/safe_markdown.js` served at `GET /api/ui/safe_markdown.js`, zero `innerHTML`, literal HTML preserved) and live waiting indicators across Core Chat, Muscaria, and Spore; roadmapped Phase 8 (Lichen graduation & campaign slots) and Phase 9 (Spore developer loop).
 
 ## 0.3.0 (2026-11-28)

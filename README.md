@@ -23,10 +23,12 @@ ollama pull gemma4:12b
 ollama pull nomic-embed-text
 
 # Install isolated with uv (or pipx) — avoids PEP 668 system-Python conflicts
-uv tool install "git+https://github.com/aedmark/Mycelium.git"
+uv tool install mycelium-network
 mycelium doctor
 mycelium
 ```
+
+*(Or install directly from `main`: `uv tool install "git+https://github.com/aedmark/Mycelium.git"`.)*
 
 ### Or run from a local git clone (development)
 

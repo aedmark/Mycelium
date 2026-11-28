@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mycelium-network"
-version = "0.3.0"
+version = "0.3.1"
 description = "Biological AI core (semantic drag, ATP, neurochemistry, SomaticBudget, Halcyon memory) and specialized fruiting bodies (Lichen, Muscaria, Spore)."
 readme = "README.md"
 license = "MIT"

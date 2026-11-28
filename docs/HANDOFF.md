@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-11-28. Release `v0.3.0` is tagged; Phase 7 (`P7-01`, `P7-02`) polish landed on `main`, with Phases 8–9 roadmapped._
+_Last updated: 2026-11-28. Release `v0.3.1` is tagged for PyPI (`mycelium-network`) with Phase 7 complete and Phases 8–9 roadmapped._
 
 ## Current state
 
@@ -25,11 +25,12 @@ steering micro-tags, soft-crime salvage, and multi-modal image prompts (`P4-02`)
 the `POINT_OF_NO_RETURN` `/confirm` gate for irreversible commands and code-fence-safe low-ATP trimming. All
 four apps expose `GET /api/diag`, and `python -m mycelium.doctor` checks local substrate readiness.
 
-GitHub's default branch is `main`, and it is the repository's only branch. Release `v0.3.0` is tagged,
-and Phase 7 UX/packaging polish (`pyproject.toml`, `mycelium/cli.py` one-command `mycelium` CLI, shared
-XSS-safe `safe_markdown.js` renderer with one-click code Copy + live waiting indicators across Core Chat,
-Muscaria, and Spore) is now on `main`. Phase 8 (Lichen graduation & campaign slots) and Phase 9 (Spore
-`/test` runner & multi-file atomic patch sets) are queued in `ROADMAP.md`.
+GitHub's default branch is `main`, and it is the repository's only branch. Release `v0.3.1` is tagged for
+PyPI (`mycelium-network`) via `.github/workflows/release.yml`, shipping Phase 7 UX/packaging polish
+(`pyproject.toml`, MIT `LICENSE`, `mycelium_hub` wheel package, `~/.local/share/mycelium/` wheel DB paths,
+one-command `mycelium` CLI, and shared XSS-safe `safe_markdown.js` renderer with one-click code Copy + live
+waiting indicators across Core Chat, Muscaria, and Spore). Phase 8 (Lichen graduation & campaign slots) and
+Phase 9 (Spore `/test` runner & multi-file atomic patch sets) are queued in `ROADMAP.md`.
 
 ## What works
 
