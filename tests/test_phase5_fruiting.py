@@ -59,6 +59,47 @@ def test_lichen_in_story_password_observation_stall_and_diag(tmp_path, monkeypat
     assert "intake" in sc["subsystems"]
 
 
+def test_lichen_free_adventure_skips_idempotent_condition_and_retries_distinct_errors(tmp_path):
+    engine = LichenEngine(db_path=str(tmp_path / "lichen_retry.db"))
+    engine.start_adventure("free", None)
+    # Mark o1 (Letter) as already open.
+    engine.story = engine.story.model_copy(
+        update={
+            "entries": [
+                e.model_copy(update={"status": "open"}) if e.name == "Letter" else e
+                for e in engine.story.entries
+            ]
+        }
+    )
+    engine.llm = Mock()
+    # Idempotent condition change (before='folded', after='open' when already 'open') commits on attempt 1.
+    engine.llm.generate.side_effect = [
+        draft(
+            narration="The watchman holds the open letter toward the lantern.",
+            object_changes=[{"target": "o1", "field": "condition", "before": "folded", "after": "open"}],
+        ),
+        '{"identifications": [], "findings": [], "journal": []}',
+    ]
+    reply = engine.process_input("I ask to see the letter.")
+    assert "open letter" in reply
+
+    # Two distinct rejections (bad condition before -> hallucinated scene destination) earn a 3rd recovery pass.
+    engine.llm.generate.side_effect = [
+        draft(
+            narration="He unfolds the note.",
+            object_changes=[{"target": "o1", "field": "condition", "before": "wrong", "after": "torn"}],
+        ),
+        draft(
+            narration="He gestures toward the inner gate.",
+            scene="Inner Sanctum",
+        ),
+        draft(narration="He lowers his lantern and hands you the dispatch to read."),
+        '{"identifications": [], "findings": [], "journal": []}',
+    ]
+    recovered = engine.process_input("I inspect the dispatch.")
+    assert "hands you the dispatch" in recovered
+
+
 def test_muscaria_micro_tags_salvage_and_diag(tmp_path):
     cleaned, hints = extract_steering_tags("[!r] [!k] Sketch a glass greenhouse at dusk.")
     assert cleaned == "Sketch a glass greenhouse at dusk."

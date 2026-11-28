@@ -135,6 +135,9 @@ def apply_object_changes(
             expected = custody_for_prompt(before, references)
         elif change.field == "detail":
             expected = detail_before(before)
+        if change.field == "condition" and expected is not None and change.after.strip().casefold() == expected.strip().casefold():
+            # Skip redundant no-op condition confirmations (e.g. marking an already-'open' object 'open').
+            continue
         if expected != change.before:
             raise ValueError(f"{change.target} {change.field} is {expected!r}. Copy the current value into before.")
         after = change.after

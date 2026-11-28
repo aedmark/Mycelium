@@ -535,7 +535,8 @@ class LichenEngine:
             if GM_DIRECTION.match(text):
                 context += "The player's message is guidance to the GM. Keep it out of character dialogue.\n"
         correction = ""
-        for attempt in range(2):
+        prev_reason: str | None = None
+        for attempt in range(3):
             state = self.physics.to_dict()
             prompt = self.composer.compose(
                 text, state["energy"], state["space"], "FREE_ADVENTURE",
@@ -610,7 +611,12 @@ class LichenEngine:
             except ValueError as error:
                 reason = "Return the requested story JSON." if isinstance(error, ValidationError) else str(error)
                 print(f"[Lichen] Free Adventure draft {attempt + 1} rejected: {reason}")
-                correction = f"Correct the rejected draft. {reason}\n"
+                # Stop after 2 attempts if the model repeats the same failure; grant a 3rd attempt
+                # only when attempt 2 fixed the first issue and hit a new, distinct constraint.
+                if attempt == 1 and reason == prev_reason:
+                    break
+                prev_reason = reason
+                correction += f"Correct the rejected draft. {reason}\n"
                 continue
             try:
                 story = classify(self.llm, story, action, draft.narration,
