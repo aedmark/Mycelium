@@ -2,20 +2,30 @@ import sqlite3
 import json
 import time
 from pathlib import Path
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, List, Optional, Sequence
+
 
 class HalcyonStore:
     """
-    The persistent memory layer. Stores lexicon hive data, 
-    general state records, and semantic memory vectors.
+    The persistent memory layer. Stores lexicon hive data,
+    general state records, semantic memory vectors, and Phase 5.4 memory zones.
     """
     def __init__(self, db_path: str):
         self.path = Path(db_path)
+        self._memory_conn: Optional[sqlite3.Connection] = None
+        if str(db_path) == ":memory:":
+            self._memory_conn = sqlite3.connect(":memory:", check_same_thread=False, isolation_level=None)
+            self._memory_conn.row_factory = sqlite3.Row
+            self._memory_conn.execute("PRAGMA secure_delete = ON")
         self._init_db()
 
     def connect(self) -> sqlite3.Connection:
+        if self._memory_conn is not None:
+            return self._memory_conn
         db = sqlite3.connect(self.path, timeout=30, isolation_level=None)
         db.row_factory = sqlite3.Row
+        # Ensure deleted sūtras and records overwrite freed SQLite pages (INV-004).
+        db.execute("PRAGMA secure_delete = ON")
         return db
 
     def _init_db(self):
@@ -36,6 +46,19 @@ class HalcyonStore:
             vector TEXT NOT NULL,
             recalled_count INTEGER DEFAULT 0
         );
+        CREATE TABLE IF NOT EXISTS memory_zones (
+            id TEXT PRIMARY KEY,
+            scope TEXT NOT NULL,
+            zone TEXT NOT NULL,
+            content TEXT NOT NULL,
+            source_turn INTEGER,
+            pinned INTEGER NOT NULL DEFAULT 0,
+            salience REAL NOT NULL DEFAULT 1.0,
+            created_at REAL NOT NULL,
+            last_recalled_at REAL
+        );
+        CREATE INDEX IF NOT EXISTS idx_memory_zones_scope_zone
+            ON memory_zones(scope, zone, pinned DESC, salience DESC);
         """
         with self.connect() as db:
             db.executescript(schema)
@@ -98,3 +121,124 @@ class HalcyonStore:
                     "recalled_count": r["recalled_count"]
                 })
         return mems
+
+    # --- Phase 5.4: Backward-compatible Memory Zones & Sūtra Consolidation ---
+
+    def put_memory_zone(
+        self,
+        memory_id: str,
+        scope: str,
+        zone: str,
+        content: str,
+        *,
+        source_turn: Optional[int] = None,
+        pinned: bool = False,
+        salience: float = 1.0,
+        created_at: Optional[float] = None,
+    ) -> None:
+        now = time.time() if created_at is None else float(created_at)
+        with self.connect() as db:
+            db.execute(
+                "INSERT INTO memory_zones "
+                "(id, scope, zone, content, source_turn, pinned, salience, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET "
+                "scope=excluded.scope, zone=excluded.zone, content=excluded.content, "
+                "source_turn=excluded.source_turn, pinned=excluded.pinned, salience=excluded.salience",
+                (memory_id, scope, zone, content, source_turn, int(bool(pinned)), float(salience), now),
+            )
+
+    def list_memory_zones(
+        self,
+        scopes: Sequence[str],
+        *,
+        zone: Optional[str] = None,
+        limit: int = 50,
+    ) -> List[Dict[str, Any]]:
+        clean_scopes = [s for s in scopes if s]
+        if not clean_scopes:
+            return []
+        placeholders = ",".join("?" for _ in clean_scopes)
+        params: List[Any] = list(clean_scopes)
+        sql = (
+            "SELECT id, scope, zone, content, source_turn, pinned, salience, created_at, last_recalled_at "
+            f"FROM memory_zones WHERE scope IN ({placeholders})"
+        )
+        if zone:
+            sql += " AND zone = ?"
+            params.append(zone)
+        sql += " ORDER BY pinned DESC, salience DESC, created_at DESC LIMIT ?"
+        params.append(max(1, int(limit)))
+        with self.connect() as db:
+            rows = db.execute(sql, params).fetchall()
+        return [
+            {
+                "id": r["id"],
+                "scope": r["scope"],
+                "zone": r["zone"],
+                "content": r["content"],
+                "source_turn": r["source_turn"],
+                "pinned": bool(r["pinned"]),
+                "salience": float(r["salience"]),
+                "created_at": float(r["created_at"]),
+                "last_recalled_at": float(r["last_recalled_at"]) if r["last_recalled_at"] is not None else None,
+            }
+            for r in rows
+        ]
+
+    def touch_memory_zones(self, memory_ids: Sequence[str]) -> None:
+        ids = [mid for mid in memory_ids if mid]
+        if not ids:
+            return
+        placeholders = ",".join("?" for _ in ids)
+        now = time.time()
+        with self.connect() as db:
+            db.execute(
+                f"UPDATE memory_zones SET last_recalled_at = ?, salience = MIN(5.0, salience + 0.1) "
+                f"WHERE id IN ({placeholders})",
+                [now, *ids],
+            )
+
+    def pin_memory_zone(
+        self,
+        memory_id: str,
+        *,
+        pinned: bool = True,
+        new_scope: Optional[str] = None,
+        allowed_scopes: Optional[Sequence[str]] = None,
+    ) -> bool:
+        params: List[Any] = [int(bool(pinned))]
+        sets = ["pinned = ?"]
+        if new_scope is not None:
+            sets.append("scope = ?")
+            params.append(new_scope)
+        where = "id = ?"
+        params.append(memory_id)
+        if allowed_scopes:
+            placeholders = ",".join("?" for _ in allowed_scopes)
+            where += f" AND scope IN ({placeholders})"
+            params.extend(allowed_scopes)
+        with self.connect() as db:
+            res = db.execute(f"UPDATE memory_zones SET {', '.join(sets)} WHERE {where}", params)
+            return res.rowcount > 0
+
+    def delete_memory_zone(
+        self,
+        memory_id: str,
+        *,
+        allowed_scopes: Optional[Sequence[str]] = None,
+    ) -> bool:
+        params: List[Any] = [memory_id]
+        where = "id = ?"
+        if allowed_scopes:
+            placeholders = ",".join("?" for _ in allowed_scopes)
+            where += f" AND scope IN ({placeholders})"
+            params.extend(allowed_scopes)
+        with self.connect() as db:
+            res = db.execute(f"DELETE FROM memory_zones WHERE {where}", params)
+            return res.rowcount > 0
+
+    def delete_memory_scope(self, scope: str) -> int:
+        with self.connect() as db:
+            res = db.execute("DELETE FROM memory_zones WHERE scope = ?", (scope,))
+            return res.rowcount

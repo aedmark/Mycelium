@@ -19,6 +19,13 @@ from .distress import CRISIS_LINE, DistressReader, RiskReader, trim_companion_op
 from .gate import StageArbiter
 from .lexicon import LinguisticAnalyzer
 from .llm import OllamaInterface
+from .memory_zones import (
+    AUTO_CONSOLIDATE_EVERY,
+    GLOBAL_SCOPE,
+    MemoryZoneStore,
+    auto_consolidate_enabled,
+    format_sutras,
+)
 from .physics import PhysicsPacket
 from .receipts import ReceiptLedger
 from .recall import format_recall, recalled_turns, rewrite_prompt
@@ -49,6 +56,8 @@ class ChatSession:
     partner: PartnerState = field(default_factory=PartnerState)
     checkin: CheckInState = field(default_factory=CheckInState)
     arbiter: StageArbiter = field(default_factory=StageArbiter)
+    session_scope: str | None = None
+    consolidated_up_to: int = 0
 
     def vitals(self) -> dict[str, float]:
         return {
@@ -75,6 +84,8 @@ class MyceliumEngine:
         embedder: OllamaEmbedder | None = None,
         distress_reader: DistressReader | None = None,
         risk_reader: RiskReader | None = None,
+        memory_zones: MemoryZoneStore | None = None,
+        auto_consolidate: bool | None = None,
     ):
         lore = Path(__file__).with_name("lore")
         with (lore / "style_crimes.json").open() as file:
@@ -103,8 +114,10 @@ class MyceliumEngine:
         )
         self.distress_reader = distress_reader if distress_reader is not None else DistressReader(self.llm)
         self.risk_reader = risk_reader if risk_reader is not None else RiskReader(self.llm)
+        self.memory_zones = memory_zones
+        self.auto_consolidate = auto_consolidate_enabled(auto_consolidate)
         self.ledger = ReceiptLedger()
-        self.ledger.expect("intake", "budget", "recall", "validator")
+        self.ledger.expect("intake", "budget", "recall", "memory_zones", "validator")
 
     def _rewrite_query(self, question: str, older: list[tuple[str, str]]) -> str | None:
         """Ask the model for the transcript's own words, so a synonym can reach a turn the stem read misses."""
@@ -143,8 +156,31 @@ class MyceliumEngine:
                 session.exchanges.extend(cmd.persist_exchanges)
             self.ledger.record("budget", "checkin_command", result_count=1)
             self.ledger.record("recall", "skipped", detail="checkin_command")
+            self.ledger.record("memory_zones", "skipped", detail="checkin_command")
             self.ledger.record("validator", "checkin_command", result_count=1)
             return cmd.reply
+
+        # Handle `/remember`, `/memories`, `/forget`, `/consolidate` commands.
+        chat_scope = session.session_scope or "chat:default"
+        if self.memory_zones is not None:
+            mem_cmd = self.memory_zones.handle_command(
+                cleaned_text,
+                chat_scope=chat_scope,
+                exchanges=session.exchanges,
+                llm=self.llm,
+                embedder=self.embedder,
+                checkin_active=session.checkin.active,
+            )
+            if mem_cmd.handled:
+                self.ledger.record("budget", "memory_command", result_count=1)
+                self.ledger.record("recall", "skipped", detail="memory_command")
+                self.ledger.record(
+                    "memory_zones",
+                    "command",
+                    result_count=len(mem_cmd.entries) or (1 if mem_cmd.changed else 0),
+                )
+                self.ledger.record("validator", "memory_command", result_count=1)
+                return mem_cmd.reply
 
         # Acute crisis protection returns a fixed non-LLM line and closes any active check-in.
         is_crisis, risk_source = self.risk_reader.assess(cleaned_text)
@@ -153,6 +189,7 @@ class MyceliumEngine:
             session.checkin.end_for_risk()
             self.ledger.record("budget", "crisis", result_count=1, detail=risk_source)
             self.ledger.record("recall", "skipped", detail="crisis")
+            self.ledger.record("memory_zones", "skipped", detail="crisis")
             self.ledger.record("validator", "crisis_fixed_line", result_count=1)
             if not was_checkin:
                 session.exchanges.append((cleaned_text, CRISIS_LINE))
@@ -168,6 +205,7 @@ class MyceliumEngine:
             session.exchanges.append((cleaned_text, answer))
             self.ledger.record("budget", "snapshot_pickup", result_count=1)
             self.ledger.record("recall", "snapshot_pickup", result_count=1)
+            self.ledger.record("memory_zones", "skipped", detail="snapshot_pickup")
             self.ledger.record("validator", "snapshot_pickup", result_count=1)
             return answer
 
@@ -188,11 +226,13 @@ class MyceliumEngine:
             detail=f"phase={budget.checkin_phase or 'chat'} cap={budget.word_cap or '-'}",
         )
 
-        # During a bounded check-in, use only the ephemeral check-in buffer and skip persistent recall.
+        # During a bounded check-in, isolate from persistent recall and memory zones.
+        sutra_block = ""
         if session.checkin.active:
             history_window = session.checkin.buffer[-MAX_EXCHANGES:]
             recalled: list[tuple[str, str]] = []
             self.ledger.record("recall", "checkin_isolated")
+            self.ledger.record("memory_zones", "checkin_isolated")
         else:
             history_window = session.exchanges[-MAX_EXCHANGES:]
             # The transcript is the only copy, so a question that reaches past the window reads it directly.
@@ -205,6 +245,19 @@ class MyceliumEngine:
                 cortisol=physics.energy.cortisol,
             )
             self.ledger.record("recall", "queried", result_count=len(recalled))
+            if self.memory_zones is not None:
+                sutras = self.memory_zones.recall(
+                    [chat_scope, GLOBAL_SCOPE],
+                    cleaned_text,
+                    embedder=self.embedder,
+                )
+                sutra_block = format_sutras(sutras)
+                self.ledger.record("memory_zones", "recalled" if sutras else "empty", result_count=len(sutras))
+            else:
+                self.ledger.record("memory_zones", "disabled")
+
+        recall_parts = [part for part in (sutra_block, format_recall(recalled) if recalled else "") if part]
+        combined_recall = "\n\n".join(recall_parts) if recall_parts else None
 
         prev_reply = history_window[-1][1] if history_window else None
         clamped_temp = (
@@ -220,7 +273,7 @@ class MyceliumEngine:
                 session.vitals(),
                 physics.to_dict()["space"],
                 history=history_window,
-                recalled_context=format_recall(recalled) if recalled else None,
+                recalled_context=combined_recall,
                 adventure_context=(
                     snapshot.model_dump_json() if (snapshot and not session.checkin.active) else None
                 ),
@@ -277,6 +330,26 @@ class MyceliumEngine:
             if session.checkin.active:
                 return session.checkin.record_turn(cleaned_text, reply)
             session.exchanges.append((cleaned_text, reply))
+
+            # Optional opt-in background consolidation (MYCELIUM_AUTO_CONSOLIDATE=1) every 12 turns.
+            if (
+                self.auto_consolidate
+                and self.memory_zones is not None
+                and len(session.exchanges) > MAX_EXCHANGES
+                and len(session.exchanges) - session.consolidated_up_to >= AUTO_CONSOLIDATE_EVERY
+            ):
+                cutoff = len(session.exchanges) - MAX_EXCHANGES
+                distilled = self.memory_zones.consolidate_exchanges(
+                    chat_scope,
+                    session.exchanges,
+                    self.llm,
+                    since_turn=session.consolidated_up_to,
+                    end_turn=cutoff,
+                    embedder=self.embedder,
+                )
+                session.consolidated_up_to = cutoff
+                self.ledger.record("memory_zones", "auto_consolidated", result_count=len(distilled))
+
             return reply
 
         self.ledger.record("validator", "rejected", degraded=True, detail="reply_rejected")

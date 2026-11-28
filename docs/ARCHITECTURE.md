@@ -224,3 +224,11 @@ Phase 5 harvests BoneAmanita's proven single-pass guards into `mycelium/` while 
   `terraform destroy`, `deploy to prod`) behind `/confirm`. Every app exposes `GET /api/diag` backed by
   `ReceiptLedger` (`silent`, `chronic_degraded`, `chronic_empty`), and `hub.py` exposes `/api/hub/doctor`
   and `/api/hub/diag` alongside the CLI `python -m mycelium.doctor`.
+- **Memory Zones & Sūtra Consolidation ([memory_zones.py](../mycelium/memory_zones.py), [store.py](../mycelium/store.py)):**
+  Adds a backward-compatible `memory_zones` table to `HalcyonStore` (`PRAGMA secure_delete = ON`) with a
+  3-tier lifecycle: working window (6 exchanges) → episodic transcript recall → distilled single-sentence
+  **sūtras** (`≤ 200` chars). Sūtras stay strictly scoped to `chat:<session_id>` (or `"muscaria"` / `"spore"`)
+  by default, promote to `user:global` only via explicit `/remember --global` or the Core Chat **Pin Global**
+  button, reject credentials (`has_credential` + `scrub_all`), stay isolated from private `/checkin` sessions,
+  consolidate on explicit `/consolidate` (or opt-in `MYCELIUM_AUTO_CONSOLIDATE=1` every 12 turns), and purge
+  atomically on chat deletion or session reset.

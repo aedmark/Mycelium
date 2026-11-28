@@ -14,6 +14,7 @@ from mycelium.composer import (
 from mycelium.config import resolve_model_settings
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import OllamaInterface
+from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
 from mycelium.receipts import ReceiptLedger
 from mycelium.recall import format_recall, recalled_turns
@@ -105,13 +106,14 @@ class MuscariaEngine:
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
         self.store = HalcyonStore(db_path)
+        self.memory_zones = MemoryZoneStore(self.store)
         model, think, host = resolve_model_settings(
             "muscaria", default_model="mistral-nemo:latest", default_think=None
         )
         self.llm = OllamaInterface(model=model, host=host, think=think)
         self.embedder = OllamaEmbedder(host=host)
         self.ledger = ReceiptLedger()
-        self.ledger.expect("intake", "budget", "recall", "validator")
+        self.ledger.expect("intake", "budget", "recall", "memory_zones", "validator")
 
         self._restore_session()
         print("[Muscaria] The Muse is Awake.\n")
@@ -153,6 +155,7 @@ class MuscariaEngine:
         """Start a fresh creative session and restore baseline vitals."""
         self.physics = _baseline_physics()
         self.exchanges = []
+        self.memory_zones.purge_scope("muscaria")
         self._save_session()
 
     def process_input(
@@ -201,6 +204,18 @@ class MuscariaEngine:
             self.physics.energy.stamina = RESTED_STAMINA
             return f"[System] The muse dozes. Stamina recovered to {RESTED_STAMINA:.0f}.", None, True
 
+        if not image_list:
+            mem_cmd = self.memory_zones.handle_command(
+                effective_text,
+                chat_scope="muscaria",
+                exchanges=self.exchanges,
+                llm=self.llm,
+                embedder=self.embedder,
+            )
+            if mem_cmd.handled:
+                self.ledger.record("memory_zones", "command", result_count=len(mem_cmd.entries) or 1)
+                return mem_cmd.reply, None, False
+
         if stamina_before <= 0.0:
             return EXHAUSTED, None, False
 
@@ -219,7 +234,10 @@ class MuscariaEngine:
             embedder=self.embedder,
             cortisol=self.physics.energy.cortisol,
         )
-        recalled_text = format_recall(recalled) if recalled else None
+        sutras = self.memory_zones.recall(["muscaria", GLOBAL_SCOPE], effective_text, embedder=self.embedder)
+        self.ledger.record("memory_zones", "recalled" if sutras else "empty", result_count=len(sutras))
+        recall_parts = [p for p in (format_sutras(sutras), format_recall(recalled) if recalled else "") if p]
+        recalled_text = "\n\n".join(recall_parts) if recall_parts else None
         self.ledger.record("recall", "queried", result_count=len(recalled))
 
         if image_list:

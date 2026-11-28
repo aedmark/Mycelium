@@ -45,8 +45,19 @@
             <input id="snapshot-file" type="file" accept=".json,application/json" hidden>
             <button id="checkin-btn" type="button" title="Start or end a private, bounded check-in">Check-in</button>
             <button id="checkin-keep" type="button" hidden>Keep check-in</button>
+            <button id="memories-btn" type="button" title="Inspect, pin, or forget consolidated memories">Memories</button>
             <span id="checkin-badge" hidden style="color:#82c995; font-size:0.85em;"></span>
             <span id="snapshot-summary" hidden></span>
+        </div>
+        <div id="memories-drawer" hidden style="border:1px dashed #444; padding:10px; margin-bottom:10px; max-height:180px; overflow-y:auto; font-size:0.9em;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <strong>MEMORY ZONES (SŪTRAS)</strong>
+                <div style="display:flex; gap:6px;">
+                    <button id="consolidate-btn" type="button" style="padding:4px 8px;">Consolidate</button>
+                    <button id="close-memories-btn" type="button" style="padding:4px 8px;">Close</button>
+                </div>
+            </div>
+            <div id="memories-list" style="color:#ccc;">No saved memories yet. Use /remember &lt;fact&gt; or Consolidate.</div>
         </div>
         <div id="output" role="log"></div>
         <div id="status" role="status"></div>
@@ -73,6 +84,11 @@
         const checkinBtn = document.getElementById('checkin-btn');
         const checkinKeep = document.getElementById('checkin-keep');
         const checkinBadge = document.getElementById('checkin-badge');
+        const memoriesBtn = document.getElementById('memories-btn');
+        const memoriesDrawer = document.getElementById('memories-drawer');
+        const memoriesList = document.getElementById('memories-list');
+        const consolidateBtn = document.getElementById('consolidate-btn');
+        const closeMemoriesBtn = document.getElementById('close-memories-btn');
         let checkinState = {active: false, phase: null, remaining: 0, can_keep: false};
         const activeKey = 'mycelium-chat-active';
         const savedPrefix = 'mycelium-chat-saved.';
@@ -290,6 +306,65 @@
         checkinKeep.addEventListener('click', () => {
             if (send.disabled) return;
             inp.value = '/checkin keep';
+            document.getElementById('chat-form').requestSubmit();
+        });
+
+        async function loadMemories() {
+            const qs = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : '';
+            try {
+                const res = await fetch(`api/memories${qs}`);
+                if (!res.ok) return;
+                const data = await res.json();
+                const items = data.memories || [];
+                memoriesList.replaceChildren();
+                if (!items.length) {
+                    memoriesList.textContent = 'No saved memories yet. Use /remember <fact> or Consolidate.';
+                    return;
+                }
+                for (const item of items) {
+                    const row = document.createElement('div');
+                    row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:4px 0; border-top:1px solid #222;';
+                    const text = document.createElement('span');
+                    const tag = item.scope === 'user:global' ? '[global]' : (item.pinned ? '[pinned]' : `[turn ${item.source_turn || '?'}]`);
+                    text.textContent = `${tag} ${item.content}`;
+                    const btns = document.createElement('span');
+                    btns.style.cssText = 'display:flex; gap:4px; flex-shrink:0;';
+                    if (item.scope !== 'user:global') {
+                        const pinBtn = document.createElement('button');
+                        pinBtn.type = 'button';
+                        pinBtn.textContent = 'Pin Global';
+                        pinBtn.style.padding = '2px 6px';
+                        pinBtn.addEventListener('click', async () => {
+                            await post('api/memories/pin', {memory_id: item.id, session_id: sessionId, global_scope: true});
+                            void loadMemories();
+                        });
+                        btns.append(pinBtn);
+                    }
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.textContent = 'Forget';
+                    delBtn.style.padding = '2px 6px';
+                    delBtn.addEventListener('click', async () => {
+                        await post('api/memories/forget', {memory_id: item.id, session_id: sessionId});
+                        void loadMemories();
+                    });
+                    btns.append(delBtn);
+                    row.append(text, btns);
+                    memoriesList.append(row);
+                }
+            } catch {
+                memoriesList.textContent = 'Could not load memories.';
+            }
+        }
+
+        memoriesBtn.addEventListener('click', () => {
+            memoriesDrawer.hidden = !memoriesDrawer.hidden;
+            if (!memoriesDrawer.hidden) void loadMemories();
+        });
+        closeMemoriesBtn.addEventListener('click', () => { memoriesDrawer.hidden = true; });
+        consolidateBtn.addEventListener('click', () => {
+            if (send.disabled) return;
+            inp.value = '/consolidate';
             document.getElementById('chat-form').requestSubmit();
         });
         openChat.addEventListener('click', () => switchChat(saved.value));

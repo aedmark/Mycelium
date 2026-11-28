@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Phase 5.4 Memory Zones & Sūtra Consolidation (`P5-04`):** Added an additive backward-compatible `memory_zones` table (`PRAGMA secure_delete = ON`) to `HalcyonStore` (`mycelium/store.py`) and built `MemoryZoneStore` (`mycelium/memory_zones.py`) for Core Chat, Muscaria, and Spore. Supports `/remember [--global] <fact>`, `/memories`, `/forget <id|all>`, `/consolidate` (strict JSON `SutraBatch` distillation, opt-in `MYCELIUM_AUTO_CONSOLIDATE=1`), `ordvec` semantic deduplication, credential rejection, `/checkin` isolation, atomic purge on chat deletion or session reset, and a **Memories** drawer (`GET /api/memories`, `POST /api/memories/pin`, `POST /api/memories/forget`) in Core Chat.
+
 ## 0.2.0 (2026-11-28)
 
 Phase 4 completion (Unified Hub, `ordvec` semantic recall, Free Adventure Journal & inline narrator tags, Muscaria vision & session persistence) and Phase 5 BoneAmanita Harvest (`SomaticBudget`, safety gates, bounded `/checkin`, fruiting body guards, and Substrate Doctor).

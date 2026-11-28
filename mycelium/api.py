@@ -16,6 +16,7 @@ from .chat_store import ChatStore
 from .checkin import CheckInState
 from .core_engine import MAX_MESSAGE_CHARS, ChatSession, ChatTurnError, MyceliumEngine
 from .gate import StageArbiter
+from .memory_zones import GLOBAL_SCOPE, MemoryZoneStore
 from .model_routes import attach_model_routes
 from .receipts import attach_diag_route
 from .somatic_budget import PartnerState
@@ -43,6 +44,12 @@ class SnapshotRequest(ResumeRequest):
     snapshot: AdventureSnapshot
 
 
+class MemoryActionRequest(BaseModel):
+    memory_id: str
+    session_id: UUID | None = None
+    global_scope: bool = True
+
+
 def chat_error(code: str, message: str, status: int, session: ChatSession | None = None) -> JSONResponse:
     body = {"error": {"code": code, "message": message}}
     if session is not None:
@@ -55,23 +62,40 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(title="Mycelium Core")
     engine = engine if engine is not None else MyceliumEngine()
+    resolved_db = database.resolve()
+    if engine.memory_zones is None:
+        engine.memory_zones = MemoryZoneStore(resolved_db)
     app.state.engine = engine
-    store = ChatStore(database.resolve())
+    store = ChatStore(resolved_db)
     active_turns: set[UUID] = set()
     active_turns_lock = Lock()
-    # Keep PartnerState, CheckInState, and StageArbiter in memory per session ID so bounded
-    # /checkin transcripts stay strictly ephemeral unless the user explicitly sends /checkin keep.
-    ephemeral_state: dict[UUID, tuple[PartnerState, CheckInState, StageArbiter]] = {}
+    # Keep PartnerState, CheckInState, StageArbiter, and consolidation cursor in memory per session
+    # so bounded /checkin transcripts stay strictly ephemeral unless explicitly kept.
+    ephemeral_state: dict[UUID, dict[str, object]] = {}
     ephemeral_lock = Lock()
 
     def attach_ephemeral(session_id: UUID, session: ChatSession) -> None:
+        session.session_scope = f"chat:{session_id}"
         with ephemeral_lock:
             state = ephemeral_state.get(session_id)
             if state is None:
-                state = (session.partner, session.checkin, session.arbiter)
-                ephemeral_state[session_id] = state
+                ephemeral_state[session_id] = {
+                    "partner": session.partner,
+                    "checkin": session.checkin,
+                    "arbiter": session.arbiter,
+                    "consolidated_up_to": session.consolidated_up_to,
+                }
             else:
-                session.partner, session.checkin, session.arbiter = state
+                session.partner = state["partner"]  # type: ignore[assignment]
+                session.checkin = state["checkin"]  # type: ignore[assignment]
+                session.arbiter = state["arbiter"]  # type: ignore[assignment]
+                session.consolidated_up_to = int(state["consolidated_up_to"])  # type: ignore[arg-type]
+
+    def sync_ephemeral(session_id: UUID, session: ChatSession) -> None:
+        with ephemeral_lock:
+            state = ephemeral_state.get(session_id)
+            if state is not None:
+                state["consolidated_up_to"] = session.consolidated_up_to
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     attach_model_routes(
@@ -95,6 +119,7 @@ def create_app(
             session, revision = saved
             attach_ephemeral(session_id, session)
             yield session, revision
+            sync_ephemeral(session_id, session)
         finally:
             with active_turns_lock:
                 active_turns.remove(session_id)
@@ -163,11 +188,59 @@ def create_app(
             with open_session(request.session_id) as (_, revision):
                 if not store.delete(request.session_id, revision):
                     return chat_error("transcript_changed", "This chat changed. Try again.", 409)
+            if engine.memory_zones is not None:
+                engine.memory_zones.purge_scope(f"chat:{request.session_id}")
             with ephemeral_lock:
                 ephemeral_state.pop(request.session_id, None)
             return {"deleted": True}
         except ChatTurnError as error:
             return chat_error(error.code, str(error), error.status)
+
+    @app.get("/api/memories")
+    def list_memories(session_id: UUID | None = None):
+        scopes = [GLOBAL_SCOPE]
+        if session_id is not None:
+            scopes.insert(0, f"chat:{session_id}")
+        entries = (
+            engine.memory_zones.list_entries(scopes, zone="sutra", limit=50)
+            if engine.memory_zones is not None
+            else []
+        )
+        return JSONResponse(
+            {"memories": [e.to_dict() for e in entries]},
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.post("/api/memories/pin")
+    def pin_memory(request: MemoryActionRequest):
+        if engine.memory_zones is None:
+            return chat_error("memory_unavailable", "Memory zones are not configured.", 503)
+        allowed = [GLOBAL_SCOPE]
+        fallback = None
+        if request.session_id is not None:
+            fallback = f"chat:{request.session_id}"
+            allowed.insert(0, fallback)
+        ok = engine.memory_zones.pin_global(
+            request.memory_id,
+            allowed_scopes=allowed,
+            to_global=request.global_scope,
+            fallback_scope=fallback,
+        )
+        if not ok:
+            return chat_error("memory_not_found", "Memory item not found.", 404)
+        return JSONResponse({"updated": True}, headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/memories/forget")
+    def forget_memory(request: MemoryActionRequest):
+        if engine.memory_zones is None:
+            return chat_error("memory_unavailable", "Memory zones are not configured.", 503)
+        allowed = [GLOBAL_SCOPE]
+        if request.session_id is not None:
+            allowed.insert(0, f"chat:{request.session_id}")
+        ok = engine.memory_zones.forget(request.memory_id, allowed_scopes=allowed)
+        if not ok:
+            return chat_error("memory_not_found", "Memory item not found.", 404)
+        return JSONResponse({"deleted": True}, headers={"Cache-Control": "no-store"})
 
     @app.post("/api/chat")
     def chat(request: ChatRequest):
@@ -177,18 +250,18 @@ def create_app(
 
         session_id = request.session_id
         if session_id is None:
-            session = ChatSession()
+            prospective_id = uuid4()
+            session = ChatSession(session_scope=f"chat:{prospective_id}")
             try:
                 response = engine.process_input(text, session)
             except ChatTurnError as error:
                 return chat_error(error.code, str(error), error.status, session)
-            session_id = uuid4()
-            store.create(session_id, session)
-            attach_ephemeral(session_id, session)
+            store.create(prospective_id, session)
+            attach_ephemeral(prospective_id, session)
             return {
                 "response": response,
                 "vitals": session.vitals(),
-                "session_id": str(session_id),
+                "session_id": str(prospective_id),
                 "exchanges_count": len(session.exchanges),
                 "checkin": session.checkin.status_payload(),
             }
