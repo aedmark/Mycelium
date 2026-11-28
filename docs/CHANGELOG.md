@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-11-27)
+
+The first released section, collecting everything that had accumulated under Unreleased.
 
 - Core Chat saves conversations locally and resumes them after refresh, connection loss, or server restart.
 - **New chat** preserves earlier conversations in **Saved chats**. **Delete** removes the selected chat.

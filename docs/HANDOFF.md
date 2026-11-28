@@ -269,6 +269,8 @@ Landed Free Adventure continuity on `main` and reduced the repository to one bra
 - Shared stamina pacing now runs in both adventure modes instead of behind `LICHEN_SHARED_BIOLOGY`.
 - [D-013](DECISIONS.md#d-013-verify-the-free-adventure-roster-twice-2026-11-27-accepted) records why the
   roster is verified twice instead of trusting the narrator to apply the rule.
+- The changelog opens with its first released section, `0.1.0` dated 2026-11-27, holding everything that
+  had accumulated under Unreleased.
 - [OBSERVED] The work landed as `59eafd0` on `feature/free-adventure-continuity` and merged into `main` as
   `1c7d607` with `--no-ff`. The four offline suites reported 244 passed in 2.83 s on the merged tree.
 - Deleted every branch except `main`, locally and on the remote, after `git merge-base --is-ancestor`
