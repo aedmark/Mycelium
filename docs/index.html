@@ -255,7 +255,7 @@ Pacing: Baseline metabolism. Standard reply budget.</pre>
                 <h2 id="quickstart-title">Quickstart &amp; Substrate</h2>
                 <span class="sys">ollama:11434 · uvicorn</span>
             </div>
-            <p class="copy">Run everything locally with Ollama on port <code>11434</code>. Verify readiness with <code>python -m mycelium.doctor</code>, then boot the unified Hub with <code>uvicorn hub:app</code> for first-run onboarding, live model dropdowns, and the topbar <strong>Diagnostics</strong> drawer aggregating <code>ReceiptLedger</code> scorecards (<code>/api/diag</code>) across all four apps.</p>
+            <p class="copy">Run everything locally with Ollama on port <code>11434</code>. Verify readiness with <code>python -m mycelium.doctor</code>, then boot the unified Hub with <code>uvicorn hub:app</code> (optionally prefixing <code>SPORE_WORKSPACE=.</code> for Spore's jailed repo inspector &amp; staged patches) for first-run onboarding, live model dropdowns, Memory Zones, and the topbar <strong>Diagnostics</strong> drawer aggregating <code>ReceiptLedger</code> scorecards (<code>/api/diag</code>) across all four apps.</p>
 
             <div class="terminal-box">
                 <p class="screen-label">Local terminal / doctor &amp; boot sequence</p>
@@ -264,7 +264,7 @@ ollama pull gemma4:12b
 ollama pull nomic-embed-text
 pip install -r requirements.txt
 python -m mycelium.doctor
-uvicorn hub:app --host 127.0.0.1 --port 8000</code></pre>
+SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 8000</code></pre>
             </div>
 
             <p class="copy" style="margin-top: 1.5rem;">Seed a thought into the mycelial substrate below. Keep the pointer still while hyphae branch toward the four fruiting bodies; sudden agitation shatters the culture and spikes cortisol.</p>

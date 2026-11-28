@@ -219,7 +219,7 @@ Pacing: Below 30 ATP — brevity instruction appended; 0 ATP refuses turn.`
         core: {
             app: 'Core Chat (mycelium/ · Hub /chat/)',
             model: 'Any local Ollama model (default: gemma4:12b, reasoning off; live dropdown)',
-            mechanics: 'SomaticBudget + PartnerState constraints, ephemeral bounded /checkin [2-12] (zero SQLite write until /checkin keep), StageArbiter & fixed-line crisis guard, Luhn/SSN/entropy intake, 0 ms inline repair + soft-crime salvage, word-stem + ordvec recall, Lichen snapshot import, and /api/diag.',
+            mechanics: 'SomaticBudget + PartnerState + closing-question cooldown, ephemeral bounded /checkin [2-12] (zero SQLite write until /checkin keep), 3-tier Memory Zones (/remember, /consolidate, opt-in Pin Global), StageArbiter & fixed-line crisis guard, Luhn/SSN/entropy intake, 0 ms inline repair + soft-crime salvage, word-stem + ordvec recall, Lichen snapshot import, and /api/diag.',
             launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or mycelium.api:app'
         },
         lichen: {

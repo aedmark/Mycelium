@@ -11,7 +11,7 @@
     "description": "Explore the project by behavior, mechanism, and rationale. Evidence paths are relative to the repository root.",
     "reviewed": {
       "date": "2026-11-28",
-      "commit": "ec7c41a61b9655f030a9f57347752542ebdc64b6",
+      "commit": "e1c073ace46995cb8d5897e6d590a98b3585ea82",
       "by": "Antigravity",
       "interval_days": 180
     }

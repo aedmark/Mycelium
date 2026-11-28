@@ -33,14 +33,19 @@ patch workflow with automatic rollback) landed on `main`.
 ## What works
 
 - [OBSERVED] The five offline test suites (`mycelium/tests`, `lichen/tests`, `muscaria/tests`, `spore/tests`,
-  and `tests/`) passed 290 tests with home-directory config and Ollama embeddings isolated by `conftest.py`,
-  including Phase 5 core (`mycelium/tests/test_phase5_core.py`), Memory Zones
+  and `tests/`) passed 292 tests in 3.14 s with home-directory config and Ollama embeddings isolated by
+  `conftest.py`, including Phase 5 core (`mycelium/tests/test_phase5_core.py`), Memory Zones
   (`mycelium/tests/test_memory_zones.py`), fruiting-body/Hub (`tests/test_phase5_fruiting.py`), and Spore
   sandbox/patch rollback (`spore/tests/test_sandbox_and_patches.py`) suites.
   [Spore sandbox tests](../spore/tests/test_sandbox_and_patches.py) ·
   [Memory zone tests](../mycelium/tests/test_memory_zones.py) ·
   [Phase 5 core tests](../mycelium/tests/test_phase5_core.py) ·
   [Hub tests](../tests/test_hub.py)
+- [OBSERVED] Live `gemma4:12b` trial across Core Chat and Spore verified `/checkin`, credential intake,
+  long-window recall, `POINT_OF_NO_RETURN` `/confirm`, fenced code preservation, and sandbox refusal, and
+  surfaced three immediate fixes now landed on `main` (`4b6522b` dot-dir/pre-stat/no-op patch hardening,
+  `4880f04` consecutive closing-question cooldown, `e1c073a` Lichen idempotent condition skip + distinct-error
+  3rd recovery pass).
 - [OBSERVED] Live `gemma4:12b` vision smoke test through `MuscariaEngine.process_input(..., images=[...])`
   identified a 32×32 emerald-green PNG in 3.02 s with zero firewall rejections.
 - [OBSERVED] Live `nomic-embed-text:latest` `VectorIndex` check (571 ms cold load) ranked the verbatim

@@ -1,55 +1,70 @@
 # 🍄 Mycelium Network
 
-The extracted biological core and its fruiting bodies, grown from the BoneAmanita monolith.
+The extracted biological core and its specialized fruiting bodies, grown from the BoneAmanita monolith.
 
-The [3x project manual](docs/manual.html) explains behavior, implementation, and rationale. The
-[documentation map](docs/README.md) points to the detailed project records.
+- **New here?** Follow the step-by-step [Live Trial Guide](docs/LIVE_TRIAL_GUIDE.md) to try every mode in ~15 minutes.
+- **Want the architecture & rationale?** Open the [3x project manual](docs/manual.html) or the [documentation map](docs/README.md).
 
 ## Architecture
-- **Mycelium**: The shared biological core library (Prompt Composer, Lexical Firewall with soft-crime salvage, SomaticBudget, StageArbiter, bounded `/checkin`, Physics with homeostasis, ReceiptLedger, Substrate Doctor, Halcyon SQLite Store).
-- **Lichen**: The gamified Adventure container (MUD mechanics, Cartographer, verbatim Journal, inline narrator tags, story-aware intake, FastAPI UX).
-- **Muscaria**: The elevated Creative container (Unbounded prose, exploratory/directive posture, inline steering micro-tags `[!r]`/`[!k]`/`[!l]`/`[!s]`, multi-modal vision, relaxed friction).
-- **Spore**: The strict Technical container (Code generation, code-fence-safe trimming, `POINT_OF_NO_RETURN` `/confirm` gate, rigid syntax validation).
+- **Mycelium (Core Chat · `/chat/`):** The shared biological core library—semantic physics with homeostasis, `SomaticBudget` & `PartnerState`, Lexical Firewall with 0 ms inline repairs and soft-crime salvage, `StageArbiter`, private bounded `/checkin`, 3-tier Memory Zones (`/remember`, `/consolidate`), `ordvec` semantic recall, credential intake screening, `ReceiptLedger` (`/api/diag`), Substrate Doctor, and Halcyon SQLite persistence.
+- **Lichen (Adventure · `/lichen/`):** Text Adventure & Free Adventure with Cartographer mapping, single-custody containers, deterministic verbatim **Journal**, hidden Core-6 inline narrator tags, story-safe puzzle passwords (`in_story=True`), two-pass continuity + `/review`, and shared Stamina/Cortisol/Dopamine pacing.
+- **Muscaria (Creative · `/muscaria/`):** Exploratory vs. directive creative posture, inline steering micro-tags (`[!r]`, `[!k]`, `[!l]`, `[!s]`), multi-modal image prompts (upload or `Ctrl+V` paste up to 4 images), soft-crime salvage, and Halcyon persistence.
+- **Spore (Technical Kernel · `/spore/`):** Strict technical & code generation with prose-only code firewall, code-fence-safe low-ATP trimming, `POINT_OF_NO_RETURN` `/confirm` gate for irreversible commands, and opt-in jailed local workspace tooling (`SPORE_WORKSPACE`: `/ls`, `/read`, `/grep`, `/git status`, `/git diff`, `/patch` → `/confirm` with auto-rollback).
 
-## Usage
-With Ollama running locally, pull one or more models—for example `ollama pull gemma4:12b` and/or
-`ollama pull mistral-nemo:latest` (plus `ollama pull nomic-embed-text` for optional `ordvec` semantic recall).
-Any local Ollama model can power Core Chat or any fruiting body.
-Install the Python dependencies with `pip install -r requirements.txt`.
+## Quick Start
 
-Start the unified Hub with `uvicorn hub:app --host 127.0.0.1 --port 8000` and open
-[localhost:8000](http://127.0.0.1:8000). On first run, the Hub checks Ollama, lets you assign installed
-models per app (with an optional `think: false` toggle for reasoning models like Gemma 4), and saves your
-choices to `~/.config/mycelium/config.json`. From the Hub dashboard you can open **Core Chat** (`/chat/`),
-**Lichen** (`/lichen/`), **Muscaria** (`/muscaria/`), or **Spore** (`/spore/`), and switch models live from
-each app's sidebar dropdown (or override via `MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`).
+Requires **Python 3.10+** and a local **[Ollama](https://ollama.com/)** instance listening on port `11434`.
 
-You can still run any single app standalone—for example:
+```sh
+# 1. Create and activate a virtual environment, then install dependencies
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# 2. Pull a local chat/vision model (+ optional embedding model for ordvec semantic recall)
+ollama pull gemma4:12b
+ollama pull nomic-embed-text
+
+# 3. Verify your local setup (Python, packages, SQLite, Ollama, models, embeddings)
+python -m mycelium.doctor
+
+# 4. Boot the Unified Hub (all 4 apps under one local server)
+uvicorn hub:app --host 127.0.0.1 --port 8000
+```
+
+> **Tip — Enabling Spore's local workspace sandbox:** Prefix `SPORE_WORKSPACE=.` *before* the command (never after `python -m`):
+> ```sh
+> SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 8000
+> ```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). On first launch, the Hub checks Ollama, lets you assign installed models per app (check **Disable reasoning (`think: false`)** for Gemma 4), and saves your choices to `~/.config/mycelium/config.json`. You can switch models live from any app's sidebar dropdown, override via env vars (`MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`), or inspect health anytime via **Diagnostics** in the Hub topbar.
+
+You can also run any single app standalone:
 - Core Chat: `uvicorn mycelium.api:app --host 127.0.0.1 --port 8000`
 - Lichen: `uvicorn lichen.api:app --host 127.0.0.1 --port 8000`
+- Muscaria: `uvicorn muscaria.api:app --host 127.0.0.1 --port 8000`
+- Spore: `uvicorn spore.api:app --host 127.0.0.1 --port 8000`
 
-In Core Chat, refresh or reconnect to resume the same conversation, including after a server restart.
-**New chat** starts a separate conversation. Use **Saved chats** to reopen an earlier chat or delete it.
-Use **Check-in** (or `/checkin [2-12]`, `/checkin end`, `/checkin keep`) for a private, bounded check-in
-that stays out of SQLite unless you explicitly choose to keep it at the end.
+## Mode Highlights
 
-Run `python -m mycelium.doctor` (or open **Diagnostics** in the Hub topbar) to inspect Python/package readiness,
-Ollama reachability, model availability, and per-app `ReceiptLedger` scorecards (`/api/diag`).
+- **Core Chat (`/chat/`):** Conversations save locally in `mycelium-chat.db` and resume across refresh or restart; **New chat** keeps older threads in **Saved chats**. Click **Check-in** (or `/checkin [2-12]`) for an ephemeral, low-pressure check-in that stays out of SQLite unless you explicitly click **Keep check-in** (`/checkin keep`). Click **Memories** (or use `/remember`, `/remember --global`, `/consolidate`, `/forget`) to inspect, pin, or delete distilled one-sentence sūtras.
+- **Lichen (`/lichen/`):** Choose **Text Adventure** or **Free Adventure** in the browser. Both share Stamina, Cortisol, and Dopamine pacing and save locally in `lichen.db` (set `LICHEN_DB=other.db` for a separate campaign). Free Adventure keeps a verbatim **Journal** (`DOCS` / `QUOTES` / `CLUES` / `PACTS`) plus an optional **Show tagged spans** audit toggle. Use **Download chat snapshot** in any mapped room and **Attach Lichen snapshot** inside Core Chat (`/chat/`) to discuss your adventure with Core Chat.
+- **Muscaria (`/muscaria/`):** Persists exchanges and vitals in `muscaria.db` (**New Session** resets cleanly). Prefix prompts with `[!r]` (riff), `[!k]` (tighten), `[!l]` (darker/stranger), or `[!s]` (sensory) to steer prose, and click **+ Image** or press `Ctrl+V` to attach up to four PNG, JPEG, WebP, or GIF images on vision-capable models like `gemma4:12b`.
+- **Spore (`/spore/`):** Persists history and vitals in `spore.db`. Guards destructive operations (`git push --force`, `DROP TABLE`, `rm -rf`, `terraform destroy`, `deploy to prod`) behind `/confirm`. With `SPORE_WORKSPACE` set, inspects code strictly inside the jail (blocking traversal, symlink escapes, `.env*`, keys, `.db`, and credential dot-dirs) and stages surgical diffs in memory with `/patch` before applying on `/confirm` (with automatic rollback on failed `SPORE_VERIFY_CMD`).
 
-In Lichen, choose Text Adventure or Free Adventure in the browser. Both use shared Stamina, Cortisol,
-and Dopamine pacing automatically. Free Adventure records a deterministic verbatim **Journal** (documents,
-key dialogue, clues, pacts) ranked semantically with `ordvec`, alongside hidden inline narrator tags and an
-optional **Show tagged spans** audit toggle in the sidebar.
-Lichen saves the active adventure locally after each turn that changes it. Reopen the same server
-address after a restart to resume your room, inventory, confirmed routes, journal, and recent exchanges.
-Use a separate `LICHEN_DB` path ending in `.db` for a separate adventure.
+## Quick Command Reference
 
-In **Muscaria** and **Spore**, completed turns and vitals persist locally in `muscaria.db` and `spore.db`
-and resume automatically on refresh or restart (use **New Session** in the sidebar to reset). Muscaria
-supports multi-modal image prompts—click **+ Image** or paste (`Ctrl+V`) up to four PNG, JPEG, WebP, or GIF
-images when running a vision-capable model such as `gemma4:12b`.
+| App | Commands |
+| --- | --- |
+| **Core Chat** | `/checkin [2-12]`, `/checkin end`, `/checkin keep`, `/remember [--global] <fact>`, `/memories`, `/forget <id\|all>`, `/consolidate` |
+| **Lichen** | `look`, `inventory`, `take <item>`, `put <item> in <container>`, `set <item> down`, `/review`, `/pause` |
+| **Muscaria** | `[!r]` (riff), `[!k]` (tighten), `[!l]` (darker), `[!s]` (sensory), `/remember`, `/memories`, `/forget`, `/consolidate`, `/rest` |
+| **Spore** | `/ls [path]`, `/read <path> [start-end]`, `/grep <pat> [path]`, `/git status`, `/git diff [path]`, `/context clear`, `/patch <desc>`, `/confirm`, `/discard`, `/remember`, `/memories`, `/rest` |
 
-To bring a Lichen playthrough into Core Chat, use **Download chat snapshot** at the top of the Lichen terminal once a room is mapped.
-Open Core Chat on a separate port if Lichen is still running. Choose **Attach Lichen snapshot**,
-select the downloaded JSON file, and confirm saving it to the chat. Core Chat labels the room and
-capture time. The attachment survives refresh and server restart along with the conversation.
+## Testing & Diagnostics
+
+```sh
+pytest                           # 292 offline deterministic tests (no Ollama required)
+python -m mycelium.doctor        # Live substrate check against local Ollama
+python3 tools/check_docs.py      # Repository documentation & link verification
+```
