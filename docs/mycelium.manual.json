@@ -2,7 +2,7 @@
   "$schema": "../tools/three_x/manual.schema.json",
   "project": {
     "name": "Mycelium",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "repository": "https://github.com/aedmark/Mycelium"
   },
   "manual": {
@@ -11,7 +11,7 @@
     "description": "Explore the project by behavior, mechanism, and rationale. Evidence paths are relative to the repository root.",
     "reviewed": {
       "date": "2026-11-28",
-      "commit": "e1c073ace46995cb8d5897e6d590a98b3585ea82",
+      "commit": "7d18d4b45caf2f3b37e8f22ca7556d3b0ddcf481",
       "by": "Antigravity",
       "interval_days": 180
     }

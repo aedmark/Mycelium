@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-11-28)
+
+Phase 5.4 (Memory Zones & Sūtra Consolidation), Phase 6 (Spore Sandboxed Workspace Tooling & Staged Patches with Auto-Rollback), live-trial hardening across Core Chat, Lichen, and Spore, and fresh-clone documentation polish.
 
 - **Live-trial hardening (`4b6522b`, `4880f04`, `e1c073a`):** Hid and blocked credential dot-directories (`.aws`, `.ssh`, `.gnupg`, `.kube`, `.gcloud`, `.azure`, `.docker`) in Spore's sandbox, enforced pre-stat refusal for protected filenames (`.env`, keys, `.db`), rejected no-op `/patch` diffs, added a consecutive closing-question cooldown + 0 ms trailing-question trim in Core Chat to prevent interview-bot loops, skipped redundant idempotent condition updates in Lichen Free Adventure, and granted a 3rd recovery pass when a second draft fixes error #1 and hits a distinct constraint.
 - **Documentation pass:** Refreshed [README.md](../README.md) (5-step Quick Start, venv/env-var guidance, slash command reference table) and [docs/LIVE_TRIAL_GUIDE.md](LIVE_TRIAL_GUIDE.md) (Memory Zones walkthrough, copy-safe prompts, Phase 6 sandbox checks) for fresh-clone onboarding.
