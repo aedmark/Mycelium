@@ -18,7 +18,7 @@ def _asgi_request(app, method: str, path: str, body: dict | None = None) -> tupl
         async def receive():
             nonlocal sent
             if sent:
-                return {"type": "http.disconnect"}
+                await asyncio.Event().wait()
             sent = True
             return {"type": "http.request", "body": raw_body, "more_body": False}
 

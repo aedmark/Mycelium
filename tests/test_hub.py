@@ -17,7 +17,9 @@ def _asgi_call(app, method: str, path: str, body: dict | None = None) -> tuple[i
         async def receive():
             nonlocal sent
             if sent:
-                return {"type": "http.disconnect"}
+                # Park subsequent calls so Starlette's FileResponse disconnect listener
+                # doesn't cancel body streaming before the response completes.
+                await asyncio.Event().wait()
             sent = True
             return {"type": "http.request", "body": raw_body, "more_body": False}
 

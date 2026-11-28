@@ -15,8 +15,17 @@ from mycelium.tests.test_chat_api import StubOllama
 def _get_raw(app, path: str) -> tuple[int, bytes, list]:
     async def run():
         msgs = []
+        sent_request = False
+
         async def recv():
-            return {"type": "http.request", "body": b"", "more_body": False}
+            nonlocal sent_request
+            if not sent_request:
+                sent_request = True
+                return {"type": "http.request", "body": b"", "more_body": False}
+            # Park subsequent calls so Starlette's FileResponse disconnect listener yields
+            # until the response finishes and cancels the listener task.
+            await asyncio.Event().wait()
+
         async def send(m):
             msgs.append(m)
         await app(
