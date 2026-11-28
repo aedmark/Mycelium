@@ -115,3 +115,41 @@ room change or a handoff.
 World questions about the room, inventory, pickup origin, and visible exits can be answered directly.
 Lichen keeps its native checkpoint independently of the selected Core Chat attachment.
 [BoneAmanita native Adventure design](https://github.com/aedmark/BoneAmanita/blob/c9068525243b27accbf575685aea628be1ac0d35/docs/FRACTALOS_INTEGRATION.md#native-adventure-state-p13-19-d-059)
+
+## Free Adventure continuity
+
+A Free Adventure turn resolves in two passes. The narrator's validated draft settles the fiction and
+writes the story, then [story_observations.py](../lichen/story_observations.py) reads that same accepted
+prose with a second local call and records what the draft left unstated. The reader returns a `Reading`
+of identifications (an existing participant given a new name) and findings (`appeared`, `departed`,
+`consumed`, `destroyed`), each citing the integer number of one passage from that turn. The prompt lists
+the scene-local entities by reference and the narration split into numbered passages, and the response
+schema is narrowed per turn to the passages that exist and the references the prompt offered, so a
+reading can neither invent a passage nor name an entity it was not shown.
+
+Applying a reading appends `Observation` records (`turn`, `entity_id`, `kind`, `evidence`) and sets
+`reviewed_turn`. Each observation keeps the passage that supports it, which is what `/review` and the
+scene history read later. The reader can only add to what the prose states: a new participant's label
+must appear verbatim in the cited passage, a revealed name binds to the existing record instead of
+splitting one person into two, and a name another participant already answers to is refused. An explicit
+apposition such as `Shadow, the hooded figure,` binds the name to that person even when the reader
+overlooks it. A consumed or destroyed object must be resolved, empty of contents, and supported by a
+sentence stating the completed outcome rather than an attempt, a threat, or a plan. A reading that breaks
+a rule gets one repair attempt on the same passage; if it fails again the engine keeps the validated
+turn, leaves `reviewed_turn` unset, and offers `/review` beside the input, which reruns the same reading
+without spending stamina on a new beat.
+
+Deterministic checks run without a model and take precedence wherever the prose is explicit. Before the
+reader, `reconcile_presence` registers local approaches, proximity stops, named departures, and returns,
+and `reveal_names` binds a self-introduction only when a dialogue tag, or a pronoun tag whose neighbouring
+sentence names exactly one person, pins the speaker; a bare untagged introduction follows the most
+recently named participant. Player-attributed speech is never an introduction, and a pronoun tag that
+stays ambiguous is left to the reader rather than guessed. Declines print
+`[Lichen] Name reveal declined (<reason>)` so a live run shows how often the fallback was needed.
+[story.py](../lichen/story.py) · [story_presence.py](../lichen/story_presence.py)
+
+Story version 6 carries `observations` and `reviewed_turn`. Opening a pre-6 save replays the deterministic
+passes over the turns since its last scene event, and an imported save whose observation or review turn
+points past its transcript is rejected as invalid. The [checkpoint](../lichen/checkpoint.py) treats
+observations as append-only: `verify_turn` refuses a turn that rewrites an earlier record, and a failed
+write restores the prior state, roster included.
