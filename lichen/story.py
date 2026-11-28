@@ -14,8 +14,9 @@ from mycelium.adventure_snapshot import (
 
 from .inventory import item_name_key
 from .story_objects import (
-    ObjectChange, ObjectEvent, apply_object_changes, claims_condition, conflicts_with_held_object,
-    custody_for_player, describes_condition_change, entity_references, object_is_nearby, without_prior_object_state,
+    CONTAINER_LOCATION, ObjectChange, ObjectEvent, apply_object_changes, claims_condition,
+    conflicts_with_held_object, container_custody, custody_for_player, describes_condition_change,
+    entity_references, is_packed, object_is_nearby, without_prior_object_state,
 )
 from .story_scenes import SceneEvent, SceneProposal, SceneRecord, resolve_scene
 from .turn import Description, TurnRecord, ollama_schema
@@ -106,6 +107,8 @@ location, and detail. Use object_changes for established objects. Every object c
 target (copy the object's o-reference), field (custody, condition, or detail), before (the
 exact current location, status, or detail, or null), and after (the result). For custody use
 player, a present character's c-reference, or a physical placement such as on the counter.
+A container the player carries holds objects whose custody is `in` and its o-reference,
+for example "in o2"; copy that exact value into before when the player takes one out.
 Example: {"target":"o1","field":"custody","before":"on the counter","after":"player"}.
 If an object has a detail_before reference, use it in before when updating its detail.
 Record each actual outcome. Attempts, offers, and guesses leave object_changes empty.
@@ -201,6 +204,18 @@ def player_narration(narration: str) -> str:
     return "\n\n".join(paragraphs)
 
 
+def narrated_release(entry: StoryEntry, narration: str) -> bool:
+    """The GM's prose sets down what the player still holds. A surface phrase is required,
+    so "you lay the letter flat" stays a held object rather than a placement."""
+    target = rf"\b(?:{re.escape(item_name_key(entry.name))})\b"
+    return bool(re.search(
+        r"\byou (?:\w+ly )?(?:set|put|place|lay|drop|leave|rest)\b[^.!?]{0,60}"
+        + target
+        + r"[^.!?]{0,30}\b(?:down|back|aside|behind|beside|under|on|onto|in|into|inside)\b",
+        narration, re.I,
+    ))
+
+
 def narrated_pickup(entry: StoryEntry, action: str, narration: str, *, aliases: tuple[str, ...] = ()) -> bool:
     """Require a completed transfer in the GM's prose, with a resolved target."""
     names = "|".join(re.escape(name) for name in (item_name_key(entry.name), *aliases))
@@ -291,6 +306,27 @@ class Story(TurnRecord):
     def possessions(self) -> list[StoryEntry]:
         return [entry for entry in self.entries if entry.kind == "object" and entry.location == "player"]
 
+    def contents(self, container: StoryEntry) -> list[StoryEntry]:
+        """Objects packed in a carried container, found by the container's identity."""
+        custody = container_custody(container)
+        return [entry for entry in self.entries if entry.kind == "object" and entry.location == custody]
+
+    def moved(self, entry: StoryEntry, location: str, turn: int) -> "Story":
+        """Record one custody change exactly as a narrator proposal would have."""
+        loose = location not in {"player"} and not location.startswith(CONTAINER_LOCATION)
+        updated = entry.model_copy(update={
+            "location": location,
+            # A packed or carried object has no place of its own in the scene.
+            "at_scene": self.scene if loose else None,
+        })
+        event = ObjectEvent(
+            turn=turn, object_id=entry.entry_id, field="custody", before=entry.location, after=location,
+        )
+        return self.model_copy(update={
+            "entries": [updated if held.entry_id == entry.entry_id else held for held in self.entries],
+            "object_events": [*self.object_events, event],
+        })
+
     def scene_name_at(self, turn: int) -> str:
         """Name the scene the player occupied when a saved event happened."""
         names = {scene.scene_id: scene.name for scene in self.scenes}
@@ -321,9 +357,17 @@ class Story(TurnRecord):
             room=SnapshotRoom(id=scene_slug(self.scene), name=self.scene), exits=(),
             visible_items=tuple(SnapshotItem(id=entry.entry_id, name=entry.name)
                                 for entry in objects if entry.location != "player"
+                                and not is_packed(entry.location)
                                 and object_is_nearby(entry, self.entries, self.scene)),
-            inventory=tuple(SnapshotItem(id=entry.entry_id, name=entry.name) for entry in self.possessions),
+            inventory=tuple(self.snapshot_item(entry) for entry in self.possessions),
             last_pickup=last_pickup,
+        )
+
+    def snapshot_item(self, entry: StoryEntry) -> SnapshotItem:
+        """Project a carried object and, if it holds anything, its contents."""
+        return SnapshotItem(
+            id=entry.entry_id, name=entry.name,
+            contents=tuple(self.snapshot_item(held) for held in self.contents(entry)),
         )
 
     def scene_payload(self) -> dict:
@@ -335,7 +379,8 @@ class Story(TurnRecord):
                 characters.append({"id": str(entry.entry_id), "name": entry.name, "description": entry.detail})
             elif entry.kind == "fact":
                 notes.append(f"{entry.name}: {entry.detail}" if entry.detail else entry.name)
-            elif entry.kind == "object" and entry.location != "player" and object_is_nearby(entry, self.entries, self.scene):
+            elif (entry.kind == "object" and entry.location != "player" and not is_packed(entry.location)
+                  and object_is_nearby(entry, self.entries, self.scene)):
                 condition = entry.status.capitalize() if entry.status in {"open", "sealed"} else None
                 label = f"{condition} {entry.name.lower()}" if condition else entry.name
                 if entry.status and not condition:
@@ -445,13 +490,21 @@ class Story(TurnRecord):
             settled = current[item.entry_id]
             if (item.location == settled.location == "player"
                     and conflicts_with_held_object(narration, item.name)):
-                raise ValueError(f"The player holds {item.name}. Continue from its current custody.")
+                raise ValueError(
+                    f"The player holds {item.name}. Record a custody change if they set it down. "
+                    "Continue from its current custody."
+                )
             last_word = name.rsplit(maxsplit=1)[-1]
             references = (name, last_word) if last_word != name and last_words[last_word] == 1 else (name,)
             # "the letter" names "Sealed letter" when no other object shares that word.
             if (narrated_pickup(item, action, narration, aliases=references[1:])
                     and settled.location != "player"):
                 raise ValueError(f"Include an object_changes custody change when the player takes {item.name}.")
+            # A narrated set-down needs the same custody record as a narrated pickup.
+            if (item.location == settled.location == "player" and narrated_release(item, narration)):
+                raise ValueError(
+                    f"Include an object_changes custody change when the player sets {item.name} down."
+                )
             if settled.status == item.status and describes_condition_change(narration, references):
                 raise ValueError(f"Include an object_changes condition change for the narrated change to {item.name}.")
             for event in reversed(story.object_events):

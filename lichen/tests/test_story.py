@@ -1,6 +1,7 @@
 import asyncio
 import json
 import sqlite3
+from datetime import datetime, timezone
 from unittest.mock import Mock
 from uuid import uuid4
 
@@ -9,6 +10,7 @@ import pytest
 from lichen import checkpoint
 from lichen.engine import LichenEngine
 from lichen.story import Story, StoryEntry
+from lichen.story_context import narrator_context
 from mycelium.tests.test_chat_api import post_chat
 
 LAST_TABLE_PICKUP = (
@@ -362,8 +364,122 @@ def test_object_references_disambiguate_identical_names_and_reject_a_stale_batch
             change("custody", "player", "on a shelf", "o1"),
         ]
     )
-    assert engine.process_input("I set the keys down.").startswith("[System]")
+    assert engine.process_input("I leave both keys on the shelf.").startswith("[System]")
     assert checkpoint.capture(engine) == before
+
+
+def free_custody(path):
+    engine = LichenEngine(str(path))
+    engine.mode = "free"
+    key = StoryEntry(kind="object", name="Brass Key", location="player")
+    flask = StoryEntry(kind="object", name="Flask", location="player")
+    engine.story = Story(scene="Workshop", entries=[key, flask])
+    engine.llm = Mock()
+    return engine, key, flask
+
+
+def test_free_adventure_packs_and_sets_items_down_like_text_mode(tmp_path):
+    engine, key, flask = free_custody(tmp_path / "custody.db")
+    assert engine.process_input("Put the brass key in the flask.") == "[System] You pack Brass Key in Flask."
+    assert engine.process_input("What am I carrying?") == "You're carrying Flask (holds Brass Key)."
+    held = next(entry for entry in engine.story.entries if entry.name == "Flask")
+    assert engine.story.entries[0].location == f"in:{flask.entry_id}"
+    assert [item.entry_id for item in engine.story.contents(held)] == [key.entry_id]
+
+    snapshot = engine.story.snapshot(datetime.now(timezone.utc))
+    assert snapshot.visible_items == ()
+    packed, = snapshot.inventory
+    assert (packed.name, [item.name for item in packed.contents]) == ("Flask", ["Brass Key"])
+    context, _ = narrator_context(engine.story, engine.transcript, "Hide the key.")
+    assert '"location":"in o2"' in context
+
+    assert engine.process_input("Set the brass key down.") == (
+        "[System] Brass Key is in Flask. Take it out first."
+    )
+    assert engine.process_input("Take the brass key out of the flask.") == (
+        "[System] You take Brass Key from Flask."
+    )
+    assert engine.process_input("Put the brass key in the flask.") == "[System] You pack Brass Key in Flask."
+    assert engine.process_input("Set the flask down on the bench.") == "[System] You set Flask down on the bench."
+    engine.llm.generate.assert_not_called()
+
+    resumed = LichenEngine(str(engine.store.path))
+    placed = next(entry for entry in resumed.story.entries if entry.name == "Flask")
+    assert (placed.location, placed.at_scene) == ("on the bench", "Workshop")
+    assert [item.name for item in resumed.story.contents(placed)] == ["Brass Key"]
+    assert not resumed.story.possessions
+    assert [item.name for item in resumed.story.snapshot(datetime.now(timezone.utc)).visible_items] == ["Flask"]
+
+
+def test_narrator_uses_the_same_container_custody_and_refuses_a_loose_container(tmp_path):
+    engine, key, flask = free_custody(tmp_path / "custody.db")
+    engine.llm.generate.return_value = draft(
+        "You tuck the key into the flask.", object_changes=[change("custody", "player", "in o2", "o1")]
+    )
+    assert "Brass Key is now in Flask." in engine.process_input("I hide the key inside the flask.")
+    held = next(entry for entry in engine.story.entries if entry.name == "Flask")
+    assert engine.story.entries[0].location == f"in:{flask.entry_id}"
+    assert [item.entry_id for item in engine.story.contents(held)] == [key.entry_id]
+    assert engine.story.object_events[-1].after == f"in:{flask.entry_id}"
+
+    engine.llm.generate.return_value = draft(
+        "You shake the key into your palm.", object_changes=[change("custody", "in o2", "player", "o1")]
+    )
+    assert "palm" in engine.process_input("I shake the key out of the flask.")
+    assert [entry.name for entry in engine.story.possessions] == ["Brass Key", "Flask"]
+
+    engine.story = engine.story.model_copy(update={"entries": [
+        *engine.story.entries,
+        StoryEntry(kind="object", name="Crate", location="in the corner", at_scene="Workshop"),
+    ]})
+    before = checkpoint.capture(engine)
+    engine.llm.generate.return_value = draft(
+        "You drop the key into the crate.", object_changes=[change("custody", "player", "in o3", "o1")]
+    )
+    assert "couldn't continue" in engine.process_input("I put the key in the crate.")
+    assert checkpoint.capture(engine) == before
+    assert [entry.name for entry in engine.story.possessions] == ["Brass Key", "Flask"]
+
+
+def test_free_narrator_must_record_a_narrated_set_down(tmp_path):
+    engine, key, _ = free_custody(tmp_path / "release.db")
+    engine.story = engine.story.model_copy(update={"entries": [key]})
+    engine.llm.generate.side_effect = [
+        draft("You drop the brass key behind the counter."),
+        draft("You drop the brass key behind the counter.",
+              object_changes=[change("custody", "player", "behind the counter", "o1")]),
+    ]
+    reply = engine.process_input("I leave the key on the counter.")
+    assert "Brass Key is now behind the counter." in reply
+    assert key.entry_id == engine.story.entries[0].entry_id
+    assert (engine.story.entries[0].location, engine.story.entries[0].at_scene) == (
+        "behind the counter", "Workshop"
+    )
+    assert not engine.story.possessions
+    assert "Include an object_changes custody change when the player sets Brass Key down." in (
+        engine.llm.generate.call_args.args[0]
+    )
+
+    resumed = LichenEngine(str(engine.store.path))
+    assert [(entry.name, entry.location) for entry in resumed.story.entries] == [
+        ("Brass Key", "behind the counter")
+    ]
+    assert [item.name for item in resumed.story.snapshot(datetime.now(timezone.utc)).visible_items] == [
+        "Brass Key"
+    ]
+
+
+def test_free_sidebar_lists_what_each_carried_container_holds(tmp_path, monkeypatch):
+    monkeypatch.setenv("LICHEN_DB", str(tmp_path / "active.db"))
+    from lichen import api
+
+    engine, _, _ = free_custody(tmp_path / "active.db")
+    monkeypatch.setattr(api, "engine", engine)
+    engine.process_input("Put the brass key in the flask.")
+    state = api.state_payload()
+    assert state["inventory"] == ["Flask"]
+    assert state["inventory_items"] == [{"name": "Flask", "contents": ["Brass Key"]}]
+    assert state["room"]["name"] == "Workshop"
 
 
 def test_legacy_last_table_checkpoint_uses_the_opening_action_instead_of_a_later_recap(tmp_path):

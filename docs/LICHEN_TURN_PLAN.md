@@ -338,6 +338,23 @@ Offline coverage includes another pair of scenes linked by a clue, a blocked jou
 origin, an omitted return transition, and rollback of a scene and pickup together.
 All 117 package tests passed.
 
+### Free Adventure custody parity
+
+Typed carrying no longer belongs to one mode. A packed object stores its custody on the object entry as
+`in:<container entry id>`, so the story record remains the only list of what the player holds, and a
+set-down object returns to the scene with the surface as its location. The typed commands reuse Text
+Adventure's patterns and refusals without a model call, and the narrator can pack or unpack by container
+reference. Inventory, the sidebar payload, and the read-only snapshot walk the contents, and a packed
+object stops being reported as loose scenery. Offline coverage packs and places across a restart, checks
+the narrator's container reference, and refuses a container the player is not carrying.
+
+A narrated set-down is now a proposal rather than a contradiction. The structured turn carries `placement`
+with one carried item ID and the surface phrase, and the engine applies the typed rule before committing the
+turn. Free Adventure already accepts physical custody for a held object; its consistency check now asks for
+that change instead of only reporting that the player still holds the item. Offline coverage places a carried
+item in Text Adventure with a room-level effect and a restart, refuses an item ID the player does not carry,
+and rejects a Free Adventure beat that narrates a drop with no custody change.
+
 ### Free Adventure narrative beats
 
 Write a single passage that resolves the immediate action, gives its consequence room when

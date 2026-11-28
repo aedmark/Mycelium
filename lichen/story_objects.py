@@ -20,6 +20,9 @@ ObjectField = Literal["custody", "condition", "detail"]
 ENTRY_FIELD = {"custody": "location", "condition": "status", "detail": "detail"}
 REF = re.compile(r"[oc]\d+")
 NPC_LOCATION = "holder:"
+# Custody inside a carried container names its holder by identity, not by label.
+CONTAINER_LOCATION = "in:"
+CONTAINER_REF = re.compile(r"in ([oc]\d+)\Z")
 SHORT_VALUE = TypeAdapter(Label)
 DETAIL_WINDOW = 240
 CONDITION_VERB = (
@@ -55,10 +58,24 @@ def entity_references(entries: Iterable["StoryEntry"]) -> dict[str, "StoryEntry"
     return references
 
 
+def container_custody(container: "StoryEntry") -> str:
+    return CONTAINER_LOCATION + str(container.entry_id)
+
+
+def is_packed(location: str | None) -> bool:
+    """A packed object is carried in a container, so it is not loose in the scene."""
+    return bool(location and location.startswith(CONTAINER_LOCATION))
+
+
 def custody_for_prompt(location: str | None, references: dict[str, "StoryEntry"]) -> str | None:
     if location and location.startswith(NPC_LOCATION):
         holder_id = location.removeprefix(NPC_LOCATION)
         return next((ref for ref, entry in references.items() if str(entry.entry_id) == holder_id), location)
+    if is_packed(location):
+        # "in o3" is what the narrator copies back into before when it unpacks.
+        holder_id = location.removeprefix(CONTAINER_LOCATION)
+        holder = next((ref for ref, entry in references.items() if str(entry.entry_id) == holder_id), None)
+        return f"in {holder}" if holder else None
     return location
 
 
@@ -67,6 +84,10 @@ def custody_for_player(location: str | None, entries: Iterable["StoryEntry"]) ->
         holder_id = location.removeprefix(NPC_LOCATION)
         holder = next((entry.name for entry in entries if str(entry.entry_id) == holder_id), None)
         return f"with {holder}" if holder else None
+    if is_packed(location):
+        holder_id = location.removeprefix(CONTAINER_LOCATION)
+        holder = next((entry.name for entry in entries if str(entry.entry_id) == holder_id), None)
+        return f"in {holder}" if holder else None
     return location
 
 
@@ -123,7 +144,13 @@ def apply_object_changes(
                 ):
                     raise ValueError("Use a present character as the new holder.")
                 after = NPC_LOCATION + str(holder.entry_id)
-            elif REF.fullmatch(after) or after.startswith(NPC_LOCATION):
+            elif packed := CONTAINER_REF.fullmatch(after):
+                container = references.get(packed[1])
+                if container is None or container.kind != "object" or container.location != "player":
+                    raise ValueError("Pack into a container the player carries.")
+                after = container_custody(container)
+                fields["at_scene"] = None
+            elif REF.fullmatch(after) or after.startswith(NPC_LOCATION) or is_packed(after):
                 raise ValueError("Use a known character reference, player, or a physical placement.")
             fields["at_scene"] = scene if after != "player" else None
         elif change.field == "condition":

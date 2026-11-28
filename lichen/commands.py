@@ -7,8 +7,10 @@ from pydantic import ValidationError
 from mycelium.adventure_snapshot import (
     AdventureSnapshot, SnapshotExit, SnapshotItem, SnapshotPickup, SnapshotRoom,
 )
-from .inventory import GordonKnot, Item, item_name_key
+from .inventory import CONTAINER_SLOTS, GordonKnot, Item, item_name_key
 from .cartographer import BLOCKED, OPPOSITE, Cartographer, Room, label_parts
+from .story import Story, StoryEntry
+from .story_objects import container_custody
 from .turn import HandoffDraft, PendingTransfer
 
 
@@ -56,7 +58,6 @@ PLACE = re.compile(r"^(?:i\s+)?(?:drop|place)\s+(?P<item>.+?)[.!]?$", re.I)
 PREPOSITION_IN_NAME = re.compile(
     r"\b(?:in|into|inside|on|onto|from|out of|under|behind|beside)\b", re.I
 )
-CONTAINER_SLOTS = 4
 
 class CommandProcessor:
     """
@@ -582,3 +583,141 @@ class CommandProcessor:
     def _container(self, name: str) -> Item | None:
         matches = self._carried_items(name)
         return matches[0] if len(matches) == 1 else None
+
+
+class StoryCustody:
+    """Typed carrying commands for Free Adventure's story objects.
+
+    The rules are the same ones CommandProcessor applies to the map inventory:
+    a container must be carried, a packed item must come out before it moves,
+    and a set-down item returns to the scene with its surface as placement.
+    Custody is stored on the object entry, so no second list can drift.
+    """
+
+    def __init__(self, story: Story, turn: int, max_slots: int = 10):
+        self.story = story
+        self.turn = turn
+        self.max_slots = max_slots
+
+    def execute(self, text: str) -> tuple[Story, str] | None:
+        if "?" in text or any(word.casefold() in {"and", "then", "or"} for word in text.split()):
+            return None
+        action = text.strip()
+        if match := PACK_INTO.fullmatch(action):
+            return self._pack(match["item"], match["container"])
+        if match := UNPACK_FROM.fullmatch(action):
+            return self._unpack(match["item"], match["container"])
+        if match := EMPTY_CONTAINER.fullmatch(action):
+            return self._empty(match["container"])
+        if match := PLACE_ON.fullmatch(action):
+            return self._place(match["item"], f"{match['where']} {match['surface']}")
+        if match := PLACE_DOWN.fullmatch(action):
+            return self._place(match["item"], None)
+        if match := PLACE.fullmatch(action):
+            return self._place(match["item"], None)
+        return None
+
+    def _carried(self, name: str) -> list[StoryEntry]:
+        return self._named(
+            [entry for entry in self.story.entries
+             if entry.kind == "object" and entry.location == "player"],
+            name,
+        )
+
+    def _held(self, name: str) -> StoryEntry | None:
+        matches = self._carried(name)
+        return matches[0] if len(matches) == 1 else None
+
+    def _packed(self, name: str) -> tuple[StoryEntry, StoryEntry] | None:
+        for container in self.story.possessions:
+            for held in self.story.contents(container):
+                if self._named([held], name):
+                    return held, container
+        return None
+
+    def _pack(self, item_name: str, container_name: str) -> tuple[Story, str] | None:
+        container = self._held(container_name)
+        if container is None:
+            # A crate, a drawer, or someone else's pack belongs to the narrator.
+            return None
+        matches = self._carried(item_name)
+        item = matches[0] if len(matches) == 1 else None
+        if item is None:
+            if packed := self._packed(item_name):
+                return self.story, f"[System] {packed[0].name} is in {packed[1].name}. Take it out first."
+            return self.story, f"[System] You aren't carrying {item_name.strip()}."
+        if item.entry_id == container.entry_id:
+            return self.story, "[System] A container cannot hold itself."
+        if self.story.contents(item):
+            return self.story, f"[System] {item.name} holds something. Empty it first."
+        if len(self.story.contents(container)) >= CONTAINER_SLOTS:
+            return self.story, f"[System] {container.name} is full."
+        return (
+            self.story.moved(item, container_custody(container), self.turn),
+            f"[System] You pack {item.name} in {container.name}.",
+        )
+
+    def _unpack(self, item_name: str, container_name: str) -> tuple[Story, str] | None:
+        container = self._held(container_name)
+        if container is None:
+            return None
+        held = self.story.contents(container)
+        if not held:
+            return self.story, f"[System] {container.name} is empty."
+        matches = self._named(held, item_name)
+        if not matches:
+            return self.story, f"[System] {item_name.strip()} isn't in {container.name}."
+        if self._free_slots(self.story) <= 0:
+            return self.story, "[System] You have no free hands for that."
+        item = matches[0]
+        return (
+            self.story.moved(item, "player", self.turn),
+            f"[System] You take {item.name} from {container.name}.",
+        )
+
+    def _empty(self, container_name: str) -> tuple[Story, str] | None:
+        container = self._held(container_name)
+        if container is None:
+            return None
+        held = self.story.contents(container)
+        if not held:
+            return self.story, f"[System] {container.name} is empty."
+        story, taken = self.story, []
+        for item in held:
+            if self._free_slots(story) <= 0:
+                break
+            story = story.moved(item, "player", self.turn)
+            taken.append(item.name)
+        if not taken:
+            return self.story, "[System] You have no free hands for that."
+        left = [item.name for item in story.contents(container)]
+        return story, (
+            f"[System] You empty {container.name}: {', '.join(taken)}."
+            + (f" {', '.join(left)} stays inside." if left else "")
+        )
+
+    def _place(self, item_name: str, surface: str | None) -> tuple[Story, str] | None:
+        if PREPOSITION_IN_NAME.search(item_name):
+            # A phrase that names a preposition is a sentence for the narrator.
+            return None
+        matches = self._carried(item_name)
+        item = matches[0] if len(matches) == 1 else None
+        if item is None:
+            if packed := self._packed(item_name):
+                return self.story, f"[System] {packed[0].name} is in {packed[1].name}. Take it out first."
+            return self.story, f"[System] You aren't carrying {item_name.strip()}."
+        placement = (surface or "").strip() or "on the ground"
+        # The scene is the only receiver, and the surface is the placement label.
+        return (
+            self.story.moved(item, placement, self.turn),
+            f"[System] You set {item.name} down {placement}.",
+        )
+
+    def _free_slots(self, story: Story) -> int:
+        return self.max_slots - len(story.possessions)
+
+    @staticmethod
+    def _named(entries: list[StoryEntry], name: str) -> list[StoryEntry]:
+        key = item_name_key(name)
+        matches = [entry for entry in entries if item_name_key(entry.name) == key]
+        return matches or [entry for entry in entries if item_name_key(entry.name).endswith(f" {key}")]

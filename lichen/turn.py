@@ -63,12 +63,19 @@ class ContainerDraft(TurnRecord):
     container_id: UUID
 
 
+class PlacementDraft(TurnRecord):
+    item_id: UUID
+    # The surface phrase the player used, such as "on the bench".
+    placement: Label
+
+
 class AdventureTurn(TurnRecord):
     narration: Description
     room: RoomDraft | None
     handoff: HandoffDraft | None
     characters: list[CharacterDraft] = Field(default_factory=list, max_length=12)
     containers: list[ContainerDraft] = Field(default_factory=list, max_length=4)
+    placement: PlacementDraft | None = None
 
     @classmethod
     def decode(cls, raw: str) -> "AdventureTurn":
@@ -113,7 +120,9 @@ def ollama_schema(value):
 TURN_SCHEMA = ollama_schema(AdventureTurn.model_json_schema())
 TURN_SCHEMA["required"].append("characters")
 OBSERVATION_SCHEMA = {
-    **TURN_SCHEMA, "properties": {**TURN_SCHEMA["properties"], "handoff": {"type": "null"}}
+    **TURN_SCHEMA, "properties": {
+        **TURN_SCHEMA["properties"], "handoff": {"type": "null"}, "placement": {"type": "null"},
+    }
 }
 SOCIAL_TURN_SCHEMA = {
     **OBSERVATION_SCHEMA, "properties": {**OBSERVATION_SCHEMA["properties"], "room": {"type": "null"}}

@@ -70,7 +70,10 @@ def state_payload():
     if engine.story is not None:
         room = engine.story.scene_payload()
         inventory = [entry.name for entry in engine.story.possessions]
-        inventory_items = [{"name": entry.name, "contents": []} for entry in engine.story.possessions]
+        inventory_items = [
+            {"name": entry.name, "contents": [held.name for held in engine.story.contents(entry)]}
+            for entry in engine.story.possessions
+        ]
     starter_actions = list(STARTER_ACTIONS[engine.mode]) if (
         engine.mode and engine.seeded_opening and len(engine.transcript) == 1 and not engine.visible_from
     ) else []

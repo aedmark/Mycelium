@@ -9,9 +9,10 @@ from lichen.engine import LichenEngine
 from lichen.turn import TURN_SCHEMA
 
 
-def turn(*, narration="The guard waits.", room=None, handoff=None, containers=()):
+def turn(*, narration="The guard waits.", room=None, handoff=None, containers=(), placement=None):
     return json.dumps({
         "narration": narration, "room": room, "handoff": handoff, "containers": list(containers),
+        "placement": placement,
     })
 
 
@@ -51,6 +52,51 @@ def test_key_and_stick_are_resolved_from_structured_items(tmp_path):
     assert resumed.inventory.has("Tarnished Key")
     assert resumed.inventory.has("Gnarled Stick")
     assert not resumed.cmd_processor.snapshot().visible_items
+
+
+def test_structured_turn_sets_a_carried_item_down_with_a_placement(tmp_path):
+    path = tmp_path / "place.db"
+    engine = adventure(path)
+    engine.start_adventure("text", None)
+    engine.llm = Mock()
+    assert "picked up Brass Key" in engine.process_input("Take the brass key.")
+    key = engine.inventory.get_item("Brass Key")
+    engine.llm.generate.return_value = turn(
+        narration="You set the key on the bench and step back.",
+        placement={"item_id": str(key.item_id), "placement": "on the bench"},
+    )
+    reply = engine.process_input("I leave the key on the bench.")
+    assert reply.endswith("You set Brass Key down on the bench.")
+    assert not engine.inventory.has("Brass Key")
+    room_slug = engine.cartographer.current_room
+    assert [(item.name, item.description) for item in engine.cartographer.get_room(room_slug).items] == [
+        ("Brass Key", "on the bench")
+    ]
+    assert [item.name for item in engine.cmd_processor.snapshot().visible_items] == ["Brass Key"]
+
+    resumed = adventure(path)
+    placed = resumed.cartographer.get_room(resumed.cartographer.current_room).items
+    assert [(item.name, item.description) for item in placed] == [("Brass Key", "on the bench")]
+    assert not resumed.inventory.has("Brass Key")
+
+
+def test_placement_proposal_is_refused_for_an_item_the_player_does_not_carry(tmp_path):
+    path = tmp_path / "place.db"
+    engine = adventure(path)
+    engine.start_adventure("text", None)
+    compiler = Mock()
+    engine.llm = compiler
+    compass = engine.inventory.get_item("Compass")
+    compiler.generate.side_effect = [
+        turn(narration="You set the compass on the bench.",
+             placement={"item_id": str(uuid4()), "placement": "on the bench"}),
+        turn(narration="You set the compass on the bench.",
+             placement={"item_id": str(compass.item_id), "placement": "on the bench"}),
+    ]
+    reply = engine.process_input("I leave the compass on the bench.")
+    assert reply.endswith("You set Compass down on the bench.")
+    assert "Set down only an item_id the player carries." in compiler.generate.call_args.args[0]
+    assert not engine.inventory.has("Compass")
 
 
 def test_structured_turn_packs_and_unpacks_through_the_container_rules(tmp_path):

@@ -195,3 +195,41 @@ Completed milestone 3 of the proposed BoneAmanita pulls.
   lighthouse prompt in one sentence. Both spent 1.2 ATP, so a technical answer stays usable at low ATP.
 - The parent's live low-energy reply was not compared here: its checkout sits outside this repository.
   The comparison in the record is the parent's brief reply and Lichen's tested low-stamina beat.
+
+### Session 15 (2026-11-27)
+
+Completed milestone 4 of the proposed BoneAmanita pulls.
+
+- An ordinary fact now belongs to the chat that recorded it (D-008). Core Chat reads up to three older turns
+  out of that chat's own stored transcript by word overlap, names each turn's position, and says a later
+  turn outweighs an earlier one, so a renamed plant stays resolvable beside its old name.
+- Nothing is indexed or embedded and no second copy is written, so deleting a chat removes the only copy.
+  Recall stays inside one chat, ignores filler words, excerpts each field to 300 characters, and is skipped
+  when the six-exchange window already carries the answer or a snapshot answers a pickup directly.
+- New offline tests cover an old fact, a later correction, a deferred question, the same name in another
+  chat, an attached snapshot, restart, and deletion. They also check the three-turn bound, the excerpt
+  limit, and a stopword-only question recalling nothing. The four offline suites reported 160 passed.
+- [OBSERVED] A matched live pair on `gemma4:12b` shared one twelve-turn history and three probes. With the
+  window alone the model denied ever hearing the fern's name; with recall it answered "You originally
+  called the fern Juniper, but your niece renamed it Basil." The deferred-question probe did not separate
+  the arms, because turn 8 inside the window already referred to the March trip. Neither arm invented the
+  pot. Recall added about 900 characters to a 2,500-character prompt and one call per probe.
+- [OBSERVED] A deterministic paraphrase probe used twelve turns outside the window and fourteen questions.
+  Inflected word forms sharing a four-letter stem raised finding the right older turn from 9/14 to 11/14
+  and first place from 6/14 to 8/14, with no previously found turn lost. The three misses share no word with
+  the turn that holds the answer, which is the case for an embedding later.
+  [Paraphrase probe](RECALL_RESULTS.md#paraphrase-probe)
+- [OBSERVED] A local `nomic-embed-text` trial ranked the right turn first in 33 of 34 paraphrases, including
+  both pure synonyms the stem scorer misses, at 7 ms per question. It was not adopted: on a thirty-turn
+  calibration battery an absent-topic question scored 0.684 while a genuine paraphrase scored 0.508, so a
+  similarity floor either keeps 2/34 paraphrases or admits most absent topics. Ranking is useful; confidence
+  is not, and vectors would need a second copy beside the transcript.
+  [Embedding trial](RECALL_RESULTS.md#embedding-trial)
+- [OBSERVED] Rewriting the question into the transcript's words, with a single `NONE` refusal sentinel, found
+  both word-stem misses and added no false evidence (34/34 paraphrases, 12/30 absent topics unchanged) at
+  0.57 s per question. Without the sentinel the refusal prose itself matched turns and absent-topic evidence
+  rose to 30/30, so any wiring must keep the sentinel contract.
+  [Rewrite trial](RECALL_RESULTS.md#query-rewriting-trial)
+- The maintainer has not read the pair yet; the recorded judgment is this session's reading.
+  [Recall trial](RECALL_RESULTS.md)
+

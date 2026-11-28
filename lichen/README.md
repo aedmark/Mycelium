@@ -29,14 +29,18 @@ earlier turns in the terminal while keeping them in Play history and available f
 
 ### Turn rules
 
-Text Adventure uses structured proposals for rooms, routes, and
-handoffs. If a transfer is ambiguous, Lichen saves the offer and lets you answer after checking
-inventory or restarting. Try a separate `LICHEN_DB` if you want a fresh playthrough.
+Text Adventure uses structured proposals for rooms, routes,
+handoffs, packing, and placements. If a transfer is ambiguous, Lichen saves the offer and lets you answer
+after checking inventory or restarting. A narrated set-down names the carried item and its surface, and
+Lichen moves it into the room with the typed rule. Try a separate `LICHEN_DB` if you want a fresh playthrough.
 The Characters sidebar lists the characters recorded in the current room. Names learned during
 play update the existing character when the narrator supplies their known identity. The Inventory
 sidebar names what each carried container holds, so a packed key stays visible without a command.
 
 Free Adventure saves the scene, characters, clues, and significant inventory with the transcript.
+Its carrying rules match Text Adventure: `put … in …`, `take … from …`, `unpack …`, and
+`set … down on …` apply to the objects the story records, so a packed flask lists what it holds in
+**Inventory** and the sidebar and can be set down in the scene again.
 The GM resolves travel and other attempts. A narrated arrival changes the active scene, and a
 completed pickup appears in **Inventory**. The narrator uses a bounded view of the scene, two
 recent exchanges, and relevant notes and earlier exchanges retrieved from the saved adventure.

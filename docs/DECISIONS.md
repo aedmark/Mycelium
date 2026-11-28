@@ -101,6 +101,26 @@ player-written openings that reads 16 of 24 expected props with no scenery false
 so widening a class needs its own evidence rather than another regex.
 [Coverage and replay](archive/PREMISE_COVERAGE_RESULTS.md)
 
+## D-011 Carry items by custody in Free Adventure too (2026-11-27, accepted)
+
+Containers and placement shipped for Text Adventure only, so the same sentence meant a command in one mode and
+prose in the other. Free Adventure's object entries already record where a thing is, so a packed item's
+`location` is `in:<container entry id>` and no second inventory list exists to drift. Typed pack, unpack, empty,
+and set-down reuse Text Adventure's patterns and refusals, and the narrator sees a carried container as an
+object reference (`in o3`) it can copy back into `before`. Placement moves the entry to the current scene with
+the surface as its location. The Story version stays 5: an older save simply has no packed objects, and a
+missing holder reads as custody the narrator must clarify.
+
+## D-012 Let the narrator propose a placement (2026-11-27, accepted)
+
+D-009 left placement to typed commands, so structured prose could say the player set a knife down while the
+knife stayed in inventory. The structured turn now carries `placement`: one carried `item_id` and the surface
+phrase the player used. Lichen applies the same rule as `set … down`, keeps the item ID in the room, writes
+"You set … down …", and records no pickup because a placement is not an acquisition. A placement cannot ride
+with a room change or a handoff, because the current room is the only receiver, and observation and social
+turns cannot place. Free Adventure already stored physical custody in its custody field; it now requires that
+change when the prose sets a held item down instead of only warning that the player still holds it.
+
 ## Open questions
 
 - **Q-003** Which BoneAmanita behaviors should be carried over after the first Conversation comparison, and which saves or exports need migration?

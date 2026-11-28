@@ -3,6 +3,10 @@ from typing import List, Optional
 from uuid import UUID, uuid4
 
 
+# One carrying rule for both play modes: a container holds no more than a few things.
+CONTAINER_SLOTS = 4
+
+
 def item_name_key(name: str) -> str:
     normalized = " ".join(name.casefold().split())
     article, _, rest = normalized.partition(" ")

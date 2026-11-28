@@ -18,10 +18,13 @@ fixed context budget.
 The launch flag supplies the mode for an older active checkpoint during its first upgrade.
 A premise that hands something over now seeds that prop in both modes: a takeable item and any named
 passage in Text Adventure, and an addressable object with a custody field in Free Adventure.
-Text Adventure also carries packed containers: an item packed into a carried container keeps its identity
+Lichen also carries packed containers: an item packed into a carried container keeps its identity
 across rooms, a save, and a server restart, and can be taken back out. The read-only snapshot reports what
 each container holds, the sidebar shows it under the container's entry, and the narrator can propose a pack
-under the same custody rules as a typed command.
+under the same custody rules as a typed command. Free Adventure applies the same typed pack, unpack, and
+set-down rules to its story objects, storing packed custody inside the object record itself. A narrated
+set-down now has a proposal in both modes: a structured `placement` in Text Adventure and a required custody
+change in Free Adventure.
 
 All three fruiting bodies run generation off the event loop. A shared turn guard leases the world to one
 turn at a time: overlapping requests are refused, a turn that outlives its lease cannot commit, and a
@@ -72,48 +75,12 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 4. Read the new low-ATP behavior beside the parent's brief low-energy reply in the sibling
    BoneAmanita checkout.
 5. Keep Free Adventure in preview until a premise the narrator did not pre-describe behaves the same way. Two
-   premises have now been played in both modes.
+   premises have now been played in both modes, and typed carrying now matches Text Adventure, but a live
+   free-mode run that packs and sets down an object the narrator introduced is still owed.
 
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 15 (2026-11-27)
-
-Completed milestone 4 of the proposed BoneAmanita pulls.
-
-- An ordinary fact now belongs to the chat that recorded it (D-008). Core Chat reads up to three older turns
-  out of that chat's own stored transcript by word overlap, names each turn's position, and says a later
-  turn outweighs an earlier one, so a renamed plant stays resolvable beside its old name.
-- Nothing is indexed or embedded and no second copy is written, so deleting a chat removes the only copy.
-  Recall stays inside one chat, ignores filler words, excerpts each field to 300 characters, and is skipped
-  when the six-exchange window already carries the answer or a snapshot answers a pickup directly.
-- New offline tests cover an old fact, a later correction, a deferred question, the same name in another
-  chat, an attached snapshot, restart, and deletion. They also check the three-turn bound, the excerpt
-  limit, and a stopword-only question recalling nothing. The four offline suites reported 160 passed.
-- [OBSERVED] A matched live pair on `gemma4:12b` shared one twelve-turn history and three probes. With the
-  window alone the model denied ever hearing the fern's name; with recall it answered "You originally
-  called the fern Juniper, but your niece renamed it Basil." The deferred-question probe did not separate
-  the arms, because turn 8 inside the window already referred to the March trip. Neither arm invented the
-  pot. Recall added about 900 characters to a 2,500-character prompt and one call per probe.
-- [OBSERVED] A deterministic paraphrase probe used twelve turns outside the window and fourteen questions.
-  Inflected word forms sharing a four-letter stem raised finding the right older turn from 9/14 to 11/14
-  and first place from 6/14 to 8/14, with no previously found turn lost. The three misses share no word with
-  the turn that holds the answer, which is the case for an embedding later.
-  [Paraphrase probe](archive/RECALL_RESULTS.md#paraphrase-probe)
-- [OBSERVED] A local `nomic-embed-text` trial ranked the right turn first in 33 of 34 paraphrases, including
-  both pure synonyms the stem scorer misses, at 7 ms per question. It was not adopted: on a thirty-turn
-  calibration battery an absent-topic question scored 0.684 while a genuine paraphrase scored 0.508, so a
-  similarity floor either keeps 2/34 paraphrases or admits most absent topics. Ranking is useful; confidence
-  is not, and vectors would need a second copy beside the transcript.
-  [Embedding trial](archive/RECALL_RESULTS.md#embedding-trial)
-- [OBSERVED] Rewriting the question into the transcript's words, with a single `NONE` refusal sentinel, found
-  both word-stem misses and added no false evidence (34/34 paraphrases, 12/30 absent topics unchanged) at
-  0.57 s per question. Without the sentinel the refusal prose itself matched turns and absent-topic evidence
-  rose to 30/30, so any wiring must keep the sentinel contract.
-  [Rewrite trial](archive/RECALL_RESULTS.md#query-rewriting-trial)
-- The maintainer has not read the pair yet; the recorded judgment is this session's reading.
-  [Recall trial](archive/RECALL_RESULTS.md)
 
 ### Session 16 (2026-11-27)
 
@@ -296,3 +263,26 @@ Added placement, measured premise coverage, and replayed a second premise in bot
   Possession, action verbs, fire and light, and verbless prepositional states stay out; the corpus is frozen as a
   test. [Coverage and replay](archive/PREMISE_COVERAGE_RESULTS.md)
 - The four offline suites reported 224 passed.
+
+### Session 25 (2026-11-27)
+
+Gave Free Adventure the same carrying rules as Text Adventure.
+
+- [CONTRACT] A packed object in Free Adventure stores its custody as `in:<container entry id>` on the object
+  entry, so the story record stays the only list of what the player holds. Typed `put … in …`, `take … from …`,
+  `unpack …`, and `set … down on …` share Text Adventure's patterns and refusals, and the narrator reads a
+  carried container as `in o3` and writes the same reference back into `before` (D-011).
+- Inventory, the sidebar payload, and the read-only snapshot now walk a Free Adventure container's contents, and
+  a packed item is no longer reported as a loose object in the scene.
+- An existing story-rejection test now says "I leave both keys on the shelf" instead of "I set the keys down",
+  because the second sentence is now a typed placement and no longer reaches the narrator; its stale-batch
+  assertions are unchanged.
+- [CONTRACT] The structured narrator can now propose `placement` (one carried `item_id` and the surface phrase).
+  Lichen applies the typed set-down rule, keeps the item ID in the room, writes the result, and records no
+  pickup. Placement is refused with a room change, with a handoff, on observation and social turns, and before
+  the scene is mapped (D-012). Free Adventure already stored physical custody; its held-object retry now asks
+  for that custody change when the prose sets a held item down.
+- [OBSERVED] The extended schema compiled in local Ollama: `mistral-nemo:latest` returned a placement proposal
+  for a brass key at "on the bench" in 3.54 s, with narration, null room and handoff, and empty lists. The
+  field parses as `PlacementDraft`.
+- The four offline suites reported 230 passed.

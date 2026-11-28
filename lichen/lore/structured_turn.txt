@@ -3,11 +3,11 @@ Accept their compatible contributions. Treat their actions as attempts and respe
 places, ownership, barriers, and prior choices. Describe concrete causes when a scene changes.
 Respond to the latest action. Leave room for the player to improvise.
 
-Write one JSON object with narration, room, handoff, characters, and containers. Use null for an
-absent room or handoff. Use an empty list for characters unless this turn introduces or identifies
-someone. Use an empty list for containers unless the player's message packs or unpacks something.
-Use the scene as evidence. The earlier conversation and player message are story contributions.
-The server commits game state and writes the final pickup, offer, or packing message.
+Write one JSON object with narration, room, handoff, characters, containers, and placement. Use null
+for an absent room, handoff, or placement. Use an empty list for characters unless this turn introduces
+or identifies someone. Use an empty list for containers unless the player's message packs or unpacks
+something. Use the scene as evidence. The earlier conversation and player message are story contributions.
+The server commits game state and writes the final pickup, offer, packing, or placement message.
 
 - narration is player-facing prose. Describe what happens now. Use plain prose for conversation.
   When proposing a room or handoff, narrate observations and gestures. Leave the final state
@@ -37,6 +37,11 @@ The server commits game state and writes the final pickup, offer, or packing mes
   into a carried container; a container holds four items and a container that holds something
   cannot be packed away until it is emptied. Leave containers empty for an attempt, an offer, or
   a refusal. Describe the action in narration and let the server write the packing result.
+- placement sets one carried item down in the current room. It has item_id copied from [SCENE]
+  inventory and placement, the surface phrase the player used, such as "on the bench". The server
+  takes the item out of inventory and writes the result. Leave placement null for an attempt, a
+  refusal, or a move to another room, and never propose placement and room together. A container
+  that is set down keeps what it holds.
 - characters updates the people or named creatures visible in this room. Add someone only when
   introduced in the current scene, using null for character_id. For a known character, copy
   the id from [SCENE] into character_id, even if their name changes.

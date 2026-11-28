@@ -17,9 +17,9 @@ from mycelium.store import HalcyonStore
 from mycelium.llm import OllamaInterface
 from mycelium.turn_guard import TurnTimeout
 
-from lichen.inventory import GordonKnot, item_name_key
+from lichen.inventory import GordonKnot, Item, item_name_key
 from lichen.cartographer import Cartographer, Room
-from lichen.commands import ACCEPT_OFFER, DECLINE_OFFER, CommandProcessor
+from lichen.commands import ACCEPT_OFFER, DECLINE_OFFER, CommandProcessor, StoryCustody
 from lichen import checkpoint
 from lichen.opening import PlayMode, preset_rooms
 from lichen.premise import seed_room, seed_story
@@ -391,9 +391,20 @@ class LichenEngine:
         if action in {
             "inventory", "/inventory", "check my pockets", "what am i carrying", "what do i have",
         }:
-            names = ", ".join(entry.name for entry in self.story.possessions)
-            return f"You're carrying {names}." if names else "You have no recorded possessions."
+            return self._carried_summary()
+        # Packing and placement use the typed rules in both modes; the narrator keeps
+        # custody changes that are part of a scene beat.
+        if command := StoryCustody(self.story, len(self.transcript) + 1, self.inventory.max_slots).execute(text):
+            self.story, reply = command
+            return reply
         return None
+
+    def _carried_summary(self) -> str:
+        names = []
+        for entry in self.story.possessions:
+            held = [item.name for item in self.story.contents(entry)]
+            names.append(f"{entry.name} (holds {', '.join(held)})" if held else entry.name)
+        return f"You're carrying {', '.join(names)}." if names else "You have no recorded possessions."
 
     def _free_turn(self, text: str) -> str:
         recalling = bool(RECALL_REQUEST.match(text))
@@ -575,9 +586,10 @@ class LichenEngine:
                     self.validator.validate(narration)
                     return narration
                 draft, room, transfer, characters = self._validate_turn(raw, text, origin, passage)
-                if social and (room is not None or transfer is not None or draft.containers):
+                if social and (room is not None or transfer is not None or draft.containers
+                               or draft.placement is not None):
                     raise ValueError(
-                        "Resolve this social action in place without a room change, handoff, or packing."
+                        "Resolve this social action in place without a room change, handoff, packing, or placement."
                     )
                 break
             except ValidationError as error:
@@ -603,11 +615,11 @@ class LichenEngine:
         else:
             raise UnresolvedTurn("[System] The narrator couldn't resolve this turn. You can try again.")
 
-        # The inventory change is committed only after the whole draft passed validation.
-        packed = self._apply_containers(draft.containers)
+        # The inventory changes are committed only after the whole draft passed validation.
+        changes = [*self._apply_containers(draft.containers), *self._apply_placement(draft.placement)]
 
-        def with_packing(reply: str) -> str:
-            return "\n\n".join([reply, *packed]) if packed else reply
+        def with_changes(reply: str) -> str:
+            return "\n\n".join([reply, *changes]) if changes else reply
 
         if room is not None:
             if (origin and room.slug != origin.slug and not passage and not route):
@@ -624,21 +636,21 @@ class LichenEngine:
             if origin is not recorded:
                 self.cmd_processor.pending_transfer = None
             if opening_mode == "free":
-                return with_packing(
+                return with_changes(
                     f"## {recorded.name}\n\n{without_scene_heading(draft.narration, recorded.name)}"
                 )
             if origin is not recorded or route:
-                return with_packing(self.cmd_processor.describe_room(recorded))
-            return with_packing(draft.narration)
+                return with_changes(self.cmd_processor.describe_room(recorded))
+            return with_changes(draft.narration)
         if origin and characters is not None:
             origin.characters = characters
         if transfer is not None:
             if self.cmd_processor.explicitly_accepts(text, transfer.item.name):
                 self.cmd_processor.pending_transfer = None
-                return with_packing(self.cmd_processor.accept_transfer(transfer))
+                return with_changes(self.cmd_processor.accept_transfer(transfer))
             self.cmd_processor.pending_transfer = transfer
-            return with_packing(f"Would you like to carry {transfer.item.name} as an item?")
-        return with_packing(draft.narration)
+            return with_changes(f"Would you like to carry {transfer.item.name} as an item?")
+        return with_changes(draft.narration)
 
     def _validate_turn(
         self, raw: str, text: str, origin: Room | None, passage: str | None
@@ -648,8 +660,13 @@ class LichenEngine:
         draft = AdventureTurn.decode(raw)
         self.validator.validate(draft.narration)
         self._check_containers(draft.containers)
+        self._check_placement(draft.placement, origin)
         if draft.room and draft.handoff:
             raise ValueError("Resolve a room change and a handoff on separate turns.")
+        if draft.room and draft.placement:
+            raise ValueError("Resolve a room change and a placement on separate turns.")
+        if draft.handoff and draft.placement:
+            raise ValueError("Resolve a handoff and a placement on separate turns.")
         room = self.cartographer.proposed_room(draft.room) if draft.room else None
         if passage and origin and (room is None or room.slug == origin.slug):
             raise ValueError("Describe the room on the other side of the opening.")
@@ -661,8 +678,10 @@ class LichenEngine:
         if origin is None and room is None:
             raise ValueError("Provide the initial or requested destination room.")
         if origin and OBSERVATION.match(text) and not ROOM_OVERVIEW.fullmatch(text):
-            if draft.containers:
-                raise ValueError("Resolve packing in a normal action, not while examining a feature.")
+            if draft.containers or draft.placement:
+                raise ValueError(
+                    "Resolve packing or setting an item down in a normal action, not while examining a feature."
+                )
             narration = " ".join(re.findall(r"\w+", draft.narration.casefold()))
             overview = self.cmd_processor.describe_room(origin)
             if any(narration == " ".join(re.findall(r"\w+", known.casefold()))
@@ -721,6 +740,21 @@ class LichenEngine:
             raise ValueError(refusal)
         return item, container
 
+    def _placement_item(self, placement) -> Item:
+        item = next(
+            (carried for carried in self.inventory.inventory if carried.item_id == placement.item_id), None
+        )
+        if item is None:
+            raise ValueError("Set down only an item_id the player carries.")
+        return item
+
+    def _check_placement(self, placement, origin: Room | None) -> None:
+        if placement is None:
+            return
+        if origin is None:
+            raise ValueError("Set an item down after the scene is mapped.")
+        self._placement_item(placement)
+
     def _check_containers(self, changes) -> None:
         seen = set()
         for change in changes:
@@ -741,6 +775,18 @@ class LichenEngine:
                 self.cmd_processor.unpack(item, container)
                 lines.append(f"You take {item.name} from {container.name}.")
         return lines
+
+    def _apply_placement(self, placement) -> list[str]:
+        """Set a carried item down with the same custody rule as the typed command."""
+        if placement is None:
+            return []
+        room = self.cartographer.get_room(self.cartographer.current_room)
+        item = self._placement_item(placement)
+        item.description = placement.placement
+        self.inventory.inventory.remove(item)
+        room.items.append(item)
+        room.discovered_items.add(item_name_key(item.name))
+        return [f"You set {item.name} down {placement.placement}."]
 
     def _room_matches_turn(self, text: str, room: Room | None) -> bool:
         current = self.cartographer.current_room
