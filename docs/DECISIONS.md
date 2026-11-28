@@ -124,4 +124,8 @@ change when the prose sets a held item down instead of only warning that the pla
 
 ## Open questions
 
-- **Q-003** Which BoneAmanita behaviors should be carried over after the first Conversation comparison, and which saves or exports need migration?
+None.
+
+## Closed questions
+
+- **Q-003 (closed 2026-11-27)** Which BoneAmanita behaviors should be carried over after the first Conversation comparison, and which saves or exports need migration? **Answer:** The comparison ran in P4-04, P4-07, and P4-08, and the carried behaviors are the five completed pulls in the roadmap together with the contracts in D-006 to D-012: the native checkpoint, the structured turn and its lease, stamina and recall behavior, premise seeding, containers, and placement in both modes. No BoneAmanita save, export, or integration client exists in this checkout — the only import path reads Lichen's own `AdventureFile` — so nothing needs migration, and [the transition record](archive/BONEAMANITA_TRANSITION.md) left any migration of real saves to the next project. A real file would get its own compatibility decision before import.

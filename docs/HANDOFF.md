@@ -42,8 +42,9 @@ an attached snapshot as separate fictional context. An opt-in rewrite gate resta
 transcript's own words when that read finds no turn (`MYCELIUM_RECALL_REWRITE=1`); it widens the words the
 search accepts and nothing else, and stays off by default because it spends a model call.
 
-GitHub's default branch is `main`, and the two feature branches that came before it are contained in it.
-Gordon confirmed the intentional removal of `lichen/The Compass Engine.pdf` during the session wrap-up.
+GitHub's remote HEAD is `master`, which now points at the same commit as `main`; the two feature branches are
+contained in `main` as well. Gordon confirmed the intentional removal of `lichen/The Compass Engine.pdf`
+during the session wrap-up.
 
 ## What works
 
@@ -269,9 +270,13 @@ Brought the records up to date and released the accumulated work.
 
 - The merge was a no-op: `feature/chat-sessions`, `feature/lichen-turn-continuity`, and `master` are all
   ancestors of `main`, so `git merge-base --is-ancestor` confirmed nothing waited to land.
-- The audit found stale records rather than missing ones: HANDOFF still reported 92 tests and `master` as
-  the default branch, ROADMAP did not mention containers or placement, ARCHITECTURE described carrying as
-  commands only, and the documentation map listed a `CONTRIBUTING.md` the repository does not have.
+- The audit found stale records rather than missing ones: HANDOFF still reported 92 tests, ROADMAP did not
+  mention containers or placement, ARCHITECTURE described carrying as commands only, and the documentation
+  map listed a `CONTRIBUTING.md` the repository does not have.
+- GitHub's remote HEAD is `master`. It was fast-forwarded from `5c19ca3` to `9e10b46`, so `master` and `main`
+  name the same commit and nothing was deleted. The earlier note that called `main` the default branch was
+  wrong and is corrected here. Q-003 closed with no BoneAmanita migration owed, because no such save, export,
+  or client exists in this checkout.
 - The changelog gained the turn lease, literal rendering, retry messaging, save-version import, Free
   Adventure snapshot export, and the offline-only `pytest` default, all of which had shipped without entries.
 - D-009 now points at D-012, which removed its placement limit, and the 3x manual's fruiting-body entry
