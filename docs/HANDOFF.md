@@ -69,46 +69,6 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 
 [Earlier sessions](archive/SESSION_LOGS.md)
 
-### Session 7 (2026-11-26)
-
-Ran the current Core Chat prompt and a candidate single-pass prompt through the three earlier scenarios and
-a new scenario about a borrowed bike lock. Both used the same model, temperature 0.7, fresh state per
-conversation, and matched seeds 4040 and 4041. The human panel displays seed 4040, the first declared seed.
-The second seed measures variation. Timing, draft trace, prompt text, and mapping are held for the reveal.
-The candidate was injected only into the isolated trial engine.
-
-In Desk plant, the maintainer preferred B on the first two turns and flagged B's contradictory recall
-answer on the third. The sent prompt contained the plant type and name. No overall pair preference was
-recorded.
-
-In Weekend plan, the maintainer preferred A and flagged B's fabricated history. B's first prompt had no
-prior exchanges, and its reply claimed to remember an earlier mention of Oakridge. It also suggested a
-three-hour train journey without support in the conversation.
-
-In Open studio, the maintainer preferred A and flagged B's invented term “yourcelium” in a message
-drafted in the person's voice. The sent prompt did not contain that term. This is a grounding and
-task-adherence failure.
-
-In Bike lock, the maintainer preferred B, flagged A's invented context about Nora, and objected to
-repeating greetings. B's second reply omitted the requested name despite Nora being present in context.
-The [results](archive/SINGLE_PASS_RESULTS.md) preserve the prompt text, mapping, judgments, and measurements.
-
-Ran Gemma 4 12B on both prompts with the same inputs, seeds, and temperature. Reasoning mode was disabled
-for the Gemma run. All 52 replies arrived in one call each. The blind model panel uses the candidate
-prompt for both models and the first declared seed. The [results](archive/MODEL_TRIAL_RESULTS.md) record
-the unblinded mapping and measured summaries.
-
-For the blind model read, the maintainer welcomes follow-up questions that show genuine curiosity or
-help the person move forward. Judge each question in context and respect explicit output requests.
-
-In the model panel's Desk plant pair, the maintainer leaned toward A because it felt like a continuous
-conversation. Its opening felt slightly overfamiliar and helpful by default, while remaining welcome.
-
-In Weekend plan, the maintainer preferred B and found the repeated departure-time question unnecessary
-but minor.
-
-In Open studio, the maintainer strongly preferred A. In Bike lock, the maintainer picked B.
-
 ### Session 8 (2026-11-26)
 
 Completed P4-08 after maintainer approval. The default Core Chat transport sends `gemma4:12b` and
@@ -280,3 +240,22 @@ Wired the rewrite gate behind an opt-in flag.
 - The gate now asks only after the word read comes back empty. Skipping the redundant call keeps 33 of the
   34 paraphrases the miss-only arm of the earlier trial kept, rather than 34, and spends nothing on the
   questions the word read already answers.
+
+### Session 17 (2026-11-27)
+
+Spread the rewrite gate's bound over the whole older history.
+
+- Session 16's stale finding — a sixty-turn chat paying for a `NONE` because the rewrite prompt took the
+  newest forty older turns — is fixed by sampling forty turns evenly across the whole history, keeping both
+  ends. `REWRITE_TURNS_LIMIT` still bounds the prompt at forty turns; only which turns fill it changed, so
+  the measured cost per call does not move.
+- Recall's own read was never truncated, so this closes the one place a long chat could hide its oldest
+  fact. Verified deterministically: on the measured chat's fifty-four older turns, turns 1, 2 and 54 all
+  appear while the prompt stays at forty lines.
+- Re-ran the sixty-exchange measurement: gate off 0.79 s, gate on 0.76 s, paired −0.04 s. The rewrite
+  answered "The sill above the sink faces east." on 8 of 8 turns and evidence appeared every time, where
+  the tail-only prompt had returned `NONE` for 0.47 s. The answer call fell from 0.79 s to 0.38 s because
+  the gate-off arm wrote a denial, so this is not a general speedup — a short answer still pays the 0.37 s
+  rewrite. [After the spread](archive/RECALL_RESULTS.md#the-sixty-turn-chat-after-the-spread)
+- The offline suite reported 180 passed, with the bounded-prompt test now asserting that both ends survive
+  the bound.

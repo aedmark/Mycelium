@@ -66,6 +66,7 @@ fictional context. Word forms that share a four-letter stem count as the same ev
 index. An opt-in gate (`MYCELIUM_RECALL_REWRITE=1`) asks the model to restate the question in the
 transcript's own words or answer `NONE` when that read finds no turn; the restatement only widens the words
 the search accepts, so a refusal, or a model that cannot answer, leaves the word-stem read exactly as it was.
+That transcript is sampled across the whole older history rather than cut to its newest turns.
 [Recall](../mycelium/recall.py) · [Recall trial](archive/RECALL_RESULTS.md)
 
 ## Lichen snapshot handoff

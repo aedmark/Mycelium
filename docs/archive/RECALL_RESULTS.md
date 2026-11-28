@@ -171,9 +171,35 @@ answers and one synonym it misses.
 - [OBSERVED] The first row is the redundancy. The word read already held the turn, the rewrite restated it,
   and the proposition did not change: gate off answered "I don't know which window you are referring to..."
   and gate on answered "The window faces east." — both correct, one after a second model call.
-- [OBSERVED] The rewrite prompt shows only the newest forty older turns, so on the sixty-turn chat the fact
-  at turn 2 was never sent. The gate returned `NONE` and still paid its call; the word read itself scores the
-  whole transcript, so the miss stayed a miss rather than becoming a wrong turn.
+- [OBSERVED] The rewrite prompt showed only the newest forty older turns, so on the sixty-turn chat the
+  fact at turn 2 was never sent. The gate returned `NONE` and still paid its call; the word read itself
+  scores the whole transcript, so the miss stayed a miss rather than becoming a wrong turn.
+- [OBSERVED] Those forty slots now spread evenly over the whole older history instead of taking its tail, and
+  turn 2 reaches the prompt on the sixty-turn chat. The bound itself is unchanged — forty turns at the same
+  field cap — so the measured 0.25–0.46 s per call still bounds it; coverage came from where the slots sit,
+  not from a larger transcript.
+
+### The sixty-turn chat after the spread
+
+2026-11-27, the same `gemma4:12b` setup and the same sixty saved exchanges, re-run so the arms differ only in
+the gate. Eight pairs, warm-up discarded, arms alternating.
+
+| Arm | End to end | Answer call | Rewrite call |
+| --- | --- | --- | --- |
+| Gate off | 0.79 s | 0.79 s | none |
+| Gate on | 0.76 s | 0.38 s | 0.37 s, prompt 2.2 KB over 40 lines |
+| Paired delta | −0.04 s, slower in 3 of 8 | | |
+
+- [OBSERVED] The rewrite answered "The sill above the sink faces east." on 8 of 8 turns and the evidence
+  block appeared every time. The same question under the tail-only prompt returned `NONE` and cost 0.47 s
+  for nothing: the fact at turn 2 now reaches the model, which is what the spread was for.
+- [OBSERVED] The gate did not cost time here. The rewrite spent 0.36–0.40 s and the answer call fell from
+  0.79 s to 0.38 s, because the gate-off arm wrote a denial — "I'm not sure which window you're referring
+  to..." — while the gate-on arm wrote one sentence: "The window above the sink faces east."
+- [JUDGMENT] That trade is not a general speedup: a question whose answer is already short pays the full
+  0.37 s. It does mean the gate is not the 0.5 s tax the earlier table implied when it found nothing, since
+  the case it was failing to serve was also the case where the denial was expensive.
+- [OBSERVED] One reply per turn on both arms, so no draft was rejected and no retry hides in these numbers.
 - [JUDGMENT] The gate now asks only when the word read finds nothing. That keeps 33 of the 34 paraphrases
   the earlier miss-only arm kept instead of 34, leaves absent-topic evidence at 12/30, and spends nothing on
   questions the word read already answers.

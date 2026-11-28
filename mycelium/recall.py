@@ -15,7 +15,9 @@ from dataclasses import dataclass
 
 RECALL_LIMIT = 3
 RECALL_FIELD_LIMIT = 300
-# A rewrite reads the older turns, so its own prompt needs a bound of its own.
+# A rewrite reads the older turns, so its own prompt needs a bound of its own. The bound is spread over the
+# whole history: a question that reaches past the window asks about an old fact, so keeping only the newest
+# turns hid exactly the turns recall exists to find.
 REWRITE_TURNS_LIMIT = 40
 REWRITE_FIELD_LIMIT = 200
 REWRITE_REPLY_LIMIT = 300
@@ -87,9 +89,25 @@ def _excerpt(text: str, limit: int = RECALL_FIELD_LIMIT) -> str:
     return text[:limit].rsplit(" ", 1)[0] + " …"
 
 
+def _spread(items: list[tuple[str, str]], limit: int) -> list[tuple[str, str]]:
+    """Take at most `limit` turns spread evenly over the whole list, keeping both ends.
+
+    Sampling rather than cutting is what lets a fixed prompt bound cover a long chat: the newest turns alone
+    drop the oldest facts, and those are the facts a question reaching past the window is asking for.
+    """
+    if len(items) <= limit:
+        return list(items)
+    if limit <= 1:
+        return items[-1:]
+    step = (len(items) - 1) / (limit - 1)
+    return [items[round(index * step)] for index in range(limit)]
+
+
 def rewrite_prompt(question: str, older: list[tuple[str, str]]) -> str:
     """Frame the question against the older turns so the model can answer in their words or decline."""
-    transcript = "\n".join(f"- {_excerpt(user, REWRITE_FIELD_LIMIT)}" for user, _ in older[-REWRITE_TURNS_LIMIT:])
+    transcript = "\n".join(
+        f"- {_excerpt(user, REWRITE_FIELD_LIMIT)}" for user, _ in _spread(older, REWRITE_TURNS_LIMIT)
+    )
     return _REWRITE_PROMPT.format(transcript=transcript, question=question)
 
 

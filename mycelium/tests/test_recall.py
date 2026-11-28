@@ -289,13 +289,17 @@ def test_only_a_rewrite_the_model_stood_behind_is_kept(reply, expected):
     assert parse_rewrite(reply) == expected
 
 
-def test_the_rewrite_prompt_is_bounded_and_names_the_older_turns():
-    older = [(f"turn {index} " + "detail " * 200, "Noted.") for index in range(1, 60)]
+def test_the_rewrite_prompt_is_bounded_and_spreads_over_the_whole_history():
+    # The measured sixty-exchange chat leaves fifty-four older turns; a bound that took the newest forty
+    # would never show the fact at turn 2.
+    older = [(f"turn {index} " + "detail " * 200, "Noted.") for index in range(1, 55)]
 
     prompt = rewrite_prompt("Where is the lantern?", older)
 
     assert prompt.count("\n- ") == 40
-    assert "turn 60" not in prompt
+    assert "- turn 1 " in prompt
+    assert "- turn 2 " in prompt
+    assert "- turn 54 " in prompt
     assert "reply with exactly NONE" in prompt
     assert prompt.rstrip().endswith("Rewritten question:")
 

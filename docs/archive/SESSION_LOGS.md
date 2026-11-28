@@ -46,3 +46,44 @@ reply path. The comparison tests ordinary turns. Associative recall and cross-se
 the probe. The maintainer preferred BoneAmanita in all three blind pairs and flagged its repetitive address
 in Open studio. [Results](CONVERSATION_RESULTS.md) records the grades, unblinded mapping, request counts,
 and what changed at each traced stage.
+
+### Session 7 (2026-11-26)
+
+Ran the current Core Chat prompt and a candidate single-pass prompt through the three earlier scenarios and
+a new scenario about a borrowed bike lock. Both used the same model, temperature 0.7, fresh state per
+conversation, and matched seeds 4040 and 4041. The human panel displays seed 4040, the first declared seed.
+The second seed measures variation. Timing, draft trace, prompt text, and mapping are held for the reveal.
+The candidate was injected only into the isolated trial engine.
+
+In Desk plant, the maintainer preferred B on the first two turns and flagged B's contradictory recall
+answer on the third. The sent prompt contained the plant type and name. No overall pair preference was
+recorded.
+
+In Weekend plan, the maintainer preferred A and flagged B's fabricated history. B's first prompt had no
+prior exchanges, and its reply claimed to remember an earlier mention of Oakridge. It also suggested a
+three-hour train journey without support in the conversation.
+
+In Open studio, the maintainer preferred A and flagged B's invented term “yourcelium” in a message
+drafted in the person's voice. The sent prompt did not contain that term. This is a grounding and
+task-adherence failure.
+
+In Bike lock, the maintainer preferred B, flagged A's invented context about Nora, and objected to
+repeating greetings. B's second reply omitted the requested name despite Nora being present in context.
+The [results](SINGLE_PASS_RESULTS.md) preserve the prompt text, mapping, judgments, and measurements.
+
+Ran Gemma 4 12B on both prompts with the same inputs, seeds, and temperature. Reasoning mode was disabled
+for the Gemma run. All 52 replies arrived in one call each. The blind model panel uses the candidate
+prompt for both models and the first declared seed. The [results](MODEL_TRIAL_RESULTS.md) record
+the unblinded mapping and measured summaries.
+
+For the blind model read, the maintainer welcomes follow-up questions that show genuine curiosity or
+help the person move forward. Judge each question in context and respect explicit output requests.
+
+In the model panel's Desk plant pair, the maintainer leaned toward A because it felt like a continuous
+conversation. Its opening felt slightly overfamiliar and helpful by default, while remaining welcome.
+
+In Weekend plan, the maintainer preferred B and found the repeated departure-time question unnecessary
+but minor.
+
+In Open studio, the maintainer strongly preferred A. In Bike lock, the maintainer picked B.
+
