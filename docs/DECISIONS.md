@@ -85,7 +85,8 @@ anything back. `put`/`set`/`drop … down` and `… on a surface` now remove the
 the current room with that surface as its placement, so the same item ID crosses the boundary in both directions
 and the checkpoint refuses a turn that merely loses it. The room is the only receiver: dropping a container
 carries its contents with it, a packed item must be taken out first, and the narrator has no proposal field for
-placement, so a narrated set-down still depends on the typed command. A dropped item is placement, not a pickup:
+placement, so a narrated set-down depends on the typed command. D-012 later removed that placement limit: the
+structured narrator now proposes a set-down. A dropped item is placement, not a pickup:
 the pickup history keeps the entry that first moved the item, so `where did I take …` answers from how it entered
 play. [Coverage and replay](archive/PREMISE_COVERAGE_RESULTS.md)
 

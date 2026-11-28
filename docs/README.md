@@ -35,6 +35,7 @@ under the [MIT license](../tools/three_x/LICENSE).
 | [INVARIANTS.md](INVARIANTS.md) | Maintainers | Stable IDs and sources for standing project constraints | New agent instructions |
 | `HANDOFF.md` | The next work session | Current state, active context, immediate next steps | Permanent design rules |
 | `ARCHITECTURE.md` | Developers | System shape, interfaces, invariants, data flow | Chronological history |
+| [LICHEN_TURN_PLAN.md](LICHEN_TURN_PLAN.md) | Maintainers | Structured turn contract, play modes, rollout progress | Current state summary or verification commands |
 | `archive/BONEAMANITA_TRANSITION.md` | Maintainers continuing the successor | BoneAmanita observations, verified results, and transfer lessons | Mycelium implementation status |
 | [Foundation review](archive/FOUNDATION_REVIEW.md) | Maintainers | Hypervisor and Vedas transfer findings at the inspected revisions | Live work status |
 | [Blind conversation panel](archive/CONVERSATION_PANEL.md) | Reviewers | Matched live replies for the P4-04 human read | Call trace or human verdicts |
@@ -47,7 +48,6 @@ under the [MIT license](../tools/three_x/LICENSE).
 | `DECISIONS.md` | Future decision-makers | Rationale and alternatives for durable choices | Routine implementation detail |
 | `TESTING.md` | Contributors and release owners | Verification commands, coverage boundaries, known pitfalls | A duplicate of current test results |
 | `SECURITY.md` | Users and developers | Sensitive assets, trust boundaries, reporting, secure defaults | Full operational incident history |
-| `CONTRIBUTING.md` | Contributors | Setup, change, review, and submission workflow | Agent-only instructions |
 | `CHANGELOG.md` | Users | Released and unreleased user-visible changes | Commit-by-commit history |
 
 ## Update triggers
@@ -62,7 +62,7 @@ Update documents because a relevant fact changed, not merely because a session e
 | Test command, coverage, fixture, or environment change | TESTING |
 | Secret, trust boundary, sensitive data, or reporting-path change | SECURITY |
 | Work pauses with context another session needs | HANDOFF |
-| Contribution or release workflow change | CONTRIBUTING and, if agents are affected, AGENTS |
+| Contribution or release workflow change | AGENTS |
 | New planned work | ROADMAP, with origin and acceptance evidence |
 | Change to a documented manual subject | Update the 3x source and regenerate the manual |
 

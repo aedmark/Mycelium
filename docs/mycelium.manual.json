@@ -10,9 +10,9 @@
     "subtitle": "Core Chat, fruiting bodies, and project maintenance",
     "description": "Explore the project by behavior, mechanism, and rationale. Evidence paths are relative to the repository root.",
     "reviewed": {
-      "date": "2026-11-26",
-      "commit": "49ec7437b2911b1cf5111b373928e63f18c69f24",
-      "by": "Codex",
+      "date": "2026-11-27",
+      "commit": "1cf752fa272ad0fd3fadc3d79ec751adc2dc33fe",
+      "by": "Codebuff",
       "interval_days": 180
     }
   },
@@ -58,7 +58,7 @@
           "id": "fruiting-bodies",
           "title": "Lichen, Muscaria, and Spore",
           "what": "Lichen provides adventure play, Muscaria provides creative conversation, and Spore provides technical conversation.",
-          "how": "Each fruiting body exposes a separate FastAPI entry point and owns its prompts, validation rules, and turn loop. Lichen handles commands, inventory, and rooms. Its native checkpoint restores the active adventure and its saved transcript after restart.",
+          "how": "Each fruiting body exposes a separate FastAPI entry point and owns its prompts, validation rules, and turn loop. Lichen handles commands, inventory, and rooms, and both play modes pack, carry, and set down items under one custody rule. Its native checkpoint restores the active adventure and its saved transcript after restart.",
           "why": "The established dependency direction keeps the core independent. Proposed context sharing preserves each app's authority over its internal state.",
           "why_basis": "recorded",
           "evidence": ["docs/INVARIANTS.md", "docs/DECISIONS.md", "lichen/engine.py", "lichen/checkpoint.py", "muscaria/engine.py", "spore/engine.py"],

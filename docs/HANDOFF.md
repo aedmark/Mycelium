@@ -42,14 +42,16 @@ an attached snapshot as separate fictional context. An opt-in rewrite gate resta
 transcript's own words when that read finds no turn (`MYCELIUM_RECALL_REWRITE=1`); it widens the words the
 search accepts and nothing else, and stays off by default because it spends a model call.
 
-GitHub's default branch is `master`. Gordon confirmed the intentional removal of
-`lichen/The Compass Engine.pdf` during the session wrap-up.
+GitHub's default branch is `main`, and the two feature branches that came before it are contained in it.
+Gordon confirmed the intentional removal of `lichen/The Compass Engine.pdf` during the session wrap-up.
 
 ## What works
 
-- [OBSERVED] The four package suites passed 92 tests. They cover the structured turn contract,
-  reconciliation of bold mentions, and close-up inspection that saves discoveries without repeating
-  the room. [Turn tests](../lichen/tests/test_turn.py) · [Core Chat tests](../mycelium/tests/test_chat_api.py)
+- [OBSERVED] The four package suites passed 230 tests. They cover the structured turn contract including
+  containers and placement, reconciliation of bold mentions, close-up inspection that saves discoveries
+  without repeating the room, and the Free Adventure custody record for packed and set-down objects.
+  [Turn tests](../lichen/tests/test_turn.py) · [Story tests](../lichen/tests/test_story.py) ·
+  [Core Chat tests](../mycelium/tests/test_chat_api.py)
 - [OBSERVED] In the two-server snapshot check, Lichen exported Hall as the current room. Core Chat restarted
   and answered that the Brass Key was picked up in Workshop.
 - [OBSERVED] A Lichen HTTP restart recovered Hall, recent dialogue, the Workshop pickup, and the south
@@ -75,38 +77,12 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 4. Read the new low-ATP behavior beside the parent's brief low-energy reply in the sibling
    BoneAmanita checkout.
 5. Keep Free Adventure in preview until a premise the narrator did not pre-describe behaves the same way. Two
-   premises have now been played in both modes, and typed carrying now matches Text Adventure, but a live
-   free-mode run that packs and sets down an object the narrator introduced is still owed.
+   premises have now been played in both modes, and typed and narrated carrying now match Text Adventure,
+   but a live free-mode run that packs and sets down an object the narrator introduced is still owed.
 
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 16 (2026-11-27)
-
-Wired the rewrite gate behind an opt-in flag.
-
-- `mycelium/recall.py` gained `rewrite_prompt`, `parse_rewrite`, and a `rewrite` callback on
-  `recalled_turns`. The callback can only widen the words the search accepts, and a refusal in any form, a
-  raised error, or an empty reply leaves the word-stem read exactly as it was.
-- `MYCELIUM_RECALL_REWRITE=1`, or `MyceliumEngine(..., recall_rewrite=True)`, sends the older turns and
-  the question at temperature 0 and requires the `NONE` sentinel. It runs only when turns exist outside the
-  window and the word read finds nothing, and it is off by default because it costs one model call.
-- Fifteen offline tests cover a synonym the words alone miss, the sentinel, refusal prose, a failing
-  rewrite that falls back, the flag both off and on, that a rewrite cannot summon a turn, that a word-read
-  hit skips the call, that it receives only the turns outside the window, and the bounded prompt. The four
-  offline package suites reported 180 passed.
-- [OBSERVED] A live `gemma4:12b` turn through the HTTP chat path showed the gate working: the rewrite saw
-  only the turn outside the window, answered "The sill faces east.", the evidence block appeared, and the
-  reply said the window faces east. A question already answered inside the window returned `NONE` and was
-  answered from the window with no evidence block, so the gate declines rather than guesses.
-- [OBSERVED] End to end on a saved thirty-turn chat, the gate cost 0.40 s when the rewrite restated a
-  question the word read already answered, and 0.03 s when it recovered a synonym that the shorter answer
-  then made cheaper. A sixty-turn chat paid 0.47 s for a `NONE`, because the rewrite prompt shows only the
-  newest forty older turns and the fact sat at turn 2. [Cost of the gate](archive/RECALL_RESULTS.md#cost-of-the-gate)
-- The gate now asks only after the word read comes back empty. Skipping the redundant call keeps 33 of the
-  34 paraphrases the miss-only arm of the earlier trial kept, rather than 34, and spends nothing on the
-  questions the word read already answers.
 
 ### Session 17 (2026-11-27)
 
@@ -286,3 +262,18 @@ Gave Free Adventure the same carrying rules as Text Adventure.
   for a brass key at "on the bench" in 3.54 s, with narration, null room and handoff, and empty lists. The
   field parses as `PlacementDraft`.
 - The four offline suites reported 230 passed.
+
+### Session 26 (2026-11-27)
+
+Brought the records up to date and released the accumulated work.
+
+- The merge was a no-op: `feature/chat-sessions`, `feature/lichen-turn-continuity`, and `master` are all
+  ancestors of `main`, so `git merge-base --is-ancestor` confirmed nothing waited to land.
+- The audit found stale records rather than missing ones: HANDOFF still reported 92 tests and `master` as
+  the default branch, ROADMAP did not mention containers or placement, ARCHITECTURE described carrying as
+  commands only, and the documentation map listed a `CONTRIBUTING.md` the repository does not have.
+- The changelog gained the turn lease, literal rendering, retry messaging, save-version import, Free
+  Adventure snapshot export, and the offline-only `pytest` default, all of which had shipped without entries.
+- D-009 now points at D-012, which removed its placement limit, and the 3x manual's fruiting-body entry
+  records the shared custody rule; the manual was regenerated.
+- The four offline suites reported 230 passed, and the documentation and manual checks reported clean.

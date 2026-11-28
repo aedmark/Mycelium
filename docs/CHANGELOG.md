@@ -31,3 +31,8 @@
 - Free Adventure's typed placement returns an item to the current scene with the surface as its placement, so an item that leaves the pocket is findable in the scene again and survives a restart.
 - Text Adventure's structured narrator can propose a placement (`item_id` plus the surface phrase) when the player sets a carried item down. Lichen applies the typed placement rule, keeps the item's identity in the room, records no pickup, and refuses a placement that rides with a room change or a handoff.
 - Free Adventure's narrator must record a custody change when its prose sets a held item down, and the held-object retry now asks for that change or an honest continuation.
+- Spore and Muscaria show the player's input and the reply as literal text, so a pasted `<div>` or `<script>` stays visible instead of becoming markup.
+- A turn holds a lease while it generates: a second turn in the same conversation is refused, an overrun answers as expired, and the abandoned worker restores the world and chemistry it found. Retrying the same Lichen turn ID returns the committed reply with one action, one stamina charge, and one transcript entry.
+- Lichen, Muscaria, and Spore show the server's reason when a turn is refused or abandoned and keep the typed action in the prompt so it can be sent again.
+- Lichen keeps the story version a save file declares on import, and the read-only snapshot exports Free Adventure objects with the provenance of their pickup.
+- Plain `pytest` now collects only the four package suites, so the manual smoke scripts no longer reach Ollama or touch the development saves during a test run.

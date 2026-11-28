@@ -105,6 +105,13 @@ routes. A draft for an uncharted destination must match the pending route. Room 
 charted objects in place, and confirmed pickups remove the object from its room. Loose placement
 provides access evidence. A matching contained or blocked label stays outside the takeable set.
 
+Both play modes share one carrying rule. A packed item keeps its identity inside a carried container
+(nested item records in Text Adventure, `in:<container entry id>` on the object entry in Free Adventure),
+and a set-down item returns to the current room with its surface as the placement. The structured turn
+carries `containers` and `placement` proposals, and the engine applies the refusals a typed command uses: a
+carried container, a carried item, room inside, a free slot to take it back out, and no placement beside a
+room change or a handoff.
+
 World questions about the room, inventory, pickup origin, and visible exits can be answered directly.
 Lichen keeps its native checkpoint independently of the selected Core Chat attachment.
 [BoneAmanita native Adventure design](https://github.com/aedmark/BoneAmanita/blob/c9068525243b27accbf575685aea628be1ac0d35/docs/FRACTALOS_INTEGRATION.md#native-adventure-state-p13-19-d-059)

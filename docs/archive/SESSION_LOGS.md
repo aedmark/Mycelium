@@ -233,3 +233,28 @@ Completed milestone 4 of the proposed BoneAmanita pulls.
 - The maintainer has not read the pair yet; the recorded judgment is this session's reading.
   [Recall trial](RECALL_RESULTS.md)
 
+### Session 16 (2026-11-27)
+
+Wired the rewrite gate behind an opt-in flag.
+
+- `mycelium/recall.py` gained `rewrite_prompt`, `parse_rewrite`, and a `rewrite` callback on
+  `recalled_turns`. The callback can only widen the words the search accepts, and a refusal in any form, a
+  raised error, or an empty reply leaves the word-stem read exactly as it was.
+- `MYCELIUM_RECALL_REWRITE=1`, or `MyceliumEngine(..., recall_rewrite=True)`, sends the older turns and
+  the question at temperature 0 and requires the `NONE` sentinel. It runs only when turns exist outside the
+  window and the word read finds nothing, and it is off by default because it costs one model call.
+- Fifteen offline tests cover a synonym the words alone miss, the sentinel, refusal prose, a failing
+  rewrite that falls back, the flag both off and on, that a rewrite cannot summon a turn, that a word-read
+  hit skips the call, that it receives only the turns outside the window, and the bounded prompt. The four
+  offline package suites reported 180 passed.
+- [OBSERVED] A live `gemma4:12b` turn through the HTTP chat path showed the gate working: the rewrite saw
+  only the turn outside the window, answered "The sill faces east.", the evidence block appeared, and the
+  reply said the window faces east. A question already answered inside the window returned `NONE` and was
+  answered from the window with no evidence block, so the gate declines rather than guesses.
+- [OBSERVED] End to end on a saved thirty-turn chat, the gate cost 0.40 s when the rewrite restated a
+  question the word read already answered, and 0.03 s when it recovered a synonym that the shorter answer
+  then made cheaper. A sixty-turn chat paid 0.47 s for a `NONE`, because the rewrite prompt shows only the
+  newest forty older turns and the fact sat at turn 2. [Cost of the gate](RECALL_RESULTS.md#cost-of-the-gate)
+- The gate now asks only after the word read comes back empty. Skipping the redundant call keeps 33 of the
+  34 paraphrases the miss-only arm of the earlier trial kept, rather than 34, and spends nothing on the
+  questions the word read already answers.
