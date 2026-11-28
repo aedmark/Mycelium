@@ -200,6 +200,28 @@ the gate. Eight pairs, warm-up discarded, arms alternating.
   0.37 s. It does mean the gate is not the 0.5 s tax the earlier table implied when it found nothing, since
   the case it was failing to serve was also the case where the denial was expensive.
 - [OBSERVED] One reply per turn on both arms, so no draft was rejected and no retry hides in these numbers.
+
+### The tax: a question with no answer in the transcript
+
+2026-11-27, the same chat and setup, asked for a landlord's phone number that no turn holds. The word read
+found nothing, so the gate was asked and declined.
+
+| Arm | End to end | Answer call | Rewrite call |
+| --- | --- | --- | --- |
+| Gate off | 0.49 s | 0.49 s | none |
+| Gate on | 1.03 s | 0.79 s | 0.22–0.25 s, `NONE` on 8 of 8 |
+| Paired delta | +0.50 s, slower in 8 of 8 | | |
+
+- [OBSERVED] The rewrite returned `NONE` on every timed turn and no evidence block appeared, so the gate bought
+  nothing here. The call sat at the cheap end of the measured range, 0.22–0.25 s, against 0.57 s on the one
+  cold turn.
+- [OBSERVED] Both arms denied the fact and pointed at a lease, so the gate changed no proposition: "I don't
+  have your landlord's phone number..." on each arm. The answer call was still 0.30 s slower with the gate
+  on and the reply went from 74 to 116 characters; per-turn noise tracks reply length, so only about 0.23 s
+  of the +0.50 s is the gate's own call.
+- [JUDGMENT] This is what the opt-in flag buys and costs. On a chat whose questions reach past the window, a
+  question the transcript cannot answer pays a quarter of a second to be told so — which is why the flag is
+  off by default rather than on.
 - [JUDGMENT] The gate now asks only when the word read finds nothing. That keeps 33 of the 34 paraphrases
   the earlier miss-only arm kept instead of 34, leaves absent-topic evidence at 12/30, and spends nothing on
   questions the word read already answers.
