@@ -15,9 +15,11 @@ from mycelium.adventure_snapshot import (
 from .inventory import item_name_key
 from .story_objects import (
     CONTAINER_LOCATION, ObjectChange, ObjectEvent, apply_object_changes, claims_condition,
-    conflicts_with_held_object, container_custody, custody_for_player, describes_condition_change,
+    conflicts_with_held_object, container_custody, custody_for_player, custody_for_prompt, describes_condition_change,
     entity_references, is_packed, object_is_nearby, without_prior_object_state,
 )
+from .story_observations import Observation
+from .story_presence import DEPARTURE, presence_events, read_reveals
 from .story_scenes import SceneEvent, SceneProposal, SceneRecord, resolve_scene
 from .turn import Description, TurnRecord, ollama_schema
 
@@ -34,6 +36,7 @@ class StoryDetail(TurnRecord):
 
 
 class StoryEntry(StoryDetail):
+    known_as: Label | None = None
     entry_id: UUID = Field(default_factory=uuid4)
     at_scene: Label | None = None
 
@@ -114,7 +117,8 @@ If an object has a detail_before reference, use it in before when updating its d
 Record each actual outcome. Attempts, offers, and guesses leave object_changes empty.
 You decide the outcome. Lichen renders each accepted change. Use narration for the reaction,
 dialogue, and surrounding fiction. Keep the proposed outcome and narration consistent.
-- character: use present or away. Record departures as away even when the character said little.
+- character: register each individual who enters, approaches, or addresses the player, even on object-focused turns.
+  Give an unnamed participant a stable descriptive label. Reuse existing identities and omit bystanders and people merely mentioned. Use present or away. Record departures as away even when the character said little.
 - A newly noticed person is a character, for example
   {"kind":"character","name":"Hooded figure","status":"present","location":null,"detail":"Watching from the far corner."}
 - object: use updates to establish a new object with its plain name, starting placement and
@@ -128,13 +132,6 @@ events you initiate can change established conditions through a visible cause. R
 their source and key wording. Use the same outcome in the prose and updates.
 """
 
-DEPARTURE = re.compile(
-    r"\b(?:(?:leaves?|left)(?=\s*(?:[,.!?]|$)|\s+(?:the (?:tavern|room|booth|building)|through|for good))"
-    r"|departs?|slips? (?:out|away)|disappears?|walks? (?:out|away)|exits?|heads? out"
-    r"|melts? into the crowd(?:ed tavern)?|(?:is |was )?(?:already |now )gone|"
-    r"(?:darts?|runs?|slips?|rush(?:es)?) (?:past [^.,!?]{1,25} and )?(?:out|through the (?:door|exit)))\b",
-    re.I,
-)
 CHARACTER_PRESENT = (
     r"(?:slips into|stands at|is still|still sits|sits (?:beside|across|at)|leans (?:closer|in)|"
     r"watches|watching|whispers|looks at|looks back|pauses|nods|"
@@ -241,11 +238,6 @@ def narrated_pickup(entry: StoryEntry, action: str, narration: str, *, aliases: 
     return False
 
 
-def named_departure(name: str, narration: str) -> bool:
-    subject = re.escape(item_name_key(name))
-    return bool(re.search(rf"\b{subject}\b[^.!?]{{0,80}}" + DEPARTURE.pattern, narration, re.I))
-
-
 def resolved_beat(narration: str) -> str:
     if len(narration) <= 650:
         return narration
@@ -254,12 +246,14 @@ def resolved_beat(narration: str) -> str:
 
 
 class Story(TurnRecord):
-    version: Literal[1, 2, 3, 4, 5] = 5
+    version: Literal[1, 2, 3, 4, 5, 6] = 6
     scene: Label
     entries: list[StoryEntry] = Field(default_factory=list)
     object_events: list[ObjectEvent] = Field(default_factory=list)
     scenes: list[SceneRecord] = Field(default_factory=list)
     scene_events: list[SceneEvent] = Field(default_factory=list)
+    observations: list[Observation] = Field(default_factory=list)
+    reviewed_turn: int | None = Field(default=None, ge=1)
     scene_history_start: int = Field(default=1, ge=1)
     last_beat: Beat | None = None
     last_beat_turn: int | None = Field(default=None, ge=1)
@@ -271,6 +265,8 @@ class Story(TurnRecord):
         names = [(entry.kind, item_name_key(entry.name)) for entry in self.entries if entry.kind != "object"]
         if len(ids) != len(self.entries) or len(set(names)) != len(names):
             raise ValueError("Story entities must have distinct references.")
+        if any(record.entity_id not in ids for record in self.observations):
+            raise ValueError("Every observation must reference a recorded entity.")
         objects = {entry.entry_id for entry in self.entries if entry.kind == "object"}
         if any(event.object_id not in objects for event in self.object_events):
             raise ValueError("Object events must reference a recorded object.")
@@ -376,7 +372,7 @@ class Story(TurnRecord):
         for entry in self.entries:
             nearby = entry.at_scene is None or item_name_key(entry.at_scene) == item_name_key(self.scene)
             if entry.kind == "character" and entry.status == "present" and nearby:
-                characters.append({"id": str(entry.entry_id), "name": entry.name, "description": entry.detail})
+                characters.append({"id": str(entry.entry_id), "name": entry.known_as or entry.name, "description": entry.detail})
             elif entry.kind == "fact":
                 notes.append(f"{entry.name}: {entry.detail}" if entry.detail else entry.name)
             elif (entry.kind == "object" and entry.location != "player" and not is_packed(entry.location)
@@ -391,6 +387,67 @@ class Story(TurnRecord):
                 notes.append(f"{entry.name}: {entry.detail}")
         return {"name": self.scene, "description": None, "pois": notes, "items": [], "exits": [], "characters": characters}
 
+    def reconcile_presence(self, narration: str, *, declared_away=()) -> "Story":
+        entries = list(self.entries)
+        people = {item_name_key(e.name): i for i, e in enumerate(entries) if e.kind == "character"}
+        scene_key = item_name_key(self.scene)
+        scene_id = next(s.scene_id for s in self.scenes if item_name_key(s.name) == scene_key)
+        local = {key for key, i in people.items()
+                 if not entries[i].at_scene or item_name_key(entries[i].at_scene) == scene_key}
+        revealed = {item_name_key(e.known_as): item_name_key(e.name) for e in entries
+                    if e.kind == "character" and e.known_as}
+        for label, status in presence_events(narration, local | {alias for alias, key in revealed.items() if key in local}):
+            key = revealed.get(item_name_key(label), item_name_key(label))
+            if key not in people:
+                aliases = [name for name in local if name.endswith(" " + key) or key.endswith(" " + name)]
+                if len(aliases) > 1:
+                    continue
+                if aliases:
+                    key = aliases[0]
+            if key in declared_away:
+                continue
+            if key in people:
+                i = people[key]
+                entries[i] = entries[i].model_copy(update={"status": status, "at_scene": self.scene})
+            else:
+                people[key] = len(entries)
+                entries.append(StoryEntry(kind="character", name=label[0].upper() + label[1:],
+                                          entry_id=uuid5(scene_id, "character:" + key),
+                                          status=status, at_scene=self.scene))
+            local.add(key)
+        return self.model_copy(update={"entries": entries})
+
+    def reveal_names(self, narration: str, *, report: bool = True) -> "Story":
+        """Bind a self-introduction to its speaker when the prose pins them down.
+
+        Declines are logged so a live run shows how often a reveal was left to
+        the continuity reader. Replay of saved turns passes report=False.
+        """
+        entries = list(self.entries)
+        reveals = read_reveals(narration, entries, self.scene)
+        if report:
+            for decline in reveals.declines:
+                print(f"[Lichen] Name reveal declined ({decline.reason}): {decline.name}: {decline.quote}")
+        for entry_id, name in reveals.bindings:
+            index = next((i for i, entry in enumerate(entries) if entry.entry_id == entry_id), None)
+            if index is None:
+                continue
+            current = entries[index]
+            revealed = item_name_key(name)
+            if revealed == item_name_key(current.known_as or current.name):
+                continue
+            # A revealed name belongs to one person; keep both records distinct.
+            if any(
+                other.entry_id != entry_id
+                and revealed in {item_name_key(other.name), item_name_key(other.known_as or other.name)}
+                for other in entries if other.kind == "character"
+            ):
+                if report:
+                    print(f"[Lichen] Name reveal declined (collision): {name} already names another character")
+                continue
+            entries[index] = current.model_copy(update={"known_as": name})
+        return self.model_copy(update={"entries": entries})
+
     def resolve(self, draft: StoryTurn, action: str, turn: int, *, witness_index: int | None = None) -> "Story":
         authored = draft.narration
         if not authored:
@@ -398,6 +455,8 @@ class Story(TurnRecord):
         scene, scenes, transitions = resolve_scene(self, draft.scene, authored, action, turn, witness_index=witness_index)
         entries = {entry.entry_id: entry for entry in self.entries}
         names = {(entry.kind, item_name_key(entry.name)): entry.entry_id for entry in self.entries}
+        names.update({("character", item_name_key(e.known_as)): e.entry_id
+                      for e in self.entries if e.kind == "character" and e.known_as})
         updated = set()
         for update in draft.updates:
             name = item_name_key(update.name)
@@ -425,12 +484,6 @@ class Story(TurnRecord):
             updated.add(entry.entry_id)
             entries[entry.entry_id] = entry
             names[(entry.kind, name)] = entry.entry_id
-
-        for entry in tuple(entries.values()):
-            if (entry.kind == "character" and entry.status == "present"
-                    and named_departure(entry.name, authored)
-                    and not ARRIVAL.search(authored)):
-                entries[entry.entry_id] = entry.model_copy(update={"status": "away"})
 
         if draft.scene.companions:
             if not transitions or len(set(draft.scene.companions)) != len(draft.scene.companions):
@@ -462,8 +515,17 @@ class Story(TurnRecord):
         story = Story(
             scene=scene, entries=list(entries.values()), object_events=[*self.object_events, *events],
             scenes=scenes, scene_events=[*self.scene_events, *transitions], scene_history_start=self.scene_history_start,
+            observations=self.observations, reviewed_turn=self.reviewed_turn,
             last_beat=resolved_beat(authored), last_beat_turn=turn,
         )
+        # A transition can describe people on both sides. Structured updates and
+        # companions determine the roster there; infer omissions only in a settled scene.
+        if not transitions:
+            story = story.reconcile_presence(authored, declared_away={
+                item_name_key(update.name) for update in draft.updates
+                if update.kind == "character" and update.status == "away"
+            })
+        story = story.reveal_names(authored)
         self.check_narration(story, authored, action)
         return story
 
@@ -499,7 +561,15 @@ class Story(TurnRecord):
             # "the letter" names "Sealed letter" when no other object shares that word.
             if (narrated_pickup(item, action, narration, aliases=references[1:])
                     and settled.location != "player"):
-                raise ValueError(f"Include an object_changes custody change when the player takes {item.name}.")
+                refs = entity_references(self.entries)
+                reference = next(ref for ref, entry in refs.items()
+                                 if entry.entry_id == item.entry_id)
+                before = custody_for_prompt(item.location, refs)
+                change = ObjectChange(target=reference, field="custody", before=before, after="player")
+                raise ValueError(
+                    f"Include an object_changes custody change when the player takes {item.name}. "
+                    f"{change.model_dump_json()}"
+                )
             # A narrated set-down needs the same custody record as a narrated pickup.
             if (item.location == settled.location == "player" and narrated_release(item, narration)):
                 raise ValueError(

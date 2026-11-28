@@ -84,9 +84,11 @@ def narrator_context(story: Story, transcript: list[tuple[str, str]], action: st
     references = []
     scene = item_name_key(story.scene)
     for entry in story.entries:
-        terms = words(f"{entry.name} {entry.detail or ''} {entry.location or ''}")
+        terms = words(f"{entry.name} {entry.known_as or ''} {entry.detail or ''} {entry.location or ''}")
         matches = len(query & terms)
         row = {"kind": entry.kind, "name": entry.name}
+        if entry.known_as:
+            row["known_as"] = entry.known_as
         if entry.entry_id in refs:
             row["ref"] = refs[entry.entry_id]
         if entry.kind == "object" and (before := detail_before(entry.detail)) != entry.detail:

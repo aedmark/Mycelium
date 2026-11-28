@@ -24,6 +24,7 @@ The fruiting bodies use `mistral-nemo:latest`. Make it available with `ollama pu
 and run the intended API. For Lichen, use
 `uvicorn lichen.api:app --host 127.0.0.1 --port 8000`
 
+Choose Text Adventure or Free Adventure in the browser. Both use shared stamina pacing automatically.
 Lichen saves the active adventure locally after each turn that changes it. Reopen the same server
 address after a restart to resume your room, inventory, confirmed routes, and recent exchanges.
 Use a separate `LICHEN_DB` path ending in `.db` for a separate adventure.

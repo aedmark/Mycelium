@@ -467,7 +467,7 @@ Use the existing checkpoint fields for the first trial. Bring any proposed `Phys
 
 ### Shared stamina trial
 
-The first trial runs in Free Adventure with `LICHEN_SHARED_BIOLOGY=1`. The player contributes
+The first trial ran in Free Adventure. Shared stamina now runs by default in both adventure modes. The player contributes
 the action and chooses whether to pause. The GM uses the table's current stamina to pace its
 reply. At 30 stamina or less, **Pause play** offers a recovery beat. The last action can land
 at zero stamina. An exhausted table can check inventory, ask for a clue already in its notes,

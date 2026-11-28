@@ -3,6 +3,16 @@
 Lichen adapts BoneAmanita's native Adventure mechanics. It owns the map, inventory, commands, and
 checkpoint. Mycelium provides language analysis, biology, and model transport.
 
+## Run Lichen
+
+From the repository root with the project environment active, run:
+
+```sh
+uvicorn lichen.api:app --host 127.0.0.1 --port 8000
+```
+
+Open [Lichen](http://127.0.0.1:8000) and choose a play mode. Shared biology is active in both modes.
+
 ## Play and resume
 
 Choose **Text Adventure** to explore a mapped world or **Free Adventure (Preview)** to improvise
@@ -38,6 +48,17 @@ play update the existing character when the narrator supplies their known identi
 sidebar names what each carried container holds, so a packed key stays visible without a command.
 
 Free Adventure saves the scene, characters, clues, and significant inventory with the transcript.
+The narrator records local participants, including unnamed speakers. Lichen also checks clear
+approaches and departures in the narration for missed roster changes. Older saves replay the
+recorded turns in the current scene when opened or resumed.
+
+After each new narrated Free Adventure turn, a separate local model call reads the accepted
+prose for arrivals, departures, revealed names, and objects consumed or destroyed. Lichen saves
+the supporting passage and turn with the entity. The reader selects numbered passages from the
+accepted narration. If the reading fails twice, the adventure keeps the validated turn and offers
+`/review` alongside the input. A revealed name follows the existing character;
+a used-up object remains in history and leaves inventory and the scene. In an older save, type
+`/review` immediately after the last narrated turn to apply the same reading to it.
 Its carrying rules match Text Adventure: `put … in …`, `take … from …`, `unpack …`, and
 `set … down on …` apply to the objects the story records, so a packed flask lists what it holds in
 **Inventory** and the sidebar and can be set down in the scene again.
@@ -60,15 +81,9 @@ journey opens on the obstacle. Lichen adds a scene heading when the place change
 On first startup with an older active save,
 `LICHEN_STRUCTURED_TURNS=1` selects Text Adventure and the default selects Free Adventure.
 
-### Shared biology playtest
-
-Start Lichen with `LICHEN_SHARED_BIOLOGY=1` to try shared stamina pacing in Free Adventure:
-
-```sh
-LICHEN_SHARED_BIOLOGY=1 uvicorn lichen.api:app --host 127.0.0.1 --port 8000
-```
+### Shared stamina
 
 At 30 stamina or less, the GM gets a prompt for a shorter beat, and **Pause play** appears
 alongside the input. Sending it restores shared stamina to 45 and saves the pause with the
 play log. The current scene stays active while the table pauses. At zero stamina, inventory
-checks and explicit requests such as “Remind me what the letter said” remain available.
+checks remain available in both modes. In Free Adventure, requests such as “Remind me what the letter said” remain available.

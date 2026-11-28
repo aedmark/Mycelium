@@ -100,6 +100,8 @@ def current_object_scene(entry: "StoryEntry", entries: Iterable["StoryEntry"]) -
 
 
 def object_is_nearby(entry: "StoryEntry", entries: Iterable["StoryEntry"], scene: str) -> bool:
+    if entry.location == "unavailable":
+        return False
     if entry.location == "player":
         return True
     at_scene = current_object_scene(entry, entries)
@@ -124,6 +126,8 @@ def apply_object_changes(
         if referenced is None or referenced.kind != "object":
             raise ValueError(f"Use an object reference from Current entities. Unknown object {change.target}.")
         old = entries[referenced.entry_id]
+        if old.location == "unavailable":
+            raise ValueError(f"{old.name} is {old.status} and cannot change again.")
         field = ENTRY_FIELD[change.field]
         before = getattr(old, field)
         expected = before
@@ -171,7 +175,9 @@ def object_outcomes(events: Iterable[ObjectEvent], entries: list["StoryEntry"], 
         name = names[event.object_id]
         if event.field == "custody":
             place = custody_for_player(event.after, entries)
-            lines.append(f"You now have {name}." if place == "player" else f"{name} is now {place}.")
+            if place == "unavailable":
+                continue
+            lines.append(f"Added to inventory: {name}" if place == "player" else f"{name} is now {place}.")
         elif event.field == "condition":
             lines.append(f"{name} is now {event.after}.")
         elif event.after not in narration:
