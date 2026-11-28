@@ -32,7 +32,8 @@ Text Adventure uses structured proposals for rooms, routes, and
 handoffs. If a transfer is ambiguous, Lichen saves the offer and lets you answer after checking
 inventory or restarting. Try a separate `LICHEN_DB` if you want a fresh playthrough.
 The Characters sidebar lists the characters recorded in the current room. Names learned during
-play update the existing character when the narrator supplies their known identity.
+play update the existing character when the narrator supplies their known identity. The Inventory
+sidebar names what each carried container holds, so a packed key stays visible without a command.
 
 Free Adventure saves the scene, characters, clues, and significant inventory with the transcript.
 The GM resolves travel and other attempts. A narrated arrival changes the active scene, and a

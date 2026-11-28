@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-11-27. The recall milestone from the BoneAmanita pull list is complete._
+_Last updated: 2026-11-27. The proposed BoneAmanita pull list is complete._
 
 ## Current state
 
@@ -18,6 +18,10 @@ fixed context budget.
 The launch flag supplies the mode for an older active checkpoint during its first upgrade.
 A premise that hands something over now seeds that prop in both modes: a takeable item and any named
 passage in Text Adventure, and an addressable object with a custody field in Free Adventure.
+Text Adventure also carries packed containers: an item packed into a carried container keeps its identity
+across rooms, a save, and a server restart, and can be taken back out. The read-only snapshot reports what
+each container holds, the sidebar shows it under the container's entry, and the narrator can propose a pack
+under the same custody rules as a typed command.
 
 All three fruiting bodies run generation off the event loop. A shared turn guard leases the world to one
 turn at a time: overlapping requests are refused, a turn that outlives its lease cannot commit, and a
@@ -57,66 +61,19 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 
 ## Next steps
 
-1. Re-run the sealed-letter premise in both modes now that a premise seeds its own prop and passage, then
-   start the Text Adventure half of milestone 5 (carried containers) from the
-   [proposed BoneAmanita pulls](../ROADMAP.md#proposed-boneamanita-pulls).
+1. Decide whether container contents join the read-only Core Chat snapshot and whether a narrator turn may
+   propose a pack; both change contracts the maintainer owns.
 2. Read the [recall trial](archive/RECALL_RESULTS.md) replies as a maintainer and decide whether a
    cross-chat or person-level memory earns its own trial.
 3. Read the new low-ATP behavior beside the parent's brief low-energy reply in the sibling
    BoneAmanita checkout.
-4. Resume P4-10 at the Text Adventure rule work in the
-   [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
-5. Keep Free Adventure in preview until the re-run shows a shared premise surviving restart in both modes.
+4. Play the sealed-letter premise in both modes through the browser and judge the seeded opening as a
+   first-time player, per the [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
+5. Keep Free Adventure in preview until more than one premise has been played through both modes.
 
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 11 (2026-11-26)
-
-Turned the recurring pickup and narration mismatches into P4-10 using SLASH as a review lens. The
-structured preview sends proposals through the native checkpoint and pickup rules. It differentiates
-observation, social narration, and transfer. It can preserve a pending handoff or a character's
-identity across restart and rejects turns that lose or duplicate recorded entities. Compounds in
-free-form narration can still miss part of a player's request.
-
-Live Mistral Nemo runs exercised the toy-store key, helmet offer, Carousel route, tavern identity and
-dialogue, and cave carving inspection. Firefox checks covered desktop and mobile transcript layout.
-The maintainer approved designing Text Adventure and Free Adventure as distinct play styles with guided
-openings. Mode persistence, the onboarding UI, and the durable Free Adventure story record remain
-pending. The next session should begin from the proposed implementation sequence in the turn plan.
-
-### Session 12 (2026-11-27)
-
-Completed milestone 1 of the proposed BoneAmanita pulls.
-
-- Spore and Muscaria render prompt lines and replies with `textContent`, so an HTML example in a
-  message reaches the terminal verbatim. The innerHTML interpolation that built live markup is gone.
-- Plain `pytest` now discovers only the four package suites through `pytest.ini`. The root smoke
-  scripts stay manual, and the Lichen smoke run uses a temporary checkpoint instead of `lichen.db`.
-- Lichen file import keeps the story version the file declared. The typed model no longer fills a
-  default version before checkpoint migration, so a versionless save recovers the same arrival and
-  pickup from a file as from its own checkpoint.
-- The Free Adventure snapshot exports objects at the current scene and the scene where the last
-  transfer into the player's possession happened. Core Chat answers the pickup from that origin and
-  withholds an item the record never shows.
-
-### Session 13 (2026-11-27)
-
-Completed milestone 2 of the proposed BoneAmanita pulls.
-
-- `mycelium/turn_guard.py` leases the engine to one worker at a time. A second request is refused with
-  409, a turn that outlives its lease returns 504, and the abandoned worker sees the flag before its
-  commit and restores the world it found.
-- Lichen, Spore, and Muscaria chat endpoints are now synchronous handlers, so FastAPI runs generation in
-  its threadpool instead of blocking the event loop. A state read during a held generation returns the
-  committed turn.
-- Each engine restores its starting vitals and world when generation raises or is abandoned. Spore and
-  Muscaria also treat a model crash like an offline model instead of returning a server error.
-- New HTTP tests hold a generation open, read `/api/state`, force overlap, timeout, late success, and
-  late crash, then verify the next reply and saved world. A lost Lichen response retried with the same
-  turn ID returns the original reply with one action, one stamina charge, and one receipt.
-- The four offline package suites reported 144 passed.
 
 ### Session 14 (2026-11-27)
 
@@ -282,6 +239,61 @@ Closed the two premise-to-state contracts the shared-premise replay exposed.
   reaches the structured crossing instead of failing after a long draft.
 - [OBSERVED] Four new fixtures cover the seeded letter and door, the locked prop, and the Free Adventure
   handoff with its restart. The four offline suites reported 188 passed.
-- [UNTESTED] The premise replay has not been re-run since this change. Both contracts are deterministic engine
-  behavior now, so the next run settles whether `mistral-nemo:latest` still omits the props or leaves custody
-  unrecorded.
+- [OBSERVED] The replay re-ran on the same model: both Text runs held the letter and a door route, following
+  the back door crossed in 4.87 s with the OUT route confirmed, and Free Adventure's second run had a narrated
+  pickup refused, corrected, and saved as `between us` → `player` across restart.
+  [Shared premise](archive/SHARED_PREMISE_RESULTS.md)
+
+### Session 21 (2026-11-27)
+
+Completed milestone 5 with the Text Adventure half, and tightened the premise seed against a wider set of openings.
+
+- A carried item becomes a container when something is packed into it. `put <item> in <container>`,
+  `take <item> from <container>`, and `unpack <container>` are native commands, so the whole flow costs no model
+  call. A container holds four items; packed items leave the top-level inventory, so carrying a packed container
+  spends no slots. `inventory` shows "Flask (holds Brass Key)", and `take the brass key` while it is packed names
+  the container instead of claiming the item is missing.
+- Item records now nest, and the checkpoint guard walks contents, so a container keeping an item no longer looks
+  like a lost inventory item. Loading a save restores nested item IDs.
+- [OBSERVED] Live through Uvicorn with a temporary save: preset Lantern Station, take the brass key, pack it in
+  the flask, cross east to the Lower Platform, stop the server, and restart it. The room and the Flask came back,
+  and `Take the brass key from the flask` returned the same item ID (`29321922-…`) to the inventory. Every turn
+  was a native command.
+- [OBSERVED] The premise extraction now drops path prepositions ("through the bars", "across the desk"), trims a
+  placement at a second preposition ("on the table between us" → "on the table"), ignores quoted speech, and skips
+  negated passages ("nobody has come through the north door"). A twelve-opening corpus and a parameterized fixture
+  cover the results.
+- [OBSERVED] The same day's follow-up put container contents in the read-only snapshot and a `containers`
+  proposal in the structured turn; see Session 22.
+- The four offline suites reported 197 passed.
+
+### Session 22 (2026-11-27)
+
+Added packed contents to the read-only Core Chat snapshot and let the structured narrator propose packing.
+
+- `SnapshotItem` gained an optional `contents` tuple of nested items, and Lichen's inventory view, export
+  endpoint, and transferred items all carry it. The snapshot version stays 1, so a file written before
+  containers loads with empty contents. Because the projection forbids unknown fields, a reader older than this
+  change refuses a file that carries contents; old files still open in the new reader.
+- The structured turn gained `containers`: up to four entries with an action, item_id, and container_id. The
+  engine resolves both IDs against what the player carries, applies the same refusal rules as the typed commands
+  (a carried container, a carried item, room inside, a free slot to take it back out), and writes the packing
+  line after the narration. Observation and social turns cannot carry a packing proposal.
+- [OBSERVED] Live on `mistral-nemo:latest` through Uvicorn: take the brass key, then say "I hide the brass key
+  inside the flask." The narrator proposed the pack in one call at 5.02 s, and the reply read the narration
+  followed by "You pack Brass Key in Flask." The exported snapshot held Flask with a nested Brass Key, and the
+  inventory read "Flask (holds Brass Key)".
+- The four offline suites reported 201 passed.
+
+### Session 23 (2026-11-27)
+
+Showed packed contents in the Lichen sidebar and played the scenario through the browser.
+
+- `/api/state` now returns `inventory_items` beside the unchanged `inventory` name list: each entry carries the
+  names its container holds. The sidebar renders those names as a dim second line under the container, so a
+  packed key is visible without typing `inventory`.
+- [OBSERVED] Headless Chrome played the scenario through the real UI at 1280 × 720 and 390 × 640: start
+  The Lantern Station, "Take the brass key.", "Put the brass key in the flask." The terminal showed both system
+  lines, and the sidebar read "Compass", "Flask" with "holds Brass Key" and "Capacity: 2/10" at both widths. At
+  390 px the page stacks into one column and the terminal log stays pinned to the newest turn.
+- The four offline suites reported 201 passed.

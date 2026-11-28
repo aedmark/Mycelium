@@ -9,8 +9,10 @@ from lichen.engine import LichenEngine
 from lichen.turn import TURN_SCHEMA
 
 
-def turn(*, narration="The guard waits.", room=None, handoff=None):
-    return json.dumps({"narration": narration, "room": room, "handoff": handoff})
+def turn(*, narration="The guard waits.", room=None, handoff=None, containers=()):
+    return json.dumps({
+        "narration": narration, "room": room, "handoff": handoff, "containers": list(containers),
+    })
 
 
 def room(name, *, items=(), exits=()):
@@ -49,6 +51,80 @@ def test_key_and_stick_are_resolved_from_structured_items(tmp_path):
     assert resumed.inventory.has("Tarnished Key")
     assert resumed.inventory.has("Gnarled Stick")
     assert not resumed.cmd_processor.snapshot().visible_items
+
+
+def test_structured_turn_packs_and_unpacks_through_the_container_rules(tmp_path):
+    engine = adventure(tmp_path / "pack.db")
+    engine.start_adventure("text", None)
+    engine.llm = Mock()
+    assert "picked up Brass Key" in engine.process_input("Take the brass key.")
+    key_id = str(engine.inventory.get_item("Brass Key").item_id)
+    flask_id = str(engine.inventory.get_item("Flask").item_id)
+
+    engine.llm.generate.return_value = turn(
+        narration="You hide the key away.",
+        containers=[{"action": "pack", "item_id": key_id, "container_id": flask_id}],
+    )
+    assert engine.process_input("I hide the key inside the flask.") == (
+        "You hide the key away.\n\nYou pack Brass Key in Flask."
+    )
+    assert not engine.inventory.has("Brass Key")
+    flask = next(item for item in engine.cmd_processor.scene()["inventory"] if item["name"] == "Flask")
+    assert flask["contents"] == [{"id": key_id, "name": "Brass Key"}]
+    snapshot = engine.cmd_processor.snapshot()
+    held = next(item for item in snapshot.inventory if item.name == "Flask")
+    assert [(content.name, str(content.id)) for content in held.contents] == [("Brass Key", key_id)]
+
+    engine.llm = Mock()
+    engine.llm.generate.return_value = turn(
+        narration="You fish the key out.",
+        containers=[{"action": "unpack", "item_id": key_id, "container_id": flask_id}],
+    )
+    assert engine.process_input("I fish the key out of the flask.") == (
+        "You fish the key out.\n\nYou take Brass Key from Flask."
+    )
+    assert engine.inventory.has("Brass Key")
+    assert not engine.inventory.get_item("Flask").contents
+
+
+def test_a_pack_proposal_for_an_unpacked_item_is_refused_and_corrected(tmp_path):
+    engine = adventure(tmp_path / "pack.db")
+    engine.start_adventure("text", None)
+    engine.llm = Mock()
+    engine.process_input("Take the brass key.")
+    key_id = str(engine.inventory.get_item("Brass Key").item_id)
+    flask_id = str(engine.inventory.get_item("Flask").item_id)
+    assert "pack Brass Key in Flask" in engine.process_input("Put the brass key in the flask.")
+
+    engine.llm.generate.side_effect = [
+        turn(narration="You push the key deeper.", containers=[
+            {"action": "pack", "item_id": key_id, "container_id": flask_id},
+        ]),
+        turn(narration="You fish the key out.", containers=[
+            {"action": "unpack", "item_id": key_id, "container_id": flask_id},
+        ]),
+    ]
+    reply = engine.process_input("I fish the key out of the flask.")
+    assert reply == "You fish the key out.\n\nYou take Brass Key from Flask."
+    assert "Pack only an item_id the player currently carries." in engine.llm.generate.call_args.args[0]
+    assert engine.inventory.has("Brass Key")
+
+
+def test_an_observation_turn_cannot_pack_anything(tmp_path):
+    engine = adventure(tmp_path / "pack.db")
+    engine.start_adventure("text", None)
+    engine.llm = Mock()
+    engine.process_input("Take the brass key.")
+    key_id = str(engine.inventory.get_item("Brass Key").item_id)
+    flask_id = str(engine.inventory.get_item("Flask").item_id)
+    engine.llm.generate.side_effect = [
+        turn(narration="You look closely at the key.", containers=[
+            {"action": "pack", "item_id": key_id, "container_id": flask_id},
+        ]),
+        turn(narration="You look closely at the key."),
+    ]
+    assert engine.process_input("I examine the brass key closely.") == "You look closely at the key."
+    assert engine.inventory.has("Brass Key")
 
 
 def test_handoffs_use_same_transfer_and_preserve_offer_identity(tmp_path):

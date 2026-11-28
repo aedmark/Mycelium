@@ -63,9 +63,14 @@ def state_payload():
     }
     
     inventory = engine.inventory.list_items()
+    inventory_items = [
+        {"name": item.name, "contents": [held.name for held in item.contents]}
+        for item in engine.inventory.inventory
+    ]
     if engine.story is not None:
         room = engine.story.scene_payload()
         inventory = [entry.name for entry in engine.story.possessions]
+        inventory_items = [{"name": entry.name, "contents": []} for entry in engine.story.possessions]
     starter_actions = list(STARTER_ACTIONS[engine.mode]) if (
         engine.mode and engine.seeded_opening and len(engine.transcript) == 1 and not engine.visible_from
     ) else []
@@ -79,6 +84,8 @@ def state_payload():
         "room": room,
         "vitals": vitals,
         "inventory": inventory,
+        # The sidebar shows what each container holds; inventory stays a name list for older callers.
+        "inventory_items": inventory_items,
         "max_slots": engine.inventory.max_slots
     }
 

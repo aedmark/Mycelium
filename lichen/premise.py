@@ -36,6 +36,20 @@ PLACE_SPLIT = re.compile(
     r"\s+(on|in|between|under|beside|near|behind|by|at|inside|within|across|against|over|through)\s+(.+)$",
     re.I,
 )
+# A second preposition ends the placement: "on the table between us" is "on the table".
+SECOND_PLACE = re.compile(
+    r"\s+(?:on|in|between|under|beside|near|behind|by|at|inside|within|across|against|over|through)\s+",
+    re.I,
+)
+# These describe the path a prop travelled, not where it now sits.
+PATH_PREPOSITION = {"through", "across", "over", "around"}
+# A promise inside dialogue places nothing: "I'll leave the key under the mat."
+QUOTED = re.compile(r'"[^"]*"|“[^”]*”|(?<!\w)\x27[^\x27\n]+\x27(?=\s|[,.!?]|$)')
+# "Nobody has come through the north door" describes an unused passage, not a route.
+NEGATED = re.compile(
+    r"\b(?:nobody|no one|none|nothing|never|not|hasn't|haven't|hadn't|didn't|isn't|wasn't|without)\b",
+    re.I,
+)
 TRAILING_CLAUSE = re.compile(r"[,\s]+(?:and|but|then|while|when|as|which|who)\b.*$", re.I)
 # A hand, a gaze, or a breath is not a takeable prop.
 NOT_A_PROP = {
@@ -78,6 +92,10 @@ def _sentences(text: str) -> list[str]:
     return [sentence for sentence in re.split(r"(?<=[.!?])\s+|\n+", text) if sentence.strip()]
 
 
+def _plain(sentence: str) -> str:
+    return QUOTED.sub(" ", sentence)
+
+
 def _clauses(sentence: str) -> list[str]:
     # "She hands me a key and puts a hand on my shoulder" hides two props in one sentence.
     return [clause for clause in re.split(r"[,\s]*\b(?:and|then)\b[,\s]*", sentence) if clause.strip()]
@@ -92,16 +110,24 @@ def _name(text: str) -> str:
     return label[:1].upper() + label[1:] if label else label
 
 
+def _placement(preposition: str, rest: str) -> str | None:
+    if preposition.casefold() in PATH_PREPOSITION:
+        return None
+    rest = TRAILING_CLAUSE.sub("", rest).strip(" ,.;:")
+    if second := SECOND_PLACE.search(rest):
+        rest = rest[:second.start()]
+    return _label(f"{preposition} {rest}") or None
+
+
 def premise_objects(text: str) -> list[PremiseObject]:
     props: dict[str, PremiseObject] = {}
     for sentence in _sentences(text):
-        for clause in _clauses(sentence):
+        for clause in _clauses(_plain(sentence)):
             for match in PHRASE.finditer(clause):
                 phrase = DETERMINER.sub("", match["phrase"].strip())
                 placement = None
                 if split := PLACE_SPLIT.search(phrase):
-                    phrase, placement = phrase[:split.start()], (split[1] + " " + split[2]).strip()
-                    placement = TRAILING_CLAUSE.sub("", placement).strip(" ,.;:")
+                    phrase, placement = phrase[:split.start()], _placement(split[1], split[2])
                 words = [word for word in re.split(r"\s+", phrase) if word]
                 if not words or len(words) > MAX_PROP_WORDS:
                     continue
@@ -112,25 +138,28 @@ def premise_objects(text: str) -> list[PremiseObject]:
                     continue
                 key = item_name_key(name)
                 if key not in props:
-                    props[key] = PremiseObject(
-                        name=name, placement=_label(placement) or None if placement else None,
-                    )
+                    props[key] = PremiseObject(name=name, placement=placement)
     return list(props.values())
 
 
 def premise_passages(text: str) -> list[PremisePassage]:
     passages: dict[str, PremisePassage] = {}
     for sentence in _sentences(text):
-        heading = next((direction for word, direction in COMPASS.items()
-                        if re.search(rf"\b{word}\b", sentence, re.I)), None)
-        for match in PASSAGE.finditer(sentence):
-            feature = match["feature"].casefold()
-            name = _label(" ".join(part for part in (match["qualifier"], match["feature"]) if part).capitalize())
-            key = item_name_key(name)
-            if not name or key in passages:
+        for clause in _clauses(_plain(sentence)):
+            if NEGATED.search(clause):
                 continue
-            direction = heading or FEATURE_DIRECTION.get(feature.rstrip("s"), "OUT")
-            passages[key] = PremisePassage(name=name, direction=direction, feature=feature)
+            heading = next((direction for word, direction in COMPASS.items()
+                            if re.search(rf"\b{word}\b", clause, re.I)), None)
+            for match in PASSAGE.finditer(clause):
+                feature = match["feature"].casefold()
+                name = _label(
+                    " ".join(part for part in (match["qualifier"], match["feature"]) if part).capitalize()
+                )
+                key = item_name_key(name)
+                if not name or key in passages:
+                    continue
+                direction = heading or FEATURE_DIRECTION.get(feature.rstrip("s"), "OUT")
+                passages[key] = PremisePassage(name=name, direction=direction, feature=feature)
     return list(passages.values())
 
 

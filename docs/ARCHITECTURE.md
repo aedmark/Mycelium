@@ -81,6 +81,12 @@ attaches it to a selected chat. Core Chat validates the versioned projection and
 the conversation. Old chats can load without an attachment. Attaching a newer snapshot replaces it.
 The saved attachment remains at its original capture time until replaced.
 
+Inventory items carry `contents` for anything packed inside them. Each nested entry repeats the item's
+ID and name, so a packed object stays identifiable while it is out of the player's hands, and the field
+is optional because it is additive: a snapshot written before containers loads with empty contents. The
+version stays 1. A reader older than the change refuses the extra key because the projection forbids
+unknown fields, so files move forward and old files still open in the new reader.
+
 Core Chat answers a direct pickup-location question from the snapshot. Other model prompts can use
 its values as game context. Core Chat has no command channel back to Lichen.
 

@@ -232,7 +232,28 @@ premise-to-state, and both contracts now live in the engine. A premise that hand
 takeable item, plus any passage it names as a feature with an unexplored exit, so two runs of one premise
 start from the same room. Free Adventure enters the same prop as an addressable object instead of a note,
 so a narrated handoff must carry a custody change or be refused. Both were checked offline; the premise
-replay itself has not been re-run since. [Shared premise](archive/SHARED_PREMISE_RESULTS.md)
+replay itself re-ran on 2026-11-27 and closed both gaps. [Shared premise](archive/SHARED_PREMISE_RESULTS.md)
+
+### Carried containers
+
+Text Adventure packs and unpacks what the player already carries. `put the brass key in the flask`,
+`take the brass key from the flask`, and `unpack the flask` are native commands that resolve from state with
+no model call. Packing turns a carried item into a container that holds four items, and its contents leave
+the top-level inventory, so the container is one carried thing with custody of its own. A container that
+already holds something cannot be packed away until it is emptied.
+
+The checkpoint stores contents as nested item records with their original IDs, and the turn guard walks those
+contents, so a container holding an item can never look like a lost inventory item. A packed container keeps
+its contents across a room boundary, a save, and a server restart, and both the `inventory` command and the
+sidebar read `Flask (holds Brass Key)`.
+
+The live replay used the preset Lantern Station with a temporary save: take the brass key, pack it, cross east
+to the Lower Platform, stop Uvicorn, restart it, then take the key from the flask. The same item ID came back.
+Both follow-ups landed on 2026-11-27. The read-only snapshot's inventory items carry an optional `contents` list,
+so Core Chat can answer what a container holds, and a snapshot written before containers still loads. The
+structured turn gained a `containers` field that names an item and a container by ID. The narrator's proposal
+goes through the same refusal rules as a typed command: a carried container, a carried item, room inside, and a
+free slot to take it back out. Observation and social turns cannot carry one.
 
 The four package suites passed all 96 tests. Firefox verified the first pickup and Continue at
 1280 × 720 and 390 × 640, and a Uvicorn restart recovered The Last Table. Through the chat server,

@@ -74,7 +74,9 @@ receives it, with an explanation in the chat UI.
 The maintainer chose to save the snapshot with the chat. Lichen exports the current room, known exits,
 visible items, inventory, and most recent confirmed pickup with its source room. The user explicitly
 attaches the file. Core Chat keeps the capture time and can answer a pickup question from the saved data
-after restart. Lichen remains the authority for running commands and updating the world.
+after restart. Lichen remains the authority for running commands and updating the world. A carried
+container's contents travel with the inventory as an optional `contents` field, so the attachment answers
+what is packed without giving Core Chat a command channel.
 
 ## Open questions
 

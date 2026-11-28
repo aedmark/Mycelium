@@ -24,6 +24,12 @@ class SnapshotRoom(SnapshotRecord):
 class SnapshotItem(SnapshotRecord):
     id: UUID
     name: Label
+    # Contents are optional: a snapshot written before containers, or by any older
+    # reader, still loads and simply has no packed items.
+    contents: tuple["SnapshotItem", ...] = Field(default=(), max_length=16)
+
+
+SnapshotItem.model_rebuild()
 
 
 class SnapshotExit(SnapshotRecord):

@@ -8,7 +8,7 @@ from lichen.engine import LichenEngine
 from lichen.inventory import GordonKnot, Item
 from lichen.cartographer import Cartographer, Room
 from lichen.commands import CommandProcessor
-from lichen.premise import seed_room
+from lichen.premise import premise_objects, premise_passages, seed_room
 
 SEALED_LETTER = (
     "Rain hammers the tavern glass. A courier slips into my booth, sets a sealed letter "
@@ -679,12 +679,107 @@ def test_text_premise_following_the_back_door_charts_the_other_side(tmp_path):
     assert engine.cartographer.world_map[origin].exits["OUT"] == "alley_behind_the_tavern"
 
 
+@pytest.mark.parametrize("opening, props, passages", [
+    (SEALED_LETTER, [("Sealed letter", "between us")], [("Back door", "OUT")]),
+    ("I wake in a cell. A guard slides a bowl of water through the bars and leaves a rusted key on the floor.",
+     [("Bowl of water", None), ("Rusted key", "on the floor")], []),
+    ("A snowbound cabin. My brother sets a rifle on the table between us and says nothing.",
+     [("Rifle", "on the table")], []),
+    ("A cramped ferry cabin at night. I am a watchmaker travelling to the mainland with a case of tools.",
+     [], []),
+    ("A desert waystation. Nobody has come through the north door in weeks.", [], []),
+    ("The market at dawn. A fishmonger hands me a wrapped parcel and points me toward the harbour gate.",
+     [("Wrapped parcel", None)], [("Gate", "OUT")]),
+], ids=["sealed-letter", "cell", "cabin", "ferry", "unused-door", "market"])
+def test_premise_extraction_reads_props_and_routes(opening, props, passages):
+    assert [(prop.name, prop.placement) for prop in premise_objects(opening)] == props
+    assert [(passage.name, passage.direction) for passage in premise_passages(opening)] == passages
+
+
 def test_a_premise_prop_behind_a_lock_stays_scenery():
     room = Room("vault", "Vault", "A cold room.")
     assert seed_room(room, "She sets a brass key inside a locked cabinet.")
     assert not room.items
     assert "brass key" in room.blocked_items
     assert room.points_of_interest == ["Brass key (inside a locked cabinet)"]
+
+
+def test_packed_container_crosses_a_room_boundary_and_survives_restart(tmp_path, monkeypatch):
+    from lichen import api, checkpoint
+
+    database = str(tmp_path / "pack.db")
+    engine = LichenEngine(database)
+    engine.llm = Mock()
+    engine.start_adventure("text", None)
+    assert "picked up" in engine.process_input("Take the brass key.")
+    key_id = engine.inventory.get_item("Brass Key").item_id
+
+    assert engine.process_input("Put the brass key in the flask.") == "[System] You pack Brass Key in Flask."
+    assert not engine.inventory.has("Brass Key")
+    assert "Flask (holds Brass Key)" in engine.process_input("inventory")
+    from lichen import api as lichen_api
+    monkeypatch.setattr(lichen_api, "engine", engine)
+    sidebar = lichen_api.state_payload()
+    assert sidebar["inventory"] == ["Compass", "Flask"]
+    assert sidebar["inventory_items"] == [
+        {"name": "Compass", "contents": []}, {"name": "Flask", "contents": ["Brass Key"]},
+    ]
+    assert "Lower Platform" in engine.process_input("Go east.")
+    assert engine.inventory.has("Flask")
+    assert engine.process_input("Take the brass key.") == (
+        "[System] Brass Key is in Flask. Take it from there."
+    )
+    engine.llm.generate.assert_not_called()
+
+    snapshot = engine.cmd_processor.snapshot()
+    held = next(item for item in snapshot.inventory if item.name == "Flask")
+    assert [(content.name, content.id) for content in held.contents] == [("Brass Key", key_id)]
+    saved = checkpoint.capture(engine)
+    assert api.AdventureFile.model_validate(saved).inventory[1].contents[0].item_id == key_id
+
+    resumed = LichenEngine(database)
+    flask = resumed.inventory.get_item("Flask")
+    assert [(item.name, item.item_id) for item in flask.contents] == [("Brass Key", key_id)]
+    assert resumed.cartographer.get_room(resumed.cartographer.current_room).name == "Lower Platform"
+    assert resumed.process_input("Take the brass key from the flask.") == (
+        "[System] You take Brass Key from Flask."
+    )
+    assert resumed.inventory.has("Brass Key")
+    assert resumed.inventory.get_item("Brass Key").item_id == key_id
+    assert not resumed.inventory.get_item("Flask").contents
+
+
+def test_container_commands_name_the_obstacle(tmp_path):
+    engine = LichenEngine(str(tmp_path / "pack.db"))
+    engine.llm = Mock()
+    engine.start_adventure("text", None)
+    engine.process_input("Take the brass key.")
+
+    assert "empty" in engine.process_input("Take the brass key from the flask.")
+    assert "cannot hold itself" in engine.process_input("Put the flask in the flask.")
+    assert "pack Brass Key in Flask" in engine.process_input("Put the brass key in the flask.")
+    assert "holds something" in engine.process_input("Put the flask in the compass.")
+    assert "map isn't in Flask" in engine.process_input("Take the map from the flask.")
+    assert "Compass is empty" in engine.process_input("Take the brass key from the compass.")
+    assert "aren't carrying" in engine.process_input("Put the lantern in the flask.")
+    assert engine.process_input("Unpack the flask.") == "[System] You empty Flask: Brass Key."
+    assert "Compass" in engine.inventory.list_items()
+    assert engine.inventory.has("Brass Key")
+
+
+def test_a_container_holds_four_items_and_stops(tmp_path):
+    engine = LichenEngine(str(tmp_path / "pack.db"))
+    engine.llm = Mock()
+    engine.start_adventure("text", None)
+    for name in ("Map", "Rope", "Coin", "Charm", "Pin"):
+        assert engine.inventory.acquire(Item(name, ""))
+    for name in ("Map", "Rope", "Coin", "Charm"):
+        assert "pack" in engine.process_input(f"Put the {name} in the flask.")
+    assert engine.process_input("Put the pin in the flask.") == "[System] Flask is full."
+    assert engine.process_input("Unpack the flask.") == (
+        "[System] You empty Flask: Map, Rope, Coin, Charm."
+    )
+    assert engine.inventory.has("Pin") and engine.inventory.has("Charm")
 
 
 def test_whispering_woods_maps_bold_items_after_a_greeting(tmp_path):

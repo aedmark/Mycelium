@@ -124,3 +124,49 @@ The look command charts an unexplored destination after restart. A locked placem
 generic item listing across command handling, scene projection, and snapshot export. All 60 tests passed.
 Remaining Adventure comparisons include BoneAmanita's unresolved-action retries and carried container
 contents. Long-range recall of narrative clues beyond the six-exchange window remains open.
+
+### Session 11 (2026-11-26)
+
+Turned the recurring pickup and narration mismatches into P4-10 using SLASH as a review lens. The
+structured preview sends proposals through the native checkpoint and pickup rules. It differentiates
+observation, social narration, and transfer. It can preserve a pending handoff or a character's
+identity across restart and rejects turns that lose or duplicate recorded entities. Compounds in
+free-form narration can still miss part of a player's request.
+
+Live Mistral Nemo runs exercised the toy-store key, helmet offer, Carousel route, tavern identity and
+dialogue, and cave carving inspection. Firefox checks covered desktop and mobile transcript layout.
+The maintainer approved designing Text Adventure and Free Adventure as distinct play styles with guided
+openings. Mode persistence, the onboarding UI, and the durable Free Adventure story record remain
+pending. The next session should begin from the proposed implementation sequence in the turn plan.
+
+### Session 12 (2026-11-27)
+
+Completed milestone 1 of the proposed BoneAmanita pulls.
+
+- Spore and Muscaria render prompt lines and replies with `textContent`, so an HTML example in a
+  message reaches the terminal verbatim. The innerHTML interpolation that built live markup is gone.
+- Plain `pytest` now discovers only the four package suites through `pytest.ini`. The root smoke
+  scripts stay manual, and the Lichen smoke run uses a temporary checkpoint instead of `lichen.db`.
+- Lichen file import keeps the story version the file declared. The typed model no longer fills a
+  default version before checkpoint migration, so a versionless save recovers the same arrival and
+  pickup from a file as from its own checkpoint.
+- The Free Adventure snapshot exports objects at the current scene and the scene where the last
+  transfer into the player's possession happened. Core Chat answers the pickup from that origin and
+  withholds an item the record never shows.
+
+### Session 13 (2026-11-27)
+
+Completed milestone 2 of the proposed BoneAmanita pulls.
+
+- `mycelium/turn_guard.py` leases the engine to one worker at a time. A second request is refused with
+  409, a turn that outlives its lease returns 504, and the abandoned worker sees the flag before its
+  commit and restores the world it found.
+- Lichen, Spore, and Muscaria chat endpoints are now synchronous handlers, so FastAPI runs generation in
+  its threadpool instead of blocking the event loop. A state read during a held generation returns the
+  committed turn.
+- Each engine restores its starting vitals and world when generation raises or is abandoned. Spore and
+  Muscaria also treat a model crash like an offline model instead of returning a server error.
+- New HTTP tests hold a generation open, read `/api/state`, force overlap, timeout, late success, and
+  late crash, then verify the next reply and saved world. A lost Lichen response retried with the same
+  turn ID returns the original reply with one action, one stamina charge, and one receipt.
+- The four offline package suites reported 144 passed.

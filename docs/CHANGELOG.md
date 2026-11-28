@@ -19,3 +19,7 @@
 - Spore's style firewall reads prose only, so a fenced sample containing a word it bans in prose reaches the terminal verbatim with its indentation; a banned phrase in the surrounding prose still costs a draft.
 - A premise that hands a character an object now seeds it. Text Adventure adds the prop and any passage the premise names when the opening draft omits them, and Free Adventure enters the prop as an addressable object whose custody a narrated pickup must record.
 - Text Adventure treats following someone through a named door like crossing an unnamed opening.
+- Lichen Text Adventure carries packed containers: `put … in …`, `take … from …`, and `unpack …` move items into a carried container with its own custody, and a packed container keeps its contents across rooms, saves, and server restarts.
+- The read-only Lichen snapshot keeps what a carried container holds, as an optional `contents` field on each inventory item, so Core Chat can answer what is packed; a snapshot written before containers still loads.
+- Text Adventure's structured narrator can propose a pack or unpack by item and container ID, and the engine applies the same container rules as the typed commands.
+- The Lichen sidebar lists what each carried container holds, under the container's own entry.

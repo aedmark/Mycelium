@@ -250,6 +250,12 @@
         .list-item { margin-left: 15px; display: list-item; list-style-type: square; }
 
         /* Inventory */
+        .inv-held {
+            padding-left: 12px;
+            margin-top: 2px;
+            color: var(--dim);
+            font-size: 0.85em;
+        }
         .inv-slot {
             padding: 5px 0;
             border-bottom: 1px dashed var(--dim);
@@ -546,10 +552,16 @@
 
             const invList = document.getElementById('inventory-list');
             invList.replaceChildren();
-            if (data.inventory.length === 0) {
+            const carried = data.inventory_items ?? data.inventory.map(name => ({name, contents: []}));
+            if (carried.length === 0) {
                 appendText(invList, 'inv-slot', free ? 'No possessions recorded.' : '[Empty Pockets]');
             } else {
-                data.inventory.forEach(item => appendText(invList, 'inv-slot', item));
+                carried.forEach(item => {
+                    const slot = appendText(invList, 'inv-slot', item.name);
+                    if (item.contents.length) {
+                        appendText(slot, 'inv-held', `holds ${item.contents.join(', ')}`);
+                    }
+                });
             }
             document.getElementById('inv-capacity').innerText = `Capacity: ${data.inventory.length}/${data.max_slots}`;
 

@@ -12,6 +12,14 @@ from .cartographer import BLOCKED, OPPOSITE, Cartographer, Room, label_parts
 from .turn import HandoffDraft, PendingTransfer
 
 
+def snapshot_item(item: Item) -> SnapshotItem:
+    """Project a carried item and, if it is a container, the items it holds."""
+    return SnapshotItem(
+        id=item.item_id, name=item.name,
+        contents=tuple(snapshot_item(held) for held in item.contents),
+    )
+
+
 DIRECTIONS = {
     **{direction.casefold(): direction for direction in OPPOSITE},
     "n": "NORTH", "s": "SOUTH", "e": "EAST", "w": "WEST",
@@ -25,6 +33,19 @@ HINT_QUESTIONS = {"what can i do", "what can i do next", "what should i do next"
 ACCEPT_OFFER = {"yes", "yes please", "yes, please", "sure", "take it", "i take it", "carry it"}
 DECLINE_OFFER = {"no", "no thanks", "no, thanks", "leave it"}
 BOLD_MENTION = re.compile(r"(?<!\*)\*\*([^*\r\n]{1,96})\*\*(?!\*)")
+# Packing and unpacking are custody changes inside what the player already carries.
+PACK_INTO = re.compile(
+    r"^(?:i\s+)?(?:put|pack|stow|place|tuck)\s+(?P<item>.+?)\s+(?:in|into|inside)\s+"
+    r"(?P<container>.+?)[.!]?$",
+    re.I,
+)
+UNPACK_FROM = re.compile(
+    r"^(?:i\s+)?(?:take|remove|pull|tip|dig)\s+(?P<item>.+?)\s+(?:from|out of)\s+"
+    r"(?P<container>.+?)[.!]?$",
+    re.I,
+)
+EMPTY_CONTAINER = re.compile(r"^(?:i\s+)?(?:unpack|empty)\s+(?P<container>.+?)[.!]?$", re.I)
+CONTAINER_SLOTS = 4
 
 class CommandProcessor:
     """
@@ -60,7 +81,10 @@ class CommandProcessor:
                 "exits": room.exits,
                 "confirmed_exits": room.confirmed_exits,
                 "uncharted_exits": sorted(room.uncharted_exits),
-                "visible_items": [{"id": str(item.item_id), "name": item.name} for item in room.available_items()],
+                "visible_items": [
+                    {"id": str(item.item_id), "name": item.name}
+                    for item in room.available_items()
+                ],
                 "characters": [
                     {"id": str(character.character_id), "name": character.name, "description": character.description}
                     for character in room.characters
@@ -68,7 +92,15 @@ class CommandProcessor:
             } if room else None,
             "unmapped_destination": self.cartographer.current_room if room is None else None,
             "pending_exit": self.cartographer.pending_exit,
-            "inventory": [{"id": str(item.item_id), "name": item.name} for item in self.inventory.inventory],
+            "inventory": [
+                {
+                    "id": str(item.item_id), "name": item.name,
+                    "contents": [
+                        {"id": str(held.item_id), "name": held.name} for held in item.contents
+                    ],
+                }
+                for item in self.inventory.inventory
+            ],
             "last_pickup": self.last_pickup.model_dump(mode="json") if self.last_pickup else None,
             "pending_transfer": (
                 self.pending_transfer.model_dump(mode="json") if self.pending_transfer else None
@@ -109,8 +141,8 @@ class CommandProcessor:
             captured_at=datetime.now(timezone.utc),
             room=SnapshotRoom(id=room.slug, name=room.name),
             exits=tuple(SnapshotExit(direction=direction, target=target) for direction, target in room.exits.items()),
-            visible_items=tuple(SnapshotItem(id=item.item_id, name=item.name) for item in room.available_items()),
-            inventory=tuple(SnapshotItem(id=item.item_id, name=item.name) for item in self.inventory.inventory),
+            visible_items=tuple(snapshot_item(item) for item in room.available_items()),
+            inventory=tuple(snapshot_item(item) for item in self.inventory.inventory),
             last_pickup=self.last_pickup,
         )
 
@@ -139,7 +171,7 @@ class CommandProcessor:
             for item in room.available_items():
                 if item.item_id == draft.item_id:
                     return PendingTransfer(
-                        room_id=room.slug, item=SnapshotItem(id=item.item_id, name=item.name), from_room=True
+                        room_id=room.slug, item=snapshot_item(item), from_room=True
                     )
             raise ValueError("The offered item ID is not available in the current room.")
         if draft.item_id is not None or draft.new_item_name is None:
@@ -207,6 +239,8 @@ class CommandProcessor:
             question = " ".join(text.casefold().replace("’", "'").split()).rstrip(" ?.!")
             if answer := self._answer_world(question):
                 return answer
+            if packed := self._container_action(text):
+                return packed
             action = re.sub(r"^i\s+", "", text.strip().rstrip(".!"), flags=re.I)
             action = re.sub(r"^(?:pick up|grab)\s+", "take ", action, flags=re.I)
             action = re.sub(r"^look at\s+", "inspect ", action, flags=re.I)
@@ -248,6 +282,93 @@ class CommandProcessor:
             return self._cmd_go(["go", DIRECTIONS[cmd]])
             
         return f"[System] Unknown command: {cmd}"
+
+    def _container_action(self, text: str) -> str | None:
+        if "?" in text or any(word.casefold() in {"and", "then", "or"} for word in text.split()):
+            return None
+        action = text.strip()
+        if match := PACK_INTO.fullmatch(action):
+            return self._pack_into(match["item"], match["container"])
+        if match := UNPACK_FROM.fullmatch(action):
+            return self._unpack_from(match["item"], match["container"])
+        if match := EMPTY_CONTAINER.fullmatch(action):
+            return self._unpack_all(match["container"])
+        return None
+
+    def _pack_into(self, item_name: str, container_name: str) -> str | None:
+        container = self.inventory.get_item(container_name)
+        if container is None:
+            # A drawer, a crate, or someone else's pack belongs to the narrator.
+            return None
+        item = self.inventory.get_item(item_name)
+        if item is None:
+            return f"[System] You aren't carrying {item_name.strip()}."
+        if refusal := self.pack_refusal(item, container):
+            return f"[System] {refusal}"
+        self.pack(item, container)
+        return f"[System] You pack {item.name} in {container.name}."
+
+    def _unpack_from(self, item_name: str, container_name: str) -> str | None:
+        container = self.inventory.get_item(container_name)
+        if container is None:
+            return None
+        if not container.contents:
+            return f"[System] {container.name} is empty."
+        item = next((content for content in container.contents
+                     if item_name_key(content.name) == item_name_key(item_name)), None)
+        if item is None:
+            return f"[System] {item_name.strip()} isn't in {container.name}."
+        if refusal := self.unpack_refusal(container, item):
+            return f"[System] {refusal}"
+        self.unpack(item, container)
+        return f"[System] You take {item.name} from {container.name}."
+
+    def _unpack_all(self, container_name: str) -> str | None:
+        container = self.inventory.get_item(container_name)
+        if container is None:
+            return None
+        if not container.contents:
+            return f"[System] {container.name} is empty."
+        taken = []
+        for item in list(container.contents):
+            if self.unpack_refusal(container, item):
+                break
+            self.unpack(item, container)
+            taken.append(item.name)
+        if not taken:
+            return "[System] You have no free hands for that."
+        left = [item.name for item in container.contents]
+        return (
+            f"[System] You empty {container.name}: {', '.join(taken)}."
+            + (f" {', '.join(left)} stays inside." if left else "")
+        )
+
+    def pack_refusal(self, item: Item, container: Item) -> str | None:
+        """The one set of custody rules for typed commands and narrator proposals."""
+        if item is container:
+            return "A container cannot hold itself."
+        if item.contents:
+            return f"{item.name} holds something. Empty it first."
+        if len(container.contents) >= CONTAINER_SLOTS:
+            return f"{container.name} is full."
+        return None
+
+    def unpack_refusal(self, container: Item, item: Item) -> str | None:
+        if len(self.inventory.inventory) >= self.inventory.max_slots:
+            return "You have no free hands for that."
+        return None
+
+    def pack(self, item: Item, container: Item) -> None:
+        """Move a carried item into a carried container after pack_refusal allows it."""
+        self.inventory.inventory.remove(item)
+        container.contents.append(item)
+        if "container" not in container.traits:
+            container.traits.append("container")
+
+    def unpack(self, item: Item, container: Item) -> None:
+        """Return a container's item to the player after unpack_refusal allows it."""
+        container.contents.remove(item)
+        self.inventory.acquire(item)
 
     def _answer_world(self, question: str) -> str | None:
         room = self.cartographer.get_room(self.cartographer.current_room)
@@ -361,6 +482,10 @@ class CommandProcessor:
         matches = self._room_items(room, " ".join(parts[1:]))
         if not matches:
             name = item_name_key(" ".join(parts[1:]))
+            holder = next((carried for carried in self.inventory.inventory
+                           if any(item_name_key(content.name) == name for content in carried.contents)), None)
+            if holder is not None:
+                return f"[System] {name.title()} is in {holder.name}. Take it from there."
             if any(item_name_key(label_parts(point)[0]) == name for point in room.visible_points()):
                 return "[System] That item is visible but has no confirmed loose placement."
             return "[System] There is no such item in this room."
@@ -372,7 +497,7 @@ class CommandProcessor:
     def _acquire(self, room: Room, item: Item) -> str:
         try:
             pickup = SnapshotPickup(
-                item=SnapshotItem(id=item.item_id, name=item.name),
+                item=snapshot_item(item),
                 room=SnapshotRoom(id=room.slug, name=room.name),
             )
         except ValidationError:

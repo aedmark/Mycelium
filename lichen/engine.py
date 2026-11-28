@@ -575,8 +575,10 @@ class LichenEngine:
                     self.validator.validate(narration)
                     return narration
                 draft, room, transfer, characters = self._validate_turn(raw, text, origin, passage)
-                if social and (room is not None or transfer is not None):
-                    raise ValueError("Resolve this social action in place without a room change or handoff.")
+                if social and (room is not None or transfer is not None or draft.containers):
+                    raise ValueError(
+                        "Resolve this social action in place without a room change, handoff, or packing."
+                    )
                 break
             except ValidationError as error:
                 fields = {"narration", "room", "handoff", "characters"}
@@ -601,6 +603,12 @@ class LichenEngine:
         else:
             raise UnresolvedTurn("[System] The narrator couldn't resolve this turn. You can try again.")
 
+        # The inventory change is committed only after the whole draft passed validation.
+        packed = self._apply_containers(draft.containers)
+
+        def with_packing(reply: str) -> str:
+            return "\n\n".join([reply, *packed]) if packed else reply
+
         if room is not None:
             if (origin and room.slug != origin.slug and not passage and not route):
                 named_routes = [direction for direction, target in origin.exits.items() if target == room.slug]
@@ -616,19 +624,21 @@ class LichenEngine:
             if origin is not recorded:
                 self.cmd_processor.pending_transfer = None
             if opening_mode == "free":
-                return f"## {recorded.name}\n\n{without_scene_heading(draft.narration, recorded.name)}"
+                return with_packing(
+                    f"## {recorded.name}\n\n{without_scene_heading(draft.narration, recorded.name)}"
+                )
             if origin is not recorded or route:
-                return self.cmd_processor.describe_room(recorded)
-            return draft.narration
+                return with_packing(self.cmd_processor.describe_room(recorded))
+            return with_packing(draft.narration)
         if origin and characters is not None:
             origin.characters = characters
         if transfer is not None:
             if self.cmd_processor.explicitly_accepts(text, transfer.item.name):
                 self.cmd_processor.pending_transfer = None
-                return self.cmd_processor.accept_transfer(transfer)
+                return with_packing(self.cmd_processor.accept_transfer(transfer))
             self.cmd_processor.pending_transfer = transfer
-            return f"Would you like to carry {transfer.item.name} as an item?"
-        return draft.narration
+            return with_packing(f"Would you like to carry {transfer.item.name} as an item?")
+        return with_packing(draft.narration)
 
     def _validate_turn(
         self, raw: str, text: str, origin: Room | None, passage: str | None
@@ -637,6 +647,7 @@ class LichenEngine:
             raise ValueError("The draft appears to contain a credential.")
         draft = AdventureTurn.decode(raw)
         self.validator.validate(draft.narration)
+        self._check_containers(draft.containers)
         if draft.room and draft.handoff:
             raise ValueError("Resolve a room change and a handoff on separate turns.")
         room = self.cartographer.proposed_room(draft.room) if draft.room else None
@@ -650,6 +661,8 @@ class LichenEngine:
         if origin is None and room is None:
             raise ValueError("Provide the initial or requested destination room.")
         if origin and OBSERVATION.match(text) and not ROOM_OVERVIEW.fullmatch(text):
+            if draft.containers:
+                raise ValueError("Resolve packing in a normal action, not while examining a feature.")
             narration = " ".join(re.findall(r"\w+", draft.narration.casefold()))
             overview = self.cmd_processor.describe_room(origin)
             if any(narration == " ".join(re.findall(r"\w+", known.casefold()))
@@ -682,6 +695,52 @@ class LichenEngine:
                     return draft, room, None, characters
             return draft, room, self.cmd_processor.prepare_transfer(origin, draft.handoff), characters
         return draft, room, None, characters
+
+    def _container_change(self, change):
+        """Resolve one proposed pack or unpack against the carried inventory."""
+        container = next(
+            (item for item in self.inventory.inventory if item.item_id == change.container_id), None
+        )
+        if container is None:
+            raise ValueError("Use a container_id for a container the player carries.")
+        if change.action == "pack":
+            item = next(
+                (item for item in self.inventory.inventory if item.item_id == change.item_id), None
+            )
+            if item is None:
+                raise ValueError("Pack only an item_id the player currently carries.")
+            if refusal := self.cmd_processor.pack_refusal(item, container):
+                raise ValueError(refusal)
+            return item, container
+        item = next(
+            (held for held in container.contents if held.item_id == change.item_id), None
+        )
+        if item is None:
+            raise ValueError("Unpack only an item_id the container holds.")
+        if refusal := self.cmd_processor.unpack_refusal(container, item):
+            raise ValueError(refusal)
+        return item, container
+
+    def _check_containers(self, changes) -> None:
+        seen = set()
+        for change in changes:
+            marker = (change.action, change.item_id, change.container_id)
+            if marker in seen:
+                raise ValueError("Propose each container change once.")
+            seen.add(marker)
+            self._container_change(change)
+
+    def _apply_containers(self, changes) -> list[str]:
+        lines = []
+        for change in changes:
+            item, container = self._container_change(change)
+            if change.action == "pack":
+                self.cmd_processor.pack(item, container)
+                lines.append(f"You pack {item.name} in {container.name}.")
+            else:
+                self.cmd_processor.unpack(item, container)
+                lines.append(f"You take {item.name} from {container.name}.")
+        return lines
 
     def _room_matches_turn(self, text: str, room: Room | None) -> bool:
         current = self.cartographer.current_room

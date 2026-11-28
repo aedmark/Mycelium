@@ -64,5 +64,30 @@ Both gaps were closed in the engine on 2026-11-27, after these runs.
 - The extraction is narrow on purpose: a prop counts only when a placement verb puts it in the scene, and a
   prop behind a lock stays scenery. A premise that only mentions an object in passing is still the opening
   draft's business.
-- [UNTESTED] Neither mode has been replayed since the change. The offline fixtures cover the seeded letter,
-  the named door, the locked prop, and the Free Adventure handoff across restart.
+- [OBSERVED] Both contracts were checked offline first, then re-run live below.
+
+## Replay after the fix
+
+2026-11-27, same premise, same local model, four fresh temporary saves through Lichen's HTTP API.
+
+| Run | Opening room and seeded state | Turns | Restart |
+| --- | --- | --- | --- |
+| Text 1 | Tavern; `Sealed Letter`; feature `Back door`; exits NORTH and OUT | take 0.01 s → `Sealed Letter` in inventory; pack query 0.00 s; `Follow her through the back door.` 4.87 s → Alley, `IN to Tavern` | inventory, room, and the confirmed OUT route kept |
+| Text 2 | Tavern; `Sealed Letter`, `Empty Glass`, `Cloak`; exits SOUTH, EAST, NORTH, OUT, WEST | take 0.01 s; `Go east.` 4.91 s → Corridor, `WEST to Tavern` | inventory and room kept |
+| Free 1 | Laughing Griffin Tavern; note `Sealed letter between us.`; courier present | `Take the letter.` 3.13 s → object custody `between us` → `player`, one draft | object at `player`, custody event kept, note promoted and no longer duplicated |
+| Free 2 | Grizzled Griffin Tavern; same note, plus tavern features | `Where did the letter end up?` 1.12 s → "remains on the table between you, untouched"; `Take the letter.` 4.64 s, first draft refused | custody event and possession kept |
+
+- [OBSERVED] Both Text Adventure runs starting from one premise now hold the letter and a door route. Run 1's
+  draft registered the letter and the NORTH exit itself but not the passage, so the seed added the
+  `Back door` feature and the OUT exit; run 2's draft registered all three and the seed changed nothing.
+- [OBSERVED] Following her through the back door crossed in 4.87 s with the OUT route confirmed, where the
+  earlier run failed after 9.09 s. The native take and the pack query stayed at zero model calls.
+- [OBSERVED] In Free Adventure the premise note became an addressable object before the first turn, and the
+  second run's first draft narrated the pickup without a custody change. Lichen refused it, and the corrected
+  draft committed `between us` → `player`. "You now have Sealed letter." was rendered by the engine, not the model.
+- [OBSERVED] The recall-shaped question in Free 2 was answered from the object record ("remains on the table
+  between you, untouched"), so the seeded custody did not change what the story had established.
+- [JUDGMENT] The shared-premise replay is closed for both modes: the premise's prop and passage are in the saved
+  world, a narrated handoff carries custody or is refused, and both survive restart. Carried containers can start.
+  The replay still sends one premise twice per mode, so room names and extra props vary with the draft. Those are
+  invented scenery, not the seeded state.

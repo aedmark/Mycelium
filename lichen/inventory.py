@@ -14,10 +14,13 @@ class Item:
     description: str
     traits: List[str] = None
     item_id: UUID = field(default_factory=uuid4)
+    # A carried container keeps its own items, so packing is custody, not capacity.
+    contents: List["Item"] = field(default_factory=list)
 
     def __post_init__(self):
         if self.traits is None:
             self.traits = []
+        self.contents = list(self.contents)
 
 class GordonKnot:
     """
@@ -64,5 +67,9 @@ class GordonKnot:
         if not self.inventory:
             return "Inventory: [Empty Pocket]"
         
-        names = [i.name for i in self.inventory]
+        names = [
+            f"{item.name} (holds {', '.join(held.name for held in item.contents)})"
+            if item.contents else item.name
+            for item in self.inventory
+        ]
         return f"Inventory ({len(names)}/{self.max_slots}): " + ", ".join(names)

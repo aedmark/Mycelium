@@ -42,8 +42,8 @@ def verify_turn(before: dict, after: dict) -> None:
         current = (after.get("story") or {}).get(key, [])
         if current[:len(previous)] != previous:
             raise InconsistentTurn("Earlier scene records changed.")
-    old_inventory = {item["item_id"] for item in before["inventory"]}
-    inventory = {item["item_id"]: item["name"] for item in after["inventory"]}
+    old_inventory = {item["item_id"] for item in stored_items(before["inventory"])}
+    inventory = {item["item_id"]: item["name"] for item in stored_items(after["inventory"])}
     if not old_inventory <= inventory.keys():
         raise InconsistentTurn("An inventory item disappeared.")
 
@@ -52,7 +52,7 @@ def verify_turn(before: dict, after: dict) -> None:
     if not old_rooms.keys() <= rooms.keys():
         raise InconsistentTurn("A mapped room disappeared.")
 
-    item_ids = [item["item_id"] for item in after["inventory"]]
+    item_ids = [item["item_id"] for item in stored_items(after["inventory"])]
     character_ids = []
     for room in rooms.values():
         item_ids.extend(item["item_id"] for item in room["items"])
@@ -84,8 +84,18 @@ def verify_turn(before: dict, after: dict) -> None:
                 raise InconsistentTurn("A room item disappeared without a matching pickup.")
 
 
+def stored_items(records):
+    """Walk carried items, including what each container holds."""
+    for record in records:
+        yield record
+        yield from stored_items(record.get("contents") or ())
+
+
 def item_record(item: Item) -> dict:
-    return {**asdict(item), "item_id": str(item.item_id)}
+    return {
+        **asdict(item), "item_id": str(item.item_id),
+        "contents": [item_record(content) for content in item.contents],
+    }
 
 
 def room_record(room: Room) -> dict:
@@ -169,7 +179,10 @@ def archived_adventures(engine: "LichenEngine") -> list[dict]:
 
 
 def load_item(data: dict) -> Item:
-    return Item(**{**data, "item_id": UUID(data["item_id"])})
+    return Item(**{
+        **data, "item_id": UUID(data["item_id"]),
+        "contents": [load_item(content) for content in data.get("contents") or ()],
+    })
 
 
 def load_room(entry: dict) -> Room:

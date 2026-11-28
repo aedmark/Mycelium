@@ -57,11 +57,18 @@ class Character:
     character_id: UUID = field(default_factory=uuid4)
 
 
+class ContainerDraft(TurnRecord):
+    action: Literal["pack", "unpack"]
+    item_id: UUID
+    container_id: UUID
+
+
 class AdventureTurn(TurnRecord):
     narration: Description
     room: RoomDraft | None
     handoff: HandoffDraft | None
     characters: list[CharacterDraft] = Field(default_factory=list, max_length=12)
+    containers: list[ContainerDraft] = Field(default_factory=list, max_length=4)
 
     @classmethod
     def decode(cls, raw: str) -> "AdventureTurn":

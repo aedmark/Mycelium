@@ -79,7 +79,7 @@ def test_core_chat_default_sends_the_tested_model_and_prompt(tmp_path, monkeypat
 
 
 def sample_snapshot():
-    key = {"id": "aa579b32-b817-4c87-a448-0f8378468287", "name": "Brass Key"}
+    key = {"id": "aa579b32-b817-4c87-a448-0f8378468287", "name": "Brass Key", "contents": []}
     return {
         "version": 1,
         "source": "lichen",
@@ -126,6 +126,30 @@ def test_chat_saves_snapshot_and_answers_pickup_after_restart(tmp_path):
     assert '"name":"Hall"' in model.prompts[-1]
     post_chat(restarted, message="What is the current room?")
     assert "Saved Lichen snapshot" not in model.prompts[-1]
+
+
+def test_snapshot_keeps_packed_contents_for_core_chat(tmp_path):
+    model = StubOllama()
+    app = create_app(MyceliumEngine(model), database=tmp_path / "chat.db")
+    _, session = post_chat(app, "/api/chat/session")
+    snapshot = sample_snapshot()
+    key = snapshot["inventory"][0]
+    snapshot["inventory"] = [
+        {"id": "4d1b9a3e-2a2c-4d70-9a1c-0f5f0b6f1f7a", "name": "Flask", "contents": [key]},
+    ]
+    # A file written before containers has no contents key at all.
+    legacy = sample_snapshot()
+    legacy["inventory"] = [{"id": key["id"], "name": "Brass Key"}]
+
+    status, stored = post_chat(app, "/api/chat/snapshot", session_id=session["session_id"], snapshot=snapshot)
+    assert status == 200
+    assert stored["adventure_snapshot"]["inventory"][0]["contents"][0]["name"] == "Brass Key"
+
+    post_chat(app, session_id=session["session_id"], expected_exchanges=0, message="What is in the flask?")
+    assert f'"contents":[{{"id":"{key["id"]}","name":"Brass Key","contents":[]}}]' in model.prompts[-1]
+
+    from mycelium.adventure_snapshot import AdventureSnapshot
+    assert AdventureSnapshot.model_validate(legacy).inventory[0].contents == ()
 
 
 def test_invalid_or_credential_snapshot_leaves_saved_context_intact(tmp_path):
