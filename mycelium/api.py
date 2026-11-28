@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -23,7 +24,21 @@ from .somatic_budget import PartnerState
 
 
 STATIC_DIR = Path(__file__).with_name("static")
-CHAT_DATABASE = Path(__file__).resolve().parent.parent / "mycelium-chat.db"
+
+
+def _default_chat_database() -> Path:
+    if env_path := os.environ.get("MYCELIUM_CHAT_DB", "").strip():
+        return Path(env_path).expanduser()
+    pkg_root = Path(__file__).resolve().parent.parent
+    # When installed as a wheel into site-packages, never write SQLite state inside site-packages.
+    if "site-packages" in pkg_root.parts or "dist-packages" in pkg_root.parts:
+        data_dir = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "mycelium"
+        data_dir.mkdir(parents=True, exist_ok=True)
+        return data_dir / "mycelium-chat.db"
+    return pkg_root / "mycelium-chat.db"
+
+
+CHAT_DATABASE = _default_chat_database()
 
 
 class ChatRequest(BaseModel):

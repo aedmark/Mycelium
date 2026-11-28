@@ -8,6 +8,17 @@ version = "0.3.0"
 description = "Biological AI core (semantic drag, ATP, neurochemistry, SomaticBudget, Halcyon memory) and specialized fruiting bodies (Lichen, Muscaria, Spore)."
 readme = "README.md"
 requires-python = ">=3.10"
+keywords = ["ai", "ollama", "llm", "fastapi", "sqlite", "agent", "interactive-fiction"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Framework :: FastAPI",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "fastapi",
     "uvicorn",
@@ -16,6 +27,11 @@ dependencies = [
     "numpy",
     "ordvec>=0.5.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/aedmark/Mycelium"
+Repository = "https://github.com/aedmark/Mycelium"
+Issues = "https://github.com/aedmark/Mycelium/issues"
 
 [project.optional-dependencies]
 dev = [
@@ -26,7 +42,8 @@ dev = [
 mycelium = "mycelium.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["mycelium*", "lichen*", "muscaria*", "spore*"]
+include = ["mycelium*", "lichen*", "muscaria*", "spore*", "hub_static*"]
+exclude = ["*.tests*", "tests*"]
 
 [tool.setuptools]
 py-modules = ["hub"]
@@ -36,3 +53,4 @@ mycelium = ["lore/*", "static/*"]
 lichen = ["lore/*", "static/*"]
 muscaria = ["lore/*", "static/*"]
 spore = ["lore/*", "static/*"]
+hub_static = ["*.html"]
