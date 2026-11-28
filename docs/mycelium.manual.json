@@ -114,21 +114,21 @@
         {
           "id": "chat-intake",
           "title": "Core Chat credential and trust boundary",
-          "what": "Rejects messages containing detected credentials and keeps those turns out of the transcript and Ollama requests.",
-          "how": "The engine screens recognizable credential shapes and named assignments before metabolic updates or model generation. Opaque chat IDs grant access to the corresponding conversation through the local API.",
-          "why": "The maintainer chose a visible rejection so the user can decide what to edit and resend. The local API contract keeps trust boundaries explicit.",
+          "what": "Rejects messages containing detected credentials, protects crisis turns with a fixed non-LLM line, and keeps private /checkin sessions out of SQLite unless explicitly kept.",
+          "how": "mycelium/chat_intake.py screens recognizable credential shapes, Luhn-verified card numbers, SSNs, mixed hex, high-entropy token blobs (with UUID-safe boundaries), and named assignments before metabolic updates or generation, while in_story=True allows in-fiction adventure passwords in Lichen. mycelium/checkin.py buffers /checkin [2-12] turns in memory until /checkin keep, and mycelium/distress.py returns CRISIS_LINE directly without invoking the LLM on acute self-harm signals.",
+          "why": "Fail-closed intake and fixed crisis lines keep sensitive data and acute risk out of model generation, while ephemeral check-ins give users a quiet space without polluting saved transcripts.",
           "why_basis": "recorded",
-          "evidence": ["docs/DECISIONS.md", "docs/SECURITY.md", "mycelium/chat_intake.py", "mycelium/tests/test_chat_api.py"],
+          "evidence": ["docs/DECISIONS.md", "docs/SECURITY.md", "mycelium/chat_intake.py", "mycelium/checkin.py", "mycelium/distress.py", "mycelium/tests/test_chat_api.py", "mycelium/tests/test_phase5_core.py"],
           "related": ["core-chat", "dialogue-validation"]
         },
         {
           "id": "dialogue-validation",
-          "title": "Reply validation and retry",
-          "what": "Each app can reject a generated reply before displaying it. Core Chat returns a structured failure when it cannot accept a draft.",
-          "how": "The shared validator checks configured phrases. Each app can make up to three calls and stops on an accepted reply or a missing model response. Core Chat also checks reply length and detected credentials and stores accepted exchanges. Each app supplies its retry policy.",
-          "why": "The existing design lets apps tune their own output policies while sharing detection mechanics. Tracking retries gives the comparison concrete evidence about extra passes.",
+          "title": "Reply validation, SomaticBudget, and diagnostics",
+          "what": "Translates partner fatigue/distress and engine vitals into concrete reply caps, repairs/salvages soft style crimes, gates irreversible technical commands, and records silent-failure receipts.",
+          "how": "mycelium/somatic_budget.py computes word/sentence caps (preserving fenced code blocks) and temperature bands. ResponseValidator cleans invisible/homoglyph characters, strips leading sycophancy at 0 ms, flags stock empathy, non-siding, and stage directions, and salvages soft-crime sentences on the final attempt. Spore gates irreversible ops behind /confirm, Muscaria supports [!r]/[!k]/[!l]/[!s] steering tags, every app exposes GET /api/diag via ReceiptLedger, and python -m mycelium.doctor checks local readiness.",
+          "why": "Mechanical 0 ms guards and final-attempt salvage prevent repetitive rejections without multi-call LLM judges, while ReceiptLedger and Doctor make silent subsystem degradation immediately visible.",
           "why_basis": "recorded",
-          "evidence": ["mycelium/composer.py", "mycelium/core_engine.py", "mycelium/tests/test_chat_api.py", "docs/archive/FOUNDATION_REVIEW.md"],
+          "evidence": ["mycelium/composer.py", "mycelium/somatic_budget.py", "mycelium/gate.py", "mycelium/receipts.py", "mycelium/doctor.py", "mycelium/core_engine.py", "mycelium/tests/test_phase5_core.py", "tests/test_phase5_fruiting.py"],
           "related": ["conversation-comparison", "chat-intake"]
         }
       ]

@@ -7,12 +7,28 @@ import yaml
 
 from .adventure_snapshot import AdventureSnapshot
 from .chat_intake import has_credential
-from .composer import PromptComposer, ResponseValidator
-from .lexicon import LinguisticAnalyzer
+from .checkin import CheckInState
+from .composer import (
+    PromptComposer,
+    ResponseValidator,
+    clean_invisible_and_homoglyphs,
+    has_consecutive_opener_rut,
+)
 from .config import resolve_model_settings
+from .distress import CRISIS_LINE, DistressReader, RiskReader, trim_companion_opener
+from .gate import StageArbiter
+from .lexicon import LinguisticAnalyzer
 from .llm import OllamaInterface
 from .physics import PhysicsPacket
+from .receipts import ReceiptLedger
 from .recall import format_recall, recalled_turns, rewrite_prompt
+from .somatic_budget import (
+    PartnerState,
+    clamp_temperature,
+    compute_budget,
+    trim_to_sentence_cap,
+    trim_to_word_cap,
+)
 from .vector_index import OllamaEmbedder
 
 
@@ -29,6 +45,10 @@ class ChatSession:
     # Stamina charges each completed turn, bounding the transcript even when the prompt window rolls forward.
     exchanges: list[tuple[str, str]] = field(default_factory=list)
     adventure_snapshot: AdventureSnapshot | None = None
+    # Ephemeral per-session companions (not written to SQLite so /checkin stays private by default).
+    partner: PartnerState = field(default_factory=PartnerState)
+    checkin: CheckInState = field(default_factory=CheckInState)
+    arbiter: StageArbiter = field(default_factory=StageArbiter)
 
     def vitals(self) -> dict[str, float]:
         return {
@@ -53,6 +73,8 @@ class MyceliumEngine:
         *,
         recall_rewrite: bool | None = None,
         embedder: OllamaEmbedder | None = None,
+        distress_reader: DistressReader | None = None,
+        risk_reader: RiskReader | None = None,
     ):
         lore = Path(__file__).with_name("lore")
         with (lore / "style_crimes.json").open() as file:
@@ -79,6 +101,10 @@ class MyceliumEngine:
         self.recall_rewrite = (
             os.environ.get(RECALL_REWRITE_ENV) == "1" if recall_rewrite is None else recall_rewrite
         )
+        self.distress_reader = distress_reader if distress_reader is not None else DistressReader(self.llm)
+        self.risk_reader = risk_reader if risk_reader is not None else RiskReader(self.llm)
+        self.ledger = ReceiptLedger()
+        self.ledger.expect("intake", "budget", "recall", "validator")
 
     def _rewrite_query(self, question: str, older: list[tuple[str, str]]) -> str | None:
         """Ask the model for the transcript's own words, so a synonym can reach a turn the stem read misses."""
@@ -88,57 +114,170 @@ class MyceliumEngine:
             return None
         return reply
 
+    def _generate(self, prompt: str, temperature: float | None) -> str | None:
+        """Call the configured LLM, preserving 1-arg test doubles when no temperature override is needed."""
+        if temperature is None:
+            return self.llm.generate(prompt)
+        try:
+            return self.llm.generate(prompt, temperature=temperature)
+        except TypeError:
+            return self.llm.generate(prompt)
+
     def process_input(self, text: str, session: ChatSession) -> str:
-        if has_credential(text):
+        self.ledger.begin_turn()
+        cleaned_text = clean_invisible_and_homoglyphs(text)
+
+        if has_credential(cleaned_text):
+            self.ledger.record("intake", "withheld", degraded=True, detail="credential_withheld")
             raise ChatTurnError(
                 "credential_withheld",
                 "This message appears to contain a credential. Remove it and try again.",
                 422,
             )
+        self.ledger.record("intake", "ok", result_count=1)
+
+        # Handle `/checkin [turns|end|keep]` before touching physics or model.
+        cmd = session.checkin.handle_command(cleaned_text)
+        if cmd.handled:
+            if cmd.persist_exchanges:
+                session.exchanges.extend(cmd.persist_exchanges)
+            self.ledger.record("budget", "checkin_command", result_count=1)
+            self.ledger.record("recall", "skipped", detail="checkin_command")
+            self.ledger.record("validator", "checkin_command", result_count=1)
+            return cmd.reply
+
+        # Acute crisis protection returns a fixed non-LLM line and closes any active check-in.
+        is_crisis, risk_source = self.risk_reader.assess(cleaned_text)
+        if is_crisis:
+            was_checkin = session.checkin.active
+            session.checkin.end_for_risk()
+            self.ledger.record("budget", "crisis", result_count=1, detail=risk_source)
+            self.ledger.record("recall", "skipped", detail="crisis")
+            self.ledger.record("validator", "crisis_fixed_line", result_count=1)
+            if not was_checkin:
+                session.exchanges.append((cleaned_text, CRISIS_LINE))
+            return CRISIS_LINE
 
         physics = session.physics
-        physics.apply_vector(self.lexicon.vectorize(text))
+        physics.apply_vector(self.lexicon.vectorize(cleaned_text))
         if physics.energy.stamina <= 0:
             raise ChatTurnError("exhausted", "This chat is exhausted. Start a new chat.", 409)
 
         snapshot = session.adventure_snapshot
-        if snapshot and (answer := snapshot.pickup_answer(text)):
-            session.exchanges.append((text, answer))
+        if not session.checkin.active and snapshot and (answer := snapshot.pickup_answer(cleaned_text)):
+            session.exchanges.append((cleaned_text, answer))
+            self.ledger.record("budget", "snapshot_pickup", result_count=1)
+            self.ledger.record("recall", "snapshot_pickup", result_count=1)
+            self.ledger.record("validator", "snapshot_pickup", result_count=1)
             return answer
 
-        # The transcript is the only copy, so a question that reaches past the window reads it directly.
-        recalled = recalled_turns(
-            session.exchanges,
-            text,
-            MAX_EXCHANGES,
-            rewrite=self._rewrite_query if self.recall_rewrite else None,
-            embedder=self.embedder,
+        # Update partner fatigue/distress state and derive the turn's concrete SomaticBudget.
+        model_distress = self.distress_reader.read(cleaned_text)
+        session.partner.observe(cleaned_text, model_distress=model_distress)
+        budget = compute_budget(
+            stamina=physics.energy.stamina,
             cortisol=physics.energy.cortisol,
+            active_mode="CONVERSATION",
+            partner=session.partner,
+            checkin_phase=session.checkin.phase,
         )
-        for _ in range(3):
+        self.ledger.record(
+            "budget",
+            "computed",
+            result_count=1,
+            detail=f"phase={budget.checkin_phase or 'chat'} cap={budget.word_cap or '-'}",
+        )
+
+        # During a bounded check-in, use only the ephemeral check-in buffer and skip persistent recall.
+        if session.checkin.active:
+            history_window = session.checkin.buffer[-MAX_EXCHANGES:]
+            recalled: list[tuple[str, str]] = []
+            self.ledger.record("recall", "checkin_isolated")
+        else:
+            history_window = session.exchanges[-MAX_EXCHANGES:]
+            # The transcript is the only copy, so a question that reaches past the window reads it directly.
+            recalled = recalled_turns(
+                session.exchanges,
+                cleaned_text,
+                MAX_EXCHANGES,
+                rewrite=self._rewrite_query if self.recall_rewrite else None,
+                embedder=self.embedder,
+                cortisol=physics.energy.cortisol,
+            )
+            self.ledger.record("recall", "queried", result_count=len(recalled))
+
+        prev_reply = history_window[-1][1] if history_window else None
+        clamped_temp = (
+            clamp_temperature(0.7, budget) if budget.temperature_band is not None else None
+        )
+        attempts = max(1, budget.retry_allowance)
+        retry_note: str | None = None
+
+        for attempt in range(attempts):
             # Cortisol from a rejected draft shapes the next attempt's prompt.
             prompt = self.composer.compose(
-                text,
+                cleaned_text,
                 session.vitals(),
                 physics.to_dict()["space"],
-                history=session.exchanges[-MAX_EXCHANGES:],
+                history=history_window,
                 recalled_context=format_recall(recalled) if recalled else None,
-                adventure_context=snapshot.model_dump_json() if snapshot else None,
+                adventure_context=(
+                    snapshot.model_dump_json() if (snapshot and not session.checkin.active) else None
+                ),
+                scene_context=retry_note,
+                budget=budget,
             )
             try:
-                reply = self.llm.generate(prompt)
+                raw_reply = self._generate(prompt, clamped_temp)
             except (OSError, ValueError, AttributeError):
+                self.ledger.record("validator", "model_unavailable", degraded=True)
                 raise ChatTurnError("model_unavailable", "Ollama could not return a reply.", 502) from None
-            if not reply:
+            if not raw_reply:
+                self.ledger.record("validator", "empty_reply", degraded=True)
                 raise ChatTurnError("model_unavailable", "Ollama could not return a reply.", 502)
-            try:
-                self.validator.validate(reply)
-                if len(reply) > MAX_REPLY_CHARS or has_credential(reply):
-                    raise ValueError("Reply failed the chat intake limits.")
-            except ValueError:
+
+            reply = self.validator.inline_repair(raw_reply)
+            if len(reply) > MAX_REPLY_CHARS or has_credential(reply):
                 physics.energy.cortisol = min(1.0, physics.energy.cortisol + 0.1)
+                retry_note = "Revision note: keep the reply brief and never include credentials or secrets."
                 continue
-            session.exchanges.append((text, reply))
+
+            if budget.word_cap is not None:
+                reply = trim_to_word_cap(reply, budget.word_cap)
+            if budget.sentence_cap is not None:
+                reply = trim_to_sentence_cap(reply, budget.sentence_cap)
+
+            if attempt < attempts - 1 and has_consecutive_opener_rut(reply, prev_reply):
+                physics.energy.cortisol = min(1.0, physics.energy.cortisol + 0.05)
+                retry_note = "Revision note: open with fresh wording instead of repeating your previous opening."
+                continue
+
+            kind, hit, _ = self.validator.find_violation(reply, budget=budget)
+            if kind is not None:
+                if attempt == attempts - 1:
+                    salvaged = self.validator.salvage(reply, budget=budget)
+                    if salvaged and len(salvaged) <= MAX_REPLY_CHARS and not has_credential(salvaged):
+                        reply = salvaged
+                        self.ledger.record("validator", "salvaged", result_count=1, degraded=True, detail=kind)
+                    else:
+                        physics.energy.cortisol = min(1.0, physics.energy.cortisol + 0.1)
+                        continue
+                else:
+                    physics.energy.cortisol = min(1.0, physics.energy.cortisol + 0.1)
+                    retry_note = f"Revision note: avoid {kind.replace('_', ' ')} ({hit}) and answer plainly."
+                    continue
+            else:
+                self.ledger.record("validator", "accepted", result_count=1)
+
+            if snapshot and not session.checkin.active:
+                reply = trim_companion_opener(reply)
+
+            physics.settle_homeostasis()
+            session.arbiter.record_spoke()
+            if session.checkin.active:
+                return session.checkin.record_turn(cleaned_text, reply)
+            session.exchanges.append((cleaned_text, reply))
             return reply
 
+        self.ledger.record("validator", "rejected", degraded=True, detail="reply_rejected")
         raise ChatTurnError("reply_rejected", "The model did not produce an acceptable reply.", 502)

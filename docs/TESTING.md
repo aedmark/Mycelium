@@ -11,7 +11,9 @@
 - Run the offline suites with plain `pytest`. `pytest.ini` collects the four package suites plus `tests/`, and
   `conftest.py` isolates `MYCELIUM_CONFIG_PATH` so tests never read or modify `~/.config/mycelium/config.json`.
   Root-level `test_*.py` scripts are manual smoke runs; they call Ollama and use a temporary database.
-- Run core tests: `pytest mycelium/tests/`
+- Run core tests: `pytest mycelium/tests/` (includes `test_phase5_core.py` covering `SomaticBudget`, soft-crime salvage, Luhn/SSN/entropy/`in_story` intake, `StageArbiter`, bounded `/checkin`, `DistressReader`/`RiskReader`, `ReceiptLedger`, and mocked `doctor`).
+- Run fruiting-body & Hub Phase 5 integration checks: `pytest tests/test_phase5_fruiting.py` (covers Lichen `in_story` passwords + observation stall guard, Muscaria micro-tags + salvage, Spore `POINT_OF_NO_RETURN` `/confirm` gate + code-safe low-ATP trimming, and Hub `/api/hub/doctor` + `/api/hub/diag`).
+- Run local substrate diagnostics against your environment: `python -m mycelium.doctor` (or `--no-probe` to skip the 8-token chat probe).
 - Check repository references and handoff evidence with `python3 tools/check_docs.py`. Run the validation
   and build drift checks in the [documentation map](README.md#3x-manual) for manual changes.
 

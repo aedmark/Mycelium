@@ -1,15 +1,22 @@
 import json
 import os
+import re
 from copy import deepcopy
 
 import yaml
 
-from mycelium.composer import PromptComposer, ResponseValidator
+from mycelium.composer import (
+    PromptComposer,
+    ResponseValidator,
+    clean_invisible_and_homoglyphs,
+)
 from mycelium.config import resolve_model_settings
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import OllamaInterface
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
+from mycelium.receipts import ReceiptLedger
 from mycelium.recall import format_recall, recalled_turns
+from mycelium.somatic_budget import compute_budget, trim_to_sentence_cap
 from mycelium.store import HalcyonStore
 from mycelium.turn_guard import TurnTimeout
 from mycelium.vector_index import OllamaEmbedder
@@ -26,6 +33,21 @@ LOW_STAMINA_HINT = (
 )
 EXHAUSTED = "[System] Kernel Panic: Exhaustion. (ATP = 0) Type /rest to recover."
 
+# Irreversible operational patterns gated behind an explicit /confirm step (BoneAmanita D-019).
+POINT_OF_NO_RETURN = re.compile(
+    r"(?:"
+    r"\bgit\s+push\s+(?:--force|-f|--force-with-lease)\b"
+    r"|\bforce[- ]push\b"
+    r"|\bdrop\s+(?:table|database|schema)\b"
+    r"|\btruncate\s+table\b"
+    r"|\brm\s+-(?:[a-z]*r[a-z]*f|[a-z]*f[a-z]*r)\b"
+    r"|\bterraform\s+destroy\b"
+    r"|\bkubectl\s+delete\s+(?:namespace|ns|cluster)\b"
+    r"|\bdeploy\s+to\s+prod(?:uction)?\b"
+    r")",
+    re.I,
+)
+
 
 def _baseline_physics() -> PhysicsPacket:
     physics = PhysicsPacket.void_state()
@@ -40,7 +62,8 @@ class SporeEngine:
     """
     The Technical Mode Fruiting Body.
     Wraps Mycelium biological processing with strict lexical validation,
-    low drag for code structures, Halcyon session persistence, and zero conversational fluff.
+    irreversible-operation confirmation gates, code-fence-aware budget trimming,
+    Halcyon session persistence, and zero conversational fluff.
     """
 
     def __init__(self, db_path: str = "spore.db"):
@@ -63,6 +86,7 @@ class SporeEngine:
         self.lexicon = LinguisticAnalyzer(lex_data["VOCAB"], lex_data["LINGUISTICS"])
         self.physics = _baseline_physics()
         self.exchanges: list[tuple[str, str]] = []
+        self.pending_confirmation: str | None = None
 
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
@@ -72,6 +96,8 @@ class SporeEngine:
         )
         self.llm = OllamaInterface(model=model, host=host, think=think)
         self.embedder = OllamaEmbedder(host=host)
+        self.ledger = ReceiptLedger()
+        self.ledger.expect("intake", "gate", "budget", "recall", "validator")
 
         self._restore_session()
         print("[Spore] Kernel Active. Ready for input.\n")
@@ -113,22 +139,26 @@ class SporeEngine:
         """Start a fresh technical session and restore baseline vitals."""
         self.physics = _baseline_physics()
         self.exchanges = []
+        self.pending_confirmation = None
         self._save_session()
 
     def process_input(self, text: str, aborted=None) -> str:
         before_physics = deepcopy(self.physics)
         before_exchanges = list(self.exchanges)
+        before_pending = self.pending_confirmation
         try:
             reply, commit_exchange, persist = self._turn(text)
         except BaseException:
             # A crash during generation must not leave half a turn charged.
             self.physics = before_physics
             self.exchanges = before_exchanges
+            self.pending_confirmation = before_pending
             raise
         if aborted is not None and aborted():
             # The caller stopped waiting, so neither draft nor ATP cost lands.
             self.physics = before_physics
             self.exchanges = before_exchanges
+            self.pending_confirmation = before_pending
             raise TurnTimeout()
         if commit_exchange is not None:
             self.exchanges.append(commit_exchange)
@@ -137,41 +167,87 @@ class SporeEngine:
         return reply
 
     def _turn(self, text: str) -> tuple[str, tuple[str, str] | None, bool]:
+        self.ledger.begin_turn()
         # A command is paid for by the reply it receives, so an empty tank is refused first.
         stamina_before = self.physics.energy.stamina
+        cleaned = clean_invisible_and_homoglyphs(text)
+        stripped = cleaned.strip()
+        self.ledger.record("intake", "ok", result_count=1)
 
-        if text.strip().casefold().rstrip(" .!?") in REST_COMMANDS:
+        if stripped.casefold().rstrip(" .!?") in REST_COMMANDS:
             if stamina_before > LOW_STAMINA:
                 return "[System] The kernel still has charge. Save /rest for a low tank.", None, False
             # Rest moves ATP only. The chemistry of the last turn stays as it was.
             self.physics.energy.stamina = RESTED_STAMINA
             return f"[System] The kernel idles. Stamina recovered to {RESTED_STAMINA:.0f}.", None, True
 
+        # Irreversible-operation confirmation gate (no LLM call or ATP cost while held).
+        confirmed = False
+        if stripped.casefold() == "/confirm":
+            if self.pending_confirmation is None:
+                self.ledger.record("gate", "nothing_pending")
+                return "[System] No irreversible operation is waiting for confirmation.", None, False
+            cleaned = self.pending_confirmation
+            self.pending_confirmation = None
+            confirmed = True
+            self.ledger.record("gate", "confirmed", result_count=1)
+        elif stripped.lower().startswith("/confirm "):
+            cleaned = stripped[len("/confirm "):].strip()
+            self.pending_confirmation = None
+            confirmed = True
+            self.ledger.record("gate", "confirmed_inline", result_count=1)
+        elif match := POINT_OF_NO_RETURN.search(stripped):
+            self.pending_confirmation = stripped
+            self.ledger.record("gate", "held", result_count=1, detail=match.group(0))
+            return (
+                f"[Gate] Irreversible operation detected ({match.group(0)}). "
+                "Verify your target and send /confirm to proceed, or send a different request to cancel.",
+                None,
+                False,
+            )
+        else:
+            self.pending_confirmation = None
+            self.ledger.record("gate", "clear", result_count=1)
+
         if stamina_before <= 0.0:
             return EXHAUSTED, None, False
 
         # 1. Biological Processing via Mycelium
-        vector = self.lexicon.vectorize(text)
+        vector = self.lexicon.vectorize(cleaned)
         self.physics.apply_vector(vector)
 
         recalled = recalled_turns(
             self.exchanges,
-            text,
+            cleaned,
             MAX_EXCHANGES,
             embedder=self.embedder,
             cortisol=self.physics.energy.cortisol,
         )
         recalled_text = format_recall(recalled) if recalled else None
+        self.ledger.record("recall", "queried", result_count=len(recalled))
+
+        budget = compute_budget(
+            stamina=stamina_before,
+            cortisol=self.physics.energy.cortisol,
+            active_mode="TECHNICAL",
+        )
+        self.ledger.record("budget", "computed", result_count=1)
 
         # 2. Compose Prompt via Mycelium
         state = self.physics.to_dict()
         prompt = self.composer.compose(
-            text,
+            cleaned,
             state["energy"],
             state["space"],
             "TECHNICAL",
             history=self.exchanges[-MAX_EXCHANGES:],
             recalled_context=recalled_text,
+            scene_context=(
+                "The user explicitly confirmed this irreversible operation. State exact flags and rollback notes."
+                if confirmed
+                else None
+            ),
+            budget=budget,
         )
         if stamina_before <= LOW_STAMINA:
             prompt += LOW_STAMINA_HINT
@@ -184,16 +260,29 @@ class SporeEngine:
             except (OSError, ValueError, AttributeError):
                 # Nothing reached the engineer, so the turn is not charged.
                 self.physics.energy.stamina = stamina_before
+                self.ledger.record("validator", "model_unavailable", degraded=True)
                 return "[System] LLM offline.", None, False
             if not raw_response:
                 self.physics.energy.stamina = stamina_before
+                self.ledger.record("validator", "empty_reply", degraded=True)
                 return "[System] LLM offline.", None, False
+
+            candidate = raw_response
+            if budget.sentence_cap is not None and stamina_before < 20.0:
+                candidate = trim_to_sentence_cap(candidate, budget.sentence_cap)
+
             try:
-                self.validator.validate(raw_response)
-                return raw_response, (text, raw_response), True
+                self.validator.validate(candidate, budget=budget)
+                self.ledger.record("validator", "accepted", result_count=1)
+                return candidate, (cleaned, candidate), True
             except ValueError as e:
                 if attempt == max_retries - 1:
+                    salvaged = self.validator.salvage(candidate, budget=budget)
+                    if salvaged:
+                        self.ledger.record("validator", "salvaged", result_count=1, degraded=True)
+                        return salvaged, (cleaned, salvaged), True
                     # The firewall kept every draft; there is no reply to charge for.
                     self.physics.energy.stamina = stamina_before
+                    self.ledger.record("validator", "rejected", degraded=True)
                     return f"[FIREWALL REJECTION]: {e}", None, False
         return "[System] LLM offline.", None, False

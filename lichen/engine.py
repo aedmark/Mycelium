@@ -13,6 +13,7 @@ from mycelium.chat_intake import has_credential
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.physics import PhysicsPacket
 from mycelium.composer import PromptComposer, ResponseValidator
+from mycelium.receipts import ReceiptLedger
 from mycelium.store import HalcyonStore
 from mycelium.config import resolve_model_settings
 from mycelium.llm import OllamaInterface
@@ -68,6 +69,18 @@ WORLD_ACTION = re.compile(
 HANDOFF_INTENT = re.compile(
     r"\b(?:accept|take|pick up|put on|wear|carry|grab|reach for|hand|hands|give|lend)\b", re.I
 )
+_OBSERVATION_STALL = re.compile(
+    r"(?:would you like to|do you want to|shall i|want me to)\s+"
+    r"(?:look closer|examine|inspect|read|open|check|describe)",
+    re.I,
+)
+
+
+def _leaves_observation_pending(action: str, narration: str) -> bool:
+    """Detect when a narrator stalls an explicit look/read/inspect action by asking permission."""
+    if not OBSERVATION.match(action.strip()):
+        return False
+    return bool(_OBSERVATION_STALL.search(narration))
 
 
 class UnresolvedTurn(Exception):
@@ -154,6 +167,8 @@ class LichenEngine:
         )
         self.llm = OllamaInterface(model=model, host=host, think=think)
         self.embedder = OllamaEmbedder(host=host)
+        self.ledger = ReceiptLedger()
+        self.ledger.expect("intake", "validator", "inline_tags", "observations")
         
         print("[Lichen] Booting MUD Mechanics...")
         
@@ -230,11 +245,17 @@ class LichenEngine:
         self.context_history.append((message[:MAX_HISTORY_TEXT], reply[:MAX_HISTORY_TEXT]))
 
     def process_input(self, text: str, request_id: str | None = None, aborted=None) -> str:
+        self.ledger.begin_turn()
         text = text.strip()
         if not text:
+            self.ledger.record("intake", "empty", degraded=True)
             return "[System] Enter an adventure turn."
-        if has_credential(text):
+        # Adventure actions allow in-story puzzle passwords ("the password is oak") while still
+        # blocking real API keys, PEM blocks, Luhn cards, SSNs, and high-entropy blobs.
+        if has_credential(text, in_story=True):
+            self.ledger.record("intake", "withheld", degraded=True, detail="credential_withheld")
             return "[System] This message appears to contain a credential."
+        self.ledger.record("intake", "ok", result_count=1)
         if request_id is not None and request_id in self.turn_receipts:
             original, reply = self.transcript[self.turn_receipts[request_id]]
             return reply if text == original else "[System] That turn ID was already used for a different action."
@@ -337,7 +358,7 @@ class LichenEngine:
                 
             try:
                 self.validator.validate(raw_response)
-                if has_credential(raw_response):
+                if has_credential(raw_response, in_story=True):
                     raise ValueError("The draft appears to contain a credential.")
                 raw_response = re.split(r"(?im)^\s*USER:\s*", raw_response, maxsplit=1)[0]
                 if not raw_response.strip():
@@ -524,7 +545,7 @@ class LichenEngine:
             if not raw:
                 raise UnresolvedTurn("[System] LLM offline or timed out.")
             try:
-                if has_credential(raw):
+                if has_credential(raw, in_story=True):
                     raise ValueError("The draft appears to contain a credential.")
                 draft = StoryTurn.model_validate_json(raw)
                 if draft.clarification:
@@ -551,6 +572,12 @@ class LichenEngine:
                 if not draft.narration:
                     raise ValueError("Describe what happens in the scene, beyond its heading.")
                 self.validator.validate(draft.narration)
+                if attempt == 0 and not recalling and _leaves_observation_pending(action, draft.narration):
+                    raise ValueError(
+                        "The player already inspected this. Describe what they actually find instead of asking whether to look closer."
+                    )
+                self.ledger.record("validator", "accepted", result_count=1)
+                self.ledger.record("inline_tags", "parsed", result_count=len(inline_tags))
                 if recalling:
                     if (draft.scene.destination or draft.scene.places or draft.scene.companions
                             or draft.updates or draft.object_changes):
@@ -588,9 +615,11 @@ class LichenEngine:
             try:
                 story = classify(self.llm, story, action, draft.narration,
                                  self.context_history[-1] if self.context_history else None, len(self.transcript) + 1)
+                self.ledger.record("observations", "classified", result_count=len(story.observations))
             except ValueError:
                 # The narrator's validated world update can commit independently.
                 # Leave reviewed_turn untouched so the player can recheck this beat.
+                self.ledger.record("observations", "deferred", degraded=True)
                 print("[Lichen] Continuity review deferred for the accepted turn.")
             transition = story.scene_events[-1] if len(story.scene_events) > len(self.story.scene_events) else None
             outcomes = object_outcomes(story.object_events[len(self.story.object_events):], story.entries, draft.narration)

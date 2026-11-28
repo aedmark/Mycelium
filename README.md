@@ -6,10 +6,10 @@ The [3x project manual](docs/manual.html) explains behavior, implementation, and
 [documentation map](docs/README.md) points to the detailed project records.
 
 ## Architecture
-- **Mycelium**: The shared biological core library (Prompt Composer, Lexical Firewall, Physics, Halcyon SQLite Store).
-- **Lichen**: The gamified Adventure container (MUD mechanics, Cartographer, FastAPI UX).
-- **Muscaria**: The elevated Creative container (Unbounded prose, relaxed friction).
-- **Spore**: The strict Technical container (Code generation, rigid syntax validation).
+- **Mycelium**: The shared biological core library (Prompt Composer, Lexical Firewall with soft-crime salvage, SomaticBudget, StageArbiter, bounded `/checkin`, Physics with homeostasis, ReceiptLedger, Substrate Doctor, Halcyon SQLite Store).
+- **Lichen**: The gamified Adventure container (MUD mechanics, Cartographer, verbatim Journal, inline narrator tags, story-aware intake, FastAPI UX).
+- **Muscaria**: The elevated Creative container (Unbounded prose, exploratory/directive posture, inline steering micro-tags `[!r]`/`[!k]`/`[!l]`/`[!s]`, multi-modal vision, relaxed friction).
+- **Spore**: The strict Technical container (Code generation, code-fence-safe trimming, `POINT_OF_NO_RETURN` `/confirm` gate, rigid syntax validation).
 
 ## Usage
 With Ollama running locally, pull one or more models—for example `ollama pull gemma4:12b` and/or
@@ -30,6 +30,11 @@ You can still run any single app standalone—for example:
 
 In Core Chat, refresh or reconnect to resume the same conversation, including after a server restart.
 **New chat** starts a separate conversation. Use **Saved chats** to reopen an earlier chat or delete it.
+Use **Check-in** (or `/checkin [2-12]`, `/checkin end`, `/checkin keep`) for a private, bounded check-in
+that stays out of SQLite unless you explicitly choose to keep it at the end.
+
+Run `python -m mycelium.doctor` (or open **Diagnostics** in the Hub topbar) to inspect Python/package readiness,
+Ollama reachability, model availability, and per-app `ReceiptLedger` scorecards (`/api/diag`).
 
 In Lichen, choose Text Adventure or Free Adventure in the browser. Both use shared Stamina, Cortisol,
 and Dopamine pacing automatically. Free Adventure records a deterministic verbatim **Journal** (documents,

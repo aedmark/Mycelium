@@ -1,22 +1,62 @@
 """
 Mycelium: The Core Biological Logic Root.
-Extracted from BoneAmanita. Provides the baseline biological simulation, 
-lexical mapping, and prompt composer for all connected 'Fruiting Bodies'.
+Extracted from BoneAmanita. Provides the baseline biological simulation,
+lexical mapping, somatic budget, safety gates, and prompt composer for all connected 'Fruiting Bodies'.
 """
 
+from .checkin import CheckInState
+from .composer import (
+    PromptComposer,
+    ResponseValidator,
+    clean_invisible_and_homoglyphs,
+    has_consecutive_opener_rut,
+)
+from .distress import CRISIS_LINE, DistressReader, RiskReader, trim_companion_opener
+from .gate import ArbiterDecision, Nomination, StageArbiter
 from .lexicon import LinguisticAnalyzer
-from .physics import PhysicsPacket, EnergyState, SpatialState
-from .composer import PromptComposer, ResponseValidator
+from .llm import OllamaInterface
+from .physics import EnergyState, PhysicsPacket, SpatialState
+from .receipts import ReceiptLedger, attach_diag_route
+from .somatic_budget import (
+    PartnerState,
+    SomaticBudget,
+    clamp_temperature,
+    compute_budget,
+    trim_to_sentence_cap,
+    trim_to_word_cap,
+)
 from .store import HalcyonStore
+from .vector_index import OllamaEmbedder, VectorHit, VectorIndex, semantic_rank_texts
 
 __all__ = [
-    "LinguisticAnalyzer",
-    "PhysicsPacket",
+    "ArbiterDecision",
+    "CRISIS_LINE",
+    "CheckInState",
+    "DistressReader",
     "EnergyState",
-    "SpatialState",
+    "HalcyonStore",
+    "LinguisticAnalyzer",
+    "Nomination",
+    "OllamaEmbedder",
+    "OllamaInterface",
+    "PartnerState",
+    "PhysicsPacket",
     "PromptComposer",
+    "ReceiptLedger",
     "ResponseValidator",
-    "HalcyonStore"
+    "RiskReader",
+    "SomaticBudget",
+    "SpatialState",
+    "StageArbiter",
+    "VectorHit",
+    "VectorIndex",
+    "attach_diag_route",
+    "clamp_temperature",
+    "clean_invisible_and_homoglyphs",
+    "compute_budget",
+    "has_consecutive_opener_rut",
+    "semantic_rank_texts",
+    "trim_companion_opener",
+    "trim_to_sentence_cap",
+    "trim_to_word_cap",
 ]
-from .llm import OllamaInterface
-from .vector_index import OllamaEmbedder, VectorHit, VectorIndex, semantic_rank_texts

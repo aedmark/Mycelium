@@ -13,8 +13,12 @@ from pydantic import BaseModel, Field
 from .adventure_snapshot import AdventureSnapshot
 from .chat_intake import has_credential
 from .chat_store import ChatStore
+from .checkin import CheckInState
 from .core_engine import MAX_MESSAGE_CHARS, ChatSession, ChatTurnError, MyceliumEngine
+from .gate import StageArbiter
 from .model_routes import attach_model_routes
+from .receipts import attach_diag_route
+from .somatic_budget import PartnerState
 
 
 STATIC_DIR = Path(__file__).with_name("static")
@@ -55,6 +59,20 @@ def create_app(
     store = ChatStore(database.resolve())
     active_turns: set[UUID] = set()
     active_turns_lock = Lock()
+    # Keep PartnerState, CheckInState, and StageArbiter in memory per session ID so bounded
+    # /checkin transcripts stay strictly ephemeral unless the user explicitly sends /checkin keep.
+    ephemeral_state: dict[UUID, tuple[PartnerState, CheckInState, StageArbiter]] = {}
+    ephemeral_lock = Lock()
+
+    def attach_ephemeral(session_id: UUID, session: ChatSession) -> None:
+        with ephemeral_lock:
+            state = ephemeral_state.get(session_id)
+            if state is None:
+                state = (session.partner, session.checkin, session.arbiter)
+                ephemeral_state[session_id] = state
+            else:
+                session.partner, session.checkin, session.arbiter = state
+
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     attach_model_routes(
         app,
@@ -62,6 +80,7 @@ def create_app(
         get_llm=lambda: engine.llm,
         is_busy=lambda: bool(active_turns),
     )
+    attach_diag_route(app, engine.ledger)
 
     @contextmanager
     def open_session(session_id: UUID):
@@ -73,7 +92,9 @@ def create_app(
             saved = store.load(session_id)
             if saved is None:
                 raise ChatTurnError("session_expired", "This chat could not be found. Open a saved chat or start a new one.", 404)
-            yield saved
+            session, revision = saved
+            attach_ephemeral(session_id, session)
+            yield session, revision
         finally:
             with active_turns_lock:
                 active_turns.remove(session_id)
@@ -95,7 +116,11 @@ def create_app(
     def resume_chat(request: ResumeRequest):
         try:
             with open_session(request.session_id) as (session, _):
-                body = {"exchanges": session.exchanges, "vitals": session.vitals()}
+                body = {
+                    "exchanges": session.exchanges,
+                    "vitals": session.vitals(),
+                    "checkin": session.checkin.status_payload(),
+                }
                 if session.adventure_snapshot is not None:
                     body["adventure_snapshot"] = session.adventure_snapshot.model_dump(mode="json")
                 return JSONResponse(body, headers={"Cache-Control": "no-store"})
@@ -138,6 +163,8 @@ def create_app(
             with open_session(request.session_id) as (_, revision):
                 if not store.delete(request.session_id, revision):
                     return chat_error("transcript_changed", "This chat changed. Try again.", 409)
+            with ephemeral_lock:
+                ephemeral_state.pop(request.session_id, None)
             return {"deleted": True}
         except ChatTurnError as error:
             return chat_error(error.code, str(error), error.status)
@@ -157,7 +184,14 @@ def create_app(
                 return chat_error(error.code, str(error), error.status, session)
             session_id = uuid4()
             store.create(session_id, session)
-            return {"response": response, "vitals": session.vitals(), "session_id": str(session_id)}
+            attach_ephemeral(session_id, session)
+            return {
+                "response": response,
+                "vitals": session.vitals(),
+                "session_id": str(session_id),
+                "exchanges_count": len(session.exchanges),
+                "checkin": session.checkin.status_payload(),
+            }
 
         try:
             with open_session(session_id) as (session, revision):
@@ -174,7 +208,13 @@ def create_app(
         except ChatTurnError as error:
             return chat_error(error.code, str(error), error.status)
 
-        return {"response": response, "vitals": session.vitals(), "session_id": str(session_id)}
+        return {
+            "response": response,
+            "vitals": session.vitals(),
+            "session_id": str(session_id),
+            "exchanges_count": len(session.exchanges),
+            "checkin": session.checkin.status_payload(),
+        }
 
     @app.get("/")
     async def serve_ui():

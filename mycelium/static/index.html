@@ -43,6 +43,9 @@
         <div class="snapshot-controls">
             <button id="attach-snapshot" type="button">Attach Lichen snapshot</button>
             <input id="snapshot-file" type="file" accept=".json,application/json" hidden>
+            <button id="checkin-btn" type="button" title="Start or end a private, bounded check-in">Check-in</button>
+            <button id="checkin-keep" type="button" hidden>Keep check-in</button>
+            <span id="checkin-badge" hidden style="color:#82c995; font-size:0.85em;"></span>
             <span id="snapshot-summary" hidden></span>
         </div>
         <div id="output" role="log"></div>
@@ -67,6 +70,10 @@
         const attachSnapshot = document.getElementById('attach-snapshot');
         const snapshotFile = document.getElementById('snapshot-file');
         const snapshotSummary = document.getElementById('snapshot-summary');
+        const checkinBtn = document.getElementById('checkin-btn');
+        const checkinKeep = document.getElementById('checkin-keep');
+        const checkinBadge = document.getElementById('checkin-badge');
+        let checkinState = {active: false, phase: null, remaining: 0, can_keep: false};
         const activeKey = 'mycelium-chat-active';
         const savedPrefix = 'mycelium-chat-saved.';
         let sessionId = sessionStorage.getItem(activeKey);
@@ -87,9 +94,21 @@
             document.getElementById('v-drag').textContent = vitals.drag.toFixed(2);
         }
 
+        function updateCheckin(state) {
+            checkinState = state || {active: false, phase: null, remaining: 0, can_keep: false};
+            checkinBtn.textContent = checkinState.active ? 'End check-in' : 'Check-in';
+            checkinKeep.hidden = !checkinState.can_keep;
+            checkinBadge.hidden = !checkinState.active;
+            if (checkinState.active) {
+                checkinBadge.textContent = `Private check-in · ${checkinState.phase} · ${checkinState.remaining} left`;
+            }
+        }
+
         function controls() {
             send.disabled = busy || needsRestore || missing;
             attachSnapshot.disabled = send.disabled;
+            checkinBtn.disabled = send.disabled;
+            checkinKeep.disabled = send.disabled;
             newChat.disabled = busy;
             reconnect.hidden = !needsRestore || missing;
             reconnect.disabled = busy;
@@ -193,6 +212,7 @@
                     out.scrollTop = out.scrollHeight;
                     updateVitals(data.vitals);
                     showSnapshot(data.adventure_snapshot);
+                    updateCheckin(data.checkin);
                     needsRestore = false;
                     missing = false;
                     status.textContent = afterDisconnect ? 'Chat reconnected. Check whether your last message appears.' : '';
@@ -228,7 +248,8 @@
                     status.textContent = data.error?.message || 'The chat server could not complete the turn.';
                     return;
                 }
-                exchangeCount += 1;
+                exchangeCount = typeof data.exchanges_count === 'number' ? data.exchanges_count : exchangeCount + 1;
+                if (data.checkin) updateCheckin(data.checkin);
                 appendExchange(text, data.response);
                 out.scrollTop = out.scrollHeight;
                 status.textContent = '';
@@ -252,6 +273,7 @@
             missing = false;
             out.textContent = status.textContent = inp.value = '';
             showSnapshot(null);
+            updateCheckin(null);
             updateVitals({stamina: 100, dopamine: 0.1, cortisol: 0.1, drag: 0.6});
             controls();
             if (needsRestore) void restoreChat();
@@ -260,6 +282,16 @@
         }
 
         newChat.addEventListener('click', () => switchChat(null));
+        checkinBtn.addEventListener('click', () => {
+            if (send.disabled) return;
+            inp.value = checkinState.active ? '/checkin end' : '/checkin';
+            document.getElementById('chat-form').requestSubmit();
+        });
+        checkinKeep.addEventListener('click', () => {
+            if (send.disabled) return;
+            inp.value = '/checkin keep';
+            document.getElementById('chat-form').requestSubmit();
+        });
         openChat.addEventListener('click', () => switchChat(saved.value));
         saved.addEventListener('change', controls);
         reconnect.addEventListener('click', () => restoreChat(true));

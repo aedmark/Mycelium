@@ -17,6 +17,7 @@ from lichen.api import app as lichen_app, engine as lichen_engine
 from muscaria.api import app as muscaria_app, engine as muscaria_engine
 from mycelium.api import app as core_app
 from mycelium.config import DEFAULT_OLLAMA_HOST, get_config_path, load_config, save_config
+from mycelium.doctor import doctor_report
 from mycelium.llm import list_ollama_models
 from spore.api import app as spore_app, engine as spore_engine
 
@@ -26,26 +27,30 @@ APP_REGISTRY: dict[str, dict[str, Any]] = {
     "core": {
         "title": "Core Chat",
         "path": "/chat/",
-        "description": "Ordinary conversation with 6-exchange window, word-stem recall, credential intake, and Lichen snapshot import.",
+        "description": "Ordinary conversation with SomaticBudget, bounded /checkin, recall, credential intake, and Lichen snapshot import.",
         "get_llm": lambda: core_app.state.engine.llm,
+        "get_ledger": lambda: core_app.state.engine.ledger,
     },
     "lichen": {
         "title": "Lichen",
         "path": "/lichen/",
-        "description": "Adventure mode (Text Adventure & Free Adventure) with Cartographer mapping, containers, and Halcyon checkpoints.",
+        "description": "Adventure mode (Text Adventure & Free Adventure) with Cartographer mapping, Journal, containers, and Halcyon checkpoints.",
         "get_llm": lambda: lichen_engine.llm,
+        "get_ledger": lambda: lichen_engine.ledger,
     },
     "muscaria": {
         "title": "Muscaria",
         "path": "/muscaria/",
-        "description": "Creative mode with elevated dopamine baseline, relaxed lexical friction, and ATP-paced prose.",
+        "description": "Creative mode with elevated dopamine baseline, steering micro-tags, vision input, and ATP-paced prose.",
         "get_llm": lambda: muscaria_engine.llm,
+        "get_ledger": lambda: muscaria_engine.ledger,
     },
     "spore": {
         "title": "Spore",
         "path": "/spore/",
-        "description": "Technical & kernel mode with strict syntax validation and fixed-prompt retries.",
+        "description": "Technical & kernel mode with strict syntax validation, irreversible-ops gate, and code-safe trimming.",
         "get_llm": lambda: spore_engine.llm,
+        "get_ledger": lambda: spore_engine.ledger,
     },
 }
 
@@ -93,6 +98,20 @@ def create_hub_app() -> FastAPI:
     @hub.get("/api/hub/status")
     def hub_status():
         return JSONResponse(_build_status(), headers={"Cache-Control": "no-store"})
+
+    @hub.get("/api/hub/doctor")
+    def hub_doctor(probe: bool = False):
+        cfg = load_config()
+        host = cfg.get("ollama_host") or DEFAULT_OLLAMA_HOST
+        return JSONResponse(
+            doctor_report(host=host, probe_chat=probe),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @hub.get("/api/hub/diag")
+    def hub_diag():
+        apps = {key: meta["get_ledger"]().scorecard() for key, meta in APP_REGISTRY.items()}
+        return JSONResponse({"apps": apps}, headers={"Cache-Control": "no-store"})
 
     @hub.post("/api/hub/onboard")
     def hub_onboard(request: OnboardRequest):

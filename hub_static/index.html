@@ -204,6 +204,7 @@
             <span>~MYCELIUM/HUB</span>
             <div class="topbar-right">
                 <span id="ollama-badge" class="badge">Checking Ollama...</span>
+                <button id="toggle-diag" class="btn" type="button">Diagnostics</button>
                 <button id="toggle-setup" class="btn" type="button">Setup / Models</button>
             </div>
         </div>
@@ -252,11 +253,27 @@
                 <div id="app-cards" class="grid"></div>
                 <p id="config-note" class="dim" style="margin-top: 16px;"></p>
             </section>
+
+            <section id="diag-view" class="panel" hidden style="margin-top: 16px;">
+                <div class="row" style="margin-bottom: 10px;">
+                    <h2 style="margin: 0;">Substrate Doctor &amp; Receipt Ledger</h2>
+                    <div style="display:flex; gap:8px;">
+                        <button id="run-doctor-btn" class="btn" type="button">Refresh</button>
+                        <button id="close-diag-btn" class="btn" type="button">Close</button>
+                    </div>
+                </div>
+                <pre id="diag-output" style="margin:0; white-space:pre-wrap; font-size:12px; color:var(--text);">Click Refresh to run diagnostics.</pre>
+            </section>
         </div>
     </main>
 
     <script>
         const ollamaBadge = document.getElementById('ollama-badge');
+        const toggleDiagBtn = document.getElementById('toggle-diag');
+        const diagView = document.getElementById('diag-view');
+        const diagOutput = document.getElementById('diag-output');
+        const runDoctorBtn = document.getElementById('run-doctor-btn');
+        const closeDiagBtn = document.getElementById('close-diag-btn');
         const toggleSetupBtn = document.getElementById('toggle-setup');
         const onboardingView = document.getElementById('onboarding-view');
         const dashboardView = document.getElementById('dashboard-view');
@@ -381,6 +398,40 @@
             renderDashboard(status);
             showView(forceSetup || !status.onboarded);
         }
+
+        async function loadDiagnostics() {
+            diagOutput.textContent = 'Running doctor and reading receipt ledgers...';
+            try {
+                const [docRes, diagRes] = await Promise.all([
+                    fetch('api/hub/doctor'),
+                    fetch('api/hub/diag'),
+                ]);
+                const doc = await docRes.json();
+                const diag = await diagRes.json();
+                const lines = ['[DOCTOR]'];
+                for (const c of doc.checks || []) {
+                    lines.push(`  [${c.status}] ${c.name}: ${c.detail}`);
+                }
+                lines.push('', '[RECEIPT LEDGERS]');
+                for (const key of APP_ORDER) {
+                    const sc = diag.apps?.[key];
+                    if (!sc) continue;
+                    const silent = (sc.silent || []).join(', ') || 'none';
+                    const deg = (sc.chronic_degraded || []).join(', ') || 'none';
+                    lines.push(`  ${key.toUpperCase()}: turns=${sc.turns} recorded=${sc.recorded} silent=${silent} degraded=${deg}`);
+                }
+                diagOutput.textContent = lines.join('\n');
+            } catch {
+                diagOutput.textContent = 'Could not load diagnostics.';
+            }
+        }
+
+        toggleDiagBtn.addEventListener('click', () => {
+            diagView.hidden = !diagView.hidden;
+            if (!diagView.hidden) void loadDiagnostics();
+        });
+        runDoctorBtn.addEventListener('click', () => void loadDiagnostics());
+        closeDiagBtn.addEventListener('click', () => { diagView.hidden = true; });
 
         toggleSetupBtn.addEventListener('click', () => {
             if (!currentStatus) return;

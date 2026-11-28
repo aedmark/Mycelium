@@ -35,6 +35,13 @@ comparison.
 - [x] P4-09 Adapt BoneAmanita's native Adventure checkpoint, confirmed routes, and state-based commands in Lichen. [Native Lichen Adventure](docs/ARCHITECTURE.md#native-lichen-adventure)
 - [x] P4-10 Give Lichen a structured turn contract, starting with pickups and NPC handoffs. Test how Mycelium's biology shapes play. [SLASH implementation plan](docs/LICHEN_TURN_PLAN.md) Structured turns cover rooms, exits, handoffs, characters, packing, placement, deterministic verbatim Journal, hidden inline narrator tags, and shared stamina/cortisol/dopamine pacing.
 
+## Phase 5: BoneAmanita Harvest (Slim & Proven)
+Goal: Port BoneAmanita's empirically validated core primitives and mode-specific ergonomics into Mycelium without monolith bloat or schema changes.
+- [x] P5-01 Core primitives (`mycelium/somatic_budget.py`, `mycelium/composer.py` soft-crime salvage & 0ms inline repairs, `mycelium/physics.py` `settle_homeostasis()`, upgraded Luhn/SSN/entropy/`in_story` `mycelium/chat_intake.py`, `mycelium/receipts.py` `/api/diag`, `mycelium/doctor.py`).
+- [x] P5-02 Core Chat safety & bounded check-in (`mycelium/gate.py` `StageArbiter`, `mycelium/checkin.py` ephemeral `/checkin [2-12]` with opt-in `/checkin keep`, opt-in `mycelium/distress.py` `DistressReader`/`RiskReader` with fixed non-LLM crisis line, UI check-in controls).
+- [x] P5-03 Fruiting body upgrades & Hub diagnostics (Lichen `in_story=True` puzzle passwords + observation stall guard; Muscaria exploratory/directive posture + `[!r]`/`[!k]`/`[!l]`/`[!s]` micro-tags + creative salvage; Spore `POINT_OF_NO_RETURN` `/confirm` gate + code-safe low-ATP trimming; Hub `/api/hub/doctor`, `/api/hub/diag`, and Diagnostics drawer).
+- [ ] P5-04 Memory zones / Sūtra consolidation (deferred; requires maintainer confirmation before altering `HalcyonStore` or `PhysicsPacket` schemas per `INV-003`).
+
 ## Proposed BoneAmanita pulls
 
 This is a discussion draft. The order below expresses dependencies and recommendations. P4-10 remains active. The existing [decisions](docs/DECISIONS.md) record which contracts the maintainer has accepted.

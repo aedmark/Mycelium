@@ -194,3 +194,33 @@ environment variable (`MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE
 built-in default. [model_routes.py](../mycelium/model_routes.py) attaches `GET /api/models` (backed by
 `list_ollama_models()` via `GET /api/tags`) and `POST /api/model` to all four apps so each sidebar dropdown
 auto-populates installed Ollama models and switches live when no turn is in progress.
+
+## SomaticBudget, safety gates, and diagnostics (Phase 5)
+
+Phase 5 harvests BoneAmanita's proven single-pass guards into `mycelium/` while keeping `PhysicsPacket` and
+`HalcyonStore` schemas unchanged ([INV-003](INVARIANTS.md)):
+
+- **SomaticBudget & PartnerState ([somatic_budget.py](../mycelium/somatic_budget.py)):** Tracks partner
+  exhaustion, distress, and effort at 0 ms and translates partner state + engine stamina/cortisol into concrete
+  word/sentence caps, temperature bands, closing-question bans, and body-narration bans. `trim_to_word_cap`
+  and `trim_to_sentence_cap` split fenced code blocks out first so code is never truncated.
+- **Upgraded Firewall & Intake ([composer.py](../mycelium/composer.py), [chat_intake.py](../mycelium/chat_intake.py)):**
+  Strips zero-width characters and Cyrillic/Greek homoglyphs, repairs leading sycophancy at 0 ms, flags
+  `STOCK_EMPATHY`, `JUDGES_THE_OTHER_PERSON`, `STAGE_DIRECTION`, `DISTRESS_ADVICE`, `CHECKIN_HOOK`, and
+  repeated 6+-word reply openers, and salvages soft-crime sentences (≤ 50% cut) on the final attempt while
+  rejecting hard scaffold leaks and credentials. `chat_intake.py` adds Luhn card checks, SSN, mixed hex,
+  high-entropy token blobs (with UUID-safe boundaries), `redact()`, `scrub_all()`, and `in_story=True` so
+  Lichen allows in-fiction puzzle passwords while still blocking real keys and cards.
+- **StageArbiter, Bounded `/checkin`, & Crisis Protection ([gate.py](../mycelium/gate.py), [checkin.py](../mycelium/checkin.py), [distress.py](../mycelium/distress.py)):**
+  `StageArbiter` enforces `MAX_CONSECUTIVE_HOLDS = 2`, a 5-turn post-hold grace window, and a distress shield
+  (`distress >= 0.4` suppresses non-safety holds). Core Chat's `/checkin [2-12]` runs a 3-phase arc
+  (`settle` → `wind` → `land`) strictly in memory with zero SQLite persistence unless explicitly committed via
+  `/checkin keep`. `DistressReader` is opt-in (`MYCELIUM_DISTRESS_READER=1`); `RiskReader` pairs a 0 ms crisis
+  floor and 6-turn sliding window with a fixed non-LLM support line (`CRISIS_LINE`) and immediately closes and
+  clears any active check-in.
+- **Fruiting Body Guards & Observability ([receipts.py](../mycelium/receipts.py), [doctor.py](../mycelium/doctor.py)):**
+  Lichen guards stalled inspection turns; Muscaria adds exploratory/directive posture and `[!r]`/`[!k]`/`[!l]`/`[!s]`
+  steering micro-tags; Spore gates irreversible commands (`git push --force`, `DROP TABLE`, `rm -rf`,
+  `terraform destroy`, `deploy to prod`) behind `/confirm`. Every app exposes `GET /api/diag` backed by
+  `ReceiptLedger` (`silent`, `chronic_degraded`, `chronic_empty`), and `hub.py` exposes `/api/hub/doctor`
+  and `/api/hub/diag` alongside the CLI `python -m mycelium.doctor`.

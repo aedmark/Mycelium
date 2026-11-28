@@ -1,29 +1,29 @@
 # Handoff
 
-_Last updated: 2026-11-28. Phase 4 (P4-01 through P4-10) is complete._
+_Last updated: 2026-11-28. Phase 4 (P4-01 through P4-10) and Phase 5 (P5-01 through P5-03) are complete._
 
 ## Current state
 
 The unified Hub (`hub.py`) mounts Core Chat (`/chat/`), Lichen (`/lichen/`), Muscaria (`/muscaria/`), and
 Spore (`/spore/`) under one Uvicorn server with first-run Ollama onboarding, home-directory configuration
-(`~/.config/mycelium/config.json`), per-app env-var overrides, and auto-populated live model dropdowns in
-every sidebar. Core Chat defaults to Gemma 4 12B with reasoning disabled, recalls up to three older turns
-from the same saved chat via word-stem overlap, an opt-in rewrite gate (`MYCELIUM_RECALL_REWRITE=1`), or
-a derived in-memory `ordvec` `VectorIndex` fallback (`mycelium/vector_index.py`), and accepts explicit
-Lichen snapshots.
+(`~/.config/mycelium/config.json`), per-app env-var overrides, auto-populated live model dropdowns, and a
+live **Diagnostics** drawer (`/api/hub/doctor` + aggregated `/api/hub/diag` `ReceiptLedger` scorecards).
 
-Lichen's Text Adventure and Free Adventure share Stamina, Cortisol, and Dopamine pacing (`P4-10`) and save
-checkpoints in Halcyon (`lichen.db`). Free Adventure writes `narration` before structured updates using
-hidden Core-6 inline narrator tags (`npc`, `item`, `doc`, `quote`, `clue`, `place`) stripped defensively
-before display, records a deterministic verbatim **Journal** ranked semantically with `ordvec`, runs
-deterministic `SCENE_ARRIVAL` / departure / name-reveal checks plus the second-pass continuity reader
-(`/review`), and offers an optional **Show tagged spans** audit toggle in the sidebar.
+Core Chat (`mycelium/`) defaults to Gemma 4 12B (`think: false`), translates partner exhaustion/distress and
+engine vitals through `SomaticBudget` (`mycelium/somatic_budget.py`), enforces 0 ms inline repairs, soft-crime
+salvage, and upgraded Luhn/SSN/entropy intake (`mycelium/chat_intake.py`), protects crisis turns via
+`RiskReader` (fixed non-LLM `CRISIS_LINE`) + opt-in `DistressReader`, and provides ephemeral bounded check-ins
+(`/checkin [2-12]` → `settle`/`wind`/`land`, zero SQLite write until explicit `/checkin keep`). Recall draws
+up to three older turns via word-stem overlap, opt-in rewrite (`MYCELIUM_RECALL_REWRITE=1`), or derived
+in-memory `ordvec` `VectorIndex` fallback (`mycelium/vector_index.py`).
 
-Muscaria (`muscaria.db`) and Spore (`spore.db`) persist completed exchanges and vitals in Halcyon with
-multi-turn history/recall, `GET /api/state`, and **New Session** (`POST /api/session/new`). Muscaria also
-supports multi-modal image prompts (`P4-02`, up to 4 validated PNG/JPEG/WebP/GIF uploads or clipboard
-pastes via `OllamaInterface.generate(..., images=...)`). All fruiting bodies run generation off the event
-loop behind `TurnGuard`, enforce low-ATP brevity and zero-ATP refusal, and keep `/rest` recovery intact.
+Lichen (`lichen/`) shares Stamina/Cortisol/Dopamine pacing (`P4-10`), saves Halcyon checkpoints (`lichen.db`),
+allows in-fiction puzzle passwords via `in_story=True` while still blocking real keys/cards, guards stalled
+inspection turns, and records Free Adventure's verbatim **Journal** + Core-6 inline tags + `SCENE_ARRIVAL`
+roster checks. Muscaria (`muscaria.db`) adds exploratory/directive posture, `[!r]`/`[!k]`/`[!l]`/`[!s]`
+steering micro-tags, soft-crime salvage, and multi-modal image prompts (`P4-02`). Spore (`spore.db`) adds
+the `POINT_OF_NO_RETURN` `/confirm` gate for irreversible commands and code-fence-safe low-ATP trimming. All
+four apps expose `GET /api/diag`, and `python -m mycelium.doctor` checks local substrate readiness.
 
 GitHub's default branch is `main`, and it is the repository's only branch. The static project homepage lives
 at `docs/index.html` alongside the generated 3x manual at `docs/manual.html`.
@@ -31,10 +31,13 @@ at `docs/index.html` alongside the generated 3x manual at `docs/manual.html`.
 ## What works
 
 - [OBSERVED] The five offline test suites (`mycelium/tests`, `lichen/tests`, `muscaria/tests`, `spore/tests`,
-  and `tests/`) passed 268 tests in 2.91 s with home-directory config and Ollama embeddings isolated by
-  `conftest.py`. [Hub tests](../tests/test_hub.py) · [Vector tests](../mycelium/tests/test_vector_index.py) ·
-  [Journal tests](../lichen/tests/test_journal.py) · [Inline tag tests](../lichen/tests/test_inline_tags.py) ·
-  [Biology pacing tests](../lichen/tests/test_biology_pacing.py)
+  and `tests/`) passed 281 tests with home-directory config and Ollama embeddings isolated by `conftest.py`,
+  including Phase 5 core (`mycelium/tests/test_phase5_core.py`) and fruiting-body/Hub
+  (`tests/test_phase5_fruiting.py`) suites. [Hub tests](../tests/test_hub.py) ·
+  [Phase 5 core tests](../mycelium/tests/test_phase5_core.py) ·
+  [Phase 5 fruiting tests](../tests/test_phase5_fruiting.py) ·
+  [Vector tests](../mycelium/tests/test_vector_index.py) ·
+  [Journal tests](../lichen/tests/test_journal.py)
 - [OBSERVED] Live `gemma4:12b` vision smoke test through `MuscariaEngine.process_input(..., images=[...])`
   identified a 32×32 emerald-green PNG in 3.02 s with zero firewall rejections.
 - [OBSERVED] Live `nomic-embed-text:latest` `VectorIndex` check (571 ms cold load) ranked the verbatim

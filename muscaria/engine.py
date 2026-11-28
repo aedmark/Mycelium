@@ -1,16 +1,27 @@
 import json
 import os
+import re
 from copy import deepcopy
 from typing import Sequence
 
 import yaml
 
-from mycelium.composer import PromptComposer, ResponseValidator
+from mycelium.composer import (
+    PromptComposer,
+    ResponseValidator,
+    clean_invisible_and_homoglyphs,
+)
 from mycelium.config import resolve_model_settings
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import OllamaInterface
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
+from mycelium.receipts import ReceiptLedger
 from mycelium.recall import format_recall, recalled_turns
+from mycelium.somatic_budget import (
+    clamp_temperature,
+    compute_budget,
+    trim_to_sentence_cap,
+)
 from mycelium.store import HalcyonStore
 from mycelium.turn_guard import TurnTimeout
 from mycelium.vector_index import OllamaEmbedder
@@ -28,6 +39,32 @@ LOW_STAMINA_HINT = (
 EXHAUSTED = "[System] The creative spark fades. You are exhausted. (ATP = 0) Type /rest to recover."
 DEFAULT_IMAGE_PROMPT = "Describe what you see and let it spark an idea."
 
+# Lightweight BoneAmanita-style steering micro-tags stripped cleanly before prompting.
+_MICRO_TAG_RE = re.compile(r"\[!([rkls])\]", re.I)
+_MICRO_TAG_HINTS: dict[str, str] = {
+    "r": "Creative steering: riff boldly—offer 3 distinct, unexpected angles.",
+    "k": "Creative steering: keep it tight—cut fluff and sharpen every sentence.",
+    "l": "Creative steering: lean darker, stranger, and higher-contrast in imagery.",
+    "s": "Creative steering: slow down and anchor in concrete sensory details.",
+}
+
+
+def extract_steering_tags(text: str) -> tuple[str, list[str]]:
+    """Strip inline `[!r]`, `[!k]`, `[!l]`, `[!s]` micro-tags and return `(clean_text, hints)`."""
+    hints: list[str] = []
+    seen: set[str] = set()
+
+    def _collect(match: re.Match[str]) -> str:
+        code = match.group(1).lower()
+        if code not in seen and code in _MICRO_TAG_HINTS:
+            seen.add(code)
+            hints.append(_MICRO_TAG_HINTS[code])
+        return ""
+
+    cleaned = _MICRO_TAG_RE.sub(_collect, text)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned).strip()
+    return cleaned, hints
+
 
 def _baseline_physics() -> PhysicsPacket:
     physics = PhysicsPacket.void_state()
@@ -41,7 +78,7 @@ class MuscariaEngine:
     """
     The Creative Mode Fruiting Body.
     Wraps Mycelium biological processing with elevated neurochemistry,
-    Halcyon session persistence, and multi-modal image prompts.
+    Halcyon session persistence, steering micro-tags, and multi-modal image prompts.
     """
 
     def __init__(self, db_path: str = "muscaria.db"):
@@ -73,6 +110,8 @@ class MuscariaEngine:
         )
         self.llm = OllamaInterface(model=model, host=host, think=think)
         self.embedder = OllamaEmbedder(host=host)
+        self.ledger = ReceiptLedger()
+        self.ledger.expect("intake", "budget", "recall", "validator")
 
         self._restore_session()
         print("[Muscaria] The Muse is Awake.\n")
@@ -146,10 +185,14 @@ class MuscariaEngine:
     def _turn(
         self, text: str, *, images: Sequence[str] | None = None
     ) -> tuple[str, tuple[str, str] | None, bool]:
+        self.ledger.begin_turn()
         # A prompt is paid for by the reply it receives, so an empty tank is refused first.
         stamina_before = self.physics.energy.stamina
         image_list = [img for img in (images or ()) if img]
-        effective_text = text.strip() or (DEFAULT_IMAGE_PROMPT if image_list else "")
+        cleaned_raw = clean_invisible_and_homoglyphs(text)
+        stripped_text, steering_hints = extract_steering_tags(cleaned_raw)
+        effective_text = stripped_text or (DEFAULT_IMAGE_PROMPT if image_list else "")
+        self.ledger.record("intake", "ok", result_count=1, detail=f"tags={len(steering_hints)}")
 
         if not image_list and effective_text.casefold().rstrip(" .!?") in REST_COMMANDS:
             if stamina_before > LOW_STAMINA:
@@ -177,16 +220,24 @@ class MuscariaEngine:
             cortisol=self.physics.energy.cortisol,
         )
         recalled_text = format_recall(recalled) if recalled else None
+        self.ledger.record("recall", "queried", result_count=len(recalled))
 
         if image_list:
             prefix = "[image attached]" if len(image_list) == 1 else f"[{len(image_list)} images attached]"
-            recorded_input = f"{prefix} {text.strip()}".strip()
+            recorded_input = f"{prefix} {stripped_text}".strip()
         else:
-            recorded_input = text
+            recorded_input = stripped_text or text
 
+        steering_block = "\n".join(steering_hints) if steering_hints else None
         max_retries = 3
         for attempt in range(max_retries):
             # Each rejection changes the stress and inspiration that shape the next draft.
+            budget = compute_budget(
+                stamina=stamina_before,
+                cortisol=self.physics.energy.cortisol,
+                active_mode="CREATIVE",
+            )
+            self.ledger.record("budget", "computed", result_count=1)
             state = self.physics.to_dict()
             prompt = self.composer.compose(
                 effective_text,
@@ -195,10 +246,12 @@ class MuscariaEngine:
                 "CREATIVE",
                 history=self.exchanges[-MAX_EXCHANGES:],
                 recalled_context=recalled_text,
+                scene_context=steering_block,
+                budget=budget,
             )
             if stamina_before <= LOW_STAMINA:
                 prompt += LOW_STAMINA_HINT
-            gen_kwargs: dict = {"temperature": 0.8}
+            gen_kwargs: dict = {"temperature": clamp_temperature(0.8, budget)}
             if image_list:
                 gen_kwargs["images"] = image_list
             try:
@@ -206,9 +259,11 @@ class MuscariaEngine:
             except (OSError, ValueError, AttributeError):
                 # Nothing reached the writer, so the turn is not charged.
                 self.physics.energy.stamina = stamina_before
+                self.ledger.record("validator", "model_unavailable", degraded=True)
                 return "[System] LLM offline.", None, False
             if not raw_response:
                 self.physics.energy.stamina = stamina_before
+                self.ledger.record("validator", "empty_reply", degraded=True)
                 last_err = (getattr(self.llm, "last_error", None) or "").lower()
                 if image_list and any(word in last_err for word in ("image", "vision", "multimodal", "unsupported", "400")):
                     return (
@@ -218,14 +273,26 @@ class MuscariaEngine:
                         False,
                     )
                 return "[System] LLM offline.", None, False
+
+            repaired = self.validator.inline_repair(raw_response)
+            if budget.sentence_cap is not None:
+                repaired = trim_to_sentence_cap(repaired, budget.sentence_cap)
+
             try:
-                self.validator.validate(raw_response)
-                return raw_response, (recorded_input, raw_response), True
+                self.validator.validate(repaired, budget=budget)
+                self.ledger.record("validator", "accepted", result_count=1)
+                return repaired, (recorded_input, repaired), True
             except ValueError as e:
+                if attempt == max_retries - 1:
+                    salvaged = self.validator.salvage(repaired, budget=budget)
+                    if salvaged:
+                        self.ledger.record("validator", "salvaged", result_count=1, degraded=True)
+                        return salvaged, (recorded_input, salvaged), True
                 self.physics.energy.cortisol = min(1.0, self.physics.energy.cortisol + 0.2)
                 self.physics.energy.dopamine = max(0.0, self.physics.energy.dopamine - 0.1)
                 if attempt == max_retries - 1:
                     # The firewall kept every draft: stress remains, the ATP charge does not.
                     self.physics.energy.stamina = stamina_before
+                    self.ledger.record("validator", "rejected", degraded=True)
                     return f"[FIREWALL REJECTION]: {e}", None, True
         return "[System] LLM offline.", None, False

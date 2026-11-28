@@ -49,6 +49,20 @@ class PhysicsPacket:
         # Cortisol rises with tension, drops with flow
         self.energy.cortisol = max(0.0, min(1.0, self.energy.cortisol + (vector.get("tension", 0.0) * 0.2) - (flow * 0.1)))
 
+    def settle_homeostasis(
+        self,
+        *,
+        decay_rate: float = 0.2,
+        rest_cortisol: float = 0.1,
+        rest_dopamine: float = 0.1,
+        rest_voltage: float = 0.0,
+    ) -> None:
+        """Pull neurochemistry and voltage gently toward resting baseline (BoneAmanita D-021)."""
+        rate = max(0.0, min(1.0, float(decay_rate)))
+        self.energy.cortisol = max(0.0, min(1.0, self.energy.cortisol + rate * (rest_cortisol - self.energy.cortisol)))
+        self.energy.dopamine = max(0.0, min(1.0, self.energy.dopamine + rate * (rest_dopamine - self.energy.dopamine)))
+        self.energy.voltage = max(0.0, min(100.0, self.energy.voltage + rate * (rest_voltage - self.energy.voltage)))
+
     @classmethod
     def void_state(cls):
         return cls()
