@@ -42,9 +42,9 @@ an attached snapshot as separate fictional context. An opt-in rewrite gate resta
 transcript's own words when that read finds no turn (`MYCELIUM_RECALL_REWRITE=1`); it widens the words the
 search accepts and nothing else, and stays off by default because it spends a model call.
 
-GitHub's remote HEAD is `master`, which now points at the same commit as `main`; the two feature branches are
-contained in `main` as well. Gordon confirmed the intentional removal of `lichen/The Compass Engine.pdf`
-during the session wrap-up.
+GitHub's remote HEAD is `master`, which now points at the same commit as `main`; the older feature branches
+were retired once their commits were confirmed in `main`. Gordon confirmed the intentional removal of
+`lichen/The Compass Engine.pdf` during the session wrap-up.
 
 ## What works
 
