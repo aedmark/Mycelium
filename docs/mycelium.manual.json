@@ -11,7 +11,7 @@
     "description": "Explore the project by behavior, mechanism, and rationale. Evidence paths are relative to the repository root.",
     "reviewed": {
       "date": "2026-11-27",
-      "commit": "1cf752fa272ad0fd3fadc3d79ec751adc2dc33fe",
+      "commit": "3088e9ce42738aba9c3b5ce396046362656a881d",
       "by": "Codebuff",
       "interval_days": 180
     }
@@ -73,6 +73,16 @@
           "why_basis": "recorded",
           "evidence": ["docs/DECISIONS.md", "docs/ARCHITECTURE.md", "lichen/commands.py", "mycelium/adventure_snapshot.py", "mycelium/tests/test_chat_api.py"],
           "related": ["core-chat", "fruiting-bodies", "chat-intake"]
+        },
+        {
+          "id": "free-adventure-continuity",
+          "title": "Free Adventure continuity",
+          "what": "Keeps a Free Adventure's cast, revealed names, and spent objects consistent with the prose after every accepted beat, so the sidebar does not depend on the narrator remembering to record them.",
+          "how": "After a draft passes validation, Lichen reads the same narration a second time for someone joining or leaving, a newly revealed name, or an object consumed or destroyed, and saves the supporting passage and turn with each change. Approaches, departures, returns, and a self-introduction the prose pins to a speaker are also checked without a model. A reading that fails twice leaves the validated turn in place, and /review reads that beat again; an unattributed or ambiguous introduction prints a [Lichen] Name reveal declined line.",
+          "why": "A model cannot be relied on to apply a roster rule on every turn, so the facts the sidebar shows are verified twice: deterministically where the prose is explicit, and by a reader that may only cite a passage from the turn it read.",
+          "why_basis": "recorded",
+          "evidence": ["docs/ARCHITECTURE.md", "lichen/story_observations.py", "lichen/story_presence.py", "lichen/story.py", "lichen/tests/test_observations.py"],
+          "related": ["fruiting-bodies", "lichen-snapshot"]
         }
       ]
     },
