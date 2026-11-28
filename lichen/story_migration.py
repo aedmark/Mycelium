@@ -6,9 +6,10 @@ from uuid import NAMESPACE_URL, uuid5
 
 from .inventory import item_name_key
 from .story import (
-    COMPLETED_HANDOFF, PICKUP_REACH, RELEASE, Story, StoryEntry, named_departure,
+    COMPLETED_HANDOFF, PICKUP_REACH, RELEASE, Story, StoryEntry,
     narrated_pickup,
 )
+from .story_presence import named_departure
 
 
 TRAVEL_ACTION = re.compile(

@@ -15,6 +15,7 @@ from .story import Story, StoryEntry, story_from_room
 from .story_migration import (
     repair_last_table_pickup, restore_last_table_opening, restore_letter_reading, upgrade_story,
 )
+from .story_context import RECALL_REQUEST
 from .story_scenes import SceneRecord
 from .turn import Character, PendingTransfer
 
@@ -37,11 +38,11 @@ def verify_turn(before: dict, after: dict) -> None:
     new_events = (after.get("story") or {}).get("object_events", [])
     if new_events[:len(old_events)] != old_events:
         raise InconsistentTurn("Earlier object events changed.")
-    for key in ("scenes", "scene_events"):
+    for key in ("scenes", "scene_events", "observations"):
         previous = (before.get("story") or {}).get(key, [])
         current = (after.get("story") or {}).get(key, [])
         if current[:len(previous)] != previous:
-            raise InconsistentTurn("Earlier scene records changed.")
+            raise InconsistentTurn("Earlier story records changed.")
     old_inventory = {item["item_id"] for item in stored_items(before["inventory"])}
     inventory = {item["item_id"]: item["name"] for item in stored_items(after["inventory"])}
     old_rooms = {room["slug"]: room for room in before["rooms"]}
@@ -272,3 +273,19 @@ def restore(engine: "LichenEngine", data: dict) -> None:
             engine.story.scenes.append(SceneRecord(name=engine.story.scene))
         engine.story.scene_history_start = len(engine.transcript) + 1
         engine.story.version = 5
+
+    if engine.story is not None and engine.story.version < 6:
+        # Earlier scenes and the crossing itself can mention people left behind.
+        start = (engine.story.scene_events[-1].turn + 1 if engine.story.scene_events
+                 else engine.story.scene_history_start)
+        # The final structured roster already knows about explicit departures,
+        # even when the prose used a construction this replay cannot interpret.
+        away = {item_name_key(e.name) for e in engine.story.entries
+                if e.kind == "character" and e.status == "away"}
+        for action, reply in engine.transcript[start - 1:]:
+            if not action or RECALL_REQUEST.match(action):
+                continue
+            engine.story = engine.story.reconcile_presence(reply, declared_away=away)
+            # Replay must not re-report declines that the live turn already logged.
+            engine.story = engine.story.reveal_names(reply, report=False)
+        engine.story.version = 6

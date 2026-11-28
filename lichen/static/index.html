@@ -291,7 +291,7 @@
 
     <!-- Left Panel: Vitals -->
     <div class="panel">
-        <div class="panel-title" id="biology-title">Biological Status</div>
+        <div class="panel-title">Shared Biological Status</div>
         <div class="vitals-container">
             <div>
                 <span>Stamina / ATP</span> <span id="stamina-val" style="float:right">100.0</span>
@@ -517,8 +517,6 @@
 
         function renderState(data) {
             const free = data.mode === 'free';
-            document.getElementById('biology-title').textContent = data.shared_biology
-                ? 'Shared Biological Status' : 'Biological Status';
             document.getElementById('mode-label').textContent = modeNames[data.mode] ?? '';
             document.getElementById('world-title').textContent = free ? 'Current Scene' : 'Cartographer Map';
             document.getElementById('inv-capacity').hidden = free;

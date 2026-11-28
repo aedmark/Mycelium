@@ -13,6 +13,13 @@ from lichen.story import Story, StoryEntry
 from lichen.story_context import narrator_context
 from mycelium.tests.test_chat_api import post_chat
 
+@pytest.fixture(autouse=True)
+def narrator_only(monkeypatch):
+    # These fixtures script the narrator and scene auditor. Semantic readings
+    # have their own transport, failure, and restart fixtures in test_observations.
+    monkeypatch.setattr("lichen.engine.classify", lambda llm, story, *args: story)
+
+
 LAST_TABLE_PICKUP = (
     "You reach out and take the letter from the table. The courier watches you, her eyes "
     "darting nervously towards the hooded figure in the corner who seems to be watching your "
@@ -46,8 +53,7 @@ def review(outcome, destination=None, witness=0, companions=()):
     return json.dumps({"outcome": outcome, "destination": destination, "witness": witness, "companions": companions})
 
 
-def test_shared_stamina_colors_pacing_and_saves_last_beat(tmp_path, monkeypatch):
-    monkeypatch.setenv("LICHEN_SHARED_BIOLOGY", "1")
+def test_shared_stamina_colors_pacing_and_saves_last_beat(tmp_path):
     engine = LichenEngine(str(tmp_path / "active.db"))
     engine.start_adventure("free", None)
     engine.llm = Mock()
@@ -74,7 +80,6 @@ def test_shared_stamina_colors_pacing_and_saves_last_beat(tmp_path, monkeypatch)
 def test_exhausted_table_can_recall_and_choose_a_saved_pause(tmp_path, monkeypatch):
     database = str(tmp_path / "active.db")
     monkeypatch.setenv("LICHEN_DB", database)
-    monkeypatch.setenv("LICHEN_SHARED_BIOLOGY", "1")
     from lichen import api
 
     engine = LichenEngine(database)
@@ -106,6 +111,27 @@ def test_exhausted_table_can_recall_and_choose_a_saved_pause(tmp_path, monkeypat
     assert sum(message == "Pause play" for message, _ in resumed.transcript) == 1
     assert "enough stamina" in resumed.process_input("Pause play")
     assert resumed.physics.energy.stamina == 45
+
+
+def test_combined_pickup_and_dismissal_repairs_draft_and_commits_once(tmp_path):
+    engine = LichenEngine(str(tmp_path / "play.db"))
+    engine.start_adventure("free", None)
+    narration = ("You take the letter, its wax seal still intact, and nod to the courier. "
+                 "She slips out of the booth, her hood obscuring her face once more. "
+                 "The tavern door swings shut behind her.")
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = [
+        draft(narration),
+        draft(narration, object_changes=[change("custody", "on the table", "player")]),
+    ]
+    action = "I take the letter and dismiss her"
+    assert narration in engine.process_input(action)
+    assert '"before":"on the table","after":"player"' in engine.llm.generate.call_args.args[0]
+    saved = LichenEngine(str(engine.store.path))
+    assert [item.name for item in saved.story.possessions] == ["Letter"]
+    assert saved.story.scene == "The Last Table"
+    assert not saved.story.scene_payload()["characters"]
+    assert sum(text == action for text, _ in saved.transcript) == 1
 
 
 def test_last_table_keeps_departure_open_letter_and_possession_through_restart(tmp_path, monkeypatch):
@@ -197,7 +223,7 @@ def test_last_table_reach_and_take_commits_the_narrated_pickup(tmp_path, monkeyp
     assert not post_chat(api.app, message="I take the letter")[1]["inventory"]
     status, result = post_chat(api.app, message="I take the letter")
     assert status == 200
-    assert result["response"] == f"{pickup}\n\nYou now have Letter."
+    assert result["response"] == f"{pickup}\n\nAdded to inventory: Letter"
     assert result["inventory"] == ["Letter"]
     assert "Sealed letter on the table." not in result["room"]["pois"]
     resumed = LichenEngine(database)
@@ -219,7 +245,7 @@ def test_version_one_save_repairs_a_missed_letter_pickup(tmp_path, later_return)
     resumed = LichenEngine(database)
     assert [item.name for item in resumed.story.possessions] == ([] if later_return else ["Letter"])
     assert resumed.transcript == old_save["transcript"]
-    assert resumed.store.get_record(checkpoint.CHECKPOINT_KEY)["story"]["version"] == 5
+    assert resumed.store.get_record(checkpoint.CHECKPOINT_KEY)["story"]["version"] == 6
 
 
 def test_courier_conversation_honors_the_held_and_read_letter(tmp_path, monkeypatch):
@@ -322,7 +348,7 @@ def test_object_events_apply_across_props_and_ground_current_custody(tmp_path):
             change("custody", "on a rack", "player", "o2"),
         ]),
     ]
-    assert "You now have Brass Key." in engine.process_input("I take the brass key.")
+    assert "Added to inventory: Brass Key" in engine.process_input("I take the brass key.")
     assert "hiss" in engine.transcript[0][1]
     assert engine.story.scene_payload()["characters"][0]["description"] == "Her apron is singed."
     assert engine.process_input("I ask how much it costs.") == "The smith gives a curt nod."
@@ -332,7 +358,7 @@ def test_object_events_apply_across_props_and_ground_current_custody(tmp_path):
     assert "Brass Key with Smith." in engine.story.scene_payload()["pois"]
     assert not engine.story.possessions
     result = engine.process_input("I crack the tablet and put on the iron helmet.")
-    assert "Clay Tablet is now cracked." in result and "You now have Iron Helmet." in result
+    assert "Clay Tablet is now cracked." in result and "Added to inventory: Iron Helmet" in result
     assert "narrated change to Clay Tablet" in engine.llm.generate.call_args_list[-1].args[0]
 
     resumed = LichenEngine(database)
@@ -354,7 +380,7 @@ def test_object_references_disambiguate_identical_names_and_reject_a_stale_batch
     engine.llm.generate.return_value = draft(
         "The other key stays on the hook.", object_changes=[change("custody", "on the table", "player", "o2")]
     )
-    assert "You now have Spare Key." in engine.process_input("I take the spare key from the table.")
+    assert "Added to inventory: Spare Key" in engine.process_input("I take the spare key from the table.")
     assert [item.entry_id for item in engine.story.possessions] == [table_key.entry_id]
     assert engine.story.entries[0].location == "on the hook"
     before = checkpoint.capture(engine)
@@ -595,7 +621,7 @@ def test_scene_contract_separates_known_places_from_actual_arrivals(tmp_path):
 
     reply = engine.process_input("I take the lantern and head to the Glass Atrium.")
     assert reply.startswith("## Glass Atrium\n\nYou arrive at the Glass Atrium.")
-    assert "You now have Lantern." in reply
+    assert "Added to inventory: Lantern" in reply
     transition, = engine.story.scene_events
     assert (transition.origin, transition.destination) == (depot_id, atrium_id)
     assert transition.turn == engine.story.object_events[0].turn
@@ -650,7 +676,7 @@ def test_unnamed_crossing_repairs_metadata_and_preserves_the_narration(tmp_path)
         review("move", "s1", 1, ["c2"]),
     ]
     reply = engine.process_input("Okay, but you stay in front of me.")
-    assert reply == "## Street outside The Last Table\n\n" + narration + "\n\nYou now have Letter."
+    assert reply == "## Street outside The Last Table\n\n" + narration + "\n\nAdded to inventory: Letter"
     moved, = engine.story.scene_events
     assert moved.origin == tavern_id and moved.arrival == landing
     assert moved.companions == [guide_id]
@@ -912,7 +938,7 @@ def test_older_story_rebuilds_missed_arrival_and_pickup_without_editing_history(
     assert recovered.story.scene == "Old Mill"
     assert [entry.name for entry in recovered.story.possessions] == ["Letter"]
     assert recovered.transcript == old["transcript"]
-    assert recovered.store.get_record(checkpoint.CHECKPOINT_KEY)["story"]["version"] == 5
+    assert recovered.store.get_record(checkpoint.CHECKPOINT_KEY)["story"]["version"] == 6
 
 
 def test_versionless_story_file_import_matches_checkpoint_recovery(tmp_path, monkeypatch):
@@ -1079,3 +1105,51 @@ def test_premise_letter_becomes_an_addressable_object_with_custody(tmp_path):
     assert [(entry.name, entry.location) for entry in resumed.story.possessions] == [
         ("Sealed letter", "player")
     ]
+
+
+def test_roster_tracks_unlisted_participants_and_reuses_identity(tmp_path):
+    engine = LichenEngine(str(tmp_path / "roster.db"))
+    engine.start_adventure("free", None)
+    engine.story = Story(scene="Archive", entries=[
+        StoryEntry(kind="character", name="Archivist", status="present", at_scene="Archive")
+    ])
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = [
+        draft("You thank the archivist. They walk away. A mapmaker approaches you. "
+              '“A captain approaches you in my dream,” the mapmaker says.'),
+        draft("The mapmaker greets you again."),
+        draft("The mapmaker leaves. The archivist returns."),
+    ]
+    engine.process_input("I close the atlas.")
+    present = engine.story.scene_payload()["characters"]
+    assert [p["name"] for p in present] == ["Mapmaker"]
+    engine.process_input("I wait.")
+    assert engine.story.scene_payload()["characters"] == present
+    engine.process_input("I finish the conversation.")
+    resumed = LichenEngine(str(engine.store.path))
+    assert [p["name"] for p in resumed.story.scene_payload()["characters"]] == ["Archivist"]
+
+
+def test_open_older_story_repairs_local_cast_and_preserves_history(tmp_path, monkeypatch):
+    monkeypatch.setenv("LICHEN_DB", str(tmp_path / "import.db"))
+    from lichen import api
+
+    engine = LichenEngine()
+    monkeypatch.setattr(api, "engine", engine)
+    engine.start_adventure("free", None)
+    saved = checkpoint.capture(engine)
+    saved["story"] = Story(scene="Observatory", entries=[
+        StoryEntry(kind="character", name="Astronomer", status="present", at_scene="Observatory")
+    ]).model_dump(mode="json")
+    saved["story"]["version"] = 5
+    saved["transcript"] = [
+        ["I nod.", "You turn to the astronomer. She walks away."],
+        ["I inspect the lens.", "Someone unfolds a chart, an engineer in blue. He steps over to you."],
+        ["Remind me who came by.", "A sailor greets you."],
+    ]
+    status, response = post_chat(api.app, "/api/adventure/open", **saved)
+    assert status == 200
+    assert response["history"] == saved["transcript"]
+    people = response["room"]["characters"]
+    assert [p["name"] for p in people] == ["Engineer"]
+    assert LichenEngine(str(engine.store.path)).story.scene_payload()["characters"] == people

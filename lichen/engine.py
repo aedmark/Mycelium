@@ -24,6 +24,7 @@ from lichen import checkpoint
 from lichen.opening import PlayMode, preset_rooms
 from lichen.premise import seed_room, seed_story
 from lichen.story import STORY_PROMPT, STORY_SCHEMA, PendingIntent, Story, StoryTurn, player_narration, story_from_room
+from lichen.story_observations import classify
 from lichen.story_context import RECALL_REQUEST, narrator_context
 from lichen.story_objects import object_outcomes
 from lichen.story_scenes import (
@@ -124,7 +125,6 @@ class LichenEngine:
         self.default_mode: PlayMode = "text" if (
             os.environ.get("LICHEN_STRUCTURED_TURNS") == "1" if structured_turns is None else structured_turns
         ) else "free"
-        self.shared_biology_trial = os.environ.get("LICHEN_SHARED_BIOLOGY") == "1"
             
         print("[Lichen] Lore loaded. Booting Mycelium Core...")
         
@@ -171,12 +171,8 @@ class LichenEngine:
         return (self.mode or self.default_mode) == "text"
 
     @property
-    def uses_shared_biology(self) -> bool:
-        return self.shared_biology_trial and self.story is not None
-
-    @property
     def can_pause_play(self) -> bool:
-        return self.uses_shared_biology and self.physics.energy.stamina <= LOW_TABLE_STAMINA
+        return self.physics.energy.stamina <= LOW_TABLE_STAMINA
 
     def start_adventure(self, mode: PlayMode, premise: str | None) -> None:
         before = checkpoint.capture(self)
@@ -274,14 +270,13 @@ class LichenEngine:
             self._remember(text, reply)
             return reply
 
-        if self.uses_shared_biology:
-            # Reading the table's own notes is available during recovery.
-            if RECALL_REQUEST.match(text):
-                reply = self._free_turn(text)
-                self._remember(text, reply)
-                return reply
-            if self.physics.energy.stamina <= 0.0:
-                return "[System] The table is out of stamina. Choose Pause play to recover."
+        # The table can consult its story notes even when too tired for a new beat.
+        if self.story is not None and RECALL_REQUEST.match(text):
+            reply = self._free_turn(text)
+            self._remember(text, reply)
+            return reply
+        if self.physics.energy.stamina <= 0.0:
+            return "[System] The table is out of stamina. Choose Pause play to recover."
 
         # 1. Biological Processing
         pending = self.story.pending_intent if self.story else None
@@ -290,9 +285,6 @@ class LichenEngine:
         vector = self.lexicon.vectorize(action_text)
         self.physics.apply_vector(vector)
         
-        if self.physics.energy.stamina <= 0.0 and not self.uses_shared_biology:
-            return "[System] You collapse from exhaustion."
-
         if self.story is not None:
             reply = self._free_turn(text)
             if self.story.pending_intent and self.story.pending_intent is not pending:
@@ -320,7 +312,7 @@ class LichenEngine:
             prompt = self.composer.compose(
                 text, state["energy"], state["space"], "ADVENTURE", history=self.context_history, include_vitals=False
             )
-            prompt += context
+            prompt += "\n" + self._pacing_instruction() + context
             raw_response = self.llm.generate(prompt, temperature=0.7)
             if not raw_response:
                 return "[System] LLM offline or timed out."
@@ -380,14 +372,27 @@ class LichenEngine:
         return raw_response
 
     def _direct_reply(self, text: str) -> str | None:
-        if self.story is None:
-            return self.cmd_processor.execute(text) or recall_reading(text, self.transcript)
         action = text.casefold().rstrip(" ?.!")
-        if self.uses_shared_biology and action in {PAUSE_PLAY.casefold(), "/pause"}:
+        if self.story is not None and action == "/review":
+            turn = self.story.last_beat_turn
+            if not turn or turn > len(self.transcript) or self.story.reviewed_turn == turn:
+                return "[System] No pending story beat to review."
+            if turn != len(self.transcript):
+                return "[System] Later turns already follow that beat."
+            message, narration = self.transcript[turn - 1]
+            try:
+                self.story = classify(self.llm, self.story, message, narration,
+                                      self.transcript[turn - 2] if turn > 1 else None, turn)
+            except ValueError as error:
+                raise UnresolvedTurn("[System] The continuity review could not be verified. Try again.") from error
+            return "[System] Reviewed the last story beat."
+        if action in {PAUSE_PLAY.casefold(), "/pause"}:
             if not self.can_pause_play:
                 return "[System] The table has enough stamina to continue."
             self.physics.energy.stamina = RESTED_TABLE_STAMINA
             return "[System] The table takes a breather. Shared stamina has recovered."
+        if self.story is None:
+            return self.cmd_processor.execute(text) or recall_reading(text, self.transcript)
         if action in {
             "inventory", "/inventory", "check my pockets", "what am i carrying", "what do i have",
         }:
@@ -406,6 +411,17 @@ class LichenEngine:
             names.append(f"{entry.name} (holds {', '.join(held)})" if held else entry.name)
         return f"You're carrying {', '.join(names)}." if names else "You have no recorded possessions."
 
+    def _pacing_instruction(self) -> str:
+        if self.can_pause_play:
+            return (
+                "The table's shared stamina is low. Resolve the immediate action in at most two short sentences. "
+                "Use one concrete detail and end with a consequence the player can act on. Leave extra threads for later.\n"
+            )
+        return (
+            "The table has room for a fuller beat. Resolve the player's action and let a consequential "
+            "NPC response, discovery, or change in the scene unfold.\n"
+        )
+
     def _free_turn(self, text: str) -> str:
         recalling = bool(RECALL_REQUEST.match(text))
         pending = self.story.pending_intent if not recalling else None
@@ -418,17 +434,8 @@ class LichenEngine:
                 "Use the current scene origin with a null destination. Leave places, updates, and object_changes empty. "
                 "Use null for clarification.\n"
             )
-        elif self.uses_shared_biology:
-            if self.can_pause_play:
-                context += (
-                    "The table's shared stamina is low. Resolve the immediate action in at most two short sentences. "
-                    "Use one concrete detail and end with a consequence the player can act on. Leave extra threads for later.\n"
-                )
-            else:
-                context += (
-                    "The table has room for a fuller beat. Resolve the player's action and let a consequential "
-                    "NPC response, discovery, or change in the scene unfold.\n"
-                )
+        else:
+            context += self._pacing_instruction()
         if not recalling:
             if pending:
                 context += (
@@ -503,6 +510,13 @@ class LichenEngine:
                 print(f"[Lichen] Free Adventure draft {attempt + 1} rejected: {reason}")
                 correction = f"Correct the rejected draft. {reason}\n"
                 continue
+            try:
+                story = classify(self.llm, story, action, draft.narration,
+                                 self.context_history[-1] if self.context_history else None, len(self.transcript) + 1)
+            except ValueError:
+                # The narrator's validated world update can commit independently.
+                # Leave reviewed_turn untouched so the player can recheck this beat.
+                print("[Lichen] Continuity review deferred for the accepted turn.")
             transition = story.scene_events[-1] if len(story.scene_events) > len(self.story.scene_events) else None
             outcomes = object_outcomes(story.object_events[len(self.story.object_events):], story.entries, draft.narration)
             self.story = story
@@ -515,6 +529,7 @@ class LichenEngine:
         origin = self.cartographer.get_room(self.cartographer.current_room)
         passage = outward_passage(text, origin)
         context = f"\n[SCENE]\n{json.dumps(scene, ensure_ascii=False)}\n"
+        context += self._pacing_instruction()
         recent_mentions = self.cmd_processor.untracked_mentions(
             "\n".join(reply for _, reply in self.context_history)
         )

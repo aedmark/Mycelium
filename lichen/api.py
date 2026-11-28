@@ -77,12 +77,15 @@ def state_payload():
     starter_actions = list(STARTER_ACTIONS[engine.mode]) if (
         engine.mode and engine.seeded_opening and len(engine.transcript) == 1 and not engine.visible_from
     ) else []
+    if (engine.story and engine.story.last_beat_turn == len(engine.transcript)
+            and engine.story.reviewed_turn != engine.story.last_beat_turn):
+        starter_actions.append("/review")
     if engine.can_pause_play:
         starter_actions.append(PAUSE_PLAY)
     
     return {
         "mode": engine.mode,
-        "shared_biology": engine.uses_shared_biology,
+        "shared_biology": True,
         "starter_actions": starter_actions,
         "room": room,
         "vitals": vitals,
@@ -173,6 +176,8 @@ async def open_adventure(save: AdventureFile, legacy_mode: PlayMode | None = Non
         or (save.story is not None and (save.mode != "free" or save.legacy_prose))
         or (save.story is not None and any(event.turn > len(transcript) for event in save.story.object_events))
         or (save.story is not None and any(event.turn > len(transcript) for event in save.story.scene_events))
+        or (save.story is not None and any(record.turn > len(transcript) for record in save.story.observations))
+        or (save.story is not None and (save.story.reviewed_turn or 0) > len(transcript))
         or (save.story is not None and (save.story.last_beat_turn or 0) > len(transcript))
         or any(not 0 <= index < len(transcript) for index in save.turn_receipts.values())
         or (save.pending_transfer and save.pending_transfer.room_id != save.current_room)

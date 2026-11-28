@@ -36,6 +36,22 @@ def adventure(path, *drafts):
     return engine
 
 
+def test_text_adventure_uses_shared_stamina_and_resumes_after_pause(tmp_path):
+    path = tmp_path / "text.db"
+    engine = LichenEngine(str(path))
+    engine.start_adventure("text", None)
+    engine.llm = Mock()
+    engine.llm.generate.return_value = turn(narration="The clock ticks.")
+    engine.physics.energy.stamina = 0.5
+    assert "clock ticks" in engine.process_input("I wait quietly.")
+    assert "shared stamina is low" in engine.llm.generate.call_args.args[0]
+    assert engine.physics.energy.stamina == 0
+    assert "out of stamina" in engine.process_input("I wait quietly.")
+    engine.llm.generate.assert_called_once()
+    assert "recovered" in engine.process_input("/pause")
+    assert LichenEngine(str(path)).physics.energy.stamina == 45
+
+
 def test_key_and_stick_are_resolved_from_structured_items(tmp_path):
     path = tmp_path / "adventure.db"
     opening = room("Toy Store", items=[

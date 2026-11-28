@@ -71,7 +71,13 @@ DISTANT = re.compile(
 )
 PLACENAME = re.compile(r"\b(?:at|in|to|toward|from) +(?:the )?([A-Z][\w'-]*(?: +[A-Z][\w'-]*){1,4})\b")
 NAMED_ARRIVAL = re.compile(rf"\b(?i:{ARRIVAL} (?:the )?)([A-Z][\w'-]*(?: +[A-Z][\w'-]*){{0,4}})\b")
-QUOTED_SPEECH = re.compile(r'“[^”]*”|"[^"]*"|(?<!\w)\x27[^\x27\n]+\x27(?=\s|[,.!?]|$)')
+# An apostrophe inside a word (doesn't, I've) is not the end of the utterance.
+QUOTED_SPEECH = re.compile(
+    r'“[^”]*”'
+    r'|‘(?:[^’]|(?<=\w)’(?=\w))*’(?=\s|[,.!?]|$)'
+    r'|"[^"]*"'
+    r"|(?<!\w)'(?:[^'\n]|(?<=\w)'(?=\w))*'(?=\s|[,.!?]|$)"
+)
 SCENE_HEADING = re.compile(r"^(?:#{1,6}\s+([^\n]+)|\*\*([^\n]+?)\*\*)[ \t]*\r?\n+")
 BEAT_BREAK = re.compile(r"(?<=[.!?])\s+|\n+")
 THRESHOLD = r"(?:doors?|doorways?|gates?|entrances?|thresholds?|archways?|hatches|hatch|exits?|airlocks?)"
