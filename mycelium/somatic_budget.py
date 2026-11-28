@@ -127,6 +127,7 @@ def compute_budget(
     active_mode: str = "CONVERSATION",
     partner: PartnerState | None = None,
     checkin_phase: str | None = None,
+    recent_assistant_replies: tuple[str, ...] | list[str] = (),
 ) -> SomaticBudget:
     """Compute a concrete SomaticBudget from partner state and engine affordances."""
     sentence_cap: int | None = None
@@ -164,6 +165,15 @@ def compute_budget(
         distressed = True
         sentence_cap = _cap(sentence_cap, 3)
         word_cap = _cap(word_cap, 45)
+        closing_q = False
+
+    # 2b. Break "interview-bot" loops: if the previous conversation reply already ended
+    # with a question, disallow ending the very next reply with another question.
+    if (
+        active_mode.upper() == "CONVERSATION"
+        and recent_assistant_replies
+        and recent_assistant_replies[-1].rstrip().endswith("?")
+    ):
         closing_q = False
 
     # 3. Engine affordances shape retry budget and sampling heat.

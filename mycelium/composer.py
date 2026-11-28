@@ -132,7 +132,7 @@ class ResponseValidator:
         self._pause_index += 1
         return line
 
-    def inline_repair(self, response: str) -> str:
+    def inline_repair(self, response: str, *, budget: SomaticBudget | None = None) -> str:
         """Apply 0ms deterministic prefix/hedge repairs without discarding the draft."""
         text = clean_invisible_and_homoglyphs(response).strip()
         if not text:
@@ -142,7 +142,25 @@ class ResponseValidator:
             repaired = pattern.sub(repl, repaired, count=1).strip()
         if repaired and repaired[0].islower() and len(repaired) >= 12:
             repaired = repaired[0].upper() + repaired[1:]
-        return repaired or text
+        repaired = repaired or text
+
+        # When closing questions are disallowed (fatigue, distress, check-in, or question cooldown),
+        # deterministically trim a tacked-on final question sentence/paragraph at 0ms if real prose precedes it.
+        if (
+            budget is not None
+            and not budget.closing_question_allowed
+            and "```" not in repaired
+            and "~~~" not in repaired
+            and repaired.rstrip().endswith("?")
+        ):
+            paragraphs = [p.strip() for p in re.split(r"\n{2,}", repaired) if p.strip()]
+            if len(paragraphs) >= 2 and paragraphs[-1].endswith("?") and not paragraphs[-2].endswith("?"):
+                repaired = "\n\n".join(paragraphs[:-1]).strip()
+            else:
+                sentences = [s.strip() for s in _SENTENCE_SPLIT.split(repaired) if s.strip()]
+                if len(sentences) >= 2 and sentences[-1].endswith("?") and not sentences[-2].endswith("?"):
+                    repaired = " ".join(sentences[:-1]).strip()
+        return repaired
 
     def find_violation(
         self, response: str, *, budget: SomaticBudget | None = None

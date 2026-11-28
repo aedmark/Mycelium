@@ -212,12 +212,18 @@ class MyceliumEngine:
         # Update partner fatigue/distress state and derive the turn's concrete SomaticBudget.
         model_distress = self.distress_reader.read(cleaned_text)
         session.partner.observe(cleaned_text, model_distress=model_distress)
+        active_history = (
+            session.checkin.buffer[-MAX_EXCHANGES:]
+            if session.checkin.active
+            else session.exchanges[-MAX_EXCHANGES:]
+        )
         budget = compute_budget(
             stamina=physics.energy.stamina,
             cortisol=physics.energy.cortisol,
             active_mode="CONVERSATION",
             partner=session.partner,
             checkin_phase=session.checkin.phase,
+            recent_assistant_replies=[reply for _, reply in active_history],
         )
         self.ledger.record(
             "budget",
@@ -289,7 +295,7 @@ class MyceliumEngine:
                 self.ledger.record("validator", "empty_reply", degraded=True)
                 raise ChatTurnError("model_unavailable", "Ollama could not return a reply.", 502)
 
-            reply = self.validator.inline_repair(raw_reply)
+            reply = self.validator.inline_repair(raw_reply, budget=budget)
             if len(reply) > MAX_REPLY_CHARS or has_credential(reply):
                 physics.energy.cortisol = min(1.0, physics.energy.cortisol + 0.1)
                 retry_note = "Revision note: keep the reply brief and never include credentials or secrets."

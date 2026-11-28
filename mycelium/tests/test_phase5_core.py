@@ -322,3 +322,28 @@ def test_distress_reader_risk_reader_and_companion_opener_trimmer(tmp_path):
 
     # Companion opener trimmer removes robotic snapshot preamble.
     assert trim_companion_opener("Based on your saved Lichen snapshot, you are in the Hall.") == "You are in the Hall."
+
+
+def test_consecutive_closing_question_cooldown_breaks_interview_loop():
+    model = StubOllama(
+        "Vidalia onions have a distinct flavor.\n\nDo you have a favorite way to prepare them?",
+        "Sauteed onions build great depth.\n\nDo you make your pickled onions at home or buy them?",
+        "Homemade pickled onions have a much better crunch.\n\nDo you prefer brisket sliced or shredded?",
+    )
+    engine = MyceliumEngine(model)
+    session = ChatSession()
+
+    # Turn 1 may end with a question.
+    r1 = engine.process_input("I'm from Vidalia, GA.", session)
+    assert r1.endswith("?")
+
+    # Turn 2 sees Turn 1 ended with '?' -> cooldown disallows closing question & trims tacked-on tail at 0ms.
+    r2 = engine.process_input("I like sauteed onions and pickled onions on brisket nachos.", session)
+    assert "Do not end with a question." in model.prompts[-1]
+    assert not r2.endswith("?")
+    assert r2 == "Sauteed onions build great depth."
+
+    # Turn 3 sees Turn 2 did NOT end with '?' -> questions are allowed again naturally.
+    r3 = engine.process_input("My wife makes them sometimes!", session)
+    assert "Do not end with a question." not in model.prompts[-1]
+    assert r3.endswith("?")
