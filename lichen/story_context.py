@@ -12,6 +12,7 @@ from .story_objects import (
     without_prior_object_state,
 )
 from .story_scenes import scene_references
+from mycelium.vector_index import OllamaEmbedder, semantic_rank_texts
 
 
 SCENE_BUDGET = 1_650
@@ -50,7 +51,14 @@ def bounded_json(rows, budget: int) -> str:
     return "[" + ",".join(accepted) + "]"
 
 
-def narrator_context(story: Story, transcript: list[tuple[str, str]], action: str) -> tuple[str, list[tuple[str, str]]]:
+def narrator_context(
+    story: Story,
+    transcript: list[tuple[str, str]],
+    action: str,
+    *,
+    cortisol: float = 0.10,
+    embedder: OllamaEmbedder | None = None,
+) -> tuple[str, list[tuple[str, str]]]:
     references_by_entity = entity_references(story.entries)
     refs = {entry.entry_id: ref for ref, entry in references_by_entity.items()}
     revisions = {}
@@ -148,12 +156,33 @@ def narrator_context(story: Story, transcript: list[tuple[str, str]], action: st
             if (entry.kind == "object" and object_is_nearby(entry, story.entries, story.scene))
             or (entry.kind == "character" and (not entry.at_scene or item_name_key(entry.at_scene) == scene))
         }
+        semantic_scores = (
+            semantic_rank_texts(
+                action,
+                [
+                    (str(item.entry_id), f"{item.category} {item.source_label}: {item.quote} {item.note or ''}")
+                    for item in story.journal
+                ],
+                embedder=embedder,
+                k=len(story.journal),
+                cortisol=cortisol,
+                min_score=0.35,
+            )
+            if embedder is not None
+            else {}
+        )
         ranked_journal = []
         for idx, item in enumerate(story.journal):
             terms = words(f"{item.source_label} {item.quote} {item.note or ''}")
             overlap = len(query & terms)
             is_doc_nearby = item.category == "document" and item.source_id in nearby_ids
-            score = (4 * overlap) + (3 if is_doc_nearby else 0) + (1 if item.category == "document" else 0)
+            semantic_bonus = semantic_scores.get(str(item.entry_id), 0.0) * 10.0
+            score = (
+                (4.0 * overlap)
+                + semantic_bonus
+                + (3.0 if is_doc_nearby else 0.0)
+                + (1.0 if item.category == "document" else 0.0)
+            )
             row = {
                 "turn": item.turn,
                 "category": item.category,

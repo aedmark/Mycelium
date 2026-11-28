@@ -19,3 +19,4 @@ __all__ = [
     "HalcyonStore"
 ]
 from .llm import OllamaInterface
+from .vector_index import OllamaEmbedder, VectorHit, VectorIndex, semantic_rank_texts

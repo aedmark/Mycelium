@@ -3,3 +3,5 @@ uvicorn
 pydantic
 pyyaml
 pytest
+numpy
+ordvec>=0.5.0

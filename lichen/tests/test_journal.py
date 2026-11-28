@@ -178,3 +178,39 @@ def test_cross_category_duplicate_quotes_are_deduplicated_across_passes(tmp_path
     assert saved.journal[0].category == "dialogue"
     assert saved.journal[0].source_label == "Courier"
 
+
+def test_semantic_vector_recall_ranks_paraphrased_journal_entry_first(monkeypatch):
+    from lichen.story_journal import JournalEntry
+    from mycelium.vector_index import OllamaEmbedder
+
+    monkeypatch.delenv("MYCELIUM_EMBED_OFFLINE", raising=False)
+    story = Story(
+        scene="The Last Table",
+        journal=[
+            JournalEntry(turn=1, scene="The Last Table", category="clue", source_label="Tavern",
+                         quote="The brass lanterns sway overhead in the warm draft."),
+            JournalEntry(turn=2, scene="The Last Table", category="document", source_label="Letter",
+                         quote=LETTER_QUOTE),
+            JournalEntry(turn=3, scene="The Last Table", category="dialogue", source_label="Barkeep",
+                         quote="Last call is at midnight sharp."),
+        ],
+    )
+
+    class StubEmbedder(OllamaEmbedder):
+        def embed_batch(self, texts):
+            vecs = []
+            for text in texts:
+                if "winter" in text.lower() or "frost" in text.lower():
+                    vecs.append([1.0, 0.0, 0.0])
+                elif "midnight" in text.lower():
+                    vecs.append([0.0, 1.0, 0.0])
+                else:
+                    vecs.append([0.0, 0.0, 1.0])
+            return vecs
+
+    # Zero lexical overlap ("winter" vs "frost"), yet semantic ranking promotes the Letter quote first.
+    context, _ = narrator_context(story, [], "What did the warning say about winter?", embedder=StubEmbedder())
+    journal_line = next(line for line in context.splitlines() if line.startswith("Journal (verbatim record):"))
+    parsed = json.loads(journal_line.split(": ", 1)[1])
+    assert parsed[0]["quote"] == LETTER_QUOTE
+

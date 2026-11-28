@@ -311,3 +311,51 @@ def test_recall_excerpts_long_fields_and_ignores_filler_words():
     assert len(turn.user) <= RECALL_FIELD_LIMIT + 2
     assert turn.user.endswith(" …")
     assert recalled_turns(exchanges, "what is it about", window=0) == []
+
+
+def test_vector_index_fallback_recalls_paraphrase_and_filters_flat_distractors(tmp_path, monkeypatch):
+    from mycelium.vector_index import OllamaEmbedder
+
+    monkeypatch.delenv("MYCELIUM_EMBED_OFFLINE", raising=False)
+
+    class ParaphraseEmbedder(OllamaEmbedder):
+        def __init__(self):
+            super().__init__()
+            self.calls = 0
+
+        def embed_batch(self, texts):
+            self.calls += 1
+            vecs = []
+            for text in texts:
+                low = text.lower()
+                if "morning sun" in low or "sill faces east" in low:
+                    vecs.append([1.0, 0.0, 0.0])
+                elif "absent" in low:
+                    # Flat, middling similarity to every unrelated turn should be rejected by margin gate.
+                    vecs.append([0.55, 0.55, 0.55])
+                else:
+                    vecs.append([0.0, 1.0, 0.0])
+            return vecs
+
+    embedder = ParaphraseEmbedder()
+    model = StubOllama()
+    app = create_app(MyceliumEngine(model, embedder=embedder), database=tmp_path / "chat.db")
+    session_id = converse(app, FILLER)
+
+    # Paraphrase with zero word overlap recalls turn 1 via VectorIndex.
+    status, _ = post_chat(app, message="Which way does the morning sun come in?", session_id=session_id)
+    assert status == 200
+    assert "turn 1 | user: The sill faces east." in model.prompts[-1]
+    assert embedder.calls == 1
+
+    # Absent topic with flat scores across distractors stays quiet.
+    status, _ = post_chat(app, message="What about the absent topic?", session_id=session_id)
+    assert status == 200
+    assert "Earlier turns recalled" not in model.prompts[-1]
+
+    # Direct lexical hit skips the embedder completely.
+    calls_before = embedder.calls
+    status, _ = post_chat(app, message="Which way does the sill face?", session_id=session_id)
+    assert status == 200
+    assert "turn 1 | user: The sill faces east." in model.prompts[-1]
+    assert embedder.calls == calls_before

@@ -67,6 +67,11 @@ index. An opt-in gate (`MYCELIUM_RECALL_REWRITE=1`) asks the model to restate th
 transcript's own words or answer `NONE` when that read finds no turn; the restatement only widens the words
 the search accepts, so a refusal, or a model that cannot answer, leaves the word-stem read exactly as it was.
 That transcript is sampled across the whole older history rather than cut to its newest turns.
+When lexical recall finds nothing and local Ollama embeddings (`nomic-embed-text:latest` via
+[vector_index.py](../mycelium/vector_index.py)) are reachable, Core Chat also runs a derived in-memory
+`VectorIndex` (`ordvec` `SignBitmap` + `RankQuant`, with cosine similarity below 32 turns) gated by a
+relative margin over distractors—storing no vectors on disk so deleting a chat still withdraws its memory
+completely.
 [Recall](../mycelium/recall.py) · [Recall trial](archive/RECALL_RESULTS.md)
 
 ## Lichen snapshot handoff
@@ -169,6 +174,10 @@ validation or display, and applies them deterministically onto `Story` while kee
 (including `SCENE_ARRIVAL` for NPCs entering the room), `extract_document_quotes`, and `story_observations.classify`
 active as safety nets. Cross-category duplicate quotes on the same turn are deduplicated in `append_journal_entry`.
 Captured spans are saved in `story.inline_tags` for an optional, off-by-default **Show tagged spans** sidebar toggle.
+When local Ollama embeddings (`nomic-embed-text:latest` via [vector_index.py](../mycelium/vector_index.py)) are
+available, `narrator_context()` ranks verbatim journal entries semantically using `ordvec` (`SignBitmap` + 4-bit
+`RankQuant`, with exact cosine similarity below 32 entries) and cortisol-modulated recall breadth while keeping
+Halcyon's verbatim `JournalEntry` records as the sole source of truth.
 
 ## Unified Hub and model configuration
 

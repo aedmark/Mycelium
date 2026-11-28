@@ -16,6 +16,7 @@ from mycelium.composer import PromptComposer, ResponseValidator
 from mycelium.store import HalcyonStore
 from mycelium.config import resolve_model_settings
 from mycelium.llm import OllamaInterface
+from mycelium.vector_index import OllamaEmbedder
 from mycelium.turn_guard import TurnTimeout
 
 from lichen.inventory import GordonKnot, Item, item_name_key
@@ -152,6 +153,7 @@ class LichenEngine:
             "lichen", default_model="mistral-nemo:latest", default_think=None
         )
         self.llm = OllamaInterface(model=model, host=host, think=think)
+        self.embedder = OllamaEmbedder(host=host)
         
         print("[Lichen] Booting MUD Mechanics...")
         
@@ -485,7 +487,13 @@ class LichenEngine:
         recalling = bool(RECALL_REQUEST.match(text))
         pending = self.story.pending_intent if not recalling else None
         action = f"{pending.action}\n{text}" if pending else text
-        context, recent = narrator_context(self.story, self.transcript, action)
+        context, recent = narrator_context(
+            self.story,
+            self.transcript,
+            action,
+            cortisol=self.physics.energy.cortisol,
+            embedder=self.embedder,
+        )
         if recalling:
             context += (
                 "This is a read-only recall request. Answer from the recorded notes and history. "

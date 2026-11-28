@@ -13,6 +13,8 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from .vector_index import OllamaEmbedder, semantic_rank_texts
+
 RECALL_LIMIT = 3
 RECALL_FIELD_LIMIT = 300
 # A rewrite reads the older turns, so its own prompt needs a bound of its own. The bound is spread over the
@@ -142,11 +144,18 @@ def recalled_turns(
     window: int,
     limit: int = RECALL_LIMIT,
     rewrite: Callable[[str, list[tuple[str, str]]], str | None] | None = None,
+    *,
+    embedder: OllamaEmbedder | None = None,
+    cortisol: float = 0.10,
+    min_semantic_score: float = 0.52,
+    min_semantic_margin: float = 0.04,
 ) -> list[RecalledTurn]:
     """Score the turns outside the prompt window and return the best few, oldest first.
 
-    A rewrite only widens the words the search accepts. It never adds a turn of its own, and it is asked
-    only for turns already outside the window, so the stored transcript stays the single copy.
+    A rewrite only widens the words the search accepts. When the lexical read finds no
+    turn and an embedder is supplied, derived in-memory ``VectorIndex`` scores can still
+    surface paraphrased turns that stand out cleanly above distractors; nothing is stored
+    on disk so deleting a chat still withdraws its memory completely.
     """
     older = exchanges[:-window] if window > 0 else list(exchanges)
     query_terms = _terms(query)
@@ -164,6 +173,33 @@ def recalled_turns(
             expanded = None
         if expanded:
             scored = _scored(older, query_terms | _terms(expanded))
+
+    if not scored and embedder is not None:
+        items = [(str(index), f"{_excerpt(user)} {_excerpt(reply)}") for index, (user, reply) in enumerate(older)]
+        sem_scores = semantic_rank_texts(
+            query,
+            items,
+            embedder=embedder,
+            k=max(limit + 1, 4),
+            cortisol=cortisol,
+            min_score=0.0,
+        )
+        if sem_scores:
+            ranked = sorted(sem_scores.items(), key=lambda kv: (-kv[1], -int(kv[0])))
+            top_score = ranked[0][1]
+            # Require either a strong absolute match or a clear margin over the weakest candidate
+            # so absent-topic questions do not pull flatly scored distractors into the prompt.
+            margin_ok = len(ranked) == 1 or (top_score - ranked[-1][1]) >= min_semantic_margin or top_score >= 0.72
+            if top_score >= min_semantic_score and margin_ok:
+                cutoff = max(min_semantic_score, top_score - 0.08)
+                chosen_indices = [
+                    int(key) for key, score in ranked if score >= cutoff
+                ][:limit]
+                chosen_indices.sort()
+                return [
+                    RecalledTurn(idx + 1, _excerpt(older[idx][0]), _excerpt(older[idx][1]))
+                    for idx in chosen_indices
+                ]
 
     chosen = sorted(scored[:limit], key=lambda entry: entry[1])
     return [RecalledTurn(index + 1, _excerpt(user), _excerpt(reply)) for _, index, user, reply in chosen]

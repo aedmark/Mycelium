@@ -13,6 +13,7 @@ from .config import resolve_model_settings
 from .llm import OllamaInterface
 from .physics import PhysicsPacket
 from .recall import format_recall, recalled_turns, rewrite_prompt
+from .vector_index import OllamaEmbedder
 
 
 MAX_MESSAGE_CHARS = 4_000
@@ -46,7 +47,13 @@ class ChatTurnError(Exception):
 
 
 class MyceliumEngine:
-    def __init__(self, llm: OllamaInterface | None = None, *, recall_rewrite: bool | None = None):
+    def __init__(
+        self,
+        llm: OllamaInterface | None = None,
+        *,
+        recall_rewrite: bool | None = None,
+        embedder: OllamaEmbedder | None = None,
+    ):
         lore = Path(__file__).with_name("lore")
         with (lore / "style_crimes.json").open() as file:
             style_crimes = json.load(file)
@@ -67,6 +74,8 @@ class MyceliumEngine:
                 "core", default_model="gemma4:12b", default_think=False
             )
             self.llm = OllamaInterface(model=model, host=host, think=think)
+        host = getattr(self.llm, "host", "http://127.0.0.1:11434")
+        self.embedder = embedder if embedder is not None else OllamaEmbedder(host=host)
         self.recall_rewrite = (
             os.environ.get(RECALL_REWRITE_ENV) == "1" if recall_rewrite is None else recall_rewrite
         )
@@ -103,6 +112,8 @@ class MyceliumEngine:
             text,
             MAX_EXCHANGES,
             rewrite=self._rewrite_query if self.recall_rewrite else None,
+            embedder=self.embedder,
+            cortisol=physics.energy.cortisol,
         )
         for _ in range(3):
             # Cortisol from a rejected draft shapes the next attempt's prompt.

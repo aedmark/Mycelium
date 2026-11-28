@@ -7,6 +7,7 @@
 - Added a deterministic verbatim **Journal** (`document`, `dialogue`, `clue`, `pact`) to Lichen Free Adventure with zero-LLM document quote extraction, cross-pass deduplication, GM prompt injection, and a filterable sidebar Journal panel.
 - Reordered Free Adventure `StoryTurn` so `narration` comes before structured updates and added hidden Core-6 inline narrator tags (`npc`, `item`, `doc`, `quote`, `clue`, `place`) with defensive bracket stripping, plural-crowd filtering, and an optional **Show tagged spans** sidebar audit toggle.
 - Added deterministic `SCENE_ARRIVAL` detection in `lichen/story_presence.py` so newly entering NPCs (e.g. someone bursting into a room without heading directly to the player) join the character roster automatically.
+- Added shared `ordvec` (`SignBitmap` + 4-bit `RankQuant`) semantic vector retrieval in `mycelium/vector_index.py` with cached local Ollama embeddings (`nomic-embed-text:latest`), cortisol-modulated recall breadth, integration into Lichen's verbatim Journal ranking, and margin-gated in-memory semantic fallback in Core Chat recall (`mycelium/recall.py`).
 
 ## 0.1.0 (2026-11-27)
 
