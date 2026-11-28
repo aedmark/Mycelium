@@ -32,6 +32,7 @@ under the [MIT license](../tools/three_x/LICENSE).
 | `../AGENTS.md` | Coding agents and maintainers | Standing working rules and repository conventions | Feature history or design rationale |
 | `../ROADMAP.md` | Maintainers and contributors | Planned scope and status | Detailed implementation notes |
 | [3x manual source](mycelium.manual.json) | Users and maintainers | Evidence-linked What, How, and Why overview | Canonical detailed records |
+| [Site homepage](index.html) | Visitors and newcomers | A visual tour of the core, physics, fruiting bodies, and firewall | Canonical records or verification evidence |
 | [INVARIANTS.md](INVARIANTS.md) | Maintainers | Stable IDs and sources for standing project constraints | New agent instructions |
 | `HANDOFF.md` | The next work session | Current state, active context, immediate next steps | Permanent design rules |
 | `ARCHITECTURE.md` | Developers | System shape, interfaces, invariants, data flow | Chronological history |
