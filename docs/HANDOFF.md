@@ -41,11 +41,12 @@ nothing waits on a side branch. Gordon confirmed the intentional removal of
 
 ## What works
 
-- [OBSERVED] The four package suites passed 230 tests. They cover the structured turn contract including
+- [OBSERVED] The four package suites passed 244 tests. They cover the structured turn contract including
   containers and placement, reconciliation of bold mentions, close-up inspection that saves discoveries
-  without repeating the room, and the Free Adventure custody record for packed and set-down objects.
+  without repeating the room, the Free Adventure custody record for packed and set-down objects, and the
+  post-turn continuity reader with its deterministic roster and name checks.
   [Turn tests](../lichen/tests/test_turn.py) · [Story tests](../lichen/tests/test_story.py) ·
-  [Core Chat tests](../mycelium/tests/test_chat_api.py)
+  [Observation tests](../lichen/tests/test_observations.py) · [Core Chat tests](../mycelium/tests/test_chat_api.py)
 - [OBSERVED] A live Muscaria turn at 28 ATP carried the brevity instruction and answered in one
   sentence in 2.18 s; at 0 ATP it refused in 0.00 s with no model call, and `/rest` restored 45 ATP
   without moving dopamine or cortisol.
