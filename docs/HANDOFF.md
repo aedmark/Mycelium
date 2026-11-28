@@ -4,51 +4,40 @@ _Last updated: 2026-11-27. The proposed BoneAmanita pull list is complete._
 
 ## Current state
 
-Core Chat uses Gemma 4 12B with reasoning disabled and resumes saved conversations locally. Lichen can
-attach a read-only world snapshot to a Core Chat conversation and also saves its own resumable adventure.
+Core Chat uses Gemma 4 12B with reasoning disabled and resumes saved conversations locally. A question
+older than the six-exchange window is answered from up to three turns in the same saved chat, read out of
+the stored transcript by word overlap, so no index or second copy exists and deleting the chat withdraws
+the memory. An opt-in rewrite gate restates the question when that read finds no turn
+(`MYCELIUM_RECALL_REWRITE=1`); it only widens the words the search accepts. Lichen can attach a read-only
+world snapshot to a conversation.
 
-Lichen's Text Adventure uses structured turns with Mistral Nemo. It validates room
-discovery, routes, identity, and handoffs. It saves the full transcript and checks state before committing
-a turn. The UI renders rich narration and lists characters and inventory. New adventures save the
-selected play mode and opening. Free Adventure saves story notes, character presence, and significant
-possessions through the turn checkpoint. The Last Table recovers the courier's departure and the
-letter's opening from matching action and outcome pairs in older saves. Each accepted Free Adventure
-beat is also read a second time for arrivals, departures, revealed names, and spent objects, while
-deterministic checks catch local approaches, exits, and self-introductions the prose pins to a speaker.
-Shared stamina pacing applies to both adventure modes. Play history includes the
-full active log and archived adventures. The GM receives relevant older notes and turns within a
-fixed context budget.
-The launch flag supplies the mode for an older active checkpoint during its first upgrade.
-A premise that hands something over now seeds that prop in both modes: a takeable item and any named
-passage in Text Adventure, and an addressable object with a custody field in Free Adventure.
-Lichen also carries packed containers: an item packed into a carried container keeps its identity
-across rooms, a save, and a server restart, and can be taken back out. The read-only snapshot reports what
-each container holds, the sidebar shows it under the container's entry, and the narrator can propose a pack
-under the same custody rules as a typed command. Free Adventure applies the same typed pack, unpack, and
-set-down rules to its story objects, storing packed custody inside the object record itself. A narrated
-set-down now has a proposal in both modes: a structured `placement` in Text Adventure and a required custody
-change in Free Adventure.
+Lichen's Text Adventure uses structured turns with Mistral Nemo and validates room discovery, routes,
+identity, and handoffs before committing the transcript with the state it changed. Free Adventure keeps
+story notes, character presence, and significant possessions through the same checkpoint, and reads each
+accepted beat a second time for arrivals, departures, revealed names, and spent objects, with
+deterministic checks covering approaches, exits, and self-introductions the prose pins to a speaker.
+Shared stamina pacing applies to both modes, and the launch flag supplies the mode for an older active
+checkpoint during its first upgrade.
+
+Both modes seed a premise's handed-over prop and carry packed containers: an item packed into a carried
+container keeps its identity across rooms, a save, and a restart. The snapshot reports what each container
+holds, the sidebar lists it under the container's entry, and a set-down has a proposal in both modes (a
+structured `placement` in Text Adventure, a required custody change in Free Adventure). Play history
+includes the full active log and archived adventures, and the GM receives relevant older notes and turns
+within a fixed context budget. The Last Table recovers the courier's departure and the letter's opening
+from matching action and outcome pairs in older saves.
 
 All three fruiting bodies run generation off the event loop. A shared turn guard leases the world to one
 turn at a time: overlapping requests are refused, a turn that outlives its lease cannot commit, and a
 late success or crash restores the world it found. Lichen answers a repeated turn ID with the committed
-reply without charging stamina or replaying the action.
+reply without charging stamina or replaying the action. Spore and Muscaria charge ATP only for a delivered
+reply: below 30 ATP it carries a brevity instruction, at zero ATP the turn is refused before the model is
+called, and `/rest` restores 45 ATP without touching dopamine or cortisol. An outage or a firewall stop
+refunds the turn.
 
-Spore and Muscaria now spend ATP for a delivered reply. Below 30 ATP they append a brevity instruction,
-at zero ATP they refuse new work before charging or calling the model, and `/rest` restores 45 ATP
-without touching dopamine or cortisol. A model outage or a firewall stop refunds the turn's ATP.
-
-Core Chat answers a question that reaches past the six-exchange window from up to three older turns in the
-same saved chat. The evidence is read out of the stored transcript by word overlap, so no index, embedding,
-or second copy exists, and deleting the chat withdraws the memory. Recall stays inside one chat and leaves
-an attached snapshot as separate fictional context. An opt-in rewrite gate restates the question in the
-transcript's own words when that read finds no turn (`MYCELIUM_RECALL_REWRITE=1`); it widens the words the
-search accepts and nothing else, and stays off by default because it spends a model call.
-
-GitHub's default branch is `main`, and it is the repository's only branch: every older branch was
-removed once its commits were confirmed in `main`, so a clone starts on `main` and nothing waits on a
-side branch. Gordon confirmed the intentional removal of `lichen/The Compass Engine.pdf` during the
-session wrap-up.
+GitHub's default branch is `main`, and it is the repository's only branch, so a clone starts there and
+nothing waits on a side branch. Gordon confirmed the intentional removal of
+`lichen/The Compass Engine.pdf` during the session wrap-up.
 
 ## What works
 
