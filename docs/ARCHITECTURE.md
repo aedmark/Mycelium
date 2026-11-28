@@ -232,3 +232,21 @@ Phase 5 harvests BoneAmanita's proven single-pass guards into `mycelium/` while 
   button, reject credentials (`has_credential` + `scrub_all`), stay isolated from private `/checkin` sessions,
   consolidate on explicit `/consolidate` (or opt-in `MYCELIUM_AUTO_CONSOLIDATE=1` every 12 turns), and purge
   atomically on chat deletion or session reset.
+
+## Spore sandboxed workspace tooling & staged patches (Phase 6)
+
+When `SPORE_WORKSPACE` is configured (disabled by default), Spore enables strictly jailed local kernel
+tooling ([sandbox.py](../spore/sandbox.py), [patches.py](../spore/patches.py)) without violating
+[INV-001](INVARIANTS.md#inv-001-core-dependency-direction):
+
+- **Read-only workspace jail (`P6-01`):** `/ls`, `/read <path> [start-end]`, `/grep <pattern> [path]`,
+  `/git status`, `/git diff [path]`, and `/context clear` resolve every path strictly inside
+  `SPORE_WORKSPACE`, blocking `..` traversal, absolute paths, symlinks resolving outside the jail,
+  `.git/` internals, `.env*`, private keys, and `.db` files, while redacting credential shapes via
+  `mycelium.chat_intake.redact()` and attaching up to three inspected snippets to the next LLM turn.
+- **Opt-in staged patch workflow (`P6-02`):** `/patch <instruction>` asks the model for a strict JSON
+  `PatchProposal` anchored to inspected code, checks single-occurrence match and credential safety, and
+  previews a unified diff in memory with zero disk writes. `/discard` cancels; `/confirm` verifies the
+  file's SHA-256 hash, writes inside the jail, runs an optional allowlisted verification command
+  (`SPORE_VERIFY_CMD`), and automatically restores the original bytes on verification failure. `GET /api/workspace`
+  surfaces live jail and staged-patch state to the Spore sidebar.

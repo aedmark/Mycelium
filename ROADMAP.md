@@ -42,10 +42,10 @@ Goal: Port BoneAmanita's empirically validated core primitives and mode-specific
 - [x] P5-03 Fruiting body upgrades & Hub diagnostics (Lichen `in_story=True` puzzle passwords + observation stall guard; Muscaria exploratory/directive posture + `[!r]`/`[!k]`/`[!l]`/`[!s]` micro-tags + creative salvage; Spore `POINT_OF_NO_RETURN` `/confirm` gate + code-safe low-ATP trimming; Hub `/api/hub/doctor`, `/api/hub/diag`, and Diagnostics drawer).
 - [x] P5-04 Memory zones & Sūtra consolidation — additive backward-compatible `memory_zones` table in `HalcyonStore` (`mycelium/store.py`) and `MemoryZoneStore` (`mycelium/memory_zones.py`) supporting 3-tier memory (`working` → `episodic` → distilled `sutra`), `/remember [--global]`, `/memories`, `/forget`, `/consolidate`, opt-in `MYCELIUM_AUTO_CONSOLIDATE=1`, credential refusal (`INV-004`), `/checkin` isolation, Core Chat Memories drawer + REST endpoints, and atomic scope purge on chat delete / session reset.
 
-## Phase 6: Local Kernel Tooling (Planned)
+## Phase 6: Local Kernel Tooling (Completed)
 Goal: Give Spore strictly bounded, auditable local repository inspection without turning Mycelium into an unbounded shell agent.
-- [ ] P6-01 Sandboxed read-only workspace tooling for Spore — jail file reads, directory listings, ripgrep/pattern search, and `git diff` / `git status` inside an explicitly configured root directory (`SPORE_WORKSPACE`), rejecting path traversal, symlinks escaping the jail, and credential files (`.env`, private keys, `.db`). Evidence: offline path-escape, symlink-escape, and secret-file refusal tests plus a live repo inspection transcript.
-- [ ] P6-02 Opt-in staged patch workflow for Spore — propose unified diffs in memory and apply only after explicit `/confirm` + clean `POINT_OF_NO_RETURN` gate clearance, with automatic rollback on failed test verification. Evidence: offline apply/rollback fixtures and zero unconfirmed disk mutations.
+- [x] P6-01 Sandboxed read-only workspace tooling for Spore — `spore/sandbox.py` (`WorkspaceSandbox`) jails `/ls`, `/read`, `/grep`, `/git status`, `/git diff`, and `/context clear` inside `SPORE_WORKSPACE`, blocking traversal, symlink escapes, `.git/` internals, `.env*`, private keys, and `.db` files, while redacting credential shapes and feeding inspected snippets into the next turn's prompt.
+- [x] P6-02 Opt-in staged patch workflow for Spore — `spore/patches.py` (`PatchStager`) proposes strict JSON surgical patches via `/patch`, previews unified diffs strictly in memory with zero unconfirmed disk mutations, verifies SHA-256 base hash on `/confirm`, and automatically rolls back original bytes on verification failure (`verify_fn` or allowlisted `SPORE_VERIFY_CMD`).
 
 ## Proposed BoneAmanita pulls
 

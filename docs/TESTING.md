@@ -38,9 +38,7 @@ blocked pickups, and same-name items in distinct rooms. Packing and placement ar
 narrated placement with its restart, the Free Adventure custody record for packed and set-down objects, and
 the sidebar payload that lists what a carried container holds.
 
-`spore/tests/test_spore.py` carries the code-preservation fixtures. A fenced sample containing words Spore
-bans in prose reaches the reply verbatim, indentation included, while a banned phrase in the prose around it
-still costs a draft. The manual check below sends the same shape through the terminal.
+`spore/tests/test_spore.py` carries the code-preservation fixtures, and `spore/tests/test_sandbox_and_patches.py` covers Phase 6 workspace jail enforcement (traversal, symlink escape, `.env`/key/`.db`/`.git` blocking, in-file redaction), `/ls`/`/read`/`/grep`/`/git status`/`/git diff` context injection, and `/patch` → `/confirm` / `/discard` with SHA-256 staleness checks and automatic rollback on failed verification.
 
 ## Manual checks
 For a complete step-by-step live Ollama walkthrough covering the Unified Hub, Core Chat (`/checkin`, SomaticBudget, recall), Lichen (custom Free Adventure premise, puzzle passwords, Journal), Muscaria (posture, micro-tags, vision), Spore (`POINT_OF_NO_RETURN` `/confirm` gate, fenced code), and Hub Diagnostics, see the [Live Trial Guide](LIVE_TRIAL_GUIDE.md).

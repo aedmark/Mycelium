@@ -237,8 +237,8 @@ Pacing: Below 30 ATP — brevity instruction appended; 0 ATP refuses turn.`
         spore: {
             app: 'Spore — Technical Mode (spore/ · Hub /spore/)',
             model: 'Any local Ollama model (default: mistral-nemo:latest; live dropdown)',
-            mechanics: 'Strict technical kernel with POINT_OF_NO_RETURN /confirm gate (force-push, DROP TABLE, rm -rf, prod deploy), prose-only code firewall, code-fence-safe low-ATP trimming, Halcyon persistence (spore.db), multi-turn recall, and /api/diag.',
-            launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or spore.api:app'
+            mechanics: 'Strict technical kernel with POINT_OF_NO_RETURN /confirm gate, opt-in SPORE_WORKSPACE jailed inspection (/ls, /read, /grep, /git diff), staged /patch -> /confirm with auto-rollback, prose-only code firewall, code-fence-safe low-ATP trimming, Halcyon persistence + memory sutras, and /api/diag.',
+            launch: 'SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 8000  # or spore.api:app'
         }
     };
 

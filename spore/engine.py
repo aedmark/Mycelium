@@ -1,7 +1,10 @@
 import json
 import os
 import re
+import shlex
 from copy import deepcopy
+from pathlib import Path
+from typing import Callable
 
 import yaml
 
@@ -21,6 +24,9 @@ from mycelium.somatic_budget import compute_budget, trim_to_sentence_cap
 from mycelium.store import HalcyonStore
 from mycelium.turn_guard import TurnTimeout
 from mycelium.vector_index import OllamaEmbedder
+
+from .patches import PatchStager
+from .sandbox import SandboxViolation, WorkspaceSandbox, resolve_configured_workspace
 
 # A low tank shortens the answer; an empty tank stops work until the kernel rests.
 LOW_STAMINA = 30.0
@@ -49,6 +55,8 @@ POINT_OF_NO_RETURN = re.compile(
     re.I,
 )
 
+_SANDBOX_CMD_PREFIXES = ("/ls", "/read", "/grep", "/git", "/patch", "/discard", "/context")
+
 
 def _baseline_physics() -> PhysicsPacket:
     physics = PhysicsPacket.void_state()
@@ -64,10 +72,17 @@ class SporeEngine:
     The Technical Mode Fruiting Body.
     Wraps Mycelium biological processing with strict lexical validation,
     irreversible-operation confirmation gates, code-fence-aware budget trimming,
+    sandboxed read-only workspace inspection (P6-01), staged patch workflow (P6-02),
     Halcyon session persistence, and zero conversational fluff.
     """
 
-    def __init__(self, db_path: str = "spore.db"):
+    def __init__(
+        self,
+        db_path: str = "spore.db",
+        *,
+        workspace: str | Path | None = None,
+        verify_fn: Callable[[Path], tuple[bool, str]] | None = None,
+    ):
         print("[Spore] Booting Technical Kernel...")
         self.db_path = db_path
         self.lore_dir = os.path.join(os.path.dirname(__file__), "lore")
@@ -93,16 +108,35 @@ class SporeEngine:
         self.validator = ResponseValidator(style_crimes)
         self.store = HalcyonStore(db_path)
         self.memory_zones = MemoryZoneStore(self.store)
+        self.sandbox: WorkspaceSandbox | None = resolve_configured_workspace(workspace)
+        self.stager: PatchStager | None = (
+            PatchStager(self.sandbox, verify_fn=verify_fn) if self.sandbox is not None else None
+        )
         model, think, host = resolve_model_settings(
             "spore", default_model="mistral-nemo:latest", default_think=None
         )
         self.llm = OllamaInterface(model=model, host=host, think=think)
         self.embedder = OllamaEmbedder(host=host)
         self.ledger = ReceiptLedger()
-        self.ledger.expect("intake", "gate", "budget", "recall", "memory_zones", "validator")
+        self.ledger.expect("intake", "gate", "budget", "recall", "memory_zones", "sandbox", "validator")
 
         self._restore_session()
         print("[Spore] Kernel Active. Ready for input.\n")
+
+    def workspace_status(self) -> dict[str, object]:
+        if self.sandbox is None:
+            return {"enabled": False, "root_name": None, "staged_patch": None, "context_labels": []}
+        staged = self.stager.staged if self.stager is not None else None
+        return {
+            "enabled": True,
+            "root_name": self.sandbox.root.name,
+            "staged_patch": (
+                {"rel_path": staged.rel_path, "rationale": staged.rationale, "diff": staged.diff}
+                if staged is not None
+                else None
+            ),
+            "context_labels": [s.label for s in self.sandbox.context_buffer],
+        }
 
     def _restore_session(self) -> None:
         if self.db_path == ":memory:":
@@ -143,7 +177,111 @@ class SporeEngine:
         self.exchanges = []
         self.pending_confirmation = None
         self.memory_zones.purge_scope("spore")
+        if self.sandbox is not None:
+            self.sandbox.clear_context()
+        if self.stager is not None:
+            self.stager.discard()
         self._save_session()
+
+    def _handle_sandbox_command(self, stripped: str) -> str | None:
+        """Execute P6-01 read-only inspection and P6-02 patch staging commands."""
+        head = stripped.split(None, 1)[0].casefold()
+        if head not in _SANDBOX_CMD_PREFIXES:
+            return None
+
+        if self.sandbox is None or self.stager is None:
+            self.ledger.record("sandbox", "disabled")
+            return "[Sandbox] Workspace tooling is disabled. Set SPORE_WORKSPACE=/path/to/repo before starting Spore."
+
+        try:
+            parts = shlex.split(stripped)
+        except ValueError as exc:
+            self.ledger.record("sandbox", "parse_error", degraded=True)
+            return f"[Sandbox] Could not parse command arguments: {exc}"
+
+        cmd = parts[0].casefold()
+        args = parts[1:]
+
+        try:
+            if cmd == "/ls":
+                target = args[0] if args else "."
+                out = self.sandbox.list_dir(target)
+                self.ledger.record("sandbox", "ls", result_count=1)
+                return out
+
+            if cmd == "/read":
+                if not args:
+                    return "[Sandbox] Usage: /read <relative-path> [start-end]"
+                start_line = 1
+                end_line: int | None = None
+                if len(args) >= 2:
+                    span = args[1]
+                    if "-" in span:
+                        s_raw, e_raw = span.split("-", 1)
+                        start_line = int(s_raw)
+                        end_line = int(e_raw)
+                    else:
+                        start_line = int(span)
+                out = self.sandbox.read_file(args[0], start_line=start_line, end_line=end_line)
+                self.ledger.record("sandbox", "read", result_count=1)
+                return out
+
+            if cmd == "/grep":
+                if not args:
+                    return "[Sandbox] Usage: /grep <pattern> [relative-path]"
+                target = args[1] if len(args) >= 2 else "."
+                out = self.sandbox.search(args[0], rel_path=target)
+                self.ledger.record("sandbox", "grep", result_count=1)
+                return out
+
+            if cmd == "/git":
+                if not args:
+                    return "[Sandbox] Usage: /git status | /git diff [relative-path]"
+                sub = args[0].casefold()
+                if sub == "status":
+                    out = self.sandbox.git_status()
+                    self.ledger.record("sandbox", "git_status", result_count=1)
+                    return out
+                if sub == "diff":
+                    out = self.sandbox.git_diff(args[1] if len(args) >= 2 else None)
+                    self.ledger.record("sandbox", "git_diff", result_count=1)
+                    return out
+                self.ledger.record("sandbox", "blocked_git_subcommand", degraded=True)
+                return f"[Sandbox] Only read-only '/git status' and '/git diff' are permitted (blocked: {sub})."
+
+            if cmd == "/context":
+                if args and args[0].casefold() == "clear":
+                    self.sandbox.clear_context()
+                    self.ledger.record("sandbox", "context_cleared", result_count=1)
+                    return "[Sandbox] Cleared inspected workspace context."
+                labels = [s.label for s in self.sandbox.context_buffer]
+                self.ledger.record("sandbox", "context_listed", result_count=len(labels))
+                return "[Sandbox] Active context: " + (", ".join(labels) if labels else "(empty)")
+
+            if cmd == "/discard":
+                if self.stager.discard():
+                    self.ledger.record("sandbox", "patch_discarded", result_count=1)
+                    return "[Patch Discarded] Cleared staged patch. No files were modified."
+                self.ledger.record("sandbox", "no_staged_patch")
+                return "[Sandbox] No staged patch waiting."
+
+            if cmd == "/patch":
+                instruction = stripped[len(parts[0]):].strip()
+                if not instruction:
+                    return "[Sandbox] Usage: /patch <describe the exact change to stage>"
+                staged = self.stager.propose_with_llm(instruction, self.llm)
+                self.ledger.record("sandbox", "patch_staged", result_count=1)
+                rationale = f"\nRationale: {staged.rationale}" if staged.rationale else ""
+                return (
+                    f"[Patch Staged] {staged.rel_path}{rationale}\n\n"
+                    f"```diff\n{staged.diff}\n```\n\n"
+                    "No files were modified yet. Send /confirm to apply, or /discard to cancel."
+                )
+        except (SandboxViolation, ValueError) as exc:
+            self.ledger.record("sandbox", "refused", degraded=True, detail=str(exc))
+            return f"[Sandbox Refused] {exc}"
+
+        return None
 
     def process_input(self, text: str, aborted=None) -> str:
         before_physics = deepcopy(self.physics)
@@ -195,9 +333,26 @@ class SporeEngine:
             self.ledger.record("memory_zones", "command", result_count=len(mem_cmd.entries) or 1)
             return mem_cmd.reply, None, False
 
-        # Irreversible-operation confirmation gate (no LLM call or ATP cost while held).
+        # Phase 6 read-only inspection & patch staging commands.
+        if (sandbox_reply := self._handle_sandbox_command(stripped)) is not None:
+            return sandbox_reply, None, False
+
+        # /confirm applies a staged workspace patch first, or else unlocks a pending irreversible command.
         confirmed = False
         if stripped.casefold() == "/confirm":
+            if self.stager is not None and self.stager.staged is not None:
+                try:
+                    result = self.stager.apply_staged()
+                except SandboxViolation as exc:
+                    self.ledger.record("sandbox", "apply_refused", degraded=True, detail=str(exc))
+                    return f"[Sandbox Refused] {exc}", None, False
+                self.ledger.record(
+                    "sandbox",
+                    "patch_applied" if result.applied else ("patch_rolled_back" if result.rolled_back else "patch_aborted"),
+                    result_count=1 if result.applied else 0,
+                    degraded=result.rolled_back,
+                )
+                return result.message, None, False
             if self.pending_confirmation is None:
                 self.ledger.record("gate", "nothing_pending")
                 return "[System] No irreversible operation is waiting for confirmation.", None, False
@@ -243,12 +398,32 @@ class SporeEngine:
         recalled_text = "\n\n".join(recall_parts) if recall_parts else None
         self.ledger.record("recall", "queried", result_count=len(recalled))
 
+        workspace_ctx = self.sandbox.format_context() if self.sandbox is not None else ""
+        self.ledger.record(
+            "sandbox",
+            "context_attached" if workspace_ctx else ("idle" if self.sandbox is not None else "disabled"),
+            result_count=len(self.sandbox.context_buffer) if self.sandbox is not None else 0,
+        )
+
         budget = compute_budget(
             stamina=stamina_before,
             cortisol=self.physics.energy.cortisol,
             active_mode="TECHNICAL",
         )
         self.ledger.record("budget", "computed", result_count=1)
+
+        scene_parts = [
+            p
+            for p in (
+                workspace_ctx,
+                (
+                    "The user explicitly confirmed this irreversible operation. State exact flags and rollback notes."
+                    if confirmed
+                    else ""
+                ),
+            )
+            if p
+        ]
 
         # 2. Compose Prompt via Mycelium
         state = self.physics.to_dict()
@@ -259,11 +434,7 @@ class SporeEngine:
             "TECHNICAL",
             history=self.exchanges[-MAX_EXCHANGES:],
             recalled_context=recalled_text,
-            scene_context=(
-                "The user explicitly confirmed this irreversible operation. State exact flags and rollback notes."
-                if confirmed
-                else None
-            ),
+            scene_context="\n\n".join(scene_parts) if scene_parts else None,
             budget=budget,
         )
         if stamina_before <= LOW_STAMINA:

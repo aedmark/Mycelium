@@ -44,9 +44,15 @@ def state():
         {
             "exchanges": [list(pair) for pair in engine.exchanges],
             "vitals": _vitals_payload(),
+            "workspace": engine.workspace_status(),
         },
         headers={"Cache-Control": "no-store"},
     )
+
+
+@app.get("/api/workspace")
+def workspace():
+    return JSONResponse(engine.workspace_status(), headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/session/new")
@@ -55,7 +61,7 @@ def new_session():
         return JSONResponse({"error": "A turn is currently in progress."}, status_code=409)
     engine.reset_session()
     return JSONResponse(
-        {"exchanges": [], "vitals": _vitals_payload()},
+        {"exchanges": [], "vitals": _vitals_payload(), "workspace": engine.workspace_status()},
         headers={"Cache-Control": "no-store"},
     )
 
@@ -70,7 +76,7 @@ def chat(request: ChatRequest):
         return JSONResponse({"error": "The previous turn is still in progress."}, status_code=409)
     except TurnTimeout:
         return JSONResponse({"error": "This turn took too long. Nothing was saved."}, status_code=504)
-    return {"response": response, "vitals": _vitals_payload()}
+    return {"response": response, "vitals": _vitals_payload(), "workspace": engine.workspace_status()}
 
 
 @app.get("/", response_class=HTMLResponse)

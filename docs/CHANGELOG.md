@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Phase 6 Spore Sandboxed Workspace Tooling & Staged Patches (`P6-01`, `P6-02`):** Added `spore/sandbox.py` (`WorkspaceSandbox` jailed to `SPORE_WORKSPACE`, disabled by default) with `/ls`, `/read`, `/grep`, `/git status`, `/git diff`, `/context clear`, symlink/traversal/secret-file refusal, and credential redaction; added `spore/patches.py` (`PatchStager`) with `/patch`, in-memory unified diff preview, SHA-256 staleness guard, `/confirm` apply with automatic rollback on failed verification (`SPORE_VERIFY_CMD`), `/discard`, `GET /api/workspace`, and a sidebar `[SANDBOX]` status indicator in Spore.
 - **Phase 5.4 Memory Zones & Sūtra Consolidation (`P5-04`):** Added an additive backward-compatible `memory_zones` table (`PRAGMA secure_delete = ON`) to `HalcyonStore` (`mycelium/store.py`) and built `MemoryZoneStore` (`mycelium/memory_zones.py`) for Core Chat, Muscaria, and Spore. Supports `/remember [--global] <fact>`, `/memories`, `/forget <id|all>`, `/consolidate` (strict JSON `SutraBatch` distillation, opt-in `MYCELIUM_AUTO_CONSOLIDATE=1`), `ordvec` semantic deduplication, credential rejection, `/checkin` isolation, atomic purge on chat deletion or session reset, and a **Memories** drawer (`GET /api/memories`, `POST /api/memories/pin`, `POST /api/memories/forget`) in Core Chat.
 
 ## 0.2.0 (2026-11-28)

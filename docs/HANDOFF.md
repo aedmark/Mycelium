@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-11-28. Phase 4 (P4-01–P4-10) and Phase 5 (P5-01–P5-04) are complete._
+_Last updated: 2026-11-28. Phase 4 (P4-01–P4-10), Phase 5 (P5-01–P5-04), and Phase 6 (P6-01–P6-02) are complete._
 
 ## Current state
 
@@ -25,22 +25,22 @@ steering micro-tags, soft-crime salvage, and multi-modal image prompts (`P4-02`)
 the `POINT_OF_NO_RETURN` `/confirm` gate for irreversible commands and code-fence-safe low-ATP trimming. All
 four apps expose `GET /api/diag`, and `python -m mycelium.doctor` checks local substrate readiness.
 
-GitHub's default branch is `main`, and it is the repository's only branch. Release `v0.2.0` is tagged,
-and `P5-04` (Memory Zones & Sūtra Consolidation: `memory_zones` table in `HalcyonStore`, `MemoryZoneStore`,
-`/remember [--global]`, `/memories`, `/forget`, `/consolidate`, opt-in `MYCELIUM_AUTO_CONSOLIDATE=1`, and
-the Core Chat **Memories** drawer) is now implemented on `main`. Phase 6 (`P6-01`, `P6-02`) tracks sandboxed
-local tooling for Spore.
+GitHub's default branch is `main`, and it is the repository's only branch. Release `v0.2.0` is tagged;
+since then `P5-04` (Memory Zones & Sūtra Consolidation) and Phase 6 (`P6-01` jailed `SPORE_WORKSPACE`
+read-only `/ls`, `/read`, `/grep`, `/git status`, `/git diff` and `P6-02` `/patch` → `/confirm` staged
+patch workflow with automatic rollback) landed on `main`.
 
 ## What works
 
 - [OBSERVED] The five offline test suites (`mycelium/tests`, `lichen/tests`, `muscaria/tests`, `spore/tests`,
-  and `tests/`) passed 286 tests with home-directory config and Ollama embeddings isolated by `conftest.py`,
+  and `tests/`) passed 290 tests with home-directory config and Ollama embeddings isolated by `conftest.py`,
   including Phase 5 core (`mycelium/tests/test_phase5_core.py`), Memory Zones
-  (`mycelium/tests/test_memory_zones.py`), and fruiting-body/Hub (`tests/test_phase5_fruiting.py`) suites.
-  [Hub tests](../tests/test_hub.py) · [Memory zone tests](../mycelium/tests/test_memory_zones.py) ·
+  (`mycelium/tests/test_memory_zones.py`), fruiting-body/Hub (`tests/test_phase5_fruiting.py`), and Spore
+  sandbox/patch rollback (`spore/tests/test_sandbox_and_patches.py`) suites.
+  [Spore sandbox tests](../spore/tests/test_sandbox_and_patches.py) ·
+  [Memory zone tests](../mycelium/tests/test_memory_zones.py) ·
   [Phase 5 core tests](../mycelium/tests/test_phase5_core.py) ·
-  [Phase 5 fruiting tests](../tests/test_phase5_fruiting.py) ·
-  [Vector tests](../mycelium/tests/test_vector_index.py)
+  [Hub tests](../tests/test_hub.py)
 - [OBSERVED] Live `gemma4:12b` vision smoke test through `MuscariaEngine.process_input(..., images=[...])`
   identified a 32×32 emerald-green PNG in 3.02 s with zero firewall rejections.
 - [OBSERVED] Live `nomic-embed-text:latest` `VectorIndex` check (571 ms cold load) ranked the verbatim

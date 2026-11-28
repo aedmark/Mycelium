@@ -118,6 +118,11 @@ Open **Spore** from the Hub.
    - Send: `Write a tiny Python function literally named delve() that returns the string "symphony" inside a fenced python block.`
    - **Expect:** The fenced `def delve(): return "symphony"` passes intact while surrounding prose stays crisp and fluff-free.
 3. **Test persistence:** Refresh the page—history and vitals resume from `spore.db`.
+4. **Optional — Test Phase 6 Sandboxed Workspace & Staged Patches:**
+   Boot the Hub with `SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 8000`, then in Spore try:
+   - `/ls`, `/read README.md 1-20`, `/grep SomaticBudget` (note the sidebar `[SANDBOX]` shows `Jailed: Mycelium/ (3 ctx)`).
+   - Verify jail security: `/read ../anything` and `/read .env` both return `[Sandbox Refused]`.
+   - Stage a surgical edit in memory with `/patch <small edit>` → inspect the unified diff → send `/discard` (or `/confirm` to apply).
 
 ---
 

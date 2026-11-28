@@ -1,0 +1,228 @@
+"""Phase 6 (P6-02): Opt-in staged patch workflow for Spore with confirmation & rollback.
+
+Design guarantees:
+- Zero unconfirmed disk mutations: patches are validated and diffed strictly in memory first.
+- Every target path passes through `WorkspaceSandbox.resolve_safe_path()` (blocking traversal,
+  symlink escapes, `.env`, `.db`, `.git`, and binary files).
+- Rejects credential-bearing replacement text (`has_credential`).
+- Checks SHA-256 base hash before writing so stale diffs never clobber concurrent edits.
+- Optional verification hook (`verify_fn` or safe `SPORE_VERIFY_CMD` argv list) automatically
+  restores original file bytes on verification failure.
+"""
+
+from __future__ import annotations
+
+import difflib
+import hashlib
+import os
+import re
+import shlex
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from mycelium.chat_intake import has_credential
+from .sandbox import SandboxViolation, WorkspaceSandbox
+
+VERIFY_CMD_ENV = "SPORE_VERIFY_CMD"
+ALLOWED_VERIFY_BINARIES = frozenset({"pytest", "python", "python3", "ruff", "mypy", "node", "npm", "cargo", "go"})
+
+
+class PatchProposal(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    path: str = Field(min_length=1, max_length=260)
+    old_text: str = Field(min_length=1)
+    new_text: str
+    rationale: str = Field(default="", max_length=300)
+
+
+PATCH_PROPOSAL_SCHEMA = PatchProposal.model_json_schema()
+
+
+@dataclass(frozen=True)
+class StagedPatch:
+    rel_path: str
+    target: Path
+    base_sha256: str
+    old_text: str
+    new_text: str
+    updated_content: str
+    diff: str
+    rationale: str = ""
+
+
+@dataclass(frozen=True)
+class PatchApplyResult:
+    applied: bool
+    rolled_back: bool
+    message: str
+
+
+def _sha256(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _default_verify_runner(root: Path) -> tuple[bool, str] | None:
+    """Run an optional, explicitly allowlisted verification command (`SPORE_VERIFY_CMD`)."""
+    raw_cmd = os.environ.get(VERIFY_CMD_ENV, "").strip()
+    if not raw_cmd:
+        return None
+    argv = shlex.split(raw_cmd)
+    if not argv:
+        return None
+    binary = Path(argv[0]).name
+    if binary not in ALLOWED_VERIFY_BINARIES:
+        return False, f"Verification binary '{binary}' is not in the Spore allowlist."
+    try:
+        proc = subprocess.run(
+            argv,
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, f"Verification command failed to run: {exc}"
+    tail = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()[-600:]
+    return proc.returncode == 0, tail
+
+
+class PatchStager:
+    """Stages, previews, confirms, and rolls back single-file patches inside a WorkspaceSandbox."""
+
+    def __init__(
+        self,
+        sandbox: WorkspaceSandbox,
+        *,
+        verify_fn: Callable[[Path], tuple[bool, str]] | None = None,
+    ):
+        self.sandbox = sandbox
+        self.verify_fn = verify_fn
+        self.staged: StagedPatch | None = None
+
+    def discard(self) -> bool:
+        had = self.staged is not None
+        self.staged = None
+        return had
+
+    def stage(self, proposal: PatchProposal) -> StagedPatch:
+        target = self.sandbox.resolve_safe_path(proposal.path, allow_dir=False)
+        if has_credential(proposal.new_text):
+            raise SandboxViolation("Proposed patch appears to contain a credential and was refused.")
+
+        raw_bytes = target.read_bytes()
+        if b"\x00" in raw_bytes[:4096]:
+            raise SandboxViolation(f"Cannot patch binary file: {proposal.path}")
+        original = raw_bytes.decode("utf-8")
+
+        occurrences = original.count(proposal.old_text)
+        if occurrences == 0:
+            raise SandboxViolation(f"Target snippet not found in '{proposal.path}'.")
+        if occurrences > 1:
+            raise SandboxViolation(
+                f"Target snippet matched {occurrences} times in '{proposal.path}'; provide more context."
+            )
+
+        updated = original.replace(proposal.old_text, proposal.new_text, 1)
+        rel_str = str(target.relative_to(self.sandbox.root))
+        diff_lines = list(
+            difflib.unified_diff(
+                original.splitlines(keepends=True),
+                updated.splitlines(keepends=True),
+                fromfile=f"a/{rel_str}",
+                tofile=f"b/{rel_str}",
+            )
+        )
+        diff_text = "".join(diff_lines).strip() or "(no textual changes)"
+        patch = StagedPatch(
+            rel_path=rel_str,
+            target=target,
+            base_sha256=_sha256(raw_bytes),
+            old_text=proposal.old_text,
+            new_text=proposal.new_text,
+            updated_content=updated,
+            diff=diff_text,
+            rationale=proposal.rationale.strip(),
+        )
+        self.staged = patch
+        return patch
+
+    def propose_with_llm(self, instruction: str, llm: Any) -> StagedPatch:
+        context = self.sandbox.format_context()
+        if not context:
+            raise SandboxViolation(
+                "Inspect a file first with /read <path> so Spore has exact code to anchor the patch."
+            )
+        prompt = (
+            "Propose ONE exact, surgical patch to a file shown in the inspected workspace context.\n"
+            "Return JSON matching the schema with: path (relative workspace path), old_text (exact verbatim "
+            "substring appearing once in the file), new_text (replacement text), and rationale.\n"
+            "Never include secrets, tokens, or unrelated edits.\n\n"
+            f"{context}\n\n"
+            f"INSTRUCTION: {instruction}\n"
+        )
+        try:
+            raw = llm.generate(prompt, temperature=0.0, response_schema=PATCH_PROPOSAL_SCHEMA)
+        except TypeError:
+            raw = llm.generate(prompt)
+        if not raw:
+            raise SandboxViolation("Model returned no patch proposal.")
+        try:
+            proposal = PatchProposal.model_validate_json(raw)
+        except ValidationError:
+            match = re.search(r"\{.*\}", str(raw), re.S)
+            if not match:
+                raise SandboxViolation("Model did not return valid patch proposal JSON.") from None
+            try:
+                proposal = PatchProposal.model_validate_json(match.group(0))
+            except ValidationError as exc:
+                raise SandboxViolation(f"Invalid patch proposal: {exc}") from exc
+        return self.stage(proposal)
+
+    def apply_staged(self) -> PatchApplyResult:
+        if self.staged is None:
+            return PatchApplyResult(applied=False, rolled_back=False, message="No staged patch waiting.")
+
+        patch = self.staged
+        # Re-verify jail and base hash immediately before writing.
+        resolved = self.sandbox.resolve_safe_path(patch.rel_path, allow_dir=False)
+        before_bytes = resolved.read_bytes()
+        if _sha256(before_bytes) != patch.base_sha256:
+            self.staged = None
+            return PatchApplyResult(
+                applied=False,
+                rolled_back=False,
+                message=f"[Patch Aborted] '{patch.rel_path}' changed on disk since staging. Re-read and re-stage.",
+            )
+
+        resolved.write_text(patch.updated_content, encoding="utf-8")
+
+        # Run optional verification; roll back automatically on failure.
+        verify_outcome: tuple[bool, str] | None = None
+        if self.verify_fn is not None:
+            verify_outcome = self.verify_fn(self.sandbox.root)
+        else:
+            verify_outcome = _default_verify_runner(self.sandbox.root)
+
+        if verify_outcome is not None:
+            ok, output = verify_outcome
+            if not ok:
+                resolved.write_bytes(before_bytes)
+                self.staged = None
+                detail = f"\n{output}" if output else ""
+                return PatchApplyResult(
+                    applied=False,
+                    rolled_back=True,
+                    message=f"[Patch Rolled Back] Verification failed after patching '{patch.rel_path}'; original file restored.{detail}",
+                )
+
+        self.staged = None
+        return PatchApplyResult(
+            applied=True,
+            rolled_back=False,
+            message=f"[Patch Applied] Updated '{patch.rel_path}' inside workspace.",
+        )

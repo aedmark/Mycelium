@@ -29,6 +29,12 @@
             <select id="model-select" aria-label="Ollama model" style="width:100%; background:#000; color:#00ffff; border:1px solid #00ffff; padding:6px; font:inherit;"></select>
             <div id="model-status" style="margin-top:6px; font-size:0.78em; color:#ff9900;"></div>
         </div>
+        <div style="margin-top:14px; border-top:1px dashed #00ffff; padding-top:10px; font-size:0.78em;">
+            <div style="color:#ff9900; margin-bottom:4px;">SANDBOX</div>
+            <div id="ws-status" style="color:#00ffff;">Disabled (set SPORE_WORKSPACE)</div>
+            <div id="ws-staged" hidden style="margin-top:4px; color:#ffff55;"></div>
+            <div style="margin-top:6px; color:#66bbbb; line-height:1.4;">/ls · /read · /grep · /git diff<br>/patch · /confirm · /discard</div>
+        </div>
         <div style="margin-top:auto; padding-top:14px;">
             <button id="new-session" class="btn" type="button" style="width:100%;">New Session</button>
         </div>
@@ -44,6 +50,24 @@
         const inp = document.getElementById('inp');
         const out = document.getElementById('output');
         const newSessionBtn = document.getElementById('new-session');
+        const wsStatus = document.getElementById('ws-status');
+        const wsStaged = document.getElementById('ws-staged');
+
+        function updateWorkspace(ws) {
+            if (!ws || !ws.enabled) {
+                wsStatus.textContent = 'Disabled (set SPORE_WORKSPACE)';
+                wsStaged.hidden = true;
+                return;
+            }
+            const ctxCount = (ws.context_labels || []).length;
+            wsStatus.textContent = `Jailed: ${ws.root_name}/ (${ctxCount} ctx)`;
+            if (ws.staged_patch) {
+                wsStaged.hidden = false;
+                wsStaged.textContent = `Staged: ${ws.staged_patch.rel_path} (/confirm or /discard)`;
+            } else {
+                wsStaged.hidden = true;
+            }
+        }
 
         function updateVitals(vitals) {
             document.getElementById('v-stam').innerText = vitals.stamina.toFixed(1);
@@ -81,6 +105,7 @@
                 appendLine(data.response);
                 out.scrollTop = out.scrollHeight;
                 updateVitals(data.vitals);
+                if (data.workspace) updateWorkspace(data.workspace);
             }
         });
 
@@ -99,6 +124,7 @@
                 if (!res.ok) return;
                 const data = await res.json();
                 updateVitals(data.vitals);
+                if (data.workspace) updateWorkspace(data.workspace);
                 if (data.exchanges && data.exchanges.length) {
                     out.textContent = '';
                     for (const [u, r] of data.exchanges) {
