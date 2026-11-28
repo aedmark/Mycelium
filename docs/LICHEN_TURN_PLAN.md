@@ -545,3 +545,13 @@ sunset instruction after a JSON repair. Check that behavior over more runs befor
 recall as reliable.
 
 </details>
+
+### Cortisol and dopamine pacing trial
+
+Paired live runs on `gemma4:12b` (`think: false`, matched seeds `7101` and `7102`) tested cortisol
+(`HIGH_CORTISOL = 0.55`) and dopamine (`HIGH_DOPAMINE = 0.55`) cues from the same post-letter
+*The Last Table* checkpoint without changing `PhysicsPacket` or `HalcyonStore` schemas:
+
+- **Cortisol (`0.75` vs `0.10`, seed `7101`):** High tension produced an urgent two-exit tactical beat with escalating environmental pressure (98 words, 11.34 s) and rose to `0.90` on threat prose, while the calm arm stayed atmospheric and static (82 words, 8.83 s). `Pause play` restores stamina to `45.0` and eases cortisol by `0.25` toward `0.10`.
+- **Dopamine (`0.70` vs `0.10`, seed `7102`):** High momentum rewarded curiosity with two concrete investigative leads (*Old Blood* / *keys to the vault* and a *Silverwood* leaf pressed into the seal; 108 words, 21.76 s), while the baseline remained guarded (120 words, 29.19 s). Committed discoveries (documents read, revealed names, new places, pickups) lift dopamine (`+0.20`, cap `0.85`); ordinary turns decay `-0.05` toward `0.10`.
+- **Maintainer verdict:** Approved on 2026-11-27 (`P4-10` complete). Offline deterministic tests live in `lichen/tests/test_biology_pacing.py`.

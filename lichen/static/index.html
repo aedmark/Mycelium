@@ -265,6 +265,49 @@
         #character-list { list-style: none; padding: 0; margin: 0; }
         .character-name { color: #d2efda; font-weight: 700; }
         .character-detail { color: #a6baab; line-height: 1.45; margin-top: 0.25rem; }
+        .journal-filters { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 10px; }
+        .journal-filter {
+            background: transparent;
+            border: 1px solid var(--dim);
+            color: var(--dim);
+            font: inherit;
+            font-size: 0.72em;
+            padding: 2px 6px;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .journal-filter.active { border-color: var(--fg); color: var(--fg); }
+        #journal-list { display: flex; flex-direction: column; gap: 8px; }
+        .journal-entry {
+            border-left: 2px solid var(--fg);
+            padding: 4px 0 4px 8px;
+            font-size: 0.85em;
+        }
+        .journal-meta { color: var(--dim); font-size: 0.8em; margin-bottom: 3px; }
+        .journal-quote { margin: 0; color: #e2f6e8; line-height: 1.45; }
+        .journal-note { color: #a6baab; font-size: 0.8em; margin-top: 3px; }
+        .tag-toggle {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 6px 0 8px;
+            font-size: 0.78em;
+            color: var(--dim);
+            cursor: pointer;
+        }
+        .tag-span {
+            background: transparent;
+            color: inherit;
+            border-bottom: 2px dotted var(--fg);
+            padding: 0 1px;
+            cursor: help;
+        }
+        .tag-span.tag-npc { border-bottom-color: #55ffff; }
+        .tag-span.tag-item { border-bottom-color: #ffff55; }
+        .tag-span.tag-doc { border-bottom-color: #55ff55; }
+        .tag-span.tag-quote { border-bottom-color: #ff88ff; }
+        .tag-span.tag-clue { border-bottom-color: #ffaa55; }
+        .tag-span.tag-place { border-bottom-color: #55ddbb; }
 
         /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 8px; }
@@ -291,6 +334,7 @@
 
     <!-- Left Panel: Vitals -->
     <div class="panel">
+        <a href="../" id="hub-link" hidden style="display:inline-block; margin-bottom:10px; color:#55ff55; text-decoration:none; font-size:0.85em;">&larr; Hub</a>
         <div class="panel-title">Shared Biological Status</div>
         <div class="vitals-container">
             <div>
@@ -307,6 +351,11 @@
             </div>
             <div style="margin-top:20px; border-top: 1px dashed var(--dim); padding-top: 10px;">
                 <span>Narrative Drag</span> <span id="drag-val" style="float:right">0.60</span>
+            </div>
+            <div style="margin-top:16px; border-top: 1px dashed var(--dim); padding-top: 10px;">
+                <label for="model-select" style="display:block; margin-bottom:6px;">Model</label>
+                <select id="model-select" aria-label="Ollama model" style="width:100%; background:#0a140d; color:var(--fg); border:1px solid var(--dim); padding:6px; font:inherit;"></select>
+                <div id="model-status" style="margin-top:6px; font-size:0.78em; color:var(--dim);"></div>
             </div>
         </div>
     </div>
@@ -387,6 +436,21 @@
             <div id="inventory-list"></div>
             <div style="margin-top: 10px; font-size: 0.8em; color: var(--dim);" id="inv-capacity"></div>
         </div>
+        <div id="journal-panel" hidden>
+            <div class="panel-title sidebar-heading">Journal</div>
+            <label class="tag-toggle">
+                <input type="checkbox" id="toggle-tags">
+                Show tagged spans
+            </label>
+            <div class="journal-filters" role="group" aria-label="Filter journal entries">
+                <button type="button" class="journal-filter active" data-filter="all">All</button>
+                <button type="button" class="journal-filter" data-filter="document">Docs</button>
+                <button type="button" class="journal-filter" data-filter="dialogue">Quotes</button>
+                <button type="button" class="journal-filter" data-filter="clue">Clues</button>
+                <button type="button" class="journal-filter" data-filter="pact">Pacts</button>
+            </div>
+            <div id="journal-list" aria-label="Verbatim journal entries"></div>
+        </div>
     </div>
 
     <dialog id="adventure-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-message">
@@ -418,6 +482,51 @@
     <script>
         const input = document.getElementById('command-input');
         let pendingDelivery = null;
+        let latestJournal = [];
+        let latestInlineTags = [];
+        let latestHistory = [];
+        let journalFilter = 'all';
+        const tagToggle = document.getElementById('toggle-tags');
+        let showTaggedSpans = localStorage.getItem('lichen-show-tagged-spans') === '1';
+        if (tagToggle) {
+            tagToggle.checked = showTaggedSpans;
+            tagToggle.addEventListener('change', () => {
+                showTaggedSpans = tagToggle.checked;
+                localStorage.setItem('lichen-show-tagged-spans', showTaggedSpans ? '1' : '0');
+                renderHistory(latestHistory);
+            });
+        }
+
+        function renderJournal() {
+            const list = document.getElementById('journal-list');
+            if (!list) return;
+            list.replaceChildren();
+            const entries = journalFilter === 'all'
+                ? latestJournal
+                : latestJournal.filter(item => item.category === journalFilter);
+            if (!entries.length) {
+                appendText(list, 'character-detail', 'No journal entries recorded yet.');
+                return;
+            }
+            for (const item of [...entries].reverse()) {
+                const card = document.createElement('div');
+                card.className = 'journal-entry';
+                appendText(card, 'journal-meta', `[${item.category.toUpperCase()}] ${item.source} · Turn ${item.turn}`);
+                const quote = document.createElement('blockquote');
+                quote.className = 'journal-quote';
+                quote.textContent = `“${item.quote}”`;
+                card.append(quote);
+                if (item.note) appendText(card, 'journal-note', item.note);
+                list.append(card);
+            }
+        }
+        document.querySelectorAll('.journal-filter').forEach(btn => {
+            btn.addEventListener('click', () => {
+                journalFilter = btn.dataset.filter;
+                document.querySelectorAll('.journal-filter').forEach(b => b.classList.toggle('active', b === btn));
+                renderJournal();
+            });
+        });
         const output = document.getElementById('output');
         const exportSnapshot = document.getElementById('export-snapshot');
         const snapshotStatus = document.getElementById('snapshot-status');
@@ -437,7 +546,7 @@
             return node;
         }
 
-        function appendInline(parent, text) {
+        function appendPlainInline(parent, text) {
             // Narration and imported saves are untrusted text. Only create the elements we support.
             const inline = /(`([^`\n]+)`|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*)/g;
             let offset = 0;
@@ -451,7 +560,38 @@
             parent.append(text.slice(offset));
         }
 
-        function appendReply(reply) {
+        function appendInline(parent, text, tags = []) {
+            if (!showTaggedSpans || !tags.length) {
+                appendPlainInline(parent, text);
+                return;
+            }
+            const spans = [];
+            for (const tag of [...tags].sort((a, b) => b.text.length - a.text.length)) {
+                const idx = text.indexOf(tag.text);
+                if (idx === -1) continue;
+                const end = idx + tag.text.length;
+                if (spans.some(s => idx < s.end && end > s.start)) continue;
+                spans.push({start: idx, end, tag});
+            }
+            if (!spans.length) {
+                appendPlainInline(parent, text);
+                return;
+            }
+            spans.sort((a, b) => a.start - b.start);
+            let cursor = 0;
+            for (const {start, end, tag} of spans) {
+                if (start > cursor) appendPlainInline(parent, text.slice(cursor, start));
+                const mark = document.createElement('mark');
+                mark.className = `tag-span tag-${tag.kind}`;
+                mark.title = tag.source ? `${tag.kind.toUpperCase()} (${tag.source})` : tag.kind.toUpperCase();
+                mark.textContent = text.slice(start, end);
+                parent.append(mark);
+                cursor = end;
+            }
+            if (cursor < text.length) appendPlainInline(parent, text.slice(cursor));
+        }
+
+        function appendReply(reply, tags = []) {
             if (/^\[(?:System|FIREWALL REJECTION)\]/i.test(reply)) {
                 appendText(output, reply.startsWith('[FIREWALL') ? 'error-msg' : 'sys-msg', reply);
                 return;
@@ -477,7 +617,7 @@
                         article.append(list);
                     }
                     const item = document.createElement('li');
-                    appendInline(item, bullet[3]);
+                    appendInline(item, bullet[3], tags);
                     list.append(item);
                     continue;
                 }
@@ -501,17 +641,23 @@
                 } else {
                     paragraph.append(document.createElement('br'));
                 }
-                appendInline(paragraph, text);
+                appendInline(paragraph, text, tags);
             }
             output.append(article);
         }
 
         function renderHistory(history) {
+            latestHistory = history.slice();
             output.replaceChildren();
-            for (const [message, reply] of history) {
-                if (message) appendText(output, 'user-msg', '> ' + message);
-                appendReply(reply);
+            const tagsByTurn = new Map();
+            for (const tag of latestInlineTags) {
+                if (!tagsByTurn.has(tag.turn)) tagsByTurn.set(tag.turn, []);
+                tagsByTurn.get(tag.turn).push(tag);
             }
+            history.forEach(([message, reply], index) => {
+                if (message) appendText(output, 'user-msg', '> ' + message);
+                appendReply(reply, tagsByTurn.get(index + 1) ?? []);
+            });
             output.scrollTop = output.scrollHeight;
         }
 
@@ -579,6 +725,11 @@
                 if (description) appendText(entry, 'character-detail', description);
                 characterList.append(entry);
             }
+            const journalPanel = document.getElementById('journal-panel');
+            journalPanel.hidden = !free;
+            latestJournal = data.journal ?? [];
+            latestInlineTags = data.inline_tags ?? [];
+            renderJournal();
             starterActions.replaceChildren();
             for (const action of data.starter_actions) {
                 const button = document.createElement('button');
@@ -609,14 +760,14 @@
             output.hidden = !playing;
             document.querySelector('.input-line').hidden = !playing;
             document.querySelector('.world-sidebar').hidden = !playing;
-            renderHistory(data?.history ?? []);
             if (data) renderState(data);
+            renderHistory(data?.history ?? []);
         }
 
         async function restoreAdventure() {
             input.disabled = exportSnapshot.disabled = true;
             try {
-                const response = await fetch('/api/state');
+                const response = await fetch('api/state');
                 if (!response.ok) throw new Error('Lichen state request failed');
                 showAdventure(await response.json(), false);
             } catch {
@@ -633,7 +784,7 @@
             document.querySelectorAll('#choose-opening button').forEach(button => button.disabled = true);
             snapshotStatus.textContent = action === 'start' ? 'Preparing the opening…' : '';
             try {
-                const response = await fetch('/api/adventure/' + action + query, {
+                const response = await fetch('api/adventure/' + action + query, {
                     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
                 });
                 const state = await response.json();
@@ -730,7 +881,7 @@
             historyArchives.replaceChildren();
             historyLog.textContent = 'Loading history…';
             try {
-                const response = await fetch('/api/adventure/history');
+                const response = await fetch('api/adventure/history');
                 if (!response.ok) throw new Error();
                 const {transcript, archives} = await response.json();
                 const current = document.createElement('button');
@@ -747,7 +898,7 @@
                     button.onclick = async () => {
                         historyResume.hidden = true;
                         try {
-                            const archive = await fetch('/api/adventure/history/' + id);
+                            const archive = await fetch('api/adventure/history/' + id);
                             if (!archive.ok) throw new Error();
                             const save = await archive.json();
                             showPlayLog(save.transcript, scene);
@@ -768,7 +919,7 @@
         };
         document.querySelector('#clear-conversation').onclick = () => changeAdventure('clear', {confirmed: true});
         document.querySelector('#save-adventure').onclick = () => {
-            if (!input.disabled) window.location.assign('/api/adventure/save');
+            if (!input.disabled) window.location.assign('api/adventure/save');
         };
         const adventureFile = document.querySelector('#adventure-file');
         document.querySelector('#open-adventure').onclick = () => {
@@ -804,7 +955,7 @@
             exportSnapshot.disabled = input.disabled = true;
             snapshotStatus.textContent = '';
             try {
-                const response = await fetch('/api/context-snapshot');
+                const response = await fetch('api/context-snapshot');
                 if (!response.ok) {
                     const data = await response.json();
                     snapshotStatus.textContent = data.error;
@@ -839,7 +990,7 @@
                 output.scrollTop = output.scrollHeight;
 
                 try {
-                    const res = await fetch('/api/chat', {
+                    const res = await fetch('api/chat', {
                         method: 'POST',
                         headers: {'Content-Type': 'application/json'},
                         body: JSON.stringify(pendingDelivery)
@@ -854,10 +1005,11 @@
                     const data = await res.json();
                     pendingDelivery = null;
 
-                    appendReply(data.response);
-                    output.scrollTop = output.scrollHeight;
-
                     renderState(data);
+                    latestHistory.push([text, data.response]);
+                    const turnTags = latestInlineTags.filter(t => t.turn === latestHistory.length);
+                    appendReply(data.response, turnTags);
+                    output.scrollTop = output.scrollHeight;
 
                 } catch (err) {
                     userMessage.remove();
@@ -871,6 +1023,43 @@
                 }
             }
         });
+        if (/^\/(chat|lichen|muscaria|spore)(\/|$)/.test(window.location.pathname)) {
+            document.getElementById('hub-link').hidden = false;
+        }
+        const modelSelect = document.getElementById('model-select');
+        const modelStatus = document.getElementById('model-status');
+        async function loadModels() {
+            try {
+                const res = await fetch('api/models');
+                if (!res.ok) return;
+                const data = await res.json();
+                modelSelect.replaceChildren();
+                for (const name of data.available || []) {
+                    modelSelect.add(new Option(name, name, false, name === data.current));
+                }
+                modelStatus.textContent = data.ollama_ok ? '' : 'Ollama offline';
+            } catch {
+                modelStatus.textContent = 'Model list unavailable';
+            }
+        }
+        modelSelect.addEventListener('change', async () => {
+            const chosen = modelSelect.value;
+            modelStatus.textContent = 'Switching...';
+            try {
+                const res = await fetch('api/model', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({model: chosen}),
+                });
+                const data = await res.json();
+                modelStatus.textContent = res.ok ? `Active: ${data.current}` : (data.error || 'Switch failed');
+                if (!res.ok) void loadModels();
+            } catch {
+                modelStatus.textContent = 'Switch failed';
+            }
+        });
+        void loadModels();
+
         void restoreAdventure();
     </script>
 </body>

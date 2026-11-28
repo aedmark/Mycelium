@@ -9,6 +9,7 @@ from .adventure_snapshot import AdventureSnapshot
 from .chat_intake import has_credential
 from .composer import PromptComposer, ResponseValidator
 from .lexicon import LinguisticAnalyzer
+from .config import resolve_model_settings
 from .llm import OllamaInterface
 from .physics import PhysicsPacket
 from .recall import format_recall, recalled_turns, rewrite_prompt
@@ -59,7 +60,13 @@ class MyceliumEngine:
         self.lexicon = LinguisticAnalyzer(lexicon["VOCAB"], lexicon["LINGUISTICS"])
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
-        self.llm = llm if llm is not None else OllamaInterface(model="gemma4:12b", think=False)
+        if llm is not None:
+            self.llm = llm
+        else:
+            model, think, host = resolve_model_settings(
+                "core", default_model="gemma4:12b", default_think=False
+            )
+            self.llm = OllamaInterface(model=model, host=host, think=think)
         self.recall_rewrite = (
             os.environ.get(RECALL_REWRITE_ENV) == "1" if recall_rewrite is None else recall_rewrite
         )

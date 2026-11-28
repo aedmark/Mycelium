@@ -199,3 +199,20 @@ def test_dialogue_survives_invalid_review_and_can_be_reviewed_after_restart(tmp_
     assert "Reviewed" in engine.process_input("/review")
     assert engine.story.observations[-1].evidence == "‘Call me Vale.’"
     assert engine.story.observations[-1].turn == 2
+
+
+def test_scene_arrival_registers_entering_npc_without_capturing_scenery():
+    courier = StoryEntry(kind="character", name="Courier", status="present", at_scene="The Last Table")
+    story = Story(scene="The Last Table", entries=[courier])
+    prose = (
+        "The heavy thud of the chair and the frantic rhythm of approaching boots draw the eyes of "
+        "the few patrons remaining in the dim light. A burly man with a scarred jaw and a stained "
+        "leather apron bursts into the common area, his face a mask of alarm. He doesn't head for "
+        "your table first; instead, he skids to a halt near the bar, shouting toward the back rooms. "
+        '"They\'re coming through the cellar! They\'re coming through!" '
+        "A cold gust of wind bursts into the common area behind him."
+    )
+    updated = story.reconcile_presence(prose)
+    names = [person["name"] for person in updated.scene_payload()["characters"]]
+    assert names == ["Courier", "Burly man"]
+

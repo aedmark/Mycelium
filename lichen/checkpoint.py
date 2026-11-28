@@ -38,7 +38,7 @@ def verify_turn(before: dict, after: dict) -> None:
     new_events = (after.get("story") or {}).get("object_events", [])
     if new_events[:len(old_events)] != old_events:
         raise InconsistentTurn("Earlier object events changed.")
-    for key in ("scenes", "scene_events", "observations"):
+    for key in ("scenes", "scene_events", "observations", "journal", "inline_tags"):
         previous = (before.get("story") or {}).get(key, [])
         current = (after.get("story") or {}).get(key, [])
         if current[:len(previous)] != previous:

@@ -148,9 +148,35 @@ stays ambiguous is left to the reader rather than guessed. Declines print
 `[Lichen] Name reveal declined (<reason>)` so a live run shows how often the fallback was needed.
 [story.py](../lichen/story.py) · [story_presence.py](../lichen/story_presence.py)
 
-Story version 6 carries `observations` and `reviewed_turn`. Opening a pre-6 save replays the deterministic
+Story version 6 carries `observations`, `journal`, `inline_tags`, and `reviewed_turn`. Opening a pre-6 save replays the deterministic
 passes over the turns since its last scene event, and an imported save whose observation or review turn
-points past its transcript is rejected as invalid. The [checkpoint](../lichen/checkpoint.py) treats observations as append-only: `verify_turn` refuses a turn that rewrites an earlier record, and a failed
+points past its transcript is rejected as invalid. The [checkpoint](../lichen/checkpoint.py) treats observations, journal entries, and inline tags as append-only: `verify_turn` refuses a turn that rewrites an earlier record, and a failed
 write restores the prior state, roster included.
 [D-013](DECISIONS.md#d-013-verify-the-free-adventure-roster-twice-2026-11-27-accepted) records why the two
 passes stay separate.
+
+## Free Adventure journal and inline tagging
+
+Free Adventure captures verbatim written text, key dialogue, clues, and pacts in an append-only `journal`
+ledger ([story_journal.py](../lichen/story_journal.py)) fed back to the narrator as `Journal (verbatim record)`
+in `narrator_context()` and displayed in the filterable sidebar Journal panel.
+
+`StoryTurn` places `narration` before structured `object_changes`, `scene`, and `updates`, and instructs the
+narrator to mark newly introduced or notable elements inline (`[[npc:...]]`, `[[item:...]]`, `[[doc:Source|...]]`,
+`[[quote:Speaker|...]]`, `[[clue:...]]`, `[[place:...]]`). [story_tags.py](../lichen/story_tags.py) parses valid
+tags, filters plural-crowd noise, defensively strips every `[[...]]` or malformed bracket before firewall
+validation or display, and applies them deterministically onto `Story` while keeping `reconcile_presence`
+(including `SCENE_ARRIVAL` for NPCs entering the room), `extract_document_quotes`, and `story_observations.classify`
+active as safety nets. Cross-category duplicate quotes on the same turn are deduplicated in `append_journal_entry`.
+Captured spans are saved in `story.inline_tags` for an optional, off-by-default **Show tagged spans** sidebar toggle.
+
+## Unified Hub and model configuration
+
+[hub.py](../hub.py) mounts Core Chat (`/chat`), Lichen (`/lichen`), Muscaria (`/muscaria`), and Spore (`/spore`)
+under one Uvicorn process while keeping `mycelium/` independent of all fruiting bodies ([INV-001](INVARIANTS.md#inv-001-core-dependency-direction)).
+User preferences live in `~/.config/mycelium/config.json` (respecting `$XDG_CONFIG_HOME` and `MYCELIUM_CONFIG_PATH`),
+managed by [config.py](../mycelium/config.py). Each engine resolves its Ollama model with priority: per-app
+environment variable (`MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`) > saved config >
+built-in default. [model_routes.py](../mycelium/model_routes.py) attaches `GET /api/models` (backed by
+`list_ollama_models()` via `GET /api/tags`) and `POST /api/model` to all four apps so each sidebar dropdown
+auto-populates installed Ollama models and switches live when no turn is in progress.

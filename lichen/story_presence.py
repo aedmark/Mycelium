@@ -25,6 +25,26 @@ ENGAGES = (
 LABEL = r"[\w’-]+(?: [\w’-]+){0,4}?"
 QUALIFIER = r"(?: (?:in|with|wearing) [^,.!?;]{1,64})?"
 SUBJECT = re.compile(rf"^(?:A|An|The) (?P<label>{LABEL}){QUALIFIER} {ENGAGES}\b", re.I)
+PERSON_HEAD = (
+    r"man|woman|figure|stranger|person|boy|girl|lad|youth|child|elder|"
+    r"guard|soldier|watchman|officer|inspector|detective|captain|courier|messenger|runner|scout|"
+    r"merchant|peddler|vendor|barkeep|bartender|innkeeper|keeper|host|owner|patron|guest|"
+    r"waiter|barmaid|server|servant|sailor|dockworker|smith|mechanic|pilot|driver|rider|"
+    r"clerk|scribe|scholar|doctor|healer|priest|mage|knight|lord|lady|noble|"
+    r"thief|bandit|ruffian|thug|bouncer|hunter|traveler|wanderer|beggar|urchin|apprentice|warden|jailer"
+)
+ENTERS_SCENE = (
+    r"(?:bursts?|storms?|rushes?|barrels?|charges?|stumbles?|dashes?|hurries|barges?|crashes?|"
+    r"slips?|steps?|strides?|walks?|pushes?) "
+    r"(?:(?:through|in through) the (?:door(?:way)?|entrance|curtain|archway) )?"
+    r"(?:into|in through) the "
+    r"(?:room|common area|common room|tavern|hall(?:way)?|chamber|booth|bar|shop|alley|"
+    r"courtyard|clearing|cabin|office|kitchen|cellar|taproom|lobby|foyer|saloon|parlor|parlour|space|area)"
+)
+SCENE_ARRIVAL = re.compile(
+    rf"^(?:A|An|The) (?P<label>(?:[\w’-]+ ){{0,3}}(?:{PERSON_HEAD})){QUALIFIER} {ENTERS_SCENE}\b",
+    re.I,
+)
 APPOSITIVE = re.compile(rf", (?:a|an) (?P<label>{LABEL}){QUALIFIER}[.!?]$", re.I)
 PRONOUN_ENGAGES = re.compile(rf"^(?:he|she|they) {ENGAGES}\b", re.I)
 
@@ -89,7 +109,7 @@ def presence_events(narration: str, known: set[str]) -> Iterator[tuple[str, str]
         if NON_EVENT.search(sentence):
             previous = ""
             continue
-        match = SUBJECT.match(sentence)
+        match = SUBJECT.match(sentence) or SCENE_ARRIVAL.match(sentence)
         if not match and PRONOUN_ENGAGES.match(sentence):
             match = APPOSITIVE.search(previous)
         if match:

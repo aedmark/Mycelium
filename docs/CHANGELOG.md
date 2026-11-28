@@ -3,6 +3,10 @@
 ## Unreleased
 
 - The documentation site opens with a self-contained homepage: a vitals monitor, a semantic-physics and composer preview, a fruiting-body inspector with each launch command, a prose-aware firewall demo that masks fenced and inline code, and the Ollama quickstart.
+- Added the unified Uvicorn Hub (`hub.py`) mounting Core Chat (`/chat/`), Lichen (`/lichen/`), Muscaria (`/muscaria/`), and Spore (`/spore/`) with first-run Ollama onboarding, home-directory configuration (`~/.config/mycelium/config.json`), per-app model env overrides, and auto-populated live model dropdowns in every app's sidebar (`P4-01`).
+- Added a deterministic verbatim **Journal** (`document`, `dialogue`, `clue`, `pact`) to Lichen Free Adventure with zero-LLM document quote extraction, cross-pass deduplication, GM prompt injection, and a filterable sidebar Journal panel.
+- Reordered Free Adventure `StoryTurn` so `narration` comes before structured updates and added hidden Core-6 inline narrator tags (`npc`, `item`, `doc`, `quote`, `clue`, `place`) with defensive bracket stripping, plural-crowd filtering, and an optional **Show tagged spans** sidebar audit toggle.
+- Added deterministic `SCENE_ARRIVAL` detection in `lichen/story_presence.py` so newly entering NPCs (e.g. someone bursting into a room without heading directly to the player) join the character roster automatically.
 
 ## 0.1.0 (2026-11-27)
 

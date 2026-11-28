@@ -18,9 +18,11 @@ from .story_objects import (
     conflicts_with_held_object, container_custody, custody_for_player, custody_for_prompt, describes_condition_change,
     entity_references, is_packed, object_is_nearby, without_prior_object_state,
 )
+from .story_journal import JournalEntry, extract_document_quotes
 from .story_observations import Observation
 from .story_presence import DEPARTURE, presence_events, read_reveals
 from .story_scenes import SceneEvent, SceneProposal, SceneRecord, resolve_scene
+from .story_tags import InlineTag, apply_inline_tags
 from .turn import Description, TurnRecord, ollama_schema
 
 if TYPE_CHECKING:
@@ -51,10 +53,10 @@ class PendingIntent(TurnRecord):
 
 class StoryTurn(TurnRecord):
     clarification: Label | None = None
+    narration: Description | Literal[""] | None
     object_changes: list[ObjectChange] = Field(max_length=12)
     scene: SceneProposal
     updates: list[StoryDetail] = Field(max_length=12)
-    narration: Description | Literal[""] | None
 
 
 STORY_SCHEMA = ollama_schema(StoryTurn.model_json_schema())
@@ -92,9 +94,17 @@ ask which guide. Set clarification to that question and narration to null, and l
 and all updates unchanged. A clarification answer continues the pending action. The player's
 direction to the GM describes intent, while you decide what succeeds.
 
-Return clarification, object_changes, scene, updates, and narration. For a resolved turn, set
-clarification to null. Decide the object changes before writing
-the prose. A detail entry never replaces a custody or condition change. Use scene.origin for the
+Return clarification, narration, object_changes, scene, and updates. For a resolved turn, set
+clarification to null. Write narration first, and tag newly introduced or significant elements inline
+(Lichen strips the tags invisibly before showing the prose to the player):
+- [[npc:burly man]] for a newly entering or participating individual (never plural crowds)
+- [[item:silver coin]] for a notable newly introduced object
+- [[doc:Letter|exact written words]] for verbatim text read on or inside a document
+- [[quote:Courier|exact spoken line]] for a memorable or plot-relevant spoken line
+- [[clue:exact threat or discovery]] for a concrete lead, danger, or discovery
+- [[place:the cellar]] for a named location mentioned off-scene
+Keep tags minimal and natural; never invent extra prose just to add a tag.
+Then record the matching structured object_changes, scene, and updates for what narration established. A detail entry never replaces a custody or condition change. Use scene.origin for the
 current scene reference (for example "s1"). Use a null destination when the player stays there.
 To advance the scene, set destination to a known s-reference or a new place name and narrate
 the arrival in narration. Record the place the player actually reaches, including an unnamed
@@ -253,6 +263,8 @@ class Story(TurnRecord):
     scenes: list[SceneRecord] = Field(default_factory=list)
     scene_events: list[SceneEvent] = Field(default_factory=list)
     observations: list[Observation] = Field(default_factory=list)
+    journal: list[JournalEntry] = Field(default_factory=list)
+    inline_tags: list[InlineTag] = Field(default_factory=list)
     reviewed_turn: int | None = Field(default=None, ge=1)
     scene_history_start: int = Field(default=1, ge=1)
     last_beat: Beat | None = None
@@ -267,6 +279,11 @@ class Story(TurnRecord):
             raise ValueError("Story entities must have distinct references.")
         if any(record.entity_id not in ids for record in self.observations):
             raise ValueError("Every observation must reference a recorded entity.")
+        journal_ids = {record.entry_id for record in self.journal}
+        if len(journal_ids) != len(self.journal):
+            raise ValueError("Journal entries must have distinct identities.")
+        if any(record.source_id is not None and record.source_id not in ids for record in self.journal):
+            raise ValueError("Every journal source must reference a recorded entity.")
         objects = {entry.entry_id for entry in self.entries if entry.kind == "object"}
         if any(event.object_id not in objects for event in self.object_events):
             raise ValueError("Object events must reference a recorded object.")
@@ -366,6 +383,35 @@ class Story(TurnRecord):
             contents=tuple(self.snapshot_item(held) for held in self.contents(entry)),
         )
 
+    def journal_payload(self) -> list[dict]:
+        """Project verbatim journal entries for the sidebar UI."""
+        return [
+            {
+                "id": str(record.entry_id),
+                "turn": record.turn,
+                "scene": record.scene,
+                "category": record.category,
+                "source": record.source_label,
+                "quote": record.quote,
+                "note": record.note,
+            }
+            for record in self.journal
+        ]
+
+    def inline_tags_payload(self) -> list[dict]:
+        """Project captured inline tag spans for the optional UI highlight toggle."""
+        return [
+            {
+                "turn": tag.turn,
+                "kind": tag.kind,
+                "text": tag.text,
+                "source": tag.source,
+                "start": tag.start,
+                "end": tag.end,
+            }
+            for tag in self.inline_tags
+        ]
+
     def scene_payload(self) -> dict:
         notes = []
         characters = []
@@ -448,7 +494,15 @@ class Story(TurnRecord):
             entries[index] = current.model_copy(update={"known_as": name})
         return self.model_copy(update={"entries": entries})
 
-    def resolve(self, draft: StoryTurn, action: str, turn: int, *, witness_index: int | None = None) -> "Story":
+    def resolve(
+        self,
+        draft: StoryTurn,
+        action: str,
+        turn: int,
+        *,
+        witness_index: int | None = None,
+        inline_tags: list[InlineTag] = (),
+    ) -> "Story":
         authored = draft.narration
         if not authored:
             raise ValueError("Supply narration for the resolved action.")
@@ -515,17 +569,29 @@ class Story(TurnRecord):
         story = Story(
             scene=scene, entries=list(entries.values()), object_events=[*self.object_events, *events],
             scenes=scenes, scene_events=[*self.scene_events, *transitions], scene_history_start=self.scene_history_start,
-            observations=self.observations, reviewed_turn=self.reviewed_turn,
+            observations=self.observations, journal=self.journal, inline_tags=self.inline_tags,
+            reviewed_turn=self.reviewed_turn,
             last_beat=resolved_beat(authored), last_beat_turn=turn,
         )
+        declared_away = {
+            item_name_key(update.name) for update in draft.updates
+            if update.kind == "character" and update.status == "away"
+        }
+        if inline_tags:
+            story = apply_inline_tags(story, list(inline_tags), turn, declared_away=declared_away)
         # A transition can describe people on both sides. Structured updates and
         # companions determine the roster there; infer omissions only in a settled scene.
         if not transitions:
-            story = story.reconcile_presence(authored, declared_away={
-                item_name_key(update.name) for update in draft.updates
-                if update.kind == "character" and update.status == "away"
-            })
+            story = story.reconcile_presence(authored, declared_away=declared_away)
         story = story.reveal_names(authored)
+        updated_journal, detail_updates = extract_document_quotes(story, action, authored, turn)
+        if detail_updates or len(updated_journal) != len(story.journal):
+            updated_entries = [
+                entry.model_copy(update={"detail": detail_updates[entry.entry_id]})
+                if entry.entry_id in detail_updates else entry
+                for entry in story.entries
+            ]
+            story = story.model_copy(update={"entries": updated_entries, "journal": updated_journal})
         self.check_narration(story, authored, action)
         return story
 

@@ -14,6 +14,7 @@ from .adventure_snapshot import AdventureSnapshot
 from .chat_intake import has_credential
 from .chat_store import ChatStore
 from .core_engine import MAX_MESSAGE_CHARS, ChatSession, ChatTurnError, MyceliumEngine
+from .model_routes import attach_model_routes
 
 
 STATIC_DIR = Path(__file__).with_name("static")
@@ -50,10 +51,17 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(title="Mycelium Core")
     engine = engine if engine is not None else MyceliumEngine()
+    app.state.engine = engine
     store = ChatStore(database.resolve())
     active_turns: set[UUID] = set()
     active_turns_lock = Lock()
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    attach_model_routes(
+        app,
+        app_name="core",
+        get_llm=lambda: engine.llm,
+        is_busy=lambda: bool(active_turns),
+    )
 
     @contextmanager
     def open_session(session_id: UUID):

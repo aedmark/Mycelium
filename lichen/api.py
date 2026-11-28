@@ -20,6 +20,7 @@ from pydantic import Field, ConfigDict
 
 from lichen.engine import PAUSE_PLAY, LichenEngine, UnresolvedTurn
 from mycelium.chat_intake import has_credential
+from mycelium.model_routes import attach_model_routes
 from mycelium.turn_guard import TurnBusy, TurnGuard, TurnTimeout
 
 app = FastAPI(title="Lichen Adventure API")
@@ -33,6 +34,12 @@ turns = TurnGuard()
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 os.makedirs(static_dir, exist_ok=True)
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
+attach_model_routes(
+    app,
+    app_name="lichen",
+    get_llm=lambda: engine.llm,
+    is_busy=lambda: turns.is_busy,
+)
 
 class ChatRequest(BaseModel):
     message: str
@@ -92,6 +99,8 @@ def state_payload():
         "inventory": inventory,
         # The sidebar shows what each container holds; inventory stays a name list for older callers.
         "inventory_items": inventory_items,
+        "journal": engine.story.journal_payload() if engine.story is not None else [],
+        "inline_tags": engine.story.inline_tags_payload() if engine.story is not None else [],
         "max_slots": engine.inventory.max_slots
     }
 

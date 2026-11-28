@@ -22,11 +22,17 @@
 </head>
 <body>
     <div class="vitals">
+        <a href="../" id="hub-link" hidden style="display:inline-block; margin-bottom:10px; color:#82c995; text-decoration:none;">&larr; Hub</a>
         <h3>BIOLOGY</h3>
         Stamina: <span id="v-stam">100</span><div class="bar"><div id="b-stam" class="fill" style="width:100%; background:#0f0;"></div></div>
         Dopamine: <span id="v-dopa">0.1</span><div class="bar"><div id="b-dopa" class="fill" style="width:10%; background:#f0f;"></div></div>
         Cortisol: <span id="v-cort">0.1</span><div class="bar"><div id="b-cort" class="fill" style="width:10%; background:#f00;"></div></div>
         Drag: <span id="v-drag">0.6</span>
+        <div style="margin-top:16px; border-top:1px dashed #444; padding-top:12px;">
+            <label for="model-select" style="display:block; margin-bottom:6px;">MODEL</label>
+            <select id="model-select" aria-label="Ollama model" style="width:100%; padding:6px;"></select>
+            <div id="model-status" style="margin-top:6px; font-size:0.8em; color:#999;"></div>
+        </div>
     </div>
     <div class="chat">
         <div class="saved-chats">
@@ -119,7 +125,7 @@
 
         async function ensureSession() {
             if (sessionId) return true;
-            const {ok, data} = await post('/api/chat/session', {}, 8_000, true);
+            const {ok, data} = await post('api/chat/session', {}, 8_000, true);
             if (!ok) {
                 status.textContent = data.error?.message || 'Could not start a chat.';
                 return false;
@@ -145,7 +151,7 @@
                 .map(key => key.slice(savedPrefix.length));
             try {
                 const {ok, data} = ids.length
-                    ? await post('/api/chat/saved', {session_ids: ids})
+                    ? await post('api/chat/saved', {session_ids: ids})
                     : {ok: true, data: {chats: []}};
                 if (!ok || refresh !== savedRefresh) return;
                 const current = saved.value;
@@ -171,7 +177,7 @@
             controls();
             status.textContent = 'Reconnecting to this chat…';
             try {
-                const {ok, data} = await post('/api/chat/resume', {session_id: sessionId}, 8_000, true);
+                const {ok, data} = await post('api/chat/resume', {session_id: sessionId}, 8_000, true);
                 if (data.error?.code === 'turn_in_progress') {
                     status.textContent = 'Waiting for the current reply…';
                     retryTimer = setTimeout(() => restoreChat(afterDisconnect), 2_000);
@@ -212,7 +218,7 @@
             try {
                 if (!await ensureSession()) return;
                 inp.value = '';
-                const {ok, data} = await post('/api/chat', {
+                const {ok, data} = await post('api/chat', {
                     message: text, session_id: sessionId, expected_exchanges: exchangeCount,
                 }, 370_000, true);
                 if (data.vitals) updateVitals(data.vitals);
@@ -276,7 +282,7 @@
                 }
                 if (!window.confirm(`Save the Lichen snapshot from ${snapshot.room.name} to this chat?`)) return;
                 if (!await ensureSession()) return;
-                const {ok, data} = await post('/api/chat/snapshot', {session_id: sessionId, snapshot}, 8_000, true);
+                const {ok, data} = await post('api/chat/snapshot', {session_id: sessionId, snapshot}, 8_000, true);
                 if (!ok) {
                     missing = data.error?.code === 'session_expired';
                     needsRestore = ['turn_in_progress', 'transcript_changed'].includes(data.error?.code);
@@ -314,7 +320,7 @@
             busy = true;
             controls();
             try {
-                const {ok, data} = await post('/api/chat/delete', {session_id: id});
+                const {ok, data} = await post('api/chat/delete', {session_id: id});
                 if (!ok && data.error?.code !== 'session_expired') {
                     status.textContent = data.error?.message || 'Could not delete this chat.';
                     return;
@@ -329,6 +335,43 @@
                 controls();
             }
         });
+
+        if (/^\/(chat|lichen|muscaria|spore)(\/|$)/.test(window.location.pathname)) {
+            document.getElementById('hub-link').hidden = false;
+        }
+        const modelSelect = document.getElementById('model-select');
+        const modelStatus = document.getElementById('model-status');
+        async function loadModels() {
+            try {
+                const res = await fetch('api/models');
+                if (!res.ok) return;
+                const data = await res.json();
+                modelSelect.replaceChildren();
+                for (const name of data.available || []) {
+                    modelSelect.add(new Option(name, name, false, name === data.current));
+                }
+                modelStatus.textContent = data.ollama_ok ? '' : 'Ollama offline';
+            } catch {
+                modelStatus.textContent = 'Model list unavailable';
+            }
+        }
+        modelSelect.addEventListener('change', async () => {
+            const chosen = modelSelect.value;
+            modelStatus.textContent = 'Switching...';
+            try {
+                const res = await fetch('api/model', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({model: chosen}),
+                });
+                const data = await res.json();
+                modelStatus.textContent = res.ok ? `Active: ${data.current}` : (data.error || 'Switch failed');
+                if (!res.ok) void loadModels();
+            } catch {
+                modelStatus.textContent = 'Switch failed';
+            }
+        });
+        void loadModels();
 
         controls();
         void listSavedChats();

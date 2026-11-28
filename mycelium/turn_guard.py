@@ -59,6 +59,11 @@ class TurnGuard(Generic[T]):
             raise failure[0]
         return outcome[0]
 
+    @property
+    def is_busy(self) -> bool:
+        """Return True while a turn currently holds the lease."""
+        return self._owner.locked()
+
     def wait_idle(self, timeout: float | None = None) -> bool:
         """Wait for a late worker to release the lease (tests and shutdown)."""
         if not self._owner.acquire(timeout=timeout):

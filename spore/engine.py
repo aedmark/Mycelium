@@ -6,6 +6,7 @@ from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.physics import PhysicsPacket
 from mycelium.composer import PromptComposer, ResponseValidator
 from mycelium.store import HalcyonStore
+from mycelium.config import resolve_model_settings
 from mycelium.llm import OllamaInterface
 from mycelium.turn_guard import TurnTimeout
 
@@ -53,7 +54,10 @@ class SporeEngine:
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
         self.store = HalcyonStore(db_path)
-        self.llm = OllamaInterface()
+        model, think, host = resolve_model_settings(
+            "spore", default_model="mistral-nemo:latest", default_think=None
+        )
+        self.llm = OllamaInterface(model=model, host=host, think=think)
         
         print("[Spore] Kernel Active. Ready for input.\n")
 

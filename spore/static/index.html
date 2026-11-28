@@ -16,11 +16,17 @@
 </head>
 <body>
     <div class="vitals">
+        <a href="../" id="hub-link" hidden style="display:inline-block; margin-bottom:10px; color:#ff9900; text-decoration:none; font-size:0.85em;">&larr; Hub</a>
         <h3>[KERNEL]</h3>
         ATP <span id="v-stam" style="float:right">100</span><div class="bar"><div id="b-stam" class="fill" style="width:100%; background:#00ffff;"></div></div>
         DOP <span id="v-dopa" style="float:right">0.1</span><div class="bar"><div id="b-dopa" class="fill" style="width:10%; background:#00ffff;"></div></div>
         COR <span id="v-cort" style="float:right">0.1</span><div class="bar"><div id="b-cort" class="fill" style="width:10%; background:#ff3333;"></div></div>
         DRG <span id="v-drag" style="float:right">0.6</span>
+        <div style="margin-top:20px; border-top:1px dashed #00ffff; padding-top:12px;">
+            <label for="model-select" style="display:block; margin-bottom:6px; font-size:0.85em; color:#ff9900;">MODEL</label>
+            <select id="model-select" aria-label="Ollama model" style="width:100%; background:#000; color:#00ffff; border:1px solid #00ffff; padding:6px; font:inherit;"></select>
+            <div id="model-status" style="margin-top:6px; font-size:0.78em; color:#ff9900;"></div>
+        </div>
     </div>
     <div class="chat">
         <div id="output">Spore kernel initialized. Awaiting commands...</div>
@@ -46,7 +52,7 @@
                 const text = inp.value; inp.value = '';
                 appendLine(`root@spore:~$ ${text}`, '#ff9900');
                 out.scrollTop = out.scrollHeight;
-                const res = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text})});
+                const res = await fetch('api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text})});
                 if(!res.ok) {
                     // A busy or expired turn saved nothing, so the command stays in
                     // the prompt and can be sent again without losing the draft.
@@ -68,6 +74,42 @@
                 document.getElementById('v-drag').innerText = data.vitals.drag.toFixed(2);
             }
         });
+        if (/^\/(chat|lichen|muscaria|spore)(\/|$)/.test(window.location.pathname)) {
+            document.getElementById('hub-link').hidden = false;
+        }
+        const modelSelect = document.getElementById('model-select');
+        const modelStatus = document.getElementById('model-status');
+        async function loadModels() {
+            try {
+                const res = await fetch('api/models');
+                if (!res.ok) return;
+                const data = await res.json();
+                modelSelect.replaceChildren();
+                for (const name of data.available || []) {
+                    modelSelect.add(new Option(name, name, false, name === data.current));
+                }
+                modelStatus.textContent = data.ollama_ok ? '' : 'Ollama offline';
+            } catch {
+                modelStatus.textContent = 'Model list unavailable';
+            }
+        }
+        modelSelect.addEventListener('change', async () => {
+            const chosen = modelSelect.value;
+            modelStatus.textContent = 'Switching...';
+            try {
+                const res = await fetch('api/model', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({model: chosen}),
+                });
+                const data = await res.json();
+                modelStatus.textContent = res.ok ? `Active: ${data.current}` : (data.error || 'Switch failed');
+                if (!res.ok) void loadModels();
+            } catch {
+                modelStatus.textContent = 'Switch failed';
+            }
+        });
+        void loadModels();
     </script>
 </body>
 </html>

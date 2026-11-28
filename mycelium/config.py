@@ -1,0 +1,135 @@
+"""User-scoped configuration for Mycelium and its fruiting bodies.
+
+Stored in ``~/.config/mycelium/config.json`` (or ``$XDG_CONFIG_HOME/mycelium/config.json``,
+overridable via ``MYCELIUM_CONFIG_PATH`` for isolated tests).
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+DEFAULT_OLLAMA_HOST = "http://127.0.0.1:11434"
+
+DEFAULT_MODELS: dict[str, dict[str, Any]] = {
+    "core": {"model": "gemma4:12b", "think": False},
+    "lichen": {"model": "mistral-nemo:latest", "think": None},
+    "muscaria": {"model": "mistral-nemo:latest", "think": None},
+    "spore": {"model": "mistral-nemo:latest", "think": None},
+}
+
+ENV_MODEL_VARS: dict[str, str] = {
+    "core": "MYCELIUM_MODEL",
+    "lichen": "LICHEN_MODEL",
+    "muscaria": "MUSCARIA_MODEL",
+    "spore": "SPORE_MODEL",
+}
+
+
+def get_config_path() -> Path:
+    """Return the active config file path in the user's home config directory."""
+    override = os.environ.get("MYCELIUM_CONFIG_PATH", "").strip()
+    if override:
+        return Path(override).expanduser()
+    xdg = os.environ.get("XDG_CONFIG_HOME", "").strip()
+    base = Path(xdg).expanduser() if xdg else Path.home() / ".config"
+    return base / "mycelium" / "config.json"
+
+
+def default_config() -> dict[str, Any]:
+    """Return a fresh default configuration dictionary."""
+    return {
+        "version": 1,
+        "onboarded": False,
+        "ollama_host": DEFAULT_OLLAMA_HOST,
+        "models": copy.deepcopy(DEFAULT_MODELS),
+    }
+
+
+def _normalize_config(raw: Any) -> dict[str, Any]:
+    cfg = default_config()
+    if not isinstance(raw, dict):
+        return cfg
+    cfg["onboarded"] = bool(raw.get("onboarded", False))
+    host = raw.get("ollama_host")
+    if isinstance(host, str) and host.strip():
+        cfg["ollama_host"] = host.strip().rstrip("/")
+    models = raw.get("models")
+    if isinstance(models, dict):
+        for app_name, defaults in DEFAULT_MODELS.items():
+            entry = models.get(app_name)
+            if isinstance(entry, dict):
+                model_name = entry.get("model")
+                if isinstance(model_name, str) and model_name.strip():
+                    cfg["models"][app_name]["model"] = model_name.strip()
+                if "think" in entry and (entry["think"] is None or isinstance(entry["think"], bool)):
+                    cfg["models"][app_name]["think"] = entry["think"]
+            elif isinstance(entry, str) and entry.strip():
+                cfg["models"][app_name]["model"] = entry.strip()
+    return cfg
+
+
+def load_config() -> dict[str, Any]:
+    """Load configuration from disk, falling back to defaults when missing or invalid."""
+    path = get_config_path()
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default_config()
+    return _normalize_config(raw)
+
+
+def save_config(data: dict[str, Any]) -> Path:
+    """Atomically write normalized configuration to disk and return its path."""
+    path = get_config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    normalized = _normalize_config(data)
+    tmp_path = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp_path.write_text(json.dumps(normalized, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp_path, path)
+    return path
+
+
+def resolve_model_settings(
+    app_name: str,
+    *,
+    default_model: str | None = None,
+    default_think: bool | None = None,
+) -> tuple[str, bool | None, str]:
+    """Resolve ``(model, think, host)`` with priority: env var > config file > fallback defaults."""
+    cfg = load_config()
+    host = os.environ.get("OLLAMA_HOST", "").strip().rstrip("/") or cfg["ollama_host"]
+
+    entry = cfg["models"].get(app_name, {})
+    fallback_model = default_model or DEFAULT_MODELS.get(app_name, {}).get("model", "mistral-nemo:latest")
+    model = entry.get("model") or fallback_model
+
+    if "think" in entry:
+        think = entry["think"]
+    else:
+        think = default_think
+
+    env_var = ENV_MODEL_VARS.get(app_name)
+    if env_var:
+        env_model = os.environ.get(env_var, "").strip()
+        if env_model:
+            model = env_model
+
+    return model, think, host
+
+
+def update_app_model(app_name: str, model: str, think: bool | None = None) -> dict[str, Any]:
+    """Persist a single app's model selection to the user config."""
+    clean_model = model.strip()
+    if not clean_model:
+        raise ValueError("Model name must not be empty.")
+    cfg = load_config()
+    entry = cfg["models"].setdefault(app_name, {"model": clean_model, "think": None})
+    entry["model"] = clean_model
+    if think is not None or "think" not in entry:
+        entry["think"] = think
+    save_config(cfg)
+    return cfg

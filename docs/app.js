@@ -218,25 +218,25 @@ Pacing: Below 30 ATP — brevity instruction appended; 0 ATP refuses turn.`
     const fruitingBodies = {
         core: {
             app: 'Core Chat (mycelium/)',
-            model: 'gemma4:12b (reasoning mode disabled)',
+            model: 'Any local Ollama model (default: gemma4:12b, reasoning off)',
             mechanics: '6-exchange prompt window + 3-turn 4-letter stem recall from mycelium-chat.db, credential intake screening, recomposition on firewall retry, and explicit Lichen snapshot import.',
             launch: 'uvicorn mycelium.api:app --host 127.0.0.1 --port 8000'
         },
         lichen: {
             app: 'Lichen — Adventure Mode (lichen/)',
-            model: 'mistral-nemo:latest',
+            model: 'Any local Ollama model (default: mistral-nemo:latest)',
             mechanics: 'Text Adventure and Free Adventure with shared stamina pacing, single-custody containers, native Halcyon checkpoint (lichen.db), two-pass Free Adventure continuity + /review, and snapshot export.',
             launch: 'uvicorn lichen.api:app --host 127.0.0.1 --port 8000'
         },
         muscaria: {
             app: 'Muscaria — Creative Mode (muscaria/)',
-            model: 'mistral-nemo:latest',
+            model: 'Any local Ollama model (default: mistral-nemo:latest)',
             mechanics: 'Unbounded creative prose with relaxed lexical friction, recomposition after rejected drafts, and automatic brevity instructions below 30 ATP (refuses at 0 ATP).',
             launch: 'uvicorn muscaria.api:app --host 127.0.0.1 --port 8000'
         },
         spore: {
             app: 'Spore — Technical Mode (spore/)',
-            model: 'mistral-nemo:latest',
+            model: 'Any local Ollama model (default: mistral-nemo:latest)',
             mechanics: 'Strict technical & code generation mode with rigid syntax validation and fixed-prompt retries (vitals stay steady across retry attempts within a turn).',
             launch: 'uvicorn spore.api:app --host 127.0.0.1 --port 8000'
         }

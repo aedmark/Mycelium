@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mycelium Network | Unified Hub</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --dither: #002b00;
+            --panel: #000000;
+            --line: #55ff55;
+            --line-dim: #555555;
+            --text: #c9c9c9;
+            --muted: #999999;
+            --bright: #ffffff;
+            --warn: #ff5555;
+            --highlight: #ffff55;
+            --cyan: #55ffff;
+            --magenta: #ff55ff;
+            --mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Courier New", monospace;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            background-image: repeating-conic-gradient(var(--bg) 0% 25%, var(--dither) 0% 50%);
+            background-size: 4px 4px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 14px;
+            line-height: 1.6;
+            padding: 24px 16px 48px;
+        }
+        .shell {
+            max-width: 980px;
+            margin: 0 auto;
+            border: 2px solid var(--line);
+            background: var(--panel);
+            box-shadow: 8px 8px 0 #000;
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 8px 14px;
+            background: #aaaaaa;
+            color: #000;
+            border-bottom: 3px solid #000;
+            font-weight: 700;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .badge {
+            padding: 2px 8px;
+            background: #000;
+            color: var(--line);
+            border: 1px solid #000;
+        }
+        .badge.offline { color: var(--warn); }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: #aaaaaa;
+            color: #000;
+            border-top: 2px solid #fff;
+            border-left: 2px solid #fff;
+            border-right: 2px solid #555;
+            border-bottom: 2px solid #555;
+            box-shadow: 2px 2px 0 #000;
+            font: 700 12px/1.2 var(--mono);
+            text-transform: uppercase;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .btn:hover { background: var(--highlight); color: #000; }
+        .btn.primary {
+            background: #00aa00;
+            border-top-color: #55ff55;
+            border-left-color: #55ff55;
+            border-right-color: #000;
+            border-bottom-color: #000;
+        }
+        .btn.primary:hover { background: var(--highlight); }
+        .body { padding: 24px; }
+        h1 {
+            margin: 0 0 8px;
+            color: var(--bright);
+            font-size: clamp(22px, 4vw, 34px);
+            text-transform: uppercase;
+            line-height: 1.1;
+        }
+        h2 {
+            margin: 0 0 10px;
+            color: var(--highlight);
+            font-size: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .lede { margin: 0 0 20px; color: var(--text); max-width: 72ch; }
+        .panel {
+            border: 1px dashed var(--line-dim);
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+        .row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .status-line { font-size: 13px; }
+        .ok { color: var(--line); }
+        .err { color: var(--warn); }
+        .dim { color: var(--muted); font-size: 12px; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .card {
+            border: 2px solid var(--line-dim);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .card.core { border-color: var(--line); }
+        .card.lichen { border-color: var(--cyan); }
+        .card.muscaria { border-color: var(--magenta); }
+        .card.spore { border-color: var(--highlight); }
+        .card h3 {
+            margin: 0 0 4px;
+            color: var(--bright);
+            font-size: 16px;
+            text-transform: uppercase;
+        }
+        .card p { margin: 0; font-size: 13px; color: var(--text); }
+        .model-tag {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 2px 6px;
+            border: 1px solid var(--line-dim);
+            color: var(--line);
+            font-size: 12px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .field {
+            border: 1px solid var(--line-dim);
+            padding: 12px;
+        }
+        .field label {
+            display: block;
+            color: var(--bright);
+            font-weight: 700;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            font-size: 12px;
+        }
+        select, input[type="text"] {
+            width: 100%;
+            background: #080808;
+            color: var(--bright);
+            border: 1px solid var(--line-dim);
+            padding: 7px 8px;
+            font: 13px var(--mono);
+        }
+        select:focus, input[type="text"]:focus {
+            outline: 2px dashed var(--highlight);
+            border-color: var(--line);
+        }
+        .check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--muted);
+            cursor: pointer;
+        }
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+        code { color: var(--cyan); }
+        @media (max-width: 720px) {
+            .grid, .form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <div class="topbar">
+            <span>~MYCELIUM/HUB</span>
+            <div class="topbar-right">
+                <span id="ollama-badge" class="badge">Checking Ollama...</span>
+                <button id="toggle-setup" class="btn" type="button">Setup / Models</button>
+            </div>
+        </div>
+
+        <div class="body">
+            <h1>Mycelium Network Hub</h1>
+            <p class="lede">One local Uvicorn entry point for Core Chat and the fruiting bodies. Choose which Ollama models power each app below—or switch models live inside any fruiting body.</p>
+
+            <section id="onboarding-view" hidden>
+                <div class="panel">
+                    <h2>1. Ollama Substrate</h2>
+                    <div class="row">
+                        <div id="substrate-status" class="status-line">Checking local Ollama...</div>
+                        <button id="recheck-btn" class="btn" type="button">Re-check Ollama</button>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <label for="ollama-host" class="dim">Ollama host</label>
+                        <input id="ollama-host" type="text" value="http://127.0.0.1:11434">
+                    </div>
+                    <p id="pull-hint" class="dim" style="margin: 10px 0 0;" hidden>
+                        No local models found. Run <code>ollama pull gemma4:12b</code> or <code>ollama pull mistral-nemo:latest</code>, then click Re-check Ollama.
+                    </p>
+                </div>
+
+                <div class="panel">
+                    <h2>2. Assign Models to Fruiting Bodies</h2>
+                    <div class="row" style="margin-bottom: 10px;">
+                        <div style="flex: 1; min-width: 220px;">
+                            <label for="apply-all-select" class="dim">Quick apply to all apps</label>
+                            <select id="apply-all-select"></select>
+                        </div>
+                        <button id="apply-all-btn" class="btn" type="button" style="align-self: flex-end;">Apply to All</button>
+                    </div>
+
+                    <div id="model-fields" class="form-grid"></div>
+
+                    <div class="actions">
+                        <button id="save-onboard-btn" class="btn primary" type="button">Save &amp; Enter Hub</button>
+                        <button id="cancel-setup-btn" class="btn" type="button" hidden>Cancel</button>
+                        <span id="onboard-msg" class="dim"></span>
+                    </div>
+                </div>
+            </section>
+
+            <section id="dashboard-view" hidden>
+                <div id="app-cards" class="grid"></div>
+                <p id="config-note" class="dim" style="margin-top: 16px;"></p>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const ollamaBadge = document.getElementById('ollama-badge');
+        const toggleSetupBtn = document.getElementById('toggle-setup');
+        const onboardingView = document.getElementById('onboarding-view');
+        const dashboardView = document.getElementById('dashboard-view');
+        const substrateStatus = document.getElementById('substrate-status');
+        const ollamaHostInput = document.getElementById('ollama-host');
+        const pullHint = document.getElementById('pull-hint');
+        const recheckBtn = document.getElementById('recheck-btn');
+        const applyAllSelect = document.getElementById('apply-all-select');
+        const applyAllBtn = document.getElementById('apply-all-btn');
+        const modelFields = document.getElementById('model-fields');
+        const saveOnboardBtn = document.getElementById('save-onboard-btn');
+        const cancelSetupBtn = document.getElementById('cancel-setup-btn');
+        const onboardMsg = document.getElementById('onboard-msg');
+        const appCards = document.getElementById('app-cards');
+        const configNote = document.getElementById('config-note');
+
+        const APP_ORDER = ['core', 'lichen', 'muscaria', 'spore'];
+        let currentStatus = null;
+
+        function populateSelect(selectEl, models, selectedValue) {
+            selectEl.replaceChildren();
+            const list = [...models];
+            if (selectedValue && !list.includes(selectedValue)) {
+                list.unshift(selectedValue);
+            }
+            for (const name of list) {
+                selectEl.add(new Option(name, name, false, name === selectedValue));
+            }
+        }
+
+        function renderOnboarding(status) {
+            ollamaHostInput.value = status.ollama_host;
+            if (status.ollama_ok) {
+                substrateStatus.innerHTML = `<span class="ok">Online</span> — ${status.available_models.length} local model(s) detected at <code>${status.ollama_host}</code>.`;
+                pullHint.hidden = status.available_models.length > 0;
+            } else {
+                substrateStatus.innerHTML = `<span class="err">Offline</span> — Could not reach Ollama at <code>${status.ollama_host}</code>. Using configured defaults until Ollama is running.`;
+                pullHint.hidden = false;
+            }
+
+            const allModels = status.available_models.length ? status.available_models : ['gemma4:12b', 'mistral-nemo:latest'];
+            populateSelect(applyAllSelect, allModels, allModels[0]);
+
+            modelFields.replaceChildren();
+            for (const key of APP_ORDER) {
+                const appInfo = status.apps[key];
+                const wrap = document.createElement('div');
+                wrap.className = 'field';
+
+                const label = document.createElement('label');
+                label.htmlFor = `model-${key}`;
+                label.textContent = appInfo.title;
+
+                const select = document.createElement('select');
+                select.id = `model-${key}`;
+                select.dataset.app = key;
+                populateSelect(select, allModels, appInfo.model);
+
+                const checkWrap = document.createElement('label');
+                checkWrap.className = 'check';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = `think-${key}`;
+                checkbox.checked = appInfo.think === false;
+                checkWrap.append(checkbox, document.createTextNode('Disable reasoning (think: false)'));
+
+                wrap.append(label, select, checkWrap);
+                modelFields.append(wrap);
+            }
+            cancelSetupBtn.hidden = !status.onboarded;
+        }
+
+        function renderDashboard(status) {
+            appCards.replaceChildren();
+            for (const key of APP_ORDER) {
+                const appInfo = status.apps[key];
+                const card = document.createElement('article');
+                card.className = `card ${key}`;
+
+                const top = document.createElement('div');
+                const title = document.createElement('h3');
+                title.textContent = appInfo.title;
+                const desc = document.createElement('p');
+                desc.textContent = appInfo.description;
+                const tag = document.createElement('span');
+                tag.className = 'model-tag';
+                tag.textContent = `Model: ${appInfo.model}`;
+                top.append(title, desc, tag);
+
+                const foot = document.createElement('div');
+                const link = document.createElement('a');
+                link.className = 'btn primary';
+                link.href = appInfo.path;
+                link.textContent = `Open ${appInfo.title} ↗`;
+                foot.append(link);
+
+                card.append(top, foot);
+                appCards.append(card);
+            }
+            configNote.textContent = `Saved configuration: ${status.config_path}`;
+        }
+
+        function showView(setupMode) {
+            onboardingView.hidden = !setupMode;
+            dashboardView.hidden = setupMode;
+        }
+
+        async function loadStatus(forceSetup = false) {
+            const res = await fetch('api/hub/status');
+            const status = await res.json();
+            currentStatus = status;
+
+            if (status.ollama_ok) {
+                ollamaBadge.textContent = `Ollama: ${status.available_models.length} model(s)`;
+                ollamaBadge.className = 'badge';
+            } else {
+                ollamaBadge.textContent = 'Ollama: Offline';
+                ollamaBadge.className = 'badge offline';
+            }
+
+            renderOnboarding(status);
+            renderDashboard(status);
+            showView(forceSetup || !status.onboarded);
+        }
+
+        toggleSetupBtn.addEventListener('click', () => {
+            if (!currentStatus) return;
+            showView(onboardingView.hidden);
+        });
+
+        cancelSetupBtn.addEventListener('click', () => showView(false));
+        recheckBtn.addEventListener('click', () => loadStatus(true));
+
+        applyAllBtn.addEventListener('click', () => {
+            const chosen = applyAllSelect.value;
+            for (const key of APP_ORDER) {
+                const sel = document.getElementById(`model-${key}`);
+                if (sel) sel.value = chosen;
+            }
+        });
+
+        saveOnboardBtn.addEventListener('click', async () => {
+            onboardMsg.textContent = 'Saving...';
+            const models = {};
+            for (const key of APP_ORDER) {
+                const modelVal = document.getElementById(`model-${key}`).value;
+                const disableThink = document.getElementById(`think-${key}`).checked;
+                models[key] = { model: modelVal, think: disableThink ? false : null };
+            }
+            const res = await fetch('api/hub/onboard', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ollama_host: ollamaHostInput.value.trim(),
+                    models,
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                onboardMsg.textContent = data.error || 'Could not save settings.';
+                return;
+            }
+            onboardMsg.textContent = '';
+            currentStatus = data;
+            renderOnboarding(data);
+            renderDashboard(data);
+            showView(false);
+        });
+
+        void loadStatus(false);
+    </script>
+</body>
+</html>

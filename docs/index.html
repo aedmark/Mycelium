@@ -250,11 +250,12 @@ Pacing: Baseline metabolism. Standard reply budget.</pre>
                 <h2 id="quickstart-title">Quickstart &amp; Substrate</h2>
                 <span class="sys">ollama:11434 · uvicorn</span>
             </div>
-            <p class="copy">Run everything locally with Ollama on port <code>11434</code>. Core Chat uses <code>gemma4:12b</code> with reasoning mode disabled; the fruiting bodies use <code>mistral-nemo:latest</code>.</p>
+            <p class="copy">Run everything locally with Ollama on port <code>11434</code>. Any local Ollama model can power Core Chat or any fruiting body; out of the box, Core Chat defaults to <code>gemma4:12b</code> (with reasoning mode disabled) and the fruiting bodies default to <code>mistral-nemo:latest</code>.</p>
 
             <div class="terminal-box">
                 <p class="screen-label">Local terminal / boot sequence</p>
-                <pre class="quickstart-pre"><code>ollama pull gemma4:12b
+                <pre class="quickstart-pre"><code># Pull the default models (or any Ollama models you want to test)
+ollama pull gemma4:12b
 ollama pull mistral-nemo:latest
 pip install -r requirements.txt
 uvicorn mycelium.api:app --host 127.0.0.1 --port 8000</code></pre>

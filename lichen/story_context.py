@@ -16,6 +16,7 @@ from .story_scenes import scene_references
 
 SCENE_BUDGET = 1_650
 REFERENCE_BUDGET = 1_650
+JOURNAL_BUDGET = 1_200
 RECENT_TURNS = 2
 RECENT_FIELD_LIMIT = 360
 COMMON = set(
@@ -140,6 +141,32 @@ def narrator_context(story: Story, transcript: list[tuple[str, str]], action: st
         f"Current entities: {bounded_json(scene_rows, SCENE_BUDGET)}\n"
         f"Relevant notes and older play (past settings are historical): {bounded_json(ranked_sources, REFERENCE_BUDGET)}\n"
     )
+    if story.journal:
+        nearby_ids = {
+            entry.entry_id
+            for entry in story.entries
+            if (entry.kind == "object" and object_is_nearby(entry, story.entries, story.scene))
+            or (entry.kind == "character" and (not entry.at_scene or item_name_key(entry.at_scene) == scene))
+        }
+        ranked_journal = []
+        for idx, item in enumerate(story.journal):
+            terms = words(f"{item.source_label} {item.quote} {item.note or ''}")
+            overlap = len(query & terms)
+            is_doc_nearby = item.category == "document" and item.source_id in nearby_ids
+            score = (4 * overlap) + (3 if is_doc_nearby else 0) + (1 if item.category == "document" else 0)
+            row = {
+                "turn": item.turn,
+                "category": item.category,
+                "source": item.source_label,
+                "quote": item.quote,
+            }
+            if item.note:
+                row["note"] = item.note
+            ranked_journal.append((score, idx, row))
+        journal_rows = (
+            row for _, _, row in sorted(ranked_journal, key=lambda entry: (entry[0], entry[1]), reverse=True)
+        )
+        context += f"Journal (verbatim record): {bounded_json(journal_rows, JOURNAL_BUDGET)}\n"
     if story.last_beat:
         context += f"Latest settled beat: {json.dumps(story.last_beat, ensure_ascii=False)}\n"
     return context, recent

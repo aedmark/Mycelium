@@ -14,6 +14,7 @@ from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.physics import PhysicsPacket
 from mycelium.composer import PromptComposer, ResponseValidator
 from mycelium.store import HalcyonStore
+from mycelium.config import resolve_model_settings
 from mycelium.llm import OllamaInterface
 from mycelium.turn_guard import TurnTimeout
 
@@ -25,6 +26,7 @@ from lichen.opening import PlayMode, preset_rooms
 from lichen.premise import seed_room, seed_story
 from lichen.story import STORY_PROMPT, STORY_SCHEMA, PendingIntent, Story, StoryTurn, player_narration, story_from_room
 from lichen.story_observations import classify
+from lichen.story_tags import extract_inline_tags
 from lichen.story_context import RECALL_REQUEST, narrator_context
 from lichen.story_objects import object_outcomes
 from lichen.story_scenes import (
@@ -40,6 +42,17 @@ MAX_RECENT_EXCHANGES = 6
 MAX_HISTORY_TEXT = 2_000
 LOW_TABLE_STAMINA = 30.0
 RESTED_TABLE_STAMINA = 45.0
+HIGH_CORTISOL = 0.55
+HIGH_DOPAMINE = 0.55
+BASELINE_CORTISOL = 0.10
+BASELINE_DOPAMINE = 0.10
+MAX_DOPAMINE = 0.85
+TENSION_PROSE = re.compile(
+    r"\b(?:alarm|ambush|attack(?:s|ed|ing)?|blades?|chasing|coming through|cornered|"
+    r"danger|draws? (?:a |his |her |their )?(?:blade|knife|sword|weapon)|footsteps|frantic|"
+    r"overturn(?:s|ed|ing)?|panic|pursuers?|shatters?|shouting|threat(?:ens?)?|thud|urgency|urgent)\b",
+    re.I,
+)
 PAUSE_PLAY = "Pause play"
 GM_DIRECTION = re.compile(r"^(?:pause[.!]?\s+)?(?:gm|ooc)\s*:", re.I)
 MOVEMENT = re.compile(r"^(?:i\s+)?(?:enter|explore|move|go|walk|head|step|cross|climb|descend)\s+", re.I)
@@ -135,7 +148,10 @@ class LichenEngine:
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
         self.store = HalcyonStore(db_path or os.environ.get("LICHEN_DB", "lichen.db"))
-        self.llm = OllamaInterface(model="mistral-nemo:latest")
+        model, think, host = resolve_model_settings(
+            "lichen", default_model="mistral-nemo:latest", default_think=None
+        )
+        self.llm = OllamaInterface(model=model, host=host, think=think)
         
         print("[Lichen] Booting MUD Mechanics...")
         
@@ -390,6 +406,9 @@ class LichenEngine:
             if not self.can_pause_play:
                 return "[System] The table has enough stamina to continue."
             self.physics.energy.stamina = RESTED_TABLE_STAMINA
+            self.physics.energy.cortisol = max(
+                BASELINE_CORTISOL, round(self.physics.energy.cortisol - 0.25, 2)
+            )
             return "[System] The table takes a breather. Shared stamina has recovered."
         if self.story is None:
             return self.cmd_processor.execute(text) or recall_reading(text, self.transcript)
@@ -413,14 +432,54 @@ class LichenEngine:
 
     def _pacing_instruction(self) -> str:
         if self.can_pause_play:
-            return (
+            parts = [
                 "The table's shared stamina is low. Resolve the immediate action in at most two short sentences. "
                 "Use one concrete detail and end with a consequence the player can act on. Leave extra threads for later.\n"
+            ]
+        else:
+            parts = [
+                "The table has room for a fuller beat. Resolve the player's action and let a consequential "
+                "NPC response, discovery, or change in the scene unfold.\n"
+            ]
+        if self.physics.energy.cortisol >= HIGH_CORTISOL:
+            parts.append(
+                "Tension at the table is high. Tighten the pace: keep sentences crisp, foreground the immediate "
+                "threat or time pressure, and leave the player a sharp decision.\n"
             )
-        return (
-            "The table has room for a fuller beat. Resolve the player's action and let a consequential "
-            "NPC response, discovery, or change in the scene unfold.\n"
+        elif self.physics.energy.dopamine >= HIGH_DOPAMINE and not self.can_pause_play:
+            parts.append(
+                "Momentum is high after a real discovery. Let the world feel vivid and responsive: reward curiosity "
+                "with a telling sensory detail or an opening worth pursuing.\n"
+            )
+        return "".join(parts)
+
+    def _apply_story_biology(self, before: Story, after: Story, narration: str) -> None:
+        """Let committed Free Adventure beats move shared cortisol and dopamine."""
+        new_journal = after.journal[len(before.journal):]
+        new_events = after.object_events[len(before.object_events):]
+
+        has_threat = any(item.category == "clue" for item in new_journal) or bool(TENSION_PROSE.search(narration))
+        if has_threat:
+            self.physics.energy.cortisol = min(1.0, round(self.physics.energy.cortisol + 0.15, 2))
+        else:
+            self.physics.energy.cortisol = max(
+                BASELINE_CORTISOL, round(self.physics.energy.cortisol - 0.05, 2)
+            )
+
+        before_known = {e.entry_id: e.known_as for e in before.entries if e.kind == "character" and e.known_as}
+        after_known = {e.entry_id: e.known_as for e in after.entries if e.kind == "character" and e.known_as}
+        discovered = (
+            any(item.category == "document" for item in new_journal)
+            or len(after_known) > len(before_known)
+            or len(after.scenes) > len(before.scenes)
+            or any(ev.field == "custody" and ev.after == "player" for ev in new_events)
         )
+        if discovered:
+            self.physics.energy.dopamine = min(MAX_DOPAMINE, round(self.physics.energy.dopamine + 0.20, 2))
+        else:
+            self.physics.energy.dopamine = max(
+                BASELINE_DOPAMINE, round(self.physics.energy.dopamine - 0.05, 2)
+            )
 
     def _free_turn(self, text: str) -> str:
         recalling = bool(RECALL_REQUEST.match(text))
@@ -473,11 +532,14 @@ class LichenEngine:
                     return draft.clarification
                 if not draft.narration:
                     raise ValueError("Write narration or ask a clarification.")
-                draft.narration = without_scene_heading(player_narration(draft.narration))
+                raw_narration = without_scene_heading(player_narration(draft.narration))
                 if draft.scene.destination:
-                    draft.narration = without_scene_heading(
-                        draft.narration, proposed_place(self.story, draft.scene.destination),
+                    raw_narration = without_scene_heading(
+                        raw_narration, proposed_place(self.story, draft.scene.destination),
                     )
+                turn_number = len(self.transcript) + 1
+                clean_narration, inline_tags = extract_inline_tags(raw_narration, turn_number)
+                draft.narration = clean_narration
                 if not draft.narration:
                     raise ValueError("Describe what happens in the scene, beyond its heading.")
                 self.validator.validate(draft.narration)
@@ -485,7 +547,7 @@ class LichenEngine:
                     if (draft.scene.destination or draft.scene.places or draft.scene.companions
                             or draft.updates or draft.object_changes):
                         raise ValueError("Answer the recall request without advancing or changing the story.")
-                    resolve_scene(self.story, draft.scene, "", "", len(self.transcript) + 1)
+                    resolve_scene(self.story, draft.scene, "", "", turn_number)
                     return draft.narration
                 witness_index = None
                 if stops_at_threshold(self.story, draft.scene, draft.narration):
@@ -504,7 +566,12 @@ class LichenEngine:
                     except ValidationError as error:
                         raise ValueError("Return an unambiguous scene transition grounded in the narration.") from error
                     draft.scene, witness_index = reconcile_scene(self.story, draft.scene, audit, draft.narration)
-                story = self.story.resolve(draft, action, len(self.transcript) + 1, witness_index=witness_index)
+                story = self.story.resolve(
+                    draft, action, turn_number, witness_index=witness_index, inline_tags=inline_tags,
+                )
+                if inline_tags:
+                    summary = ", ".join(f"{tag.kind}:{tag.text[:40]}" for tag in inline_tags)
+                    print(f"[Lichen] Inline tags (turn {turn_number}): {summary}")
             except ValueError as error:
                 reason = "Return the requested story JSON." if isinstance(error, ValidationError) else str(error)
                 print(f"[Lichen] Free Adventure draft {attempt + 1} rejected: {reason}")
@@ -519,6 +586,7 @@ class LichenEngine:
                 print("[Lichen] Continuity review deferred for the accepted turn.")
             transition = story.scene_events[-1] if len(story.scene_events) > len(self.story.scene_events) else None
             outcomes = object_outcomes(story.object_events[len(self.story.object_events):], story.entries, draft.narration)
+            self._apply_story_biology(self.story, story, draft.narration)
             self.story = story
             narration = "\n\n".join([without_scene_heading(draft.narration, story.scene), *outcomes])
             return f"## {story.scene}\n\n{narration}" if transition else narration

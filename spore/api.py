@@ -4,6 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import os
 from .engine import SporeEngine
+from mycelium.model_routes import attach_model_routes
 from mycelium.turn_guard import TurnBusy, TurnGuard, TurnTimeout
 
 app = FastAPI(title="Spore Technical")
@@ -12,6 +13,12 @@ turns = TurnGuard()
 
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
+attach_model_routes(
+    app,
+    app_name="spore",
+    get_llm=lambda: engine.llm,
+    is_busy=lambda: turns.is_busy,
+)
 
 class ChatRequest(BaseModel): message: str
 

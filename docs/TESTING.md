@@ -3,11 +3,13 @@
 ## Verification structure
 | Scope | Location | Confidence in | Misses | Speed |
 | --- | --- | --- | --- | --- |
-| Unit | `mycelium/tests/` | pure core functions | live LLM, UI | seconds |
-| Module | `<mode>/tests/` | fruiting body turn logic, prompt vitals, retry paths | live LLM | seconds |
+| Unit | `mycelium/tests/` | pure core functions, config, model routes | live LLM, UI | seconds |
+| Module | `<mode>/tests/` | fruiting body turn logic, prompt vitals, retry paths, journal, inline tags | live LLM | seconds |
+| Integration | `tests/` | unified Hub mounting, onboarding, live model switching across apps | live LLM | seconds |
 
 ## Commands
-- Run the offline suites with plain `pytest`. `pytest.ini` collects only the four package suites.
+- Run the offline suites with plain `pytest`. `pytest.ini` collects the four package suites plus `tests/`, and
+  `conftest.py` isolates `MYCELIUM_CONFIG_PATH` so tests never read or modify `~/.config/mycelium/config.json`.
   Root-level `test_*.py` scripts are manual smoke runs; they call Ollama and use a temporary database.
 - Run core tests: `pytest mycelium/tests/`
 - Check repository references and handoff evidence with `python3 tools/check_docs.py`. Run the validation

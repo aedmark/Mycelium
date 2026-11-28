@@ -23,7 +23,7 @@ Goal: Wire the generic engines to a local Ollama instance.
 Goal: Prove sustained Conversation and establish app boundaries before expanding the launcher.
 See [successor decisions](docs/DECISIONS.md). The launcher and multimodal expansion follow the Conversation
 comparison.
-- [ ] P4-01 Build a unified launcher or dashboard to manage the fruiting bodies.
+- [x] P4-01 Build a unified launcher or dashboard to manage the fruiting bodies. (`hub.py` mounts `/chat`, `/lichen`, `/muscaria`, and `/spore` with first-run onboarding, `~/.config/mycelium/config.json` persistence, and live auto-populated Ollama model dropdowns.)
 - [ ] P4-02 Add multi-modal inputs (e.g. vision support for Muscaria).
 
 - [x] P4-03 Give the Mycelium chat entry point a bounded, chat-owned session that starts on user input. Offline checks cover plain startup, continuity, session isolation, withholding, and structured failures.
@@ -33,7 +33,7 @@ comparison.
 - [x] P4-08 Compare Gemma 4 with Mistral Nemo and adopt the tested Gemma 4 12B model and prompt for Core Chat. [Blind results](docs/archive/MODEL_TRIAL_RESULTS.md)
 - [x] P4-05 Export an explicit Lichen snapshot and save it with Core Chat. Rehearse a two-room pickup and recall after Core Chat restarts. [Snapshot contract](docs/ARCHITECTURE.md#lichen-snapshot-handoff)
 - [x] P4-09 Adapt BoneAmanita's native Adventure checkpoint, confirmed routes, and state-based commands in Lichen. [Native Lichen Adventure](docs/ARCHITECTURE.md#native-lichen-adventure)
-- [~] P4-10 Give Lichen a structured turn contract, starting with pickups and NPC handoffs. Test how Mycelium's biology shapes play. [SLASH implementation plan](docs/LICHEN_TURN_PLAN.md) Structured turns now cover rooms, exits, handoffs, characters, packing, and placement in both play modes; the biology pacing trial stays open.
+- [x] P4-10 Give Lichen a structured turn contract, starting with pickups and NPC handoffs. Test how Mycelium's biology shapes play. [SLASH implementation plan](docs/LICHEN_TURN_PLAN.md) Structured turns cover rooms, exits, handoffs, characters, packing, placement, deterministic verbatim Journal, hidden inline narrator tags, and shared stamina/cortisol/dopamine pacing.
 
 ## Proposed BoneAmanita pulls
 

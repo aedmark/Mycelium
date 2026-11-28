@@ -12,21 +12,29 @@ The [3x project manual](docs/manual.html) explains behavior, implementation, and
 - **Spore**: The strict Technical container (Code generation, rigid syntax validation).
 
 ## Usage
-With Ollama running locally, download the Core Chat model using `ollama pull gemma4:12b`.
+With Ollama running locally, pull one or more models—for example `ollama pull gemma4:12b` and/or
+`ollama pull mistral-nemo:latest`. Any local Ollama model can power Core Chat or any fruiting body.
 Install the Python dependencies with `pip install -r requirements.txt`.
 
-Start Core Chat with `uvicorn mycelium.api:app --host 127.0.0.1 --port 8000` and open
-[localhost:8000](http://127.0.0.1:8000). Refresh or reconnect to resume the same conversation, including after
-a server restart. **New chat** starts a separate conversation. Use **Saved chats** to reopen an earlier chat
-or delete it.
+Start the unified Hub with `uvicorn hub:app --host 127.0.0.1 --port 8000` and open
+[localhost:8000](http://127.0.0.1:8000). On first run, the Hub checks Ollama, lets you assign installed
+models per app (with an optional `think: false` toggle for reasoning models like Gemma 4), and saves your
+choices to `~/.config/mycelium/config.json`. From the Hub dashboard you can open **Core Chat** (`/chat/`),
+**Lichen** (`/lichen/`), **Muscaria** (`/muscaria/`), or **Spore** (`/spore/`), and switch models live from
+each app's sidebar dropdown (or override via `MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`).
 
-The fruiting bodies use `mistral-nemo:latest`. Make it available with `ollama pull mistral-nemo:latest`
-and run the intended API. For Lichen, use
-`uvicorn lichen.api:app --host 127.0.0.1 --port 8000`
+You can still run any single app standalone—for example:
+- Core Chat: `uvicorn mycelium.api:app --host 127.0.0.1 --port 8000`
+- Lichen: `uvicorn lichen.api:app --host 127.0.0.1 --port 8000`
 
-Choose Text Adventure or Free Adventure in the browser. Both use shared stamina pacing automatically.
+In Core Chat, refresh or reconnect to resume the same conversation, including after a server restart.
+**New chat** starts a separate conversation. Use **Saved chats** to reopen an earlier chat or delete it.
+
+In Lichen, choose Text Adventure or Free Adventure in the browser. Both use shared stamina pacing automatically.
+Free Adventure records a deterministic verbatim **Journal** (documents, key dialogue, clues, pacts) alongside
+hidden inline narrator tags and an optional **Show tagged spans** audit toggle in the sidebar.
 Lichen saves the active adventure locally after each turn that changes it. Reopen the same server
-address after a restart to resume your room, inventory, confirmed routes, and recent exchanges.
+address after a restart to resume your room, inventory, confirmed routes, journal, and recent exchanges.
 Use a separate `LICHEN_DB` path ending in `.db` for a separate adventure.
 
 To bring a Lichen playthrough into Core Chat, use **Download chat snapshot** at the top of the Lichen terminal once a room is mapped.

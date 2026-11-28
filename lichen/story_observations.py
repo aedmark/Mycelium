@@ -11,6 +11,7 @@ from pydantic import Field
 from mycelium.adventure_snapshot import Label
 from mycelium.chat_intake import has_credential
 from .inventory import item_name_key
+from .story_journal import JournalCategory, JournalEntry, append_journal_entry, merge_document_detail
 from .story_objects import ObjectEvent, entity_references
 from .story_scenes import QUOTED_SPEECH
 from .turn import Description, TurnRecord, ollama_schema
@@ -36,9 +37,18 @@ class Identification(TurnRecord):
     passage: int = Field(ge=1, strict=True)
 
 
+class JournalCandidate(TurnRecord):
+    category: JournalCategory
+    target: Label | None
+    quote: Description
+    note: Description | None = None
+    passage: int = Field(ge=1, strict=True)
+
+
 class Reading(TurnRecord):
     identifications: list[Identification] = Field(max_length=12)
     findings: list[Finding] = Field(max_length=16)
+    journal: list[JournalCandidate] = Field(default_factory=list, max_length=6)
 
 
 class Observation(TurnRecord):
@@ -64,7 +74,14 @@ and the revealed name. Preserve the same person. Distinguish the speaker from wh
 consumed or destroyed: an established object has physically ceased to be available as that object.
 Use its object reference. Swallowing the item, burning it to ash, or using up its last dose qualify.
 Holding, tasting, opening, damaging, trying, or threatening alone do not. Use null for name
-except when naming a participant. Only classify the supplied turn; the preceding exchange is context."""
+except when naming a participant.
+Finally, record high-value verbatim entries in journal (empty list if nothing notable):
+- document: exact written text revealed inside or on an object (use the object reference as target).
+- dialogue: plot-relevant spoken lines or warnings (use the speaker's character reference as target).
+- clue: concrete threats, leads, or discoveries in the scene.
+- pact: promises, debts, or agreements.
+For every journal item, copy quote word-for-word as an exact substring of the cited numbered passage—never paraphrase.
+Only classify the supplied turn; the preceding exchange is context."""
 
 
 def classify(llm: "OllamaInterface", story: "Story", action: str, narration: str,
@@ -83,10 +100,10 @@ def classify(llm: "OllamaInterface", story: "Story", action: str, narration: str
     prompt = INSTRUCTIONS + "\n" + json.dumps(payload, ensure_ascii=False)
     allowed = {row["ref"] for row in rows}
     schema = deepcopy(SCHEMA)
-    for kind in ("Finding", "Identification"):
+    for kind in ("Finding", "Identification", "JournalCandidate"):
         properties = schema["$defs"][kind]["properties"]
         properties["passage"] = {"enum": list(range(1, len(passages) + 1))}
-        if kind == "Finding":
+        if kind in ("Finding", "JournalCandidate"):
             properties["target"] = {"enum": [None, *sorted(allowed)]}
         else:
             characters = [ref for ref in allowed if refs[ref].kind == "character"]
@@ -184,5 +201,38 @@ def apply_reading(story, refs, allowed, reading, narration, passages, turn):
         record = Observation(turn=turn, entity_id=entry.entry_id, kind=kind, evidence=evidence)
         if record not in observations:
             observations.append(record)
+
+    journal = list(story.journal)
+    for item in reading.journal:
+        if item.passage > len(passages):
+            continue
+        evidence = passages[item.passage - 1]
+        quote = item.quote.strip()
+        if len(quote) < 4 or quote not in evidence:
+            # Never store paraphrased text in the deterministic journal.
+            continue
+        if item.target is not None and item.target not in allowed:
+            continue
+        target = refs.get(item.target) if item.target else None
+        entry = entries[target.entry_id] if target else None
+        source_id = entry.entry_id if entry else None
+        source_label = (entry.known_as or entry.name) if entry else story.scene
+        journal = append_journal_entry(
+            journal,
+            JournalEntry(
+                turn=turn,
+                scene=story.scene,
+                category=item.category,
+                source_id=source_id,
+                source_label=source_label,
+                quote=quote,
+                note=item.note,
+            ),
+        )
+        if item.category == "document" and entry is not None and entry.kind == "object":
+            merged = merge_document_detail(entry.detail, quote)
+            if merged != entry.detail:
+                entries[entry.entry_id] = entry.model_copy(update={"detail": merged})
+
     return story.model_copy(update={"entries": list(entries.values()), "object_events": events,
-                                     "observations": observations, "reviewed_turn": turn})
+                                     "observations": observations, "journal": journal, "reviewed_turn": turn})
