@@ -217,28 +217,28 @@ Pacing: Below 30 ATP — brevity instruction appended; 0 ATP refuses turn.`
 
     const fruitingBodies = {
         core: {
-            app: 'Core Chat (mycelium/)',
-            model: 'Any local Ollama model (default: gemma4:12b, reasoning off)',
-            mechanics: '6-exchange prompt window + 3-turn 4-letter stem recall from mycelium-chat.db, credential intake screening, recomposition on firewall retry, and explicit Lichen snapshot import.',
-            launch: 'uvicorn mycelium.api:app --host 127.0.0.1 --port 8000'
+            app: 'Core Chat (mycelium/ · Hub /chat/)',
+            model: 'Any local Ollama model (default: gemma4:12b, reasoning off; live dropdown)',
+            mechanics: '6-exchange window + word-stem and margin-gated ordvec semantic recall from mycelium-chat.db, credential intake screening, firewall recomposition, and explicit Lichen snapshot import.',
+            launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or mycelium.api:app'
         },
         lichen: {
-            app: 'Lichen — Adventure Mode (lichen/)',
-            model: 'Any local Ollama model (default: mistral-nemo:latest)',
-            mechanics: 'Text Adventure and Free Adventure with shared stamina pacing, single-custody containers, native Halcyon checkpoint (lichen.db), two-pass Free Adventure continuity + /review, and snapshot export.',
-            launch: 'uvicorn lichen.api:app --host 127.0.0.1 --port 8000'
+            app: 'Lichen — Adventure Mode (lichen/ · Hub /lichen/)',
+            model: 'Any local Ollama model (default: mistral-nemo:latest; live dropdown)',
+            mechanics: 'Text & Free Adventure with shared Stamina/Cortisol/Dopamine pacing, single-custody containers, deterministic verbatim Journal + ordvec semantic recall, hidden Core-6 inline narrator tags, two-pass continuity + /review, and Halcyon checkpoints.',
+            launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or lichen.api:app'
         },
         muscaria: {
-            app: 'Muscaria — Creative Mode (muscaria/)',
-            model: 'Any local Ollama model (default: mistral-nemo:latest)',
-            mechanics: 'Unbounded creative prose with relaxed lexical friction, recomposition after rejected drafts, and automatic brevity instructions below 30 ATP (refuses at 0 ATP).',
-            launch: 'uvicorn muscaria.api:app --host 127.0.0.1 --port 8000'
+            app: 'Muscaria — Creative Mode (muscaria/ · Hub /muscaria/)',
+            model: 'Any local Ollama model (default: mistral-nemo:latest; vision with gemma4:12b)',
+            mechanics: 'Multi-modal vision (upload or Ctrl+V paste up to 4 images), Halcyon SQLite session persistence (muscaria.db), multi-turn recall, relaxed friction, and ATP brevity pacing.',
+            launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or muscaria.api:app'
         },
         spore: {
-            app: 'Spore — Technical Mode (spore/)',
-            model: 'Any local Ollama model (default: mistral-nemo:latest)',
-            mechanics: 'Strict technical & code generation mode with rigid syntax validation and fixed-prompt retries (vitals stay steady across retry attempts within a turn).',
-            launch: 'uvicorn spore.api:app --host 127.0.0.1 --port 8000'
+            app: 'Spore — Technical Mode (spore/ · Hub /spore/)',
+            model: 'Any local Ollama model (default: mistral-nemo:latest; live dropdown)',
+            mechanics: 'Strict technical & code generation with prose-only code firewall, Halcyon SQLite session persistence (spore.db), multi-turn history + recall, and fixed-prompt retries.',
+            launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or spore.api:app'
         }
     };
 

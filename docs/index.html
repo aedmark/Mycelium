@@ -224,7 +224,7 @@ Pacing: Baseline metabolism. Standard reply budget.</pre>
                 <h2 id="firewall-title">Lexical Firewall &amp; Halcyon Memory</h2>
                 <span class="sys">composer.py · store.py · recall.py</span>
             </div>
-            <p class="copy"><code>ResponseValidator</code> runs <code>prose_only()</code> to mask complete fenced and inline code spans before scanning prose for banned corporate or RLHF tropes. Rejected drafts recompose with updated vitals (up to 3 attempts in Core Chat, Lichen, and Muscaria), while Core Chat screens detected credentials before any model call. Accepted exchanges persist locally in Halcyon SQLite (<code>.db</code>), with 4-letter word-stem recall over the same transcript so deletion is complete.</p>
+            <p class="copy"><code>ResponseValidator</code> runs <code>prose_only()</code> to mask complete fenced and inline code spans before scanning prose for banned corporate or RLHF tropes. Rejected drafts recompose with updated vitals (up to 3 attempts in Core Chat, Lichen, and Muscaria), while Core Chat screens detected credentials before any model call. Accepted exchanges persist locally in Halcyon SQLite (<code>.db</code>), paired with lexical stem recall and derived in-memory <code>ordvec</code> (<code>SignBitmap</code> + 4-bit <code>RankQuant</code>) semantic recall over local Ollama embeddings so deletion remains complete.</p>
 
             <div class="terminal-box">
                 <label class="screen-label" for="firewall-input">Draft under test (prose is checked; backtick code is masked)</label>
@@ -250,15 +250,15 @@ Pacing: Baseline metabolism. Standard reply budget.</pre>
                 <h2 id="quickstart-title">Quickstart &amp; Substrate</h2>
                 <span class="sys">ollama:11434 · uvicorn</span>
             </div>
-            <p class="copy">Run everything locally with Ollama on port <code>11434</code>. Any local Ollama model can power Core Chat or any fruiting body; out of the box, Core Chat defaults to <code>gemma4:12b</code> (with reasoning mode disabled) and the fruiting bodies default to <code>mistral-nemo:latest</code>.</p>
+            <p class="copy">Run everything locally with Ollama on port <code>11434</code>. Boot the unified Hub with <code>uvicorn hub:app</code> for first-run Ollama onboarding, home-directory config (<code>~/.config/mycelium/config.json</code>), and live auto-populated model dropdowns across Core Chat, Lichen, Muscaria (with vision support), and Spore. Add <code>nomic-embed-text</code> for <code>ordvec</code> semantic recall.</p>
 
             <div class="terminal-box">
                 <p class="screen-label">Local terminal / boot sequence</p>
-                <pre class="quickstart-pre"><code># Pull the default models (or any Ollama models you want to test)
+                <pre class="quickstart-pre"><code># Pull any Ollama models you want to run (+ optional embeddings for ordvec recall)
 ollama pull gemma4:12b
-ollama pull mistral-nemo:latest
+ollama pull nomic-embed-text
 pip install -r requirements.txt
-uvicorn mycelium.api:app --host 127.0.0.1 --port 8000</code></pre>
+uvicorn hub:app --host 127.0.0.1 --port 8000</code></pre>
             </div>
 
             <p class="copy" style="margin-top: 1.5rem;">Seed a thought into the mycelial substrate below. Keep the pointer still while hyphae branch toward the four fruiting bodies; sudden agitation shatters the culture and spikes cortisol.</p>

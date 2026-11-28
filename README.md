@@ -13,7 +13,8 @@ The [3x project manual](docs/manual.html) explains behavior, implementation, and
 
 ## Usage
 With Ollama running locally, pull one or more models—for example `ollama pull gemma4:12b` and/or
-`ollama pull mistral-nemo:latest`. Any local Ollama model can power Core Chat or any fruiting body.
+`ollama pull mistral-nemo:latest` (plus `ollama pull nomic-embed-text` for optional `ordvec` semantic recall).
+Any local Ollama model can power Core Chat or any fruiting body.
 Install the Python dependencies with `pip install -r requirements.txt`.
 
 Start the unified Hub with `uvicorn hub:app --host 127.0.0.1 --port 8000` and open
@@ -30,12 +31,18 @@ You can still run any single app standalone—for example:
 In Core Chat, refresh or reconnect to resume the same conversation, including after a server restart.
 **New chat** starts a separate conversation. Use **Saved chats** to reopen an earlier chat or delete it.
 
-In Lichen, choose Text Adventure or Free Adventure in the browser. Both use shared stamina pacing automatically.
-Free Adventure records a deterministic verbatim **Journal** (documents, key dialogue, clues, pacts) alongside
-hidden inline narrator tags and an optional **Show tagged spans** audit toggle in the sidebar.
+In Lichen, choose Text Adventure or Free Adventure in the browser. Both use shared Stamina, Cortisol,
+and Dopamine pacing automatically. Free Adventure records a deterministic verbatim **Journal** (documents,
+key dialogue, clues, pacts) ranked semantically with `ordvec`, alongside hidden inline narrator tags and an
+optional **Show tagged spans** audit toggle in the sidebar.
 Lichen saves the active adventure locally after each turn that changes it. Reopen the same server
 address after a restart to resume your room, inventory, confirmed routes, journal, and recent exchanges.
 Use a separate `LICHEN_DB` path ending in `.db` for a separate adventure.
+
+In **Muscaria** and **Spore**, completed turns and vitals persist locally in `muscaria.db` and `spore.db`
+and resume automatically on refresh or restart (use **New Session** in the sidebar to reset). Muscaria
+supports multi-modal image prompts—click **+ Image** or paste (`Ctrl+V`) up to four PNG, JPEG, WebP, or GIF
+images when running a vision-capable model such as `gemma4:12b`.
 
 To bring a Lichen playthrough into Core Chat, use **Download chat snapshot** at the top of the Lichen terminal once a room is mapped.
 Open Core Chat on a separate port if Lichen is still running. Choose **Attach Lichen snapshot**,

@@ -1,52 +1,47 @@
 # Handoff
 
-_Last updated: 2026-11-27. The proposed BoneAmanita pull list is complete._
+_Last updated: 2026-11-28. Phase 4 (P4-01 through P4-10) is complete._
 
 ## Current state
 
-Core Chat uses Gemma 4 12B with reasoning disabled and resumes saved conversations locally. A question
-older than the six-exchange window is answered from up to three turns in the same saved chat, read out of
-the stored transcript by word overlap, so no index or second copy exists and deleting the chat withdraws
-the memory. An opt-in rewrite gate restates the question when that read finds no turn
-(`MYCELIUM_RECALL_REWRITE=1`); it only widens the words the search accepts. Lichen can attach a read-only
-world snapshot to a conversation.
+The unified Hub (`hub.py`) mounts Core Chat (`/chat/`), Lichen (`/lichen/`), Muscaria (`/muscaria/`), and
+Spore (`/spore/`) under one Uvicorn server with first-run Ollama onboarding, home-directory configuration
+(`~/.config/mycelium/config.json`), per-app env-var overrides, and auto-populated live model dropdowns in
+every sidebar. Core Chat defaults to Gemma 4 12B with reasoning disabled, recalls up to three older turns
+from the same saved chat via word-stem overlap, an opt-in rewrite gate (`MYCELIUM_RECALL_REWRITE=1`), or
+a derived in-memory `ordvec` `VectorIndex` fallback (`mycelium/vector_index.py`), and accepts explicit
+Lichen snapshots.
 
-Lichen's Text Adventure uses structured turns with Mistral Nemo and validates room discovery, routes,
-identity, and handoffs before committing the transcript with the state it changed. Free Adventure keeps
-story notes, character presence, and significant possessions through the same checkpoint, and reads each
-accepted beat a second time for arrivals, departures, revealed names, and spent objects, with
-deterministic checks covering approaches, exits, and self-introductions the prose pins to a speaker.
-Shared stamina pacing applies to both modes, and the launch flag supplies the mode for an older active
-checkpoint during its first upgrade.
+Lichen's Text Adventure and Free Adventure share Stamina, Cortisol, and Dopamine pacing (`P4-10`) and save
+checkpoints in Halcyon (`lichen.db`). Free Adventure writes `narration` before structured updates using
+hidden Core-6 inline narrator tags (`npc`, `item`, `doc`, `quote`, `clue`, `place`) stripped defensively
+before display, records a deterministic verbatim **Journal** ranked semantically with `ordvec`, runs
+deterministic `SCENE_ARRIVAL` / departure / name-reveal checks plus the second-pass continuity reader
+(`/review`), and offers an optional **Show tagged spans** audit toggle in the sidebar.
 
-Both modes seed a premise's handed-over prop and carry packed containers: an item packed into a carried
-container keeps its identity across rooms, a save, and a restart. The snapshot reports what each container
-holds, the sidebar lists it under the container's entry, and a set-down has a proposal in both modes (a
-structured `placement` in Text Adventure, a required custody change in Free Adventure). Play history
-includes the full active log and archived adventures, and the GM receives relevant older notes and turns
-within a fixed context budget. The Last Table recovers the courier's departure and the letter's opening
-from matching action and outcome pairs in older saves.
+Muscaria (`muscaria.db`) and Spore (`spore.db`) persist completed exchanges and vitals in Halcyon with
+multi-turn history/recall, `GET /api/state`, and **New Session** (`POST /api/session/new`). Muscaria also
+supports multi-modal image prompts (`P4-02`, up to 4 validated PNG/JPEG/WebP/GIF uploads or clipboard
+pastes via `OllamaInterface.generate(..., images=...)`). All fruiting bodies run generation off the event
+loop behind `TurnGuard`, enforce low-ATP brevity and zero-ATP refusal, and keep `/rest` recovery intact.
 
-All three fruiting bodies run generation off the event loop. A shared turn guard leases the world to one
-turn at a time: overlapping requests are refused, a turn that outlives its lease cannot commit, and a
-late success or crash restores the world it found. Lichen answers a repeated turn ID with the committed
-reply without charging stamina or replaying the action. Spore and Muscaria charge ATP only for a delivered
-reply: below 30 ATP it carries a brevity instruction, at zero ATP the turn is refused before the model is
-called, and `/rest` restores 45 ATP without touching dopamine or cortisol. An outage or a firewall stop
-refunds the turn.
-
-GitHub's default branch is `main`, and it is the repository's only branch, so a clone starts there and
-nothing waits on a side branch. Gordon confirmed the intentional removal of
-`lichen/The Compass Engine.pdf` during the session wrap-up.
+GitHub's default branch is `main`, and it is the repository's only branch. The static project homepage lives
+at `docs/index.html` alongside the generated 3x manual at `docs/manual.html`.
 
 ## What works
 
-- [OBSERVED] The four package suites passed 244 tests. They cover the structured turn contract including
-  containers and placement, reconciliation of bold mentions, close-up inspection that saves discoveries
-  without repeating the room, the Free Adventure custody record for packed and set-down objects, and the
-  post-turn continuity reader with its deterministic roster and name checks.
-  [Turn tests](../lichen/tests/test_turn.py) · [Story tests](../lichen/tests/test_story.py) ·
-  [Observation tests](../lichen/tests/test_observations.py) · [Core Chat tests](../mycelium/tests/test_chat_api.py)
+- [OBSERVED] The five offline test suites (`mycelium/tests`, `lichen/tests`, `muscaria/tests`, `spore/tests`,
+  and `tests/`) passed 268 tests in 2.91 s with home-directory config and Ollama embeddings isolated by
+  `conftest.py`. [Hub tests](../tests/test_hub.py) · [Vector tests](../mycelium/tests/test_vector_index.py) ·
+  [Journal tests](../lichen/tests/test_journal.py) · [Inline tag tests](../lichen/tests/test_inline_tags.py) ·
+  [Biology pacing tests](../lichen/tests/test_biology_pacing.py)
+- [OBSERVED] Live `gemma4:12b` vision smoke test through `MuscariaEngine.process_input(..., images=[...])`
+  identified a 32×32 emerald-green PNG in 3.02 s with zero firewall rejections.
+- [OBSERVED] Live `nomic-embed-text:latest` `VectorIndex` check (571 ms cold load) ranked the verbatim
+  Letter quote #1 (0.568) for `"what did the warning say about winter?"` with zero lexical overlap.
+- [OBSERVED] Live paired `gemma4:12b` (`think: false`) Cortisol and Dopamine pacing trials on *The Last Table*
+  confirmed tighter tactical urgency at high cortisol (0.75) and richer investigative leads at high dopamine
+  (0.70); results recorded in [LICHEN_TURN_PLAN.md](LICHEN_TURN_PLAN.md).
 - [OBSERVED] A live Muscaria turn at 28 ATP carried the brevity instruction and answered in one
   sentence in 2.18 s; at 0 ATP it refused in 0.00 s with no model call, and `/rest` restored 45 ATP
   without moving dopamine or cortisol.

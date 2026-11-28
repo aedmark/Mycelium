@@ -40,8 +40,8 @@
           "id": "core-chat",
           "title": "Core Chat and saved conversations",
           "what": "Begins on the user's first message. A completed chat can resume after refresh, disconnect, or server restart. New chat preserves prior saved conversations.",
-          "how": "SQLite stores the full completed transcript and vitals. The browser stores opaque chat IDs. Core Chat uses Gemma 4 12B with reasoning mode disabled. Each model prompt includes the current message and up to six prior exchanges. A question that reaches further back draws up to three older turns from the same saved chat, and deleting that chat withdraws them. Reconnect fetches the committed transcript.",
-          "why": "The retention decision makes starting over deliberate and keeps the full transcript available independently of the prompt window. Reading the one stored copy keeps a memory owned by its chat and makes deletion complete.",
+          "how": "SQLite stores the full completed transcript and vitals. The browser stores opaque chat IDs. Core Chat defaults to Gemma 4 12B with reasoning mode disabled and supports live model switching. Each model prompt includes the current message and up to six prior exchanges. A question that reaches further back draws up to three older turns from the same saved chat via word-stem overlap and a margin-gated in-memory ordvec VectorIndex fallback, and deleting that chat withdraws them completely.",
+          "why": "The retention decision makes starting over deliberate and keeps the full transcript available independently of the prompt window. Reading the one stored copy with derived in-memory vectors keeps a memory owned by its chat and makes deletion complete.",
           "why_basis": "recorded",
           "evidence": [
             {"label": "Retention decision", "target": "docs/DECISIONS.md#q-001-conversation-retention-and-credential-handling-2026-11-26-decided-for-p4-03", "kind": "decision"},
@@ -50,6 +50,7 @@
             {"label": "Recovery checks", "target": "mycelium/tests/test_chat_api.py", "kind": "test"},
             {"label": "Recall decision", "target": "docs/DECISIONS.md#d-008-recall-a-memory-from-the-chat-that-recorded-it-2026-11-27-accepted", "kind": "decision"},
             {"label": "Recall trial", "target": "docs/archive/RECALL_RESULTS.md", "kind": "document"},
+            {"label": "Vector index", "target": "mycelium/vector_index.py", "kind": "source"},
             {"label": "Recall checks", "target": "mycelium/tests/test_recall.py", "kind": "test"}
           ],
           "related": ["chat-intake", "semantic-physics", "lichen-snapshot"]
@@ -57,11 +58,11 @@
         {
           "id": "fruiting-bodies",
           "title": "Lichen, Muscaria, and Spore",
-          "what": "Lichen provides adventure play, Muscaria provides creative conversation, and Spore provides technical conversation.",
-          "how": "Each fruiting body exposes a separate FastAPI entry point and owns its prompts, validation rules, and turn loop. Lichen handles commands, inventory, and rooms, and both play modes pack, carry, and set down items under one custody rule. Its native checkpoint restores the active adventure and its saved transcript after restart.",
+          "what": "Lichen provides adventure play, Muscaria provides creative conversation with multi-modal vision, and Spore provides technical conversation.",
+          "how": "Each fruiting body exposes a FastAPI entry point (also mounted under hub.py) and owns its prompts, validation rules, and turn loop. Lichen handles commands, inventory, rooms, verbatim Journal, inline tags, and shared Stamina/Cortisol/Dopamine pacing. Muscaria and Spore persist session exchanges and vitals in Halcyon SQLite with New Session reset, and Muscaria forwards up to four validated base64 images per turn to vision-capable Ollama models.",
           "why": "The established dependency direction keeps the core independent. Proposed context sharing preserves each app's authority over its internal state.",
           "why_basis": "recorded",
-          "evidence": ["docs/INVARIANTS.md", "docs/DECISIONS.md", "lichen/engine.py", "lichen/checkpoint.py", "muscaria/engine.py", "spore/engine.py"],
+          "evidence": ["docs/INVARIANTS.md", "docs/DECISIONS.md", "hub.py", "lichen/engine.py", "lichen/checkpoint.py", "muscaria/engine.py", "muscaria/api.py", "spore/engine.py", "spore/api.py"],
           "related": ["core-boundary", "conversation-comparison", "lichen-snapshot"]
         },
         {

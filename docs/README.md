@@ -29,6 +29,7 @@ under the [MIT license](../tools/three_x/LICENSE).
 | Document | Primary audience | Owns | Does not own |
 | --- | --- | --- | --- |
 | `../README.md` | Users and newcomers | Purpose, quick start, public entry points | Internal workflow or session state |
+| [Static homepage](index.html) | Users and newcomers | Interactive overview of core physics, fruiting bodies, firewall, and quickstart | Canonical architecture or decision logs |
 | `../AGENTS.md` | Coding agents and maintainers | Standing working rules and repository conventions | Feature history or design rationale |
 | `../ROADMAP.md` | Maintainers and contributors | Planned scope and status | Detailed implementation notes |
 | [3x manual source](mycelium.manual.json) | Users and maintainers | Evidence-linked What, How, and Why overview | Canonical detailed records |
