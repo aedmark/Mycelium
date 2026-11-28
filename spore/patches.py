@@ -127,6 +127,9 @@ class PatchStager:
                 f"Target snippet matched {occurrences} times in '{proposal.path}'; provide more context."
             )
 
+        if proposal.old_text == proposal.new_text:
+            raise SandboxViolation("Proposed patch makes no textual changes and was not staged.")
+
         updated = original.replace(proposal.old_text, proposal.new_text, 1)
         rel_str = str(target.relative_to(self.sandbox.root))
         diff_lines = list(

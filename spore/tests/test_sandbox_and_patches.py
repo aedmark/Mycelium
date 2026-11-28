@@ -57,15 +57,19 @@ def test_sandbox_blocks_traversal_symlink_escape_and_secret_files(tmp_path):
     with pytest.raises(SandboxViolation):
         sb.read_file("escape_link.txt")
 
-    # Secret files, DBs, and .git internals are blocked.
-    for blocked in (".env", "private.pem", "local.db", ".git/config"):
-        with pytest.raises(SandboxViolation):
+    # Secret files, DBs, and protected dot-dirs are blocked (even if non-existent, without probing existence).
+    (repo / ".aws").mkdir()
+    (repo / ".aws" / "credentials").write_text("[default]\naws_secret_access_key=abc\n", encoding="utf-8")
+    for blocked in (".env", ".env.nonexistent", "private.pem", "local.db", ".git/config", ".aws/credentials"):
+        with pytest.raises(SandboxViolation, match="Access denied"):
             sb.read_file(blocked)
+    with pytest.raises(SandboxViolation, match="Access denied"):
+        sb.list_dir(".aws")
 
-    # /ls hides secret files, DBs, .git, and escaping symlinks.
+    # /ls hides secret files, DBs, .git, .aws, and escaping symlinks.
     listing = sb.list_dir(".")
     assert "app.py" in listing
-    for hidden in (".env", "private.pem", "local.db", "escape_link.txt", ".git"):
+    for hidden in (".env", "private.pem", "local.db", "escape_link.txt", ".git", ".aws"):
         assert hidden not in listing
 
     # In-file credentials are redacted in /read and /grep.
@@ -159,8 +163,10 @@ def test_staged_patch_zero_unconfirmed_writes_confirm_discard_and_rollback(tmp_p
     diff_out = engine.process_input("/git diff app.py")
     assert "+    return a + b" in diff_out
 
-    # 5. Stale-file protection & credential refusal in PatchStager.
+    # 5. Stale-file protection, no-op refusal & credential refusal in PatchStager.
     stager = PatchStager(WorkspaceSandbox(repo))
+    with pytest.raises(SandboxViolation, match="no textual changes"):
+        stager.stage(PatchProposal(path="app.py", old_text="return a + b", new_text="return a + b"))
     stager.stage(PatchProposal(path="app.py", old_text="return a + b", new_text="return a + b + 0"))
     app_file.write_text(app_file.read_text(encoding="utf-8") + "\n# external edit\n", encoding="utf-8")
     stale = stager.apply_staged()

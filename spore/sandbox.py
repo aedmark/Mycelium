@@ -41,6 +41,29 @@ IGNORED_DIRS = frozenset({
     ".tox",
     "dist",
     "build",
+    ".aws",
+    ".ssh",
+    ".gnupg",
+    ".kube",
+    ".gcloud",
+    ".azure",
+    ".docker",
+    ".idea",
+    ".vscode",
+    ".agents",
+    ".codex",
+    ".freebuff",
+})
+
+BLOCKED_DIRS = frozenset({
+    ".git",
+    ".aws",
+    ".ssh",
+    ".gnupg",
+    ".kube",
+    ".gcloud",
+    ".azure",
+    ".docker",
 })
 
 BLOCKED_BASENAME_PATTERNS: tuple[str, ...] = (
@@ -134,7 +157,14 @@ class WorkspaceSandbox:
         if candidate_input.is_absolute():
             raise SandboxViolation("Absolute paths are not allowed inside the Spore workspace sandbox.")
 
-        # Walk path parts before resolution to block `.git` or secret names explicitly.
+        # Screen raw path components before touching the filesystem so protected names
+        # (e.g. `.env`, `.aws`, `.git`) are refused without leaking whether they exist.
+        for part in candidate_input.parts:
+            if part in BLOCKED_DIRS:
+                raise SandboxViolation(f"Access denied: '{part}' is a protected directory.")
+            if _is_blocked_name(part):
+                raise SandboxViolation(f"Access denied: '{part}' matches a protected credential or database pattern.")
+
         raw_joined = self.root / candidate_input
         try:
             resolved = raw_joined.resolve(strict=True)
@@ -144,20 +174,16 @@ class WorkspaceSandbox:
         if not resolved.is_relative_to(self.root):
             raise SandboxViolation(f"Access denied: '{rel_path}' resolves outside the workspace root.")
 
-        # Check every relative path component from root to target for blocked dirs or secret files.
+        # Re-check resolved components in case a benign symlink pointed into a blocked dir or secret file.
         rel = resolved.relative_to(self.root)
         for idx, part in enumerate(rel.parts):
             is_last = idx == len(rel.parts) - 1
-            if part == ".git":
-                raise SandboxViolation("Access denied: .git internals cannot be inspected directly.")
+            if part in BLOCKED_DIRS:
+                raise SandboxViolation(f"Access denied: '{part}' is a protected directory.")
             if not is_last and part in IGNORED_DIRS:
                 raise SandboxViolation(f"Access denied: directory '{part}' is excluded from sandbox inspection.")
             if _is_blocked_name(part):
                 raise SandboxViolation(f"Access denied: '{part}' matches a protected credential or database pattern.")
-
-        # Also check the un-resolved link name itself (blocks symlinks named `.env` pointing elsewhere).
-        if _is_blocked_name(raw_joined.name):
-            raise SandboxViolation(f"Access denied: '{raw_joined.name}' matches a protected pattern.")
 
         if resolved.is_dir() and not allow_dir:
             raise SandboxViolation(f"'{rel_path}' is a directory. Use /ls {rel_path} to list it.")
