@@ -258,3 +258,26 @@ Wired the rewrite gate behind an opt-in flag.
 - The gate now asks only after the word read comes back empty. Skipping the redundant call keeps 33 of the
   34 paraphrases the miss-only arm of the earlier trial kept, rather than 34, and spends nothing on the
   questions the word read already answers.
+
+### Session 17 (2026-11-27)
+
+Spread the rewrite gate's bound over the whole older history.
+
+- Session 16's stale finding — a sixty-turn chat paying for a `NONE` because the rewrite prompt took the
+  newest forty older turns — is fixed by sampling forty turns evenly across the whole history, keeping both
+  ends. `REWRITE_TURNS_LIMIT` still bounds the prompt at forty turns; only which turns fill it changed, so
+  the measured cost per call does not move.
+- Recall's own read was never truncated, so this closes the one place a long chat could hide its oldest
+  fact. Verified deterministically: on the measured chat's fifty-four older turns, turns 1, 2 and 54 all
+  appear while the prompt stays at forty lines.
+- Re-ran the sixty-exchange measurement: gate off 0.79 s, gate on 0.76 s, paired −0.04 s. The rewrite
+  answered "The sill above the sink faces east." on 8 of 8 turns and evidence appeared every time, where
+  the tail-only prompt had returned `NONE` for 0.47 s. The answer call fell from 0.79 s to 0.38 s because
+  the gate-off arm wrote a denial, so this is not a general speedup — a short answer still pays the 0.37 s
+  rewrite. [After the spread](RECALL_RESULTS.md#the-sixty-turn-chat-after-the-spread)
+- [OBSERVED] The tax case, a landlord's phone number no turn holds: gate off 0.49 s, gate on 1.03 s, +0.50 s
+  paired and slower in 8 of 8. The rewrite answered `NONE` every time at 0.22–0.25 s, and both arms denied
+  the fact; the answer call was 0.30 s slower on a 116-versus-74-character reply, so about 0.23 s of the
+  delta is the call itself. [The tax](RECALL_RESULTS.md#the-tax-a-question-with-no-answer-in-the-transcript)
+- The offline suite reported 180 passed, with the bounded-prompt test now asserting that both ends survive
+  the bound.

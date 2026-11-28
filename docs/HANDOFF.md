@@ -42,9 +42,9 @@ an attached snapshot as separate fictional context. An opt-in rewrite gate resta
 transcript's own words when that read finds no turn (`MYCELIUM_RECALL_REWRITE=1`); it widens the words the
 search accepts and nothing else, and stays off by default because it spends a model call.
 
-GitHub's remote HEAD is `master`, which now points at the same commit as `main`; the older feature branches
-were retired once their commits were confirmed in `main`. Gordon confirmed the intentional removal of
-`lichen/The Compass Engine.pdf` during the session wrap-up.
+GitHub's default branch is `main`, and the legacy `master` branch mirrors it at the same commit;
+the older feature branches were retired once their commits were confirmed in `main`. Gordon
+confirmed the intentional removal of `lichen/The Compass Engine.pdf` during the session wrap-up.
 
 ## What works
 
@@ -53,6 +53,9 @@ were retired once their commits were confirmed in `main`. Gordon confirmed the i
   without repeating the room, and the Free Adventure custody record for packed and set-down objects.
   [Turn tests](../lichen/tests/test_turn.py) · [Story tests](../lichen/tests/test_story.py) ·
   [Core Chat tests](../mycelium/tests/test_chat_api.py)
+- [OBSERVED] A live Muscaria turn at 28 ATP carried the brevity instruction and answered in one
+  sentence in 2.18 s; at 0 ATP it refused in 0.00 s with no model call, and `/rest` restored 45 ATP
+  without moving dopamine or cortisol.
 - [OBSERVED] In the two-server snapshot check, Lichen exported Hall as the current room. Core Chat restarted
   and answered that the Brass Key was picked up in Workshop.
 - [OBSERVED] A Lichen HTTP restart recovered Hall, recent dialogue, the Workshop pickup, and the south
@@ -84,29 +87,6 @@ were retired once their commits were confirmed in `main`. Gordon confirmed the i
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 17 (2026-11-27)
-
-Spread the rewrite gate's bound over the whole older history.
-
-- Session 16's stale finding — a sixty-turn chat paying for a `NONE` because the rewrite prompt took the
-  newest forty older turns — is fixed by sampling forty turns evenly across the whole history, keeping both
-  ends. `REWRITE_TURNS_LIMIT` still bounds the prompt at forty turns; only which turns fill it changed, so
-  the measured cost per call does not move.
-- Recall's own read was never truncated, so this closes the one place a long chat could hide its oldest
-  fact. Verified deterministically: on the measured chat's fifty-four older turns, turns 1, 2 and 54 all
-  appear while the prompt stays at forty lines.
-- Re-ran the sixty-exchange measurement: gate off 0.79 s, gate on 0.76 s, paired −0.04 s. The rewrite
-  answered "The sill above the sink faces east." on 8 of 8 turns and evidence appeared every time, where
-  the tail-only prompt had returned `NONE` for 0.47 s. The answer call fell from 0.79 s to 0.38 s because
-  the gate-off arm wrote a denial, so this is not a general speedup — a short answer still pays the 0.37 s
-  rewrite. [After the spread](archive/RECALL_RESULTS.md#the-sixty-turn-chat-after-the-spread)
-- [OBSERVED] The tax case, a landlord's phone number no turn holds: gate off 0.49 s, gate on 1.03 s, +0.50 s
-  paired and slower in 8 of 8. The rewrite answered `NONE` every time at 0.22–0.25 s, and both arms denied
-  the fact; the answer call was 0.30 s slower on a 116-versus-74-character reply, so about 0.23 s of the
-  delta is the call itself. [The tax](archive/RECALL_RESULTS.md#the-tax-a-question-with-no-answer-in-the-transcript)
-- The offline suite reported 180 passed, with the bounded-prompt test now asserting that both ends survive
-  the bound.
 
 ### Session 18 (2026-11-27)
 
@@ -282,3 +262,17 @@ Brought the records up to date and released the accumulated work.
 - D-009 now points at D-012, which removed its placement limit, and the 3x manual's fruiting-body entry
   records the shared custody rule; the manual was regenerated.
 - The four offline suites reported 230 passed, and the documentation and manual checks reported clean.
+
+### Session 27 (2026-11-27)
+
+Switched the default branch and verified the stamina thresholds on the live HTTP path.
+
+- GitHub's default branch is now `main` (`gh repo edit --default-branch main`). `refs/heads/main` is the
+  remote HEAD and `master` mirrors it at the same commit, so a clone starts on `main`.
+- [OBSERVED] Muscaria through its HTTP route at 28 ATP answered in 2.18 s with one model call, carried the
+  brevity instruction in its prompt, and delivered a one-sentence reply. Stamina fell from 28.0 to 26.8 and
+  dopamine and cortisol stayed at 0.8 and 0.05.
+- [OBSERVED] At 0 ATP the same route returned the exhaustion message in 0.00 s with no model call. A
+  `/rest` message then restored 45.0 ATP while both chemistry values were unchanged.
+- No engine code changed, so the offline suites were not rerun for this check; the live run used a temporary
+  `muscaria-live-check.db` that was removed afterwards. The last suite run reported 230 passed.
