@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Phase 7 UX & Packaging Polish (`P7-01`, `P7-02`):** Added `pyproject.toml` and `mycelium/cli.py` providing the one-command `mycelium` CLI (`mycelium [--workspace .]`, `mycelium doctor`, `mycelium core|lichen|muscaria|spore`); added a shared XSS-safe Markdown & code-block Copy renderer (`mycelium/static/safe_markdown.js` served at `GET /api/ui/safe_markdown.js`, zero `innerHTML`, literal HTML preserved) and live waiting indicators across Core Chat, Muscaria, and Spore; roadmapped Phase 8 (Lichen graduation & campaign slots) and Phase 9 (Spore developer loop).
+
 ## 0.3.0 (2026-11-28)
 
 Phase 5.4 (Memory Zones & Sūtra Consolidation), Phase 6 (Spore Sandboxed Workspace Tooling & Staged Patches with Auto-Rollback), live-trial hardening across Core Chat, Lichen, and Spore, and fresh-clone documentation polish.

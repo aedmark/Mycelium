@@ -14,6 +14,16 @@
         .fill { height: 100%; transition: width 0.3s; }
         h3 { color: #ff9900; letter-spacing: 2px; text-transform: uppercase; border-bottom: 2px dashed #00ffff; padding-bottom: 10px;}
         .prompt { color: #ff9900; font-weight: bold; }
+        .md-p { margin: 0 0 8px 0; }
+        .md-p:last-child { margin-bottom: 0; }
+        .md-h { font-weight: bold; color: #ff9900; margin: 8px 0 4px 0; }
+        .md-inline-code { background: #002233; border: 1px solid #007788; padding: 1px 4px; color: #aaffff; }
+        .md-code-wrap { margin: 8px 0; border: 1px solid #00ffff; background: #000b12; }
+        .md-code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; background: #001f2e; border-bottom: 1px solid #007788; font-size: 0.8em; color: #ff9900; }
+        .md-copy-btn { background: #00111a; border: 1px solid #00ffff; color: #00ffff; padding: 2px 8px; font: inherit; cursor: pointer; text-transform: uppercase; }
+        .md-copy-btn:hover { background: #003344; }
+        .md-code-pre { margin: 0; padding: 10px; overflow-x: auto; white-space: pre; color: #e0ffff; }
+        .busy-line { color: #66bbbb; margin-top: 1em; }
     </style>
 </head>
 <body>
@@ -46,6 +56,7 @@
             <input type="text" id="inp" autofocus autocomplete="off" spellcheck="false">
         </div>
     </div>
+    <script src="api/ui/safe_markdown.js"></script>
     <script>
         const inp = document.getElementById('inp');
         const out = document.getElementById('output');
@@ -79,33 +90,47 @@
             document.getElementById('v-drag').innerText = vitals.drag.toFixed(2);
         }
 
-        // Prompts and replies carry code and markup. Render them as text so a fenced
-        // HTML sample reaches the terminal verbatim instead of becoming live elements.
-        function appendLine(text, color) {
+        // Prompts stay literal; replies render via XSS-safe DOM builders (never innerHTML)
+        // so fenced code blocks keep exact indentation and literal HTML tags intact.
+        function appendLine(text, color, markdown = false) {
             const line = document.createElement('div');
-            line.textContent = text;
             line.style.marginTop = '1em';
             if (color) line.style.color = color;
+            if (markdown && typeof window.renderSafeMarkdown === 'function') {
+                window.renderSafeMarkdown(line, text);
+            } else {
+                line.textContent = text;
+            }
             out.appendChild(line);
+            return line;
         }
         inp.addEventListener('keypress', async (e) => {
             if (e.key === 'Enter' && inp.value) {
                 const text = inp.value; inp.value = '';
-                appendLine(`root@spore:~$ ${text}`, '#ff9900');
+                appendLine(`root@spore:~$ ${text}`, '#ff9900', false);
+                const waiting = document.createElement('div');
+                waiting.className = 'busy-line';
+                waiting.textContent = '[kernel executing...]';
+                out.appendChild(waiting);
                 out.scrollTop = out.scrollHeight;
-                const res = await fetch('api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text})});
-                if (!res.ok) {
-                    const problem = await res.json().catch(() => ({}));
-                    inp.value = text;
-                    appendLine(`[API Error] ${problem.error ?? 'The turn request failed.'}`, '#ff3333');
+                try {
+                    const res = await fetch('api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text})});
+                    waiting.remove();
+                    if (!res.ok) {
+                        const problem = await res.json().catch(() => ({}));
+                        inp.value = text;
+                        appendLine(`[API Error] ${problem.error ?? 'The turn request failed.'}`, '#ff3333', false);
+                        out.scrollTop = out.scrollHeight;
+                        return;
+                    }
+                    const data = await res.json();
+                    appendLine(data.response, null, true);
                     out.scrollTop = out.scrollHeight;
-                    return;
+                    updateVitals(data.vitals);
+                    if (data.workspace) updateWorkspace(data.workspace);
+                } finally {
+                    waiting.remove();
                 }
-                const data = await res.json();
-                appendLine(data.response);
-                out.scrollTop = out.scrollHeight;
-                updateVitals(data.vitals);
-                if (data.workspace) updateWorkspace(data.workspace);
             }
         });
 
@@ -128,8 +153,8 @@
                 if (data.exchanges && data.exchanges.length) {
                     out.textContent = '';
                     for (const [u, r] of data.exchanges) {
-                        appendLine(`root@spore:~$ ${u}`, '#ff9900');
-                        appendLine(r);
+                        appendLine(`root@spore:~$ ${u}`, '#ff9900', false);
+                        appendLine(r, null, true);
                     }
                     out.scrollTop = out.scrollHeight;
                 }

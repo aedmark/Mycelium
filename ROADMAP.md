@@ -47,6 +47,21 @@ Goal: Give Spore strictly bounded, auditable local repository inspection without
 - [x] P6-01 Sandboxed read-only workspace tooling for Spore — `spore/sandbox.py` (`WorkspaceSandbox`) jails `/ls`, `/read`, `/grep`, `/git status`, `/git diff`, and `/context clear` inside `SPORE_WORKSPACE`, blocking traversal, symlink escapes, `.git/` internals, `.env*`, private keys, and `.db` files, while redacting credential shapes and feeding inspected snippets into the next turn's prompt.
 - [x] P6-02 Opt-in staged patch workflow for Spore — `spore/patches.py` (`PatchStager`) proposes strict JSON surgical patches via `/patch`, previews unified diffs strictly in memory with zero unconfirmed disk mutations, verifies SHA-256 base hash on `/confirm`, and automatically rolls back original bytes on verification failure (`verify_fn` or allowlisted `SPORE_VERIFY_CMD`).
 
+## Phase 7: UX & Packaging Polish (Completed)
+Goal: Make first-run setup one command and render replies cleanly across all web UIs without sacrificing literal HTML/XSS safety.
+- [x] P7-01 Shared XSS-safe Markdown & code-block Copy renderer (`mycelium/static/safe_markdown.js`, served at `GET /api/ui/safe_markdown.js`) wired into Core Chat, Muscaria, and Spore — builds DOM strictly with `createElement`/`createTextNode` (zero `innerHTML`, literal HTML tags preserved), adds syntax-styled fenced blocks with one-click Copy, and shows live waiting indicators while a turn runs.
+- [x] P7-02 One-command `mycelium` CLI launcher (`pyproject.toml`, `mycelium/cli.py`) — `pip install -e .` provides `mycelium [--workspace .] [--port 8000]`, `mycelium doctor [--no-probe]`, and standalone shortcuts (`mycelium core|lichen|muscaria|spore`) while keeping `mycelium/` free of fruiting-body imports (`INV-001`).
+
+## Phase 8: Lichen Graduation & Campaign Slots (Planned)
+Goal: Graduate Free Adventure out of preview and make multi-campaign play effortless in the browser.
+- [ ] P8-01 Graduate Free Adventure out of preview — verify live custom-premise play end-to-end (including packing and setting down a narrator-introduced object) and confirm zero unresolved draft stalls. Evidence: recorded live transcript and offline regression coverage.
+- [ ] P8-02 Named campaign slots & sidebar Scene Map — switch between saved Lichen adventures in the UI without restarting with `LICHEN_DB`, and display a compact Scene Map of visited locations, confirmed exits, and last-seen NPC positions. Evidence: offline campaign-switch persistence tests and UI verification.
+
+## Phase 9: Spore Developer Loop (Planned)
+Goal: Close the inspect → patch → verify loop inside Spore's workspace jail without opening an arbitrary shell.
+- [ ] P9-01 Jailed `/test [args]` runner inside `SPORE_WORKSPACE` — execute only allowlisted verification binaries (`pytest`, `ruff`, `mypy`, `node`, `cargo`, `go`) with `shell=False`, redact output, and attach failure tails to Spore's inspected context buffer. Evidence: offline allowlist/shell-injection refusal tests and live failure-capture check.
+- [ ] P9-02 Multi-file atomic patch sets — extend `PatchStager` to stage edits across multiple files, preview one combined unified diff, and apply or roll back all modified files atomically if verification fails. Evidence: offline multi-file rollback fixtures verifying byte-exact restoration across all touched files.
+
 ## Proposed BoneAmanita pulls
 
 This is a discussion draft. The order below expresses dependencies and recommendations. P4-10 remains active. The existing [decisions](docs/DECISIONS.md) record which contracts the maintainer has accepted.

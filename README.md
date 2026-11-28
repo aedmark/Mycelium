@@ -16,26 +16,23 @@ The extracted biological core and its specialized fruiting bodies, grown from th
 Requires **Python 3.10+** and a local **[Ollama](https://ollama.com/)** instance listening on port `11434`.
 
 ```sh
-# 1. Create and activate a virtual environment, then install dependencies
+# 1. Create and activate a virtual environment, then install editable package + CLI
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -e .
 
 # 2. Pull a local chat/vision model (+ optional embedding model for ordvec semantic recall)
 ollama pull gemma4:12b
 ollama pull nomic-embed-text
 
 # 3. Verify your local setup (Python, packages, SQLite, Ollama, models, embeddings)
-python -m mycelium.doctor
+mycelium doctor
 
-# 4. Boot the Unified Hub (all 4 apps under one local server)
-uvicorn hub:app --host 127.0.0.1 --port 8000
+# 4. Boot the Unified Hub (all 4 apps under one local server; add --workspace . for Spore sandbox)
+mycelium --workspace .
 ```
 
-> **Tip — Enabling Spore's local workspace sandbox:** Prefix `SPORE_WORKSPACE=.` *before* the command (never after `python -m`):
-> ```sh
-> SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 8000
-> ```
+*(You can also install with `pip install -r requirements.txt` and run `uvicorn hub:app --host 127.0.0.1 --port 8000` directly, or launch any single mode via `mycelium core`, `mycelium lichen`, `mycelium muscaria`, or `mycelium spore`.)*
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). On first launch, the Hub checks Ollama, lets you assign installed models per app (check **Disable reasoning (`think: false`)** for Gemma 4), and saves your choices to `~/.config/mycelium/config.json`. You can switch models live from any app's sidebar dropdown, override via env vars (`MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`), or inspect health anytime via **Diagnostics** in the Hub topbar.
 

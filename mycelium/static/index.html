@@ -18,6 +18,16 @@
         input { background: #111; border: 1px solid #444; color: #fff; padding: 10px; width: 100%; box-sizing: border-box; font-family: monospace;}
         .bar { height: 10px; background: #333; margin: 5px 0 15px 0; }
         .fill { height: 100%; transition: width 0.3s; }
+        .turn-user { color: #82c995; margin-top: 14px; white-space: pre-wrap; }
+        .turn-assistant { margin-top: 6px; line-height: 1.5; }
+        .md-p { margin: 0 0 8px 0; }
+        .md-p:last-child { margin-bottom: 0; }
+        .md-h { font-weight: bold; color: #fff; margin: 8px 0 4px 0; }
+        .md-inline-code { background: #1a1a1a; border: 1px solid #333; padding: 1px 4px; border-radius: 3px; color: #9ee6b2; }
+        .md-code-wrap { margin: 8px 0; border: 1px solid #444; background: #0a0a0a; }
+        .md-code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; background: #161616; border-bottom: 1px solid #333; font-size: 0.8em; color: #aaa; }
+        .md-copy-btn { padding: 2px 8px; font-size: 0.85em; cursor: pointer; }
+        .md-code-pre { margin: 0; padding: 10px; overflow-x: auto; white-space: pre; }
     </style>
 </head>
 <body>
@@ -68,6 +78,7 @@
             <button id="new-chat" type="button">New chat</button>
         </form>
     </div>
+    <script src="api/ui/safe_markdown.js"></script>
     <script>
         const inp = document.getElementById('inp');
         const out = document.getElementById('output');
@@ -202,7 +213,17 @@
         }
 
         function appendExchange(user, assistant) {
-            out.append((out.textContent ? '\n\n' : '') + '> ' + user + '\n\n' + assistant);
+            const uEl = document.createElement('div');
+            uEl.className = 'turn-user';
+            uEl.textContent = '> ' + user;
+            const aEl = document.createElement('div');
+            aEl.className = 'turn-assistant';
+            if (typeof window.renderSafeMarkdown === 'function') {
+                window.renderSafeMarkdown(aEl, assistant);
+            } else {
+                aEl.textContent = assistant;
+            }
+            out.append(uEl, aEl);
         }
 
         async function restoreChat(afterDisconnect = false) {

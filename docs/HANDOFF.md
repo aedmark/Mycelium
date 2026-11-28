@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-11-28. Release `v0.3.0` ships Phase 4 (P4-01–P4-10), Phase 5 (P5-01–P5-04), and Phase 6 (P6-01–P6-02)._
+_Last updated: 2026-11-28. Release `v0.3.0` is tagged; Phase 7 (`P7-01`, `P7-02`) polish landed on `main`, with Phases 8–9 roadmapped._
 
 ## Current state
 
@@ -25,21 +25,22 @@ steering micro-tags, soft-crime salvage, and multi-modal image prompts (`P4-02`)
 the `POINT_OF_NO_RETURN` `/confirm` gate for irreversible commands and code-fence-safe low-ATP trimming. All
 four apps expose `GET /api/diag`, and `python -m mycelium.doctor` checks local substrate readiness.
 
-GitHub's default branch is `main`, and it is the repository's only branch. Release `v0.3.0` is tagged
-on `main` covering `P5-04` (Memory Zones & Sūtra Consolidation), Phase 6 (`P6-01` jailed `SPORE_WORKSPACE`
-read-only `/ls`, `/read`, `/grep`, `/git status`, `/git diff` and `P6-02` `/patch` → `/confirm` staged
-patch workflow with automatic rollback), live-trial hardening, and newcomer documentation polish.
+GitHub's default branch is `main`, and it is the repository's only branch. Release `v0.3.0` is tagged,
+and Phase 7 UX/packaging polish (`pyproject.toml`, `mycelium/cli.py` one-command `mycelium` CLI, shared
+XSS-safe `safe_markdown.js` renderer with one-click code Copy + live waiting indicators across Core Chat,
+Muscaria, and Spore) is now on `main`. Phase 8 (Lichen graduation & campaign slots) and Phase 9 (Spore
+`/test` runner & multi-file atomic patch sets) are queued in `ROADMAP.md`.
 
 ## What works
 
 - [OBSERVED] The five offline test suites (`mycelium/tests`, `lichen/tests`, `muscaria/tests`, `spore/tests`,
-  and `tests/`) passed 292 tests in 3.14 s with home-directory config and Ollama embeddings isolated by
-  `conftest.py`, including Phase 5 core (`mycelium/tests/test_phase5_core.py`), Memory Zones
-  (`mycelium/tests/test_memory_zones.py`), fruiting-body/Hub (`tests/test_phase5_fruiting.py`), and Spore
-  sandbox/patch rollback (`spore/tests/test_sandbox_and_patches.py`) suites.
+  and `tests/`) passed 294 tests with home-directory config and Ollama embeddings isolated by `conftest.py`,
+  including Phase 7 CLI & safe-renderer checks (`mycelium/tests/test_cli_and_ui.py`), Spore sandbox/patch
+  rollback (`spore/tests/test_sandbox_and_patches.py`), Memory Zones (`mycelium/tests/test_memory_zones.py`),
+  and Phase 5 core (`mycelium/tests/test_phase5_core.py`).
+  [CLI & UI tests](../mycelium/tests/test_cli_and_ui.py) ·
   [Spore sandbox tests](../spore/tests/test_sandbox_and_patches.py) ·
   [Memory zone tests](../mycelium/tests/test_memory_zones.py) ·
-  [Phase 5 core tests](../mycelium/tests/test_phase5_core.py) ·
   [Hub tests](../tests/test_hub.py)
 - [OBSERVED] Live `gemma4:12b` trial across Core Chat, Muscaria, and Spore verified `/checkin`, credential
   intake, long-window recall, Muscaria exploratory/directive posture + `[!r]`/`[!k]`/`[!l]`/`[!s]` steering

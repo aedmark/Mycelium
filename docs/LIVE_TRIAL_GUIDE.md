@@ -11,7 +11,7 @@ If you just cloned the repository:
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -e .
 ollama pull gemma4:12b
 ollama pull nomic-embed-text
 ```
@@ -19,7 +19,7 @@ ollama pull nomic-embed-text
 Confirm Python, packages, SQLite permissions, Ollama reachability, chat model, and embeddings in one command:
 
 ```sh
-python -m mycelium.doctor
+mycelium doctor
 ```
 
 **What to look for:** Every check prints `[OK  ]`, including:
@@ -34,10 +34,10 @@ python -m mycelium.doctor
 Start all four apps behind one local Uvicorn server (with Spore's read-only/staged workspace sandbox pointed at this repo):
 
 ```sh
-SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 8000
+mycelium --workspace .
 ```
 
-*(If running without activating the venv, put the env var **before** the binary: `SPORE_WORKSPACE=. .venv/bin/uvicorn hub:app --host 127.0.0.1 --port 8000`.)*
+*(Without editable install, run `SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 8000` with the env var **before** the binary.)*
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
 

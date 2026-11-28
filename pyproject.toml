@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mycelium-network"
+version = "0.3.0"
+description = "Biological AI core (semantic drag, ATP, neurochemistry, SomaticBudget, Halcyon memory) and specialized fruiting bodies (Lichen, Muscaria, Spore)."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic",
+    "pyyaml",
+    "numpy",
+    "ordvec>=0.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]
+
+[project.scripts]
+mycelium = "mycelium.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["mycelium*", "lichen*", "muscaria*", "spore*"]
+
+[tool.setuptools]
+py-modules = ["hub"]
+
+[tool.setuptools.package-data]
+mycelium = ["lore/*", "static/*"]
+lichen = ["lore/*", "static/*"]
+muscaria = ["lore/*", "static/*"]
+spore = ["lore/*", "static/*"]

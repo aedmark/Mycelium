@@ -22,6 +22,15 @@
         .thumb-rm { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #ff99ff; background: #1a051a; color: #ff99ff; font-size: 12px; line-height: 14px; cursor: pointer; padding: 0; }
         .msg-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
         .msg-thumbs img { height: 96px; max-width: 180px; object-fit: cover; border: 1px solid #660066; border-radius: 4px; }
+        .md-p { margin: 0 0 10px 0; }
+        .md-p:last-child { margin-bottom: 0; }
+        .md-h { font-weight: bold; color: #ff99ff; margin: 10px 0 4px 0; }
+        .md-inline-code { font-family: monospace; background: #260726; border: 1px solid #660066; padding: 1px 5px; border-radius: 3px; font-size: 0.9em; }
+        .md-code-wrap { margin: 10px 0; border: 1px solid #660066; background: #100210; border-radius: 4px; font-family: monospace; font-size: 0.88em; }
+        .md-code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; background: #240624; border-bottom: 1px solid #660066; font-size: 0.82em; color: #ff99ff; }
+        .md-copy-btn { background: #1a051a; border: 1px solid #cc66ff; color: #e6ccff; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-family: inherit; }
+        .md-code-pre { margin: 0; padding: 10px; overflow-x: auto; white-space: pre; }
+        .thinking-line { color: #cc99ff; font-style: italic; opacity: 0.8; margin-top: 1em; }
     </style>
 </head>
 <body>
@@ -51,6 +60,7 @@
             <button id="send-btn" class="btn" type="button">Send</button>
         </div>
     </div>
+    <script src="api/ui/safe_markdown.js"></script>
     <script>
         const inp = document.getElementById('inp');
         const out = document.getElementById('output');
@@ -72,13 +82,21 @@
             document.getElementById('v-drag').innerText = vitals.drag.toFixed(2);
         }
 
-        // Prompts and replies may quote code or HTML. Keep them literal rather than
-        // letting the browser interpret a draft as markup.
-        function appendLine(text, color, thumbs = []) {
+        // Prompts stay literal; assistant replies use the XSS-safe Markdown renderer (createElement/textContent only).
+        function appendLine(text, color, thumbs = [], markdown = false) {
+            if (out.style.fontStyle === 'italic') {
+                out.style.fontStyle = 'normal';
+                out.style.opacity = '1';
+                if (out.textContent === 'The Muse awaits your prompt...') out.textContent = '';
+            }
             const line = document.createElement('div');
-            line.textContent = text;
             line.style.marginTop = '1em';
             if (color) line.style.color = color;
+            if (markdown && typeof window.renderSafeMarkdown === 'function') {
+                window.renderSafeMarkdown(line, text);
+            } else {
+                line.textContent = text;
+            }
             if (thumbs.length) {
                 const row = document.createElement('div');
                 row.className = 'msg-thumbs';
@@ -91,6 +109,7 @@
                 line.appendChild(row);
             }
             out.appendChild(line);
+            return line;
         }
 
         function renderTray() {
@@ -161,7 +180,11 @@
             const label = images.length
                 ? `> ${text.trim() || '[image attached]'}`
                 : `> ${text}`;
-            appendLine(label, '#ff99ff', images);
+            appendLine(label, '#ff99ff', images, false);
+            const thinking = document.createElement('div');
+            thinking.className = 'thinking-line';
+            thinking.textContent = 'The Muse is composing…';
+            out.appendChild(thinking);
             out.scrollTop = out.scrollHeight;
 
             try {
@@ -170,6 +193,7 @@
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({message: text, images}),
                 });
+                thinking.remove();
                 if (!res.ok) {
                     const problem = await res.json().catch(() => ({}));
                     inp.value = text;
@@ -180,10 +204,11 @@
                     return;
                 }
                 const data = await res.json();
-                appendLine(data.response);
+                appendLine(data.response, null, [], true);
                 out.scrollTop = out.scrollHeight;
                 updateVitals(data.vitals);
             } finally {
+                thinking.remove();
                 busy = false;
                 inp.disabled = sendBtn.disabled = attachImageBtn.disabled = false;
                 inp.focus();
@@ -213,8 +238,8 @@
                 if (data.exchanges && data.exchanges.length) {
                     out.textContent = '';
                     for (const [u, r] of data.exchanges) {
-                        appendLine(`> ${u}`, '#ff99ff');
-                        appendLine(r);
+                        appendLine(`> ${u}`, '#ff99ff', [], false);
+                        appendLine(r, null, [], true);
                     }
                     out.scrollTop = out.scrollHeight;
                 }

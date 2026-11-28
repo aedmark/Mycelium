@@ -3,3 +3,6 @@ __pycache__/
 *.db
 mycelium-chat.db-*
 .venv/
+*.egg-info/
+build/
+dist/

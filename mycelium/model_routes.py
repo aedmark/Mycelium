@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Callable
 
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from .config import update_app_model
 from .llm import OllamaInterface, list_ollama_models
+
+_SAFE_MARKDOWN_JS = Path(__file__).with_name("static") / "safe_markdown.js"
 
 
 class ModelSwitchRequest(BaseModel):
@@ -24,7 +27,15 @@ def attach_model_routes(
     get_llm: Callable[[], OllamaInterface],
     is_busy: Callable[[], bool] | None = None,
 ) -> None:
-    """Mount ``GET /api/models`` and ``POST /api/model`` on a FastAPI app."""
+    """Mount ``GET /api/models``, ``POST /api/model``, and shared UI helper scripts on a FastAPI app."""
+
+    @app.get("/api/ui/safe_markdown.js")
+    def safe_markdown_script():
+        return FileResponse(
+            _SAFE_MARKDOWN_JS,
+            media_type="application/javascript",
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.get("/api/models")
     def get_models():
