@@ -915,3 +915,51 @@ def test_gm_retrieves_older_notes_and_exchanges_with_a_bounded_prompt(tmp_path):
     assert engine.process_input("Remind me who the Shadow Duke was.") == "The courier named the Shadow Duke."
     assert engine.story.scene == "The Last Table"
     assert "read-only recall request" in engine.llm.generate.call_args.args[0]
+
+
+def test_premise_letter_becomes_an_addressable_object_with_custody(tmp_path):
+    from lichen.story_context import narrator_context
+
+    engine = LichenEngine(str(tmp_path / "premise.db"))
+    engine.llm = Mock()
+    engine.llm.generate.return_value = json.dumps({
+        "narration": "A courier sets a sealed letter between you and starts to stand.",
+        "room": {
+            "name": "Raven's Roost Tavern", "description": "Rain hammers the tavern glass.",
+            "points_of_interest": ["Sealed letter between us.", "Who is following the courier?"],
+            "exits": [], "items": [],
+        },
+        "handoff": None,
+        "characters": [{"character_id": None, "name": "Courier", "description": "Soaked and impatient."}],
+    })
+    engine.start_adventure("free", (
+        "Rain hammers the tavern glass. A courier sets a sealed letter between us and says, "
+        "\"If anyone asks, we never met.\" She starts to stand."
+    ))
+
+    letter = next(entry for entry in engine.story.entries if entry.kind == "object")
+    assert (letter.name, letter.location, letter.at_scene) == (
+        "Sealed letter", "between us", "Raven's Roost Tavern"
+    )
+    assert not [entry for entry in engine.story.entries
+                if entry.kind == "fact" and "letter" in entry.name.casefold()]
+    context, _ = narrator_context(engine.story, engine.transcript, "Take the letter.")
+    assert '"ref":"o1"' in context and '"location":"between us"' in context
+
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = [
+        draft("You tuck the letter into your coat and stand."),
+        draft("You tuck the letter into your coat and stand.",
+              object_changes=[change("custody", "between us", "player")]),
+    ]
+    reply = engine.process_input("Take the letter.")
+    assert "tuck" in reply
+    assert [entry.name for entry in engine.story.possessions] == ["Sealed letter"]
+    assert "Include an object_changes custody change when the player takes Sealed letter." in (
+        engine.llm.generate.call_args.args[0]
+    )
+
+    resumed = LichenEngine(str(engine.store.path))
+    assert [(entry.name, entry.location) for entry in resumed.story.possessions] == [
+        ("Sealed letter", "player")
+    ]

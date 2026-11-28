@@ -87,3 +87,40 @@ but minor.
 
 In Open studio, the maintainer strongly preferred A. In Bike lock, the maintainer picked B.
 
+### Session 8 (2026-11-26)
+
+Completed P4-08 after maintainer approval. The default Core Chat transport sends `gemma4:12b` and
+`think: false` alongside the tested prompt. The new payload regression failed against the old
+default and passed after the change. The offline run reported 49 passed. A live Core Chat run
+recalled “You named it Juniper, and it's a fern.”
+
+### Session 9 (2026-11-26)
+
+Completed P4-05. A confirmed pickup moves an identified item into Lichen inventory and records the source
+room. The user downloads a versioned snapshot and attaches it to a Core Chat conversation. The two-server
+check used deterministic Lichen room drafts, restarted Core Chat, and recovered the saved Workshop pickup
+with Hall still recorded as the capture room. The four offline suites reported 52 passed.
+
+Fixed the terminal layout after the maintainer reported clipped output and a missing download control.
+Headless Firefox verified scrollable output and visible input and download controls at 1280×720 and 390×640.
+
+The maintainer then reported that Lichen was forgetting earlier turns. The original run yielded no
+recoverable transcript. An offline probe reproduced prose replies and command outcomes dropping out
+of the next prompt. Lichen now supplies six recent complete exchanges and the last confirmed pickup.
+The live smoke exposed an unbracketed room title, so Lichen also accepts that format with structured
+room sections. Both regressions failed before the fixes and passed after them. The offline run reported 54 passes.
+
+### Session 10 (2026-11-26)
+
+Completed P4-09 using BoneAmanita's confirmed traversal, access, scene projection, and checkpoint
+patterns. The maintainer selected native Lichen saves first. An actual Lichen server restart recovered
+the room, pickup origin, dialogue, and return route from a temporary checkpoint. Offline tests also
+verified distinct IDs for same-name objects and rollback on an injected checkpoint write failure.
+In a separate live Mistral run, Lichen reopened Workshop from disk and recalled the clue “blue heron.”
+
+A follow-up audit found the six-exchange narrator window also limited browser recovery. Lichen now
+saves the full text of completed exchanges and restores the history available in older checkpoints.
+The look command charts an unexplored destination after restart. A locked placement overrides a
+generic item listing across command handling, scene projection, and snapshot export. All 60 tests passed.
+Remaining Adventure comparisons include BoneAmanita's unresolved-action retries and carried container
+contents. Long-range recall of narrative clues beyond the six-exchange window remains open.

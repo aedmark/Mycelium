@@ -446,10 +446,12 @@ class Story(TurnRecord):
             if (item.location == settled.location == "player"
                     and conflicts_with_held_object(narration, item.name)):
                 raise ValueError(f"The player holds {item.name}. Continue from its current custody.")
-            if narrated_pickup(item, action, narration) and settled.location != "player":
-                raise ValueError(f"Include an object_changes custody change when the player takes {item.name}.")
             last_word = name.rsplit(maxsplit=1)[-1]
             references = (name, last_word) if last_word != name and last_words[last_word] == 1 else (name,)
+            # "the letter" names "Sealed letter" when no other object shares that word.
+            if (narrated_pickup(item, action, narration, aliases=references[1:])
+                    and settled.location != "player"):
+                raise ValueError(f"Include an object_changes custody change when the player takes {item.name}.")
             if settled.status == item.status and describes_condition_change(narration, references):
                 raise ValueError(f"Include an object_changes condition change for the narrated change to {item.name}.")
             for event in reversed(story.object_events):

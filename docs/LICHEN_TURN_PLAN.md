@@ -224,7 +224,15 @@ The play mode and opening flow are implemented. The Lantern Station seeds the br
 two-way route to the Lower Platform. The Last Table seeds the courier and the letter's location
 without adding it to inventory. Continue shows the saved mode and location. Older active saves use
 the launch flag on first migration, and older imported files ask for a mode. The Free Adventure
-story record starts with The Last Table. The shared-premise replay remains open.
+story record starts with The Last Table.
+
+The shared-premise replay ran on 2026-11-27. Text Adventure carried the picked letter and its origin across
+restart, and Free Adventure adopted the courier relationship in both runs. What it exposed was
+premise-to-state, and both contracts now live in the engine. A premise that hands a prop over seeds it as a
+takeable item, plus any passage it names as a feature with an unexplored exit, so two runs of one premise
+start from the same room. Free Adventure enters the same prop as an addressable object instead of a note,
+so a narrated handoff must carry a custody change or be refused. Both were checked offline; the premise
+replay itself has not been re-run since. [Shared premise](archive/SHARED_PREMISE_RESULTS.md)
 
 The four package suites passed all 96 tests. Firefox verified the first pickup and Continue at
 1280 × 720 and 390 × 640, and a Uvicorn restart recovered The Last Table. Through the chat server,

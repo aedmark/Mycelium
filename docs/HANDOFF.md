@@ -16,6 +16,8 @@ letter's opening from matching action and outcome pairs in older saves. Play his
 full active log and archived adventures. The GM receives relevant older notes and turns within a
 fixed context budget.
 The launch flag supplies the mode for an older active checkpoint during its first upgrade.
+A premise that hands something over now seeds that prop in both modes: a takeable item and any named
+passage in Text Adventure, and an addressable object with a custody field in Free Adventure.
 
 All three fruiting bodies run generation off the event loop. A shared turn guard leases the world to one
 turn at a time: overlapping requests are refused, a turn that outlives its lease cannot commit, and a
@@ -55,57 +57,20 @@ GitHub's default branch is `master`. Gordon confirmed the intentional removal of
 
 ## Next steps
 
-1. Start milestone 5 of the [proposed BoneAmanita pulls](../ROADMAP.md#proposed-boneamanita-pulls):
-   extend the mode with the strongest demonstrated need.
+1. Re-run the sealed-letter premise in both modes now that a premise seeds its own prop and passage, then
+   start the Text Adventure half of milestone 5 (carried containers) from the
+   [proposed BoneAmanita pulls](../ROADMAP.md#proposed-boneamanita-pulls).
 2. Read the [recall trial](archive/RECALL_RESULTS.md) replies as a maintainer and decide whether a
    cross-chat or person-level memory earns its own trial.
 3. Read the new low-ATP behavior beside the parent's brief low-energy reply in the sibling
    BoneAmanita checkout.
-4. Resume P4-10 at the Text Adventure rule and live replay work in the
+4. Resume P4-10 at the Text Adventure rule work in the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
-5. Keep Free Adventure in preview until a shared premise can survive restart in both modes.
+5. Keep Free Adventure in preview until the re-run shows a shared premise surviving restart in both modes.
 
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 8 (2026-11-26)
-
-Completed P4-08 after maintainer approval. The default Core Chat transport sends `gemma4:12b` and
-`think: false` alongside the tested prompt. The new payload regression failed against the old
-default and passed after the change. The offline run reported 49 passed. A live Core Chat run
-recalled “You named it Juniper, and it's a fern.”
-
-### Session 9 (2026-11-26)
-
-Completed P4-05. A confirmed pickup moves an identified item into Lichen inventory and records the source
-room. The user downloads a versioned snapshot and attaches it to a Core Chat conversation. The two-server
-check used deterministic Lichen room drafts, restarted Core Chat, and recovered the saved Workshop pickup
-with Hall still recorded as the capture room. The four offline suites reported 52 passed.
-
-Fixed the terminal layout after the maintainer reported clipped output and a missing download control.
-Headless Firefox verified scrollable output and visible input and download controls at 1280×720 and 390×640.
-
-The maintainer then reported that Lichen was forgetting earlier turns. The original run yielded no
-recoverable transcript. An offline probe reproduced prose replies and command outcomes dropping out
-of the next prompt. Lichen now supplies six recent complete exchanges and the last confirmed pickup.
-The live smoke exposed an unbracketed room title, so Lichen also accepts that format with structured
-room sections. Both regressions failed before the fixes and passed after them. The offline run reported 54 passes.
-
-### Session 10 (2026-11-26)
-
-Completed P4-09 using BoneAmanita's confirmed traversal, access, scene projection, and checkpoint
-patterns. The maintainer selected native Lichen saves first. An actual Lichen server restart recovered
-the room, pickup origin, dialogue, and return route from a temporary checkpoint. Offline tests also
-verified distinct IDs for same-name objects and rollback on an injected checkpoint write failure.
-In a separate live Mistral run, Lichen reopened Workshop from disk and recalled the clue “blue heron.”
-
-A follow-up audit found the six-exchange narrator window also limited browser recovery. Lichen now
-saves the full text of completed exchanges and restores the history available in older checkpoints.
-The look command charts an unexplored destination after restart. A locked placement overrides a
-generic item listing across command handling, scene projection, and snapshot export. All 60 tests passed.
-Remaining Adventure comparisons include BoneAmanita's unresolved-action retries and carried container
-contents. Long-range recall of narrative clues beyond the six-exchange window remains open.
 
 ### Session 11 (2026-11-26)
 
@@ -263,3 +228,60 @@ Spread the rewrite gate's bound over the whole older history.
   delta is the call itself. [The tax](archive/RECALL_RESULTS.md#the-tax-a-question-with-no-answer-in-the-transcript)
 - The offline suite reported 180 passed, with the bounded-prompt test now asserting that both ends survive
   the bound.
+
+### Session 18 (2026-11-27)
+
+Started milestone 5 with the Spore half, and confirmed the gate is free on a short chat.
+
+- [OBSERVED] A three-exchange chat has nothing outside the six-exchange window, so the rewrite gate was never
+  asked: zero rewrite prompts across eighteen timed turns, 0.54 s against 0.62 s end to end, paired +0.04 s
+  and slower in 6 of 8 — noise, since both arms send the identical prompt.
+  [Short chat](archive/RECALL_RESULTS.md#a-chat-with-nothing-older)
+- [OBSERVED] `SporeEngine` validated the whole reply against its style crimes, so a fenced sample containing
+  `delve` or `symphony` was rejected as prose. `ResponseValidator` now masks complete fenced blocks and inline
+  code before matching, and an unterminated fence stays prose so it cannot hide a banned phrase.
+- The Spore fixtures send a fenced sample with banned identifiers and keep its indentation, and check that a
+  banned phrase in the prose around the code still costs a draft. The four offline suites reported 184 passed.
+- The Text Adventure half of milestone 5 (carried containers) still waits on the shared-premise replay, which
+  the turn plan records as open.
+
+### Session 19 (2026-11-27)
+
+Verified the fenced sample in the terminal, and ran the shared-premise replay.
+
+- [OBSERVED] Spore's real HTTP path with a fixed model reply showed the fenced sample in the terminal at
+  1280 × 720 and 390 × 640: both fences, the `def delve(here_is_the_code):` line, its four-space
+  `return 'symphony'`, and the prose around it arrived intact, with ATP at 98.8 after one charged turn and no
+  firewall rejection. The manual check in `docs/TESTING.md` now sends the same shape.
+- [OBSERVED] The sealed-letter premise was replayed in both modes on `mistral-nemo:latest`. Text Adventure
+  carried the picked letter, its origin, and the room across restart, but two runs of the same premise seeded
+  different rooms — one with the letter and four exits, one with neither — and a named uncharted door could not
+  be crossed. Free Adventure adopted the courier relationship in both runs, then narrated the letter into the
+  player's hands without recording custody, because a premise-introduced letter is stored as a fact rather than
+  an addressable object.
+- The replay is therefore not closed, and carried containers stay blocked. The gaps are premise-to-state
+  contracts: guaranteed opening objects and exits in Text Adventure, and addressable custody for an
+  introduced object in Free Adventure. [Shared premise](archive/SHARED_PREMISE_RESULTS.md)
+- The four offline suites reported 184 passed; no engine code changed in this session.
+
+### Session 20 (2026-11-27)
+
+Closed the two premise-to-state contracts the shared-premise replay exposed.
+
+- A premise that hands something over now seeds it. `lichen/premise.py` reads the placement verbs
+  ("sets a sealed letter between us") and the passages the premise names ("the back door"), then adds
+  any missing prop as a takeable item and any missing passage as a feature with an unexplored exit.
+  The Text Adventure opening shows the seeded room, so the visible reply matches what the engine accepts.
+- A prop behind a lock or lid stays scenery: it becomes a point of interest and a blocked name instead of
+  inventory. Scenery, body parts, and props the premise only mentions stay the opening draft's business.
+- In Free Adventure the same prop becomes an addressable object at the opening scene, promoted from the note
+  the draft had stored, so the GM keeps one entity and gains an `oN` reference and a custody field. A narrated
+  pickup then has to carry an `object_changes` custody change or the draft is refused and corrected. The bare
+  word "letter" now resolves to a seeded "Sealed letter" when no other object shares it.
+- Following a named door is treated like crossing an unnamed opening, so "Follow her through the back door"
+  reaches the structured crossing instead of failing after a long draft.
+- [OBSERVED] Four new fixtures cover the seeded letter and door, the locked prop, and the Free Adventure
+  handoff with its restart. The four offline suites reported 188 passed.
+- [UNTESTED] The premise replay has not been re-run since this change. Both contracts are deterministic engine
+  behavior now, so the next run settles whether `mistral-nemo:latest` still omits the props or leaves custody
+  unrecorded.

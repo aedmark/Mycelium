@@ -6,8 +6,29 @@ import pytest
 
 from lichen.engine import LichenEngine
 from lichen.inventory import GordonKnot, Item
-from lichen.cartographer import Cartographer
+from lichen.cartographer import Cartographer, Room
 from lichen.commands import CommandProcessor
+from lichen.premise import seed_room
+
+SEALED_LETTER = (
+    "Rain hammers the tavern glass. A courier slips into my booth, sets a sealed letter "
+    "between us and says, \"If anyone asks, we never met.\" She starts to stand, glancing at "
+    "the back door."
+)
+
+
+def empty_tavern():
+    return {
+        "narration": "Rain hammers the tavern glass.",
+        "room": {
+            "name": "Raven's Roost Tavern", "description": "Rain hammers the tavern glass.",
+            "points_of_interest": [], "exits": [], "items": [],
+        },
+        "handoff": None,
+        "characters": [
+            {"character_id": None, "name": "Courier", "description": "Soaked and impatient."}
+        ],
+    }
 
 def test_inventory():
     inv = GordonKnot(max_slots=2)
@@ -620,6 +641,50 @@ def test_legacy_toy_store_save_recovers_key_from_prose(tmp_path):
     assert "picked up" in resumed.process_input("Pick up the key")
     assert resumed.cmd_processor.last_pickup.item.id == key.item_id
     assert not resumed.cmd_processor.snapshot().visible_items
+
+
+def test_text_premise_seeds_the_letter_and_the_back_door(tmp_path):
+    engine = LichenEngine(str(tmp_path / "premise.db"))
+    engine.llm = Mock()
+    engine.llm.generate.return_value = json.dumps(empty_tavern())
+    engine.start_adventure("text", SEALED_LETTER)
+
+    room = engine.cartographer.get_room(engine.cartographer.current_room)
+    assert [(item.name, item.description) for item in room.items] == [("Sealed letter", "between us")]
+    assert "Back door" in room.points_of_interest
+    assert room.uncharted_exits == {"OUT"}
+    assert "Items:\n- Sealed letter" in engine.transcript[0][1]
+    assert engine.process_input("Take the letter.") == "[System] You picked up Sealed letter."
+    assert engine.inventory.has("sealed letter")
+
+
+def test_text_premise_following_the_back_door_charts_the_other_side(tmp_path):
+    engine = LichenEngine(str(tmp_path / "premise.db"))
+    engine.llm = Mock()
+    engine.llm.generate.return_value = json.dumps(empty_tavern())
+    engine.start_adventure("text", SEALED_LETTER)
+    origin = engine.cartographer.current_room
+
+    engine.llm.generate.return_value = json.dumps({
+        "narration": "You follow her through the back door into a rain-slick alley.",
+        "room": {
+            "name": "Alley behind the Tavern", "description": "Rain sheets across the cobbles.",
+            "points_of_interest": [], "exits": [], "items": [],
+        },
+        "handoff": None, "characters": [],
+    })
+    reply = engine.process_input("Follow her through the back door.")
+    assert "Alley behind the Tavern" in reply
+    assert engine.cartographer.current_room == "alley_behind_the_tavern"
+    assert engine.cartographer.world_map[origin].exits["OUT"] == "alley_behind_the_tavern"
+
+
+def test_a_premise_prop_behind_a_lock_stays_scenery():
+    room = Room("vault", "Vault", "A cold room.")
+    assert seed_room(room, "She sets a brass key inside a locked cabinet.")
+    assert not room.items
+    assert "brass key" in room.blocked_items
+    assert room.points_of_interest == ["Brass key (inside a locked cabinet)"]
 
 
 def test_whispering_woods_maps_bold_items_after_a_greeting(tmp_path):

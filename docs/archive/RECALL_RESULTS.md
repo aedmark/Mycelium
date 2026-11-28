@@ -226,6 +226,22 @@ found nothing, so the gate was asked and declined.
   the earlier miss-only arm kept instead of 34, leaves absent-topic evidence at 12/30, and spends nothing on
   questions the word read already answers.
 
+### A chat with nothing older
+
+2026-11-27, the same setup on a three-exchange chat. Nothing sits outside the six-exchange window, so there
+is no turn for the gate to read.
+
+| Arm | End to end |
+| --- | --- |
+| Gate off | 0.54 s |
+| Gate on | 0.62 s |
+| Paired delta | +0.04 s, slower in 6 of 8 |
+
+- [OBSERVED] The gate was never asked: zero rewrite prompts across all eighteen timed turns, and both arms
+  sent the identical prompt, so the 0.04 s is turn-to-turn noise rather than a cost.
+- [JUDGMENT] Wearing the flag on a short chat is free, which is what the `older` guard in `recalled_turns`
+  promises. The tax only begins once a turn exists outside the window.
+
 ## Remainder
 
 The offline suite covers what a transcript cannot: another chat does not supply the name, an attached

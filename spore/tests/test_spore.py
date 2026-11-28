@@ -48,6 +48,39 @@ def test_turn_sends_actual_drag_and_keeps_technical_retry_policy(drafts, accepte
     assert engine.physics.energy.stamina == pytest.approx(100.0 - cost)
 
 
+def test_a_fenced_sample_keeps_its_code_and_prose_firewall():
+    engine = SporeEngine(db_path=":memory:")
+    engine.llm = Mock()
+    # Spore bans these words in prose; a snippet is quoted material, not the kernel's own voice.
+    engine.llm.generate.return_value = (
+        "The snippet keeps its indentation:\n\n"
+        "```python\n"
+        "def delve(here_is_the_code):\n"
+        "    return 'symphony'\n"
+        "```\n\n"
+        "It returns the name unchanged."
+    )
+
+    reply = engine.process_input("Show the snippet.")
+
+    assert reply == engine.llm.generate.return_value
+    assert "    return 'symphony'" in reply
+    assert engine.llm.generate.call_count == 1
+
+
+def test_a_banned_phrase_in_the_prose_around_code_still_trips_the_firewall():
+    engine = SporeEngine(db_path=":memory:")
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = [
+        "Let's dive in.\n\n```\ndef ok(): pass\n```",
+        "```\ndef ok(): pass\n```",
+    ]
+
+    assert engine.process_input("Show the snippet.") == "```\ndef ok(): pass\n```"
+    # The rejected draft costs the retry, and only the cleaned draft is charged.
+    assert engine.llm.generate.call_count == 2
+
+
 def test_depleted_kernel_refuses_work_rests_and_answers_again():
     engine = SporeEngine(db_path=":memory:")
     engine.llm = Mock()

@@ -22,6 +22,7 @@ from lichen.cartographer import Cartographer, Room
 from lichen.commands import ACCEPT_OFFER, DECLINE_OFFER, CommandProcessor
 from lichen import checkpoint
 from lichen.opening import PlayMode, preset_rooms
+from lichen.premise import seed_room, seed_story
 from lichen.story import STORY_PROMPT, STORY_SCHEMA, PendingIntent, Story, StoryTurn, player_narration, story_from_room
 from lichen.story_context import RECALL_REQUEST, narrator_context
 from lichen.story_objects import object_outcomes
@@ -59,9 +60,17 @@ class UnresolvedTurn(Exception):
 
 
 def outward_passage(text: str, room: Room | None) -> str | None:
-    if room is None or "?" in text or re.search(r"\b(?:not|never|avoid|without)\b", text, re.I) or not re.match(r"^(?:i\s+)?(?:move|go|exit|leave|step|climb|crawl|squeeze|try|attempt|walk)\b", text, re.I):
+    # Following someone through a named door is the same crossing as an unnamed gap.
+    if room is None or "?" in text or re.search(r"\b(?:not|never|avoid|without)\b", text, re.I) or not re.match(
+        r"^(?:i\s+)?(?:move|go|exit|leave|step|climb|crawl|squeeze|try|attempt|walk|follow|chase|hurry|run)\b",
+        text, re.I,
+    ):
         return None
-    match = re.search(r"\b(?:through|via) (?:the |an? )?(opening|gap|doorway|hole)\b", text, re.I)
+    match = re.search(
+        r"\b(?:through|via) (?:the |an? )?(?:[\w’'-]+ )?"
+        r"(doorway|door|gate|gateway|archway|hatch|stairwell|opening|gap|hole)\b",
+        text, re.I,
+    )
     if not match:
         return None
     feature = re.compile(r"\b" + match[1] + r"\b", re.I)
@@ -183,9 +192,19 @@ class LichenEngine:
                 reply = f"## {rooms[0].name}\n\n{rooms[0].description}"
             else:
                 reply = self._structured_turn(premise, opening_mode=mode)
+            if mode == "text":
+                # The draft decides the room, so the premise's own props and passages are
+                # seeded after it and the player sees the scene that actually exists.
+                if premise and seed_room(self.cartographer.get_room(self.cartographer.current_room), premise):
+                    reply = self.cmd_processor.describe_room(
+                        self.cartographer.get_room(self.cartographer.current_room)
+                    )
             if mode == "free":
                 room = self.cartographer.get_room(self.cartographer.current_room)
                 self.story = story_from_room(room, last_table=self.seeded_opening)
+                if premise:
+                    # A premise prop becomes an addressable object, not only a note.
+                    self.story = seed_story(self.story, premise)
             self._remember("" if premise is None else premise, reply)
             self.store.put_record(checkpoint.CHECKPOINT_KEY, checkpoint.capture(self))
         except (UnresolvedTurn, sqlite3.Error):
@@ -509,7 +528,9 @@ class LichenEngine:
                 )
             elif opening_mode == "text":
                 context += (
-                    "Put the complete opening in the room description. Leave the player's first action open.\n"
+                    "Put the complete opening in the room description. Register each object the "
+                    "premise places here as an item and each passage it names as an exit. "
+                    "Leave the player's first action open.\n"
                 )
         observation = bool(OBSERVATION.match(text))
         social = bool(

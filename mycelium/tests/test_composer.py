@@ -11,6 +11,22 @@ def test_response_validator():
     with pytest.raises(ValueError, match="Lexical Firewall Violation: Detected banned phrase 'as an ai'"):
         validator.validate("as an ai, I cannot do that.")
 
+def test_quoted_code_is_not_judged_as_prose():
+    validator = ResponseValidator({"BANNED_PHRASES": ["delve", "here is the code"]})
+
+    # A snippet may legitimately carry the words the prose firewall bans.
+    validator.validate("Run this:\n\n```\nhere is the code = 'delve'\n```\n\nIt prints the value.")
+    validator.validate("Pass the `delve` flag to the shell.")
+
+
+def test_an_unclosed_fence_does_not_hide_prose():
+    validator = ResponseValidator({"BANNED_PHRASES": ["delve"]})
+
+    # Without a closing fence the text is still prose, so it cannot be used as a hiding place.
+    with pytest.raises(ValueError, match="'delve'"):
+        validator.validate("```\ndelve\n")
+
+
 def test_prompt_composer():
     prompts = {"DEFAULT": "I am a strict biological entity.\n{self_claims}"}
     claims = {

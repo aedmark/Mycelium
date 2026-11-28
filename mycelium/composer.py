@@ -2,6 +2,32 @@ import json
 import re
 from typing import Dict, Any, Iterable, Optional
 
+_FENCE_LINE = re.compile(r"\s*(?:```|~~~)")
+_INLINE_CODE = re.compile(r"`[^`\n]+`")
+
+
+def prose_only(text: str) -> str:
+    """Blank the quoted code so the firewall judges prose, not the snippets a reply is carrying.
+
+    Only a complete fence is masked. An unterminated one stays prose, so a reply cannot slip past the
+    firewall by opening a fence it never closes.
+    """
+    lines = text.splitlines()
+    masked = [False] * len(lines)
+    opened = None
+    for index, line in enumerate(lines):
+        if _FENCE_LINE.match(line):
+            if opened is None:
+                opened = index
+            else:
+                for inside in range(opened, index + 1):
+                    masked[inside] = True
+                opened = None
+    return "\n".join(
+        "" if masked[index] else _INLINE_CODE.sub(" ", line) for index, line in enumerate(lines)
+    )
+
+
 class ResponseValidator:
     """The Lexical Firewall. Validates LLM output against style crimes."""
     def __init__(self, style_crimes: Dict[str, Any]):
@@ -18,7 +44,7 @@ class ResponseValidator:
             raise ValueError("Empty response received.")
             
         if self.banned_regex:
-            match = self.banned_regex.search(response)
+            match = self.banned_regex.search(prose_only(response))
             if match:
                 raise ValueError(f"Lexical Firewall Violation: Detected banned phrase '{match.group(1)}'")
 

@@ -32,8 +32,14 @@ repeatable. Core Chat tests verify attachment intake, session isolation, and per
 Lichen's Adventure tests also exercise checkpoint recovery, rollback on save failure, reciprocal routes,
 blocked pickups, and same-name items in distinct rooms.
 
+`spore/tests/test_spore.py` carries the code-preservation fixtures. A fenced sample containing words Spore
+bans in prose reaches the reply verbatim, indentation included, while a banned phrase in the prose around it
+still costs a draft. The manual check below sends the same shape through the terminal.
+
 ## Manual checks
 The UI logic and Live Ollama firewalls must be tested manually by booting the FastAPI servers and injecting known slop:
 1. Boot Spore: `uvicorn spore.api:app --host 127.0.0.1 --port 8000`
 2. Input flowery language: "I hope this helps! Here is the architecture."
 3. Observe the rejection in the terminal and the clean output in the UI.
+4. Send a fenced sample containing a banned word, such as a `def delve():` line, and confirm it arrives with
+   its indentation and surrounding prose rather than a firewall rejection.
