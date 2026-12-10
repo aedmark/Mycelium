@@ -25,7 +25,7 @@ from mycelium.store import HalcyonStore
 from mycelium.turn_guard import TurnTimeout
 from mycelium.vector_index import OllamaEmbedder
 
-from .patches import PatchStager
+from .patches import PatchStager, parse_verify_cmd
 from .runner import TestResult, TestRunner
 from .sandbox import SandboxViolation, WorkspaceSandbox, resolve_configured_workspace
 
@@ -146,11 +146,19 @@ class SporeEngine:
         self.store = HalcyonStore(self.db_path)
         self.memory_zones = MemoryZoneStore(self.store)
         self.sandbox: WorkspaceSandbox | None = resolve_configured_workspace(workspace)
-        self.stager: PatchStager | None = (
-            PatchStager(self.sandbox, verify_fn=verify_fn) if self.sandbox is not None else None
-        )
         self.runner: TestRunner | None = TestRunner(self.sandbox) if self.sandbox is not None else None
+        self.stager: PatchStager | None = (
+            PatchStager(self.sandbox, verify_fn=verify_fn, runner=self.runner) if self.sandbox is not None else None
+        )
         self.last_test: TestResult | None = None
+        self.verify_error: str | None = None
+        if self.sandbox is not None and verify_fn is None:
+            try:
+                parse_verify_cmd(self.sandbox)
+            except SandboxViolation as exc:
+                # Loud at boot, because every /confirm will roll back until the command is fixed.
+                self.verify_error = str(exc)
+                print(f"[Spore] WARNING: {exc} Every /confirm will roll back until it is fixed.")
         model, think, host = resolve_model_settings(
             "spore", default_model="mistral-nemo:latest", default_think=None
         )
@@ -164,7 +172,14 @@ class SporeEngine:
 
     def workspace_status(self) -> dict[str, object]:
         if self.sandbox is None:
-            return {"enabled": False, "root_name": None, "staged_patch": None, "context_labels": [], "last_test": None}
+            return {
+                "enabled": False,
+                "root_name": None,
+                "staged_patch": None,
+                "context_labels": [],
+                "last_test": None,
+                "verify_error": None,
+            }
         staged = self.stager.staged if self.stager is not None else None
         return {
             "enabled": True,
@@ -186,6 +201,7 @@ class SporeEngine:
                 if self.last_test is not None
                 else None
             ),
+            "verify_error": self.verify_error,
         }
 
     def _restore_session(self) -> None:

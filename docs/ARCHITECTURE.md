@@ -244,9 +244,18 @@ tooling ([sandbox.py](../spore/sandbox.py), [patches.py](../spore/patches.py)) w
   `SPORE_WORKSPACE`, blocking `..` traversal, absolute paths, symlinks resolving outside the jail,
   `.git/` internals, `.env*`, private keys, and `.db` files, while redacting credential shapes via
   `mycelium.chat_intake.redact()` and attaching up to three inspected snippets to the next LLM turn.
+- **Jailed test runner (`P9-01`):** `/test [args]` (`spore/runner.py`) runs only a typed, allowlisted command:
+  `pytest`, `ruff check`, `ruff format --check|--diff`, `mypy`, `node --test`, `cargo test|check|clippy`, or
+  `go test|vet`, each with its own flag list. Shells, interpreters, inline-code flags, plugin/config/loader
+  flags, and mutating flags are refused by name; every path argument resolves inside the jail. The child runs
+  with `shell=False`, an allowlisted environment (no keys, tokens, `OLLAMA_*`, `PYTEST_ADDOPTS`, `GOFLAGS`,
+  `NODE_OPTIONS`, or `RUSTFLAGS`), and its own process group, killed on a timeout clamped to 1–150 s
+  (`SPORE_TEST_TIMEOUT`, default 120) or when the turn is abandoned. The redacted, ANSI-stripped 2,400-char tail
+  enters the context buffer under one `test` label, so a pass replaces the failure it fixed. Bare `/test` runs
+  `SPORE_TEST_CMD` or `pytest -q`. `/test` costs no ATP and makes no model call; only the user can start it.
 - **Opt-in staged patch workflow (`P6-02`):** `/patch <instruction>` asks the model for a strict JSON
   `PatchProposal` anchored to inspected code, checks single-occurrence match and credential safety, and
   previews a unified diff in memory with zero disk writes. `/discard` cancels; `/confirm` verifies the
   file's SHA-256 hash, writes inside the jail, runs an optional allowlisted verification command
-  (`SPORE_VERIFY_CMD`), and automatically restores the original bytes on verification failure. `GET /api/workspace`
+  (`SPORE_VERIFY_CMD`, run by the same `/test` runner and policy), and automatically restores the original bytes on verification failure. `GET /api/workspace`
   surfaces live jail and staged-patch state to the Spore sidebar.

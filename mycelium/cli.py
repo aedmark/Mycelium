@@ -44,7 +44,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--verify-cmd",
         default=None,
-        help="Optional allowlisted verification command for Spore /confirm rollback (sets SPORE_VERIFY_CMD).",
+        help=(
+            "Optional verification command for Spore /confirm rollback, checked by the same policy as "
+            "/test (pytest, ruff, mypy, node --test, cargo, go; sets SPORE_VERIFY_CMD)."
+        ),
     )
     parser.add_argument(
         "--no-probe",

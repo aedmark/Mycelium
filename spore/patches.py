@@ -6,8 +6,8 @@ Design guarantees:
   symlink escapes, `.env`, `.db`, `.git`, and binary files).
 - Rejects credential-bearing replacement text (`has_credential`).
 - Checks SHA-256 base hash before writing so stale diffs never clobber concurrent edits.
-- Optional verification hook (`verify_fn` or safe `SPORE_VERIFY_CMD` argv list) automatically
-  restores original file bytes on verification failure.
+- Optional verification hook (`verify_fn`, or `SPORE_VERIFY_CMD` run through the same jailed
+  `TestRunner` policy as `/test`) automatically restores original file bytes on verification failure.
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ import hashlib
 import os
 import re
 import shlex
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -25,10 +24,10 @@ from typing import Any, Callable
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from mycelium.chat_intake import has_credential
+from .runner import TestCommand, TestRunner, parse_test_args
 from .sandbox import SandboxViolation, WorkspaceSandbox
 
 VERIFY_CMD_ENV = "SPORE_VERIFY_CMD"
-ALLOWED_VERIFY_BINARIES = frozenset({"pytest", "python", "python3", "ruff", "mypy", "node", "npm", "cargo", "go"})
 
 
 class PatchProposal(BaseModel):
@@ -65,30 +64,48 @@ def _sha256(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def _default_verify_runner(root: Path) -> tuple[bool, str] | None:
-    """Run an optional, explicitly allowlisted verification command (`SPORE_VERIFY_CMD`)."""
+def parse_verify_cmd(sandbox: WorkspaceSandbox) -> TestCommand | None:
+    """Validate `SPORE_VERIFY_CMD` through the `/test` policy; None when it is unset.
+
+    Verification runs the same workspace code `/test` does, so it earns no looser rules: `python`,
+    `python3`, and `npm` (inline-code escape hatches the old binary-name allowlist accepted) are refused.
+    """
     raw_cmd = os.environ.get(VERIFY_CMD_ENV, "").strip()
     if not raw_cmd:
         return None
-    argv = shlex.split(raw_cmd)
-    if not argv:
-        return None
-    binary = Path(argv[0]).name
-    if binary not in ALLOWED_VERIFY_BINARIES:
-        return False, f"Verification binary '{binary}' is not in the Spore allowlist."
     try:
-        proc = subprocess.run(
-            argv,
-            cwd=str(root),
-            capture_output=True,
-            text=True,
-            timeout=60,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError) as exc:
-        return False, f"Verification command failed to run: {exc}"
-    tail = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()[-600:]
-    return proc.returncode == 0, tail
+        tokens = shlex.split(raw_cmd)
+    except ValueError as exc:
+        raise SandboxViolation(f"{VERIFY_CMD_ENV} could not be parsed: {exc}") from exc
+    if not tokens:
+        return None
+    try:
+        return parse_test_args(sandbox, tokens)
+    except SandboxViolation as exc:
+        raise SandboxViolation(f"{VERIFY_CMD_ENV} refused: {exc}") from exc
+
+
+def _default_verify_runner(
+    sandbox: WorkspaceSandbox,
+    runner: TestRunner | None = None,
+) -> tuple[bool, str] | None:
+    """Run `SPORE_VERIFY_CMD` in the jailed runner. A refused or missing command counts as a failure,
+    so a misconfigured check rolls the patch back rather than letting it land unverified."""
+    try:
+        cmd = parse_verify_cmd(sandbox)
+    except SandboxViolation as exc:
+        return False, str(exc)
+    if cmd is None:
+        return None
+    active = runner if runner is not None else TestRunner(sandbox)
+    try:
+        result = active.run(cmd)
+    except SandboxViolation as exc:
+        return False, str(exc)
+    if result.passed:
+        return True, result.tail
+    outcome = "timed out" if result.timed_out else f"exit {result.exit_code}"
+    return False, f"[verify {cmd.display} -> {outcome}]\n{result.tail}".rstrip()
 
 
 class PatchStager:
@@ -99,9 +116,11 @@ class PatchStager:
         sandbox: WorkspaceSandbox,
         *,
         verify_fn: Callable[[Path], tuple[bool, str]] | None = None,
+        runner: TestRunner | None = None,
     ):
         self.sandbox = sandbox
         self.verify_fn = verify_fn
+        self.runner = runner
         self.staged: StagedPatch | None = None
 
     def discard(self) -> bool:
@@ -209,7 +228,7 @@ class PatchStager:
         if self.verify_fn is not None:
             verify_outcome = self.verify_fn(self.sandbox.root)
         else:
-            verify_outcome = _default_verify_runner(self.sandbox.root)
+            verify_outcome = _default_verify_runner(self.sandbox, self.runner)
 
         if verify_outcome is not None:
             ok, output = verify_outcome
