@@ -26,6 +26,7 @@ from mycelium.turn_guard import TurnTimeout
 from mycelium.vector_index import OllamaEmbedder
 
 from .patches import PatchStager
+from .runner import TestResult, TestRunner
 from .sandbox import SandboxViolation, WorkspaceSandbox, resolve_configured_workspace
 
 # A low tank shortens the answer; an empty tank stops work until the kernel rests.
@@ -55,7 +56,39 @@ POINT_OF_NO_RETURN = re.compile(
     re.I,
 )
 
-_SANDBOX_CMD_PREFIXES = ("/ls", "/read", "/grep", "/git", "/patch", "/discard", "/context")
+_SANDBOX_CMD_PREFIXES = ("/ls", "/read", "/grep", "/git", "/test", "/patch", "/discard", "/context")
+# One fixed context label, so a passing run replaces the failure it fixed instead of sitting beside it.
+TEST_CONTEXT_LABEL = "test"
+
+
+def _fence(body: str, lang: str = "text") -> str:
+    """Wrap tool output in a fence longer than any backtick run inside it, so it cannot close early."""
+    longest = max((len(run) for run in re.findall(r"`+", body)), default=0)
+    ticks = "`" * max(3, longest + 1)
+    return f"{ticks}{lang}\n{body}\n{ticks}"
+
+
+def _test_reply(result: TestResult) -> str:
+    cmd = result.command.display
+    if result.timed_out:
+        head = f"[Test Timed Out] {cmd} after {result.duration_s:.1f} s. The run was stopped."
+    elif result.passed:
+        head = f"[Test Passed] {cmd} ({result.duration_s:.1f} s, exit 0)"
+    else:
+        head = f"[Test Failed] {cmd} ({result.duration_s:.1f} s, exit {result.exit_code})"
+    if not result.tail:
+        return head
+    note = "\n(earlier output omitted)" if result.truncated else ""
+    return f"{head}{note}\n\n{_fence(result.tail)}"
+
+
+def _test_context(result: TestResult) -> str:
+    """What the next model turn sees: a green suite in one line, a red one with its failure tail."""
+    cmd = result.command.display
+    if result.passed:
+        return f"[test {cmd} -> passed]"
+    outcome = "timed out" if result.timed_out else f"exit {result.exit_code}"
+    return f"[test {cmd} -> {outcome}]\n{result.tail}"
 
 
 def _baseline_physics() -> PhysicsPacket:
@@ -116,6 +149,8 @@ class SporeEngine:
         self.stager: PatchStager | None = (
             PatchStager(self.sandbox, verify_fn=verify_fn) if self.sandbox is not None else None
         )
+        self.runner: TestRunner | None = TestRunner(self.sandbox) if self.sandbox is not None else None
+        self.last_test: TestResult | None = None
         model, think, host = resolve_model_settings(
             "spore", default_model="mistral-nemo:latest", default_think=None
         )
@@ -129,7 +164,7 @@ class SporeEngine:
 
     def workspace_status(self) -> dict[str, object]:
         if self.sandbox is None:
-            return {"enabled": False, "root_name": None, "staged_patch": None, "context_labels": []}
+            return {"enabled": False, "root_name": None, "staged_patch": None, "context_labels": [], "last_test": None}
         staged = self.stager.staged if self.stager is not None else None
         return {
             "enabled": True,
@@ -140,6 +175,17 @@ class SporeEngine:
                 else None
             ),
             "context_labels": [s.label for s in self.sandbox.context_buffer],
+            "last_test": (
+                {
+                    "display": self.last_test.command.display,
+                    "status": self.last_test.status,
+                    "passed": self.last_test.passed,
+                    "exit_code": self.last_test.exit_code,
+                    "duration_s": self.last_test.duration_s,
+                }
+                if self.last_test is not None
+                else None
+            ),
         }
 
     def _restore_session(self) -> None:
@@ -185,10 +231,11 @@ class SporeEngine:
             self.sandbox.clear_context()
         if self.stager is not None:
             self.stager.discard()
+        self.last_test = None
         self._save_session()
 
-    def _handle_sandbox_command(self, stripped: str) -> str | None:
-        """Execute P6-01 read-only inspection and P6-02 patch staging commands."""
+    def _handle_sandbox_command(self, stripped: str, aborted: Callable[[], bool] | None = None) -> str | None:
+        """Execute P6-01 inspection, P9-01 `/test` runs, and P6-02 patch staging commands."""
         head = stripped.split(None, 1)[0].casefold()
         if head not in _SANDBOX_CMD_PREFIXES:
             return None
@@ -253,6 +300,23 @@ class SporeEngine:
                 self.ledger.record("sandbox", "blocked_git_subcommand", degraded=True)
                 return f"[Sandbox] Only read-only '/git status' and '/git diff' are permitted (blocked: {sub})."
 
+            if cmd == "/test":
+                assert self.runner is not None
+                result = self.runner.run(self.runner.parse(args), aborted=aborted)
+                if result.abandoned:
+                    # The caller has gone; process_input raises TurnTimeout, so nothing here may land.
+                    return "[Test Abandoned] The turn ended before the run finished."
+                self.last_test = result
+                self.sandbox.push_context(TEST_CONTEXT_LABEL, _test_context(result))
+                self.ledger.record(
+                    "sandbox",
+                    f"test_{result.status}",
+                    result_count=1 if result.passed else 0,
+                    degraded=not result.passed,
+                    detail=result.command.display,
+                )
+                return _test_reply(result)
+
             if cmd == "/context":
                 if args and args[0].casefold() == "clear":
                     self.sandbox.clear_context()
@@ -292,7 +356,7 @@ class SporeEngine:
         before_exchanges = list(self.exchanges)
         before_pending = self.pending_confirmation
         try:
-            reply, commit_exchange, persist = self._turn(text)
+            reply, commit_exchange, persist = self._turn(text, aborted)
         except BaseException:
             # A crash during generation must not leave half a turn charged.
             self.physics = before_physics
@@ -311,7 +375,7 @@ class SporeEngine:
             self._save_session()
         return reply
 
-    def _turn(self, text: str) -> tuple[str, tuple[str, str] | None, bool]:
+    def _turn(self, text: str, aborted=None) -> tuple[str, tuple[str, str] | None, bool]:
         self.ledger.begin_turn()
         # A command is paid for by the reply it receives, so an empty tank is refused first.
         stamina_before = self.physics.energy.stamina
@@ -338,7 +402,7 @@ class SporeEngine:
             return mem_cmd.reply, None, False
 
         # Phase 6 read-only inspection & patch staging commands.
-        if (sandbox_reply := self._handle_sandbox_command(stripped)) is not None:
+        if (sandbox_reply := self._handle_sandbox_command(stripped, aborted)) is not None:
             return sandbox_reply, None, False
 
         # /confirm applies a staged workspace patch first, or else unlocks a pending irreversible command.

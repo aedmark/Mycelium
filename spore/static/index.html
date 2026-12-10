@@ -43,7 +43,8 @@
             <div style="color:#ff9900; margin-bottom:4px;">SANDBOX</div>
             <div id="ws-status" style="color:#00ffff;">Disabled (set SPORE_WORKSPACE)</div>
             <div id="ws-staged" hidden style="margin-top:4px; color:#ffff55;"></div>
-            <div style="margin-top:6px; color:#66bbbb; line-height:1.4;">/ls · /read · /grep · /git diff<br>/patch · /confirm · /discard</div>
+            <div id="ws-test" hidden style="margin-top:4px;"></div>
+            <div style="margin-top:6px; color:#66bbbb; line-height:1.4;">/ls · /read · /grep · /git diff<br>/test · /patch · /confirm · /discard</div>
         </div>
         <div style="margin-top:auto; padding-top:14px;">
             <button id="new-session" class="btn" type="button" style="width:100%;">New Session</button>
@@ -63,14 +64,29 @@
         const newSessionBtn = document.getElementById('new-session');
         const wsStatus = document.getElementById('ws-status');
         const wsStaged = document.getElementById('ws-staged');
+        const wsTest = document.getElementById('ws-test');
+        const TEST_COLORS = { passed: '#55ff55', failed: '#ff3333', timed_out: '#ff9900' };
+
+        function updateLastTest(test) {
+            if (!test) {
+                wsTest.hidden = true;
+                return;
+            }
+            wsTest.hidden = false;
+            wsTest.style.color = TEST_COLORS[test.status] || '#00ffff';
+            const label = test.status.replace('_', ' ');
+            wsTest.textContent = `Last test: ${label} (${test.display})`;
+        }
 
         function updateWorkspace(ws) {
             if (!ws || !ws.enabled) {
                 wsStatus.textContent = 'Disabled (set SPORE_WORKSPACE)';
                 wsStaged.hidden = true;
+                updateLastTest(null);
                 return;
             }
             const ctxCount = (ws.context_labels || []).length;
+            updateLastTest(ws.last_test);
             wsStatus.textContent = `Jailed: ${ws.root_name}/ (${ctxCount} ctx)`;
             if (ws.staged_patch) {
                 wsStaged.hidden = false;
