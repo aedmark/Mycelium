@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Phase 9 (Spore developer loop): a jailed `/test` runner and all-or-nothing multi-file patch sets.
+
+- **BREAKING (`SPORE_VERIFY_CMD`):** the verify command now runs through the `/test` policy, so `python`, `python3`, `npm`, and flags outside each tool's allowlist are refused; a refused command rolls the patch back and is announced at boot and in the sidebar ([D-014](DECISIONS.md#d-014-run-checks-only-through-a-typed-per-tool-allowlist-2026-12-09-accepted)).
+- **Jailed `/test [args]` runner (`P9-01`):** added `spore/runner.py` with a per-tool subcommand/flag policy (`pytest`, `ruff`, `mypy`, `node --test`, `cargo`, `go`), jailed path arguments, an allowlisted child environment, absolute-only `PATH`, its own process group killed on timeout (`SPORE_TEST_TIMEOUT`, clamped to 1–150 s) or turn abandonment, and a redacted 2,400-char tail fed to the next turn under one `test` context label. `/test` costs no ATP; bare `/test` runs `SPORE_TEST_CMD` or `pytest -q`. The sidebar shows the last run.
+- **Multi-file patch sets (`P9-02`):** `/patch` stages up to 12 edits across 6 files as one combined diff, only to files whose code the model has been shown; `/confirm` prechecks every hash, swaps each file whole with its permission bits, and restores every file on a failed write, failed verification, or abandoned turn. A rollback the disk refuses is reported as `[Patch Set PARTIAL]` and retried with the new `/restore` command ([D-015](DECISIONS.md#d-015-land-a-patch-set-whole-or-not-at-all-2026-12-09-accepted)).
+- **Fix:** a `/confirm` that outlived its turn lease restored Spore's vitals but left the patched file on disk; the write is now undone.
+
 ## 0.3.1 (2026-11-28)
 
 First PyPI release (`mycelium-network`), Phase 7 UX & packaging polish, collision-free `mycelium_hub` wheel packaging, unified `~/.local/share/mycelium/` database paths for wheel installs, and GitHub Actions OIDC Trusted Publishing.

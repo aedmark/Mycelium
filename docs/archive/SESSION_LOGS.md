@@ -297,3 +297,22 @@ Started milestone 5 with the Spore half, and confirmed the gate is free on a sho
   banned phrase in the prose around the code still costs a draft. The four offline suites reported 184 passed.
 - The Text Adventure half of milestone 5 (carried containers) still waits on the shared-premise replay, which
   the turn plan records as open.
+
+### Session 19 (2026-11-27)
+
+Verified the fenced sample in the terminal, and ran the shared-premise replay.
+
+- [OBSERVED] Spore's real HTTP path with a fixed model reply showed the fenced sample in the terminal at
+  1280 × 720 and 390 × 640: both fences, the `def delve(here_is_the_code):` line, its four-space
+  `return 'symphony'`, and the prose around it arrived intact, with ATP at 98.8 after one charged turn and no
+  firewall rejection. The manual check in `docs/TESTING.md` now sends the same shape.
+- [OBSERVED] The sealed-letter premise was replayed in both modes on `mistral-nemo:latest`. Text Adventure
+  carried the picked letter, its origin, and the room across restart, but two runs of the same premise seeded
+  different rooms — one with the letter and four exits, one with neither — and a named uncharted door could not
+  be crossed. Free Adventure adopted the courier relationship in both runs, then narrated the letter into the
+  player's hands without recording custody, because a premise-introduced letter is stored as a fact rather than
+  an addressable object.
+- The replay is therefore not closed, and carried containers stay blocked. The gaps are premise-to-state
+  contracts: guaranteed opening objects and exits in Text Adventure, and addressable custody for an
+  introduced object in Free Adventure. [Shared premise](SHARED_PREMISE_RESULTS.md)
+- The four offline suites reported 184 passed; no engine code changed in this session.

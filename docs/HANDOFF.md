@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-11-28. Release `v0.3.1` is tagged for PyPI (`mycelium-network`) with Phase 7 complete and Phases 8–9 roadmapped._
+_Last updated: 2026-12-09. Phase 9 (Spore `/test` runner and multi-file patch sets) is on `main`, unreleased; Phase 8 is next._
 
 ## Current state
 
@@ -22,20 +22,23 @@ allows in-fiction puzzle passwords via `in_story=True` while still blocking real
 inspection turns, and records Free Adventure's verbatim **Journal** + Core-6 inline tags + `SCENE_ARRIVAL`
 roster checks. Muscaria (`muscaria.db`) adds exploratory/directive posture, `[!r]`/`[!k]`/`[!l]`/`[!s]`
 steering micro-tags, soft-crime salvage, and multi-modal image prompts (`P4-02`). Spore (`spore.db`) adds
-the `POINT_OF_NO_RETURN` `/confirm` gate for irreversible commands and code-fence-safe low-ATP trimming. All
+the `POINT_OF_NO_RETURN` `/confirm` gate for irreversible commands and code-fence-safe low-ATP trimming, and
+inside `SPORE_WORKSPACE` closes the inspect → patch → verify loop: `/test` runs allowlisted checks with a
+scrubbed environment (D-014), and `/patch` stages multi-file sets that land whole or not at all (D-015). All
 four apps expose `GET /api/diag`, and `python -m mycelium.doctor` checks local substrate readiness.
 
 GitHub's default branch is `main`, and it is the repository's only branch. Release `v0.3.1` is tagged for
 PyPI (`mycelium-network`) via `.github/workflows/release.yml`, shipping Phase 7 UX/packaging polish
 (`pyproject.toml`, MIT `LICENSE`, `mycelium_hub` wheel package, `~/.local/share/mycelium/` wheel DB paths,
 one-command `mycelium` CLI, and shared XSS-safe `safe_markdown.js` renderer with one-click code Copy + live
-waiting indicators across Core Chat, Muscaria, and Spore). Phase 8 (Lichen graduation & campaign slots) and
-Phase 9 (Spore `/test` runner & multi-file atomic patch sets) are queued in `ROADMAP.md`.
+waiting indicators across Core Chat, Muscaria, and Spore). Phase 9 (Spore `/test` runner & multi-file atomic
+patch sets) is complete on `main` under Unreleased in the changelog; Phase 8 (Lichen graduation & campaign slots)
+is queued in `ROADMAP.md`.
 
 ## What works
 
 - [OBSERVED] The five offline test suites (`mycelium/tests`, `lichen/tests`, `muscaria/tests`, `spore/tests`,
-  and `tests/`) passed 294 tests with home-directory config and Ollama embeddings isolated by `conftest.py`,
+  and `tests/`) passed 463 tests on 2026-12-09 (294 before Phase 9) with home-directory config and Ollama embeddings isolated by `conftest.py`,
   including Phase 7 CLI & safe-renderer checks (`mycelium/tests/test_cli_and_ui.py`), Spore sandbox/patch
   rollback (`spore/tests/test_sandbox_and_patches.py`), Memory Zones (`mycelium/tests/test_memory_zones.py`),
   and Phase 5 core (`mycelium/tests/test_phase5_core.py`).
@@ -49,6 +52,11 @@ Phase 9 (Spore `/test` runner & multi-file atomic patch sets) are queued in `ROA
   sandbox refusal, and surfaced three immediate fixes now landed in `v0.3.0` (`4b6522b` dot-dir/pre-stat/no-op
   patch hardening, `4880f04` consecutive closing-question cooldown, `e1c073a` Lichen idempotent condition skip
   + distinct-error 3rd recovery pass).
+- [OBSERVED] Live Phase 9 check on `gemma4:12b` through a real Spore server on a throwaway repo: `/test` showed
+  the failing tail and a red sidebar line, and the next answer cited the failure values (`add(2, 3)` returned
+  `-1`, `double(4)` returned `0`) but guessed line numbers for code it had not read. After three `/read`s, `/patch`
+  staged a correct three-file rename with no writes, `/confirm` applied it under `SPORE_VERIFY_CMD="pytest -q"`,
+  and a deliberately wrong two-file set rolled back byte-identical. [Session 29](#session-29-2026-12-09)
 - [OBSERVED] Live `gemma4:12b` vision smoke test through `MuscariaEngine.process_input(..., images=[...])`
   identified a 32×32 emerald-green PNG in 3.02 s with zero firewall rejections.
 - [OBSERVED] Live `nomic-embed-text:latest` `VectorIndex` check (571 ms cold load) ranked the verbatim
@@ -90,25 +98,6 @@ Phase 9 (Spore `/test` runner & multi-file atomic patch sets) are queued in `ROA
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 19 (2026-11-27)
-
-Verified the fenced sample in the terminal, and ran the shared-premise replay.
-
-- [OBSERVED] Spore's real HTTP path with a fixed model reply showed the fenced sample in the terminal at
-  1280 × 720 and 390 × 640: both fences, the `def delve(here_is_the_code):` line, its four-space
-  `return 'symphony'`, and the prose around it arrived intact, with ATP at 98.8 after one charged turn and no
-  firewall rejection. The manual check in `docs/TESTING.md` now sends the same shape.
-- [OBSERVED] The sealed-letter premise was replayed in both modes on `mistral-nemo:latest`. Text Adventure
-  carried the picked letter, its origin, and the room across restart, but two runs of the same premise seeded
-  different rooms — one with the letter and four exits, one with neither — and a named uncharted door could not
-  be crossed. Free Adventure adopted the courier relationship in both runs, then narrated the letter into the
-  player's hands without recording custody, because a premise-introduced letter is stored as a fact rather than
-  an addressable object.
-- The replay is therefore not closed, and carried containers stay blocked. The gaps are premise-to-state
-  contracts: guaranteed opening objects and exits in Text Adventure, and addressable custody for an
-  introduced object in Free Adventure. [Shared premise](archive/SHARED_PREMISE_RESULTS.md)
-- The four offline suites reported 184 passed; no engine code changed in this session.
 
 ### Session 20 (2026-11-27)
 
@@ -285,3 +274,29 @@ Landed Free Adventure continuity on `main` and reduced the repository to one bra
 - Deleted every branch except `main`, locally and on the remote, after `git merge-base --is-ancestor`
   confirmed each one was already contained in `main`; the legacy `master` branch and the merged feature
   branch are gone, and `refs/heads/main` is the only remote head.
+
+### Session 29 (2026-12-09)
+
+Planned and shipped Phase 9, the Spore developer loop.
+
+- Wrote [the Phase 9 plan](SPORE_DEV_LOOP_PLAN.md) with a threat model and six maintainer decisions, accepted
+  as recommended and recorded in [D-014](DECISIONS.md#d-014-run-checks-only-through-a-typed-per-tool-allowlist-2026-12-09-accepted)
+  and [D-015](DECISIONS.md#d-015-land-a-patch-set-whole-or-not-at-all-2026-12-09-accepted).
+- P9-01: `spore/runner.py` validates `/test` arguments per tool and runs them with an allowlisted environment
+  in their own process group; `SPORE_VERIFY_CMD` moved onto the same policy (breaking: `python`, `python3`,
+  `npm` refused). Found and fixed a gap: a `/confirm` that outlived its turn lease left its write on disk.
+- P9-02: `/patch` stages sets of up to 12 edits across 6 inspected files; `/confirm` swaps files whole, keeps
+  permission bits, restores every file on failure, and reports a refused rollback as `[Patch Set PARTIAL]`
+  for `/restore`.
+- [OBSERVED] Offline suites: 463 passed (294 before). New checks: `spore/tests/test_runner.py`,
+  `test_runner_exec.py`, `test_engine_test_cmd.py`, `test_verify_cmd.py`, `test_confirm_abandoned.py`,
+  `test_patch_sets.py`, `test_patch_apply_hardening.py`. The abandonment checks failed 5 of 6 against the
+  step-4 code.
+- [OBSERVED] Live `gemma4:12b` run through a Spore server on a throwaway repo: `/test` failure tail and sidebar
+  line rendered; the follow-up answer cited the tail's values but guessed line numbers and placed `double` in
+  the wrong file, since no code had been read yet. After `/read` of three files, `/patch` staged a correct
+  three-file rename (zero writes until `/confirm`), `/confirm` applied it with `pytest -q` passing, and a
+  deliberately wrong two-file set rolled back byte-identical with no temp files left. `/test bash -c id` was
+  refused live, and `/api/diag` recorded every sandbox effect. No server errors were logged.
+- Not covered live: injected disk failures and `/restore` (offline only), and a hard kill mid-apply (D-015
+  documents the gap). P9-01 steps landed on `main` as `a03f5a9`..`822af45`.

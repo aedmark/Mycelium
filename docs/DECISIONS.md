@@ -146,6 +146,36 @@ but cannot be trusted to always notice one, while the patterns are certain on th
 to check first. [Story](../lichen/story.py) · [Reader](../lichen/story_observations.py) ·
 [Roster checks](../lichen/story_presence.py) · [Checks](../lichen/tests/test_observations.py)
 
+## D-014 Run checks only through a typed, per-tool allowlist (2026-12-09, accepted)
+
+Spore's `/test` deliberately executes the workspace's own code, so the jail cannot make the code harmless; it
+can only keep the command honest. Only the user starts a run, from a typed message, never a model reply. Six
+tools are accepted (`pytest`, `ruff check`/`format --check|--diff`, `mypy`, `node --test`, `cargo
+test|check|clippy`, `go test|vet`), each with its own subcommand and flag list, and every path argument resolves
+inside the jail. Shells, interpreters, inline-code flags, plugin/config/loader flags, and mutating flags are
+refused by name. The child gets an allowlisted environment, its own process group, and a timeout clamped inside
+the 180 s turn lease, and only a redacted tail of its output returns. `SPORE_VERIFY_CMD` runs through the same
+policy, which drops `python`, `python3`, and `npm`, inline-code escape hatches the old binary-name allowlist
+accepted; a refused verify command rolls the patch back and is announced at boot. `/test` costs no ATP and works
+at zero ATP, like every sandbox command: it makes no model call, and D-007 charges for delivered replies.
+`/confirm` never falls back to the last `/test` command, so an apply only runs code configured for that purpose.
+[Plan](SPORE_DEV_LOOP_PLAN.md) · [Runner](../spore/runner.py) · [Policy checks](../spore/tests/test_runner.py)
+
+## D-015 Land a patch set whole or not at all (2026-12-09, accepted)
+
+POSIX has no multi-file transaction, so "atomic" for a Spore patch set means: every file is re-hashed before any
+write and a stale one aborts the set with nothing written; each file is swapped whole through a sibling temp
+file; and a failed write, failed verification, or abandoned turn restores every touched file, including a turn
+abandoned just after a successful apply, provided every file still holds exactly what was written. A rollback
+the disk refuses is reported as `[Patch Set PARTIAL]` with each file's original hash and kept for `/restore`,
+and nothing new is staged until it succeeds. A model may only patch files whose code it has been shown, because
+editing a file it has not seen is the failure the review step exists to catch. Sets edit existing files only:
+creating or deleting files needs its own jail check and gate. A crash journal that would let a restarted server
+recover from a hard kill mid-apply is deferred: it adds persistent state and a recovery flow that no evidence
+yet asks for, so that gap is documented rather than solved. [Plan](SPORE_DEV_LOOP_PLAN.md) ·
+[Stager](../spore/patches.py) · [Set checks](../spore/tests/test_patch_sets.py) ·
+[Failure checks](../spore/tests/test_patch_apply_hardening.py)
+
 ## Open questions
 
 None.

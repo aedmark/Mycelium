@@ -253,9 +253,17 @@ tooling ([sandbox.py](../spore/sandbox.py), [patches.py](../spore/patches.py)) w
   (`SPORE_TEST_TIMEOUT`, default 120) or when the turn is abandoned. The redacted, ANSI-stripped 2,400-char tail
   enters the context buffer under one `test` label, so a pass replaces the failure it fixed. Bare `/test` runs
   `SPORE_TEST_CMD` or `pytest -q`. `/test` costs no ATP and makes no model call; only the user can start it.
-- **Opt-in staged patch workflow (`P6-02`):** `/patch <instruction>` asks the model for a strict JSON
-  `PatchProposal` anchored to inspected code, checks single-occurrence match and credential safety, and
-  previews a unified diff in memory with zero disk writes. `/discard` cancels; `/confirm` verifies the
-  file's SHA-256 hash, writes inside the jail, runs an optional allowlisted verification command
-  (`SPORE_VERIFY_CMD`, run by the same `/test` runner and policy), and automatically restores the original bytes on verification failure. `GET /api/workspace`
-  surfaces live jail and staged-patch state to the Spore sidebar.
+- **Opt-in staged patch sets (`P6-02`, `P9-02`):** `/patch <instruction>` asks the model for a strict JSON
+  `PatchSetProposal` (`{"edits": [{path, old_text, new_text}, ...], "rationale"}`; the legacy single-file
+  object still parses): at most 12 edits across 6 files and a 12,000-character combined diff. A model may only
+  edit files whose code is in the inspected context (`/read`, `/grep` hits, `/git diff`). Edits to one file
+  apply in order and must each match exactly once; one jail, binary, credential, or match failure refuses the
+  whole set. The combined unified diff is previewed in memory with zero disk writes. `/discard` cancels;
+  `/confirm` re-hashes every file before writing any, swaps each file whole (sibling temp file, `fsync`, original
+  permission bits, `os.replace`), runs the optional verification command (`SPORE_VERIFY_CMD`, run by the same
+  `/test` runner and policy), and restores every file on a failed write, failed verification, or abandoned
+  turn. A rollback that cannot finish is reported as `[Patch Set PARTIAL]`, kept in `pending_restore`, and
+  retried with `/restore`; nothing new is staged until it succeeds. A hard kill of the server mid-apply can
+  still leave files patched ([D-015](DECISIONS.md#d-015-land-a-patch-set-whole-or-not-at-all-2026-12-09-accepted)).
+  `GET /api/workspace` surfaces jail, staged-set, last-test, verify-error, and pending-restore state to the
+  Spore sidebar.

@@ -135,6 +135,8 @@ Open **Spore** from the Hub.
    - Run `/ls`, `/read README.md 1-20`, `/grep SomaticBudget`, and `/git status`. Watch the sidebar `[SANDBOX]` status update (`Jailed: Mycelium/ (3 ctx)`).
    - Verify jail security: `/read ../anything`, `/read .env`, and `/ls .aws` all return `[Sandbox Refused] Access denied...` without probing secret files.
    - Stage a concrete edit in memory: `/patch add a brief note at the end of Architecture in README.md` → inspect the unified diff → send `/discard` (no file touched) or `/confirm` to apply cleanly.
+   - Run checks: `/test pytest -q spore/tests/test_runner.py` → `[Test Passed]` and a green `Last test` line in the sidebar. `/test bash -c id` and `/test pytest -p x` → `[Sandbox Refused]` naming the offending token. After a failing `/test`, ask why it failed: the reply should cite the failure tail.
+   - Stage a multi-file set: `/read` two files that share a name, then `/patch rename <name> in both files` → one combined diff headed `[Patch Staged] 2 files (...)`. Patching a file you have not inspected is refused.
 4. **Test persistence:** Refresh the page—history and vitals resume from `spore.db`.
 
 ---

@@ -1,6 +1,6 @@
 # Phase 9 Plan: Spore Developer Loop
 
-_Drafted 2026-12-09. Status: proposed, no code changed yet._
+_Drafted and shipped 2026-12-09. Status: complete; decisions recorded as D-014 and D-015. Step 6 also brought whole-set apply and rollback forward from step 7, so `main` stayed green between steps._
 
 Goal: close the inspect → patch → verify loop inside Spore's workspace jail without opening an arbitrary
 shell. P9-01 adds a user-typed `/test` runner. P9-02 extends `PatchStager` to all-or-nothing patch sets

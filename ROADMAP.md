@@ -57,10 +57,10 @@ Goal: Graduate Free Adventure out of preview and make multi-campaign play effort
 - [ ] P8-01 Graduate Free Adventure out of preview — verify live custom-premise play end-to-end (including packing and setting down a narrator-introduced object) and confirm zero unresolved draft stalls. Evidence: recorded live transcript and offline regression coverage.
 - [ ] P8-02 Named campaign slots & sidebar Scene Map — switch between saved Lichen adventures in the UI without restarting with `LICHEN_DB`, and display a compact Scene Map of visited locations, confirmed exits, and last-seen NPC positions. Evidence: offline campaign-switch persistence tests and UI verification.
 
-## Phase 9: Spore Developer Loop (Planned)
+## Phase 9: Spore Developer Loop (Completed)
 Goal: Close the inspect → patch → verify loop inside Spore's workspace jail without opening an arbitrary shell.
-- [ ] P9-01 Jailed `/test [args]` runner inside `SPORE_WORKSPACE` — execute only allowlisted verification binaries (`pytest`, `ruff`, `mypy`, `node`, `cargo`, `go`) with `shell=False`, redact output, and attach failure tails to Spore's inspected context buffer. Evidence: offline allowlist/shell-injection refusal tests and live failure-capture check.
-- [ ] P9-02 Multi-file atomic patch sets — extend `PatchStager` to stage edits across multiple files, preview one combined unified diff, and apply or roll back all modified files atomically if verification fails. Evidence: offline multi-file rollback fixtures verifying byte-exact restoration across all touched files.
+- [x] P9-01 Jailed `/test [args]` runner inside `SPORE_WORKSPACE` — execute only allowlisted verification binaries (`pytest`, `ruff`, `mypy`, `node`, `cargo`, `go`) with `shell=False`, redact output, and attach failure tails to Spore's inspected context buffer. Evidence: offline allowlist/shell-injection refusal tests and live failure-capture check. (`spore/runner.py`: per-tool flag policy, scrubbed env, process-group kill, `SPORE_VERIFY_CMD` on the same policy; [D-014](docs/DECISIONS.md#d-014-run-checks-only-through-a-typed-per-tool-allowlist-2026-12-09-accepted); live check in [HANDOFF](docs/HANDOFF.md) session 29.)
+- [x] P9-02 Multi-file atomic patch sets — extend `PatchStager` to stage edits across multiple files, preview one combined unified diff, and apply or roll back all modified files atomically if verification fails. Evidence: offline multi-file rollback fixtures verifying byte-exact restoration across all touched files. (Up to 12 edits across 6 inspected files, whole-file swaps, `[Patch Set PARTIAL]` + `/restore`; [D-015](docs/DECISIONS.md#d-015-land-a-patch-set-whole-or-not-at-all-2026-12-09-accepted).)
 
 ## Proposed BoneAmanita pulls
 
