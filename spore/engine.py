@@ -185,7 +185,12 @@ class SporeEngine:
             "enabled": True,
             "root_name": self.sandbox.root.name,
             "staged_patch": (
-                {"rel_path": staged.rel_path, "rationale": staged.rationale, "diff": staged.diff}
+                {
+                    "rel_path": staged.rel_path,
+                    "files": staged.rel_paths,
+                    "rationale": staged.rationale,
+                    "diff": staged.diff,
+                }
                 if staged is not None
                 else None
             ),
@@ -354,11 +359,11 @@ class SporeEngine:
                 if not instruction:
                     return "[Sandbox] Usage: /patch <describe the exact change to stage>"
                 staged = self.stager.propose_with_llm(instruction, self.llm)
-                self.ledger.record("sandbox", "patch_staged", result_count=1)
+                self.ledger.record("sandbox", "patch_staged", result_count=len(staged.files))
                 rationale = f"\nRationale: {staged.rationale}" if staged.rationale else ""
                 return (
-                    f"[Patch Staged] {staged.rel_path}{rationale}\n\n"
-                    f"```diff\n{staged.diff}\n```\n\n"
+                    f"[Patch Staged] {staged.summary}{rationale}\n\n"
+                    f"{_fence(staged.diff, 'diff')}\n\n"
                     "No files were modified yet. Send /confirm to apply, or /discard to cancel."
                 )
         except (SandboxViolation, ValueError) as exc:
