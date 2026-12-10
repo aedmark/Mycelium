@@ -56,7 +56,7 @@ POINT_OF_NO_RETURN = re.compile(
     re.I,
 )
 
-_SANDBOX_CMD_PREFIXES = ("/ls", "/read", "/grep", "/git", "/test", "/patch", "/discard", "/context")
+_SANDBOX_CMD_PREFIXES = ("/ls", "/read", "/grep", "/git", "/test", "/patch", "/discard", "/restore", "/context")
 # One fixed context label, so a passing run replaces the failure it fixed instead of sitting beside it.
 TEST_CONTEXT_LABEL = "test"
 
@@ -179,6 +179,7 @@ class SporeEngine:
                 "context_labels": [],
                 "last_test": None,
                 "verify_error": None,
+                "pending_restore": [],
             }
         staged = self.stager.staged if self.stager is not None else None
         return {
@@ -207,6 +208,7 @@ class SporeEngine:
                 else None
             ),
             "verify_error": self.verify_error,
+            "pending_restore": [snap.rel_path for snap in self.stager.pending_restore] if self.stager else [],
         }
 
     def _restore_session(self) -> None:
@@ -354,6 +356,12 @@ class SporeEngine:
                 self.ledger.record("sandbox", "no_staged_patch")
                 return "[Sandbox] No staged patch waiting."
 
+            if cmd == "/restore":
+                result = self.stager.retry_restore()
+                effect = "patch_partial" if result.partial else ("patch_restored" if result.rolled_back else "nothing_to_restore")
+                self.ledger.record("sandbox", effect, result_count=len(result.files), degraded=result.partial)
+                return result.message
+
             if cmd == "/patch":
                 instruction = stripped[len(parts[0]):].strip()
                 if not instruction:
@@ -409,6 +417,9 @@ class SporeEngine:
         rel_path = self.stager.last_applied.patch.rel_path
         if self.stager.revert_applied():
             self.ledger.record("sandbox", "patch_reverted_abandoned", result_count=1, degraded=True, detail=rel_path)
+        elif self.stager.pending_restore:
+            # The undo itself failed; workspace_status and the sidebar carry the warning until /restore.
+            self.ledger.record("sandbox", "patch_partial", degraded=True, detail=rel_path)
         else:
             # The file changed again after the apply; leaving it alone is safer than clobbering it.
             self.ledger.record("sandbox", "patch_revert_skipped", degraded=True, detail=rel_path)
@@ -454,9 +465,13 @@ class SporeEngine:
                     return f"[Sandbox Refused] {exc}", None, False
                 self.ledger.record(
                     "sandbox",
-                    "patch_applied" if result.applied else ("patch_rolled_back" if result.rolled_back else "patch_aborted"),
+                    "patch_applied"
+                    if result.applied
+                    else "patch_partial"
+                    if result.partial
+                    else ("patch_rolled_back" if result.rolled_back else "patch_aborted"),
                     result_count=1 if result.applied else 0,
-                    degraded=result.rolled_back,
+                    degraded=result.rolled_back or result.partial,
                 )
                 return result.message, None, False
             if self.pending_confirmation is None:

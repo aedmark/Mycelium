@@ -45,7 +45,8 @@
             <div id="ws-staged" hidden style="margin-top:4px; color:#ffff55;"></div>
             <div id="ws-test" hidden style="margin-top:4px;"></div>
             <div id="ws-verify" hidden style="margin-top:4px; color:#ff3333;"></div>
-            <div style="margin-top:6px; color:#66bbbb; line-height:1.4;">/ls · /read · /grep · /git diff<br>/test · /patch · /confirm · /discard</div>
+            <div id="ws-restore" hidden style="margin-top:4px; color:#ff3333; font-weight:bold;"></div>
+            <div style="margin-top:6px; color:#66bbbb; line-height:1.4;">/ls · /read · /grep · /git diff<br>/test · /patch · /confirm · /discard · /restore</div>
         </div>
         <div style="margin-top:auto; padding-top:14px;">
             <button id="new-session" class="btn" type="button" style="width:100%;">New Session</button>
@@ -67,6 +68,7 @@
         const wsStaged = document.getElementById('ws-staged');
         const wsTest = document.getElementById('ws-test');
         const wsVerify = document.getElementById('ws-verify');
+        const wsRestore = document.getElementById('ws-restore');
         const TEST_COLORS = { passed: '#55ff55', failed: '#ff3333', timed_out: '#ff9900' };
 
         function updateLastTest(test) {
@@ -86,12 +88,16 @@
                 wsStaged.hidden = true;
                 updateLastTest(null);
                 wsVerify.hidden = true;
+                wsRestore.hidden = true;
                 return;
             }
             const ctxCount = (ws.context_labels || []).length;
             updateLastTest(ws.last_test);
             wsVerify.hidden = !ws.verify_error;
             wsVerify.textContent = ws.verify_error ? `Verify disabled: ${ws.verify_error}` : '';
+            const pending = ws.pending_restore || [];
+            wsRestore.hidden = pending.length === 0;
+            wsRestore.textContent = pending.length ? `Restore pending: ${pending.join(', ')} (/restore)` : '';
             wsStatus.textContent = `Jailed: ${ws.root_name}/ (${ctxCount} ctx)`;
             if (ws.staged_patch) {
                 wsStaged.hidden = false;

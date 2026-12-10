@@ -22,6 +22,7 @@ import hashlib
 import os
 import re
 import shlex
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -113,11 +114,21 @@ StagedPatch = StagedPatchSet
 
 
 @dataclass(frozen=True)
+class _FileSnapshot:
+    """A file's bytes and permission bits as they were before Spore touched it."""
+
+    rel_path: str
+    target: Path
+    before_bytes: bytes
+    mode: int
+
+
+@dataclass(frozen=True)
 class _AppliedWrite:
     """What one successful apply changed, kept until the turn that made it commits."""
 
     patch: StagedPatchSet
-    writes: tuple[tuple[Path, bytes, str], ...]  # (target, before_bytes, after_sha256)
+    writes: tuple[tuple[_FileSnapshot, str], ...]  # (snapshot, after_sha256)
 
 
 @dataclass(frozen=True)
@@ -126,6 +137,35 @@ class PatchApplyResult:
     rolled_back: bool
     message: str
     files: tuple[str, ...] = field(default_factory=tuple)
+    partial: bool = False
+
+
+def _atomic_write(target: Path, data: bytes, mode: int) -> None:
+    """Replace `target` whole: write a sibling temp file, fsync it, then rename it over the original.
+
+    A reader (a test run, an editor) sees either the old file or the new one, never half of each,
+    and the permission bits (an executable script stays executable) carry over.
+    """
+    fd, tmp_name = tempfile.mkstemp(dir=str(target.parent), prefix=f".{target.name}.", suffix=".spore-tmp")
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.chmod(tmp, mode)
+        os.replace(tmp, target)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def _partial_message(failed: list[tuple[_FileSnapshot, str]], lead: str) -> str:
+    lines = [f"[Patch Set PARTIAL] {lead} These files could not be restored and may hold patched content:"]
+    for snap, err in failed:
+        lines.append(f"  {snap.rel_path} (original sha256 {_sha256(snap.before_bytes)[:16]}…): {err}")
+    lines.append("Spore still holds their original bytes. Fix the cause (permissions, disk space), then send /restore.")
+    return "\n".join(lines)
 
 
 def _parse_proposal(raw: str) -> PatchSetProposal:
@@ -230,6 +270,9 @@ class PatchStager:
         self.runner = runner
         self.staged: StagedPatchSet | None = None
         self.last_applied: _AppliedWrite | None = None
+        # Snapshots a rollback could not write back. Until /restore succeeds, nothing new is staged
+        # or applied, so a half-restored workspace is never built on.
+        self.pending_restore: list[_FileSnapshot] = []
 
     def forget_applied(self) -> None:
         """The turn that applied the last patch has committed; its write is now settled."""
@@ -247,15 +290,56 @@ class PatchStager:
         if applied is None:
             return False
         try:
-            for target, _before, after_sha in applied.writes:
-                if _sha256(target.read_bytes()) != after_sha:
+            for snap, after_sha in applied.writes:
+                if _sha256(snap.target.read_bytes()) != after_sha:
                     return False
         except OSError:
             return False
-        for target, before, _after_sha in applied.writes:
-            target.write_bytes(before)
+        failed = self._restore([snap for snap, _ in applied.writes])
+        if failed:
+            # Nobody is waiting for this turn, so the warning lives in workspace_status until /restore.
+            return False
         self.staged = applied.patch
         return True
+
+    def _restore(self, snapshots: list[_FileSnapshot]) -> list[tuple[_FileSnapshot, str]]:
+        """Put every snapshot back, newest first. Failures are kept for /restore, never dropped."""
+        failed: list[tuple[_FileSnapshot, str]] = []
+        for snap in reversed(snapshots):
+            try:
+                _atomic_write(snap.target, snap.before_bytes, snap.mode)
+            except OSError as exc:
+                failed.append((snap, exc.strerror or str(exc)))
+        failed.reverse()
+        self.pending_restore = [snap for snap, _ in failed]
+        return failed
+
+    def retry_restore(self) -> PatchApplyResult:
+        """`/restore`: try again to put back files a failed rollback left patched."""
+        if not self.pending_restore:
+            return PatchApplyResult(applied=False, rolled_back=False, message="[Sandbox] Nothing is waiting to be restored.")
+        snapshots = list(self.pending_restore)
+        names = tuple(s.rel_path for s in snapshots)
+        failed = self._restore(snapshots)
+        if failed:
+            return PatchApplyResult(
+                applied=False,
+                rolled_back=False,
+                partial=True,
+                files=names,
+                message=_partial_message(failed, "Restore failed again."),
+            )
+        return PatchApplyResult(
+            applied=False,
+            rolled_back=True,
+            files=names,
+            message=f"[Patch Restored] Original bytes restored for {', '.join(names)}.",
+        )
+
+    def _refuse_if_restore_pending(self) -> None:
+        if self.pending_restore:
+            names = ", ".join(s.rel_path for s in self.pending_restore)
+            raise SandboxViolation(f"{names} still hold(s) patched content from a failed rollback. Send /restore first.")
 
     def discard(self) -> bool:
         had = self.staged is not None
@@ -274,6 +358,7 @@ class PatchStager:
         each `old_text` must match exactly once at that point. With `require_anchor`, every target file
         must be one the model has seen in the inspected context.
         """
+        self._refuse_if_restore_pending()
         patch_set = proposal if isinstance(proposal, PatchSetProposal) else PatchSetProposal.from_single(proposal)
         rationale = patch_set.rationale.strip()
 
@@ -390,10 +475,6 @@ class PatchStager:
                 raise SandboxViolation("Model did not return a valid patch proposal.") from None
         return self.stage(proposal, require_anchor=True)
 
-    def _restore(self, writes: list[tuple[Path, bytes]]) -> None:
-        for target, before in reversed(writes):
-            target.write_bytes(before)
-
     def apply_staged(self, aborted: Callable[[], bool] | None = None) -> PatchApplyResult:
         """Write the staged set, verify it, and roll every file back on failure.
 
@@ -401,8 +482,13 @@ class PatchStager:
         workspace as it found it: no write if it is already abandoned, and the original bytes restored
         (with the patch staged again) if it is abandoned during verification. Either way TurnTimeout
         is raised so the engine restores its own state too.
+
+        POSIX offers no multi-file transaction, so "atomic" means: each file is swapped whole, every
+        file is updated or every file is put back, and a put-back that fails is reported as PARTIAL
+        and kept for /restore, never silently dropped.
         """
         self.last_applied = None
+        self._refuse_if_restore_pending()
         if self.staged is None:
             return PatchApplyResult(applied=False, rolled_back=False, message="No staged patch waiting.")
 
@@ -411,13 +497,15 @@ class PatchStager:
         quoted = ", ".join(f"'{n}'" for n in names)
 
         # Precheck every file before writing any: jail and base hash, so a stale set writes nothing.
-        targets: list[tuple[StagedFile, Path]] = []
+        plan: list[tuple[StagedFile, _FileSnapshot]] = []
         stale: list[str] = []
         for staged_file in patch.files:
             resolved = self.sandbox.resolve_safe_path(staged_file.rel_path, allow_dir=False)
-            if _sha256(resolved.read_bytes()) != staged_file.base_sha256:
+            current = resolved.read_bytes()
+            if _sha256(current) != staged_file.base_sha256:
                 stale.append(staged_file.rel_path)
-            targets.append((staged_file, resolved))
+            mode = resolved.stat().st_mode & 0o7777
+            plan.append((staged_file, _FileSnapshot(staged_file.rel_path, resolved, current, mode)))
         if stale:
             self.staged = None
             stale_names = ", ".join(f"'{n}'" for n in stale)
@@ -431,13 +519,35 @@ class PatchStager:
         if aborted is not None and aborted():
             raise TurnTimeout()
 
-        written: list[tuple[Path, bytes]] = []
-        applied_writes: list[tuple[Path, bytes, str]] = []
-        for staged_file, resolved in targets:
+        written: list[_FileSnapshot] = []
+        applied_writes: list[tuple[_FileSnapshot, str]] = []
+        for staged_file, snap in plan:
             after = staged_file.updated_bytes
-            resolved.write_bytes(after)
-            written.append((resolved, staged_file.original_bytes))
-            applied_writes.append((resolved, staged_file.original_bytes, _sha256(after)))
+            try:
+                _atomic_write(snap.target, after, snap.mode)
+            except OSError as exc:
+                reason = exc.strerror or str(exc)
+                failed = self._restore(written)
+                self.staged = None
+                if failed:
+                    return PatchApplyResult(
+                        applied=False,
+                        rolled_back=False,
+                        partial=True,
+                        files=names,
+                        message=_partial_message(failed, f"Writing '{snap.rel_path}' failed ({reason}), and the rollback did not finish."),
+                    )
+                return PatchApplyResult(
+                    applied=False,
+                    rolled_back=True,
+                    files=names,
+                    message=(
+                        f"[Patch Set Aborted] Could not write '{snap.rel_path}' ({reason}). "
+                        "Every file written before it was restored."
+                    ),
+                )
+            written.append(snap)
+            applied_writes.append((snap, _sha256(after)))
 
         # Run optional verification; roll back automatically on failure.
         verify_outcome: tuple[bool, str] | None = None
@@ -448,16 +558,28 @@ class PatchStager:
 
         if aborted is not None and aborted():
             # Nobody is waiting for this verdict. Put every file back and keep the set staged,
-            # so the next /confirm starts from the same world this one found.
-            self._restore(written)
+            # so the next /confirm starts from the same world this one found. A failed put-back
+            # stays in pending_restore, where workspace_status reports it.
+            if not self._restore(written):
+                self.staged = patch
+            else:
+                self.staged = None
             raise TurnTimeout()
 
         if verify_outcome is not None:
             ok, output = verify_outcome
             if not ok:
-                self._restore(written)
+                failed = self._restore(written)
                 self.staged = None
                 detail = f"\n{output}" if output else ""
+                if failed:
+                    return PatchApplyResult(
+                        applied=False,
+                        rolled_back=False,
+                        partial=True,
+                        files=names,
+                        message=_partial_message(failed, "Verification failed, and the rollback did not finish.") + detail,
+                    )
                 restored = "original file restored" if len(names) == 1 else "original files restored"
                 return PatchApplyResult(
                     applied=False,
