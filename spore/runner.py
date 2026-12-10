@@ -11,7 +11,10 @@ runner accepts a small, named set of tools, subcommands, and flags, and refuses 
 - Every path positional resolves through `WorkspaceSandbox.resolve_safe_path`, and the argv carries the
   resolved workspace-relative path rather than what was typed, so a symlink cannot change meaning later.
 
-Parsing never starts a process; execution lands in a later step behind the same `TestCommand`.
+Parsing never starts a process. `TestRunner.run` executes a parsed `TestCommand` the way a spore is
+released: sealed off from the parent's chemistry (a scrubbed environment), bounded in time (its own
+process group, killed on timeout or when the turn is abandoned), and with only a redacted, capped tail
+of its output allowed back into Spore.
 """
 
 from __future__ import annotations
@@ -19,12 +22,29 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
 from dataclasses import dataclass, field
 from typing import Callable
+
+from mycelium.chat_intake import redact
 
 from .sandbox import SandboxViolation, WorkspaceSandbox
 
 TEST_CMD_ENV = "SPORE_TEST_CMD"
+TEST_TIMEOUT_ENV = "SPORE_TEST_TIMEOUT"
+DEFAULT_TIMEOUT_S = 120.0
+# The turn lease is 180 s; a result must land inside it, with room for the reply to be built.
+MAX_TIMEOUT_S = 150.0
+MIN_TIMEOUT_S = 1.0
+TERM_GRACE_S = 3.0
+POLL_INTERVAL_S = 0.25
+MAX_CAPTURE_BYTES = 64 * 1024
+MAX_TAIL_CHARS = 2_400
 DEFAULT_TEST_ARGS: tuple[str, ...] = ("pytest", "-q")
 
 MAX_ARGS = 32
@@ -366,3 +386,198 @@ def parse_test_args(sandbox: WorkspaceSandbox, args: list[str] | tuple[str, ...]
         raise
 
     return TestCommand(argv=tuple(out))
+
+
+# --- Execution -------------------------------------------------------------------------------------
+
+# Only these variables cross into the child. Everything else, including OLLAMA_*, *_KEY, *_TOKEN,
+# *_SECRET, PYTEST_ADDOPTS, GOFLAGS, NODE_OPTIONS, and RUSTFLAGS, stays behind: several of those can
+# re-open exactly the plugin, loader, and exec flags the policy refuses.
+_PASSTHROUGH_ENV = frozenset({
+    "HOME", "USER", "LOGNAME", "LANG", "TZ", "TMPDIR",
+    "CARGO_HOME", "RUSTUP_HOME", "RUSTUP_TOOLCHAIN",
+    "GOPATH", "GOROOT", "GOCACHE", "GOMODCACHE",
+    "VIRTUAL_ENV",
+})
+_FORCED_ENV = {
+    "TERM": "dumb",
+    "NO_COLOR": "1",
+    "PY_COLORS": "0",
+    "CARGO_TERM_COLOR": "never",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONUNBUFFERED": "1",
+}
+_ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07")
+
+
+def scrubbed_env(source: dict[str, str] | None = None) -> dict[str, str]:
+    """Build the child's environment from an allowlist, never from the server's full env."""
+    src = dict(os.environ if source is None else source)
+    env = {k: v for k, v in src.items() if k in _PASSTHROUGH_ENV or k.startswith("LC_")}
+    # Relative PATH entries (including '' and '.') would let a binary planted in the workspace
+    # shadow the real tool, so only absolute directories survive.
+    path_entries = [p for p in src.get("PATH", "").split(os.pathsep) if p and os.path.isabs(p)]
+    env["PATH"] = os.pathsep.join(path_entries) or os.defpath
+    env.update(_FORCED_ENV)
+    return env
+
+
+def clamp_timeout(raw: float | str | None) -> float:
+    if raw is None or raw == "":
+        return DEFAULT_TIMEOUT_S
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return DEFAULT_TIMEOUT_S
+    if value != value:  # NaN
+        return DEFAULT_TIMEOUT_S
+    return max(MIN_TIMEOUT_S, min(MAX_TIMEOUT_S, value))
+
+
+@dataclass(frozen=True)
+class TestResult:
+    __test__ = False
+
+    command: TestCommand
+    exit_code: int | None  # None when the run was killed
+    timed_out: bool
+    abandoned: bool
+    duration_s: float
+    tail: str  # ANSI-stripped, redacted, last MAX_TAIL_CHARS characters
+    truncated: bool
+
+    @property
+    def passed(self) -> bool:
+        return self.exit_code == 0 and not self.timed_out and not self.abandoned
+
+    @property
+    def status(self) -> str:
+        if self.abandoned:
+            return "abandoned"
+        if self.timed_out:
+            return "timed_out"
+        return "passed" if self.passed else "failed"
+
+
+class _BoundedReader(threading.Thread):
+    """Drain a pipe so a chatty suite never blocks, keeping only the last MAX_CAPTURE_BYTES."""
+
+    def __init__(self, stream):
+        super().__init__(name="spore-test-reader", daemon=True)
+        self.stream = stream
+        self.buffer = bytearray()
+        self.total = 0
+
+    def run(self) -> None:
+        fd = self.stream.fileno()
+        while True:
+            try:
+                chunk = os.read(fd, 8192)
+            except OSError:
+                break
+            if not chunk:
+                break
+            self.total += len(chunk)
+            self.buffer += chunk
+            if len(self.buffer) > MAX_CAPTURE_BYTES:
+                del self.buffer[: len(self.buffer) - MAX_CAPTURE_BYTES]
+
+
+def _signal_group(pgid: int, sig: int) -> None:
+    try:
+        os.killpg(pgid, sig)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+class TestRunner:
+    """Runs validated `TestCommand`s in the workspace with a scrubbed env and a hard time bound."""
+
+    __test__ = False
+
+    def __init__(
+        self,
+        sandbox: WorkspaceSandbox,
+        *,
+        timeout: float | None = None,
+        which: Callable[..., str | None] = shutil.which,
+    ):
+        self.sandbox = sandbox
+        self.timeout = clamp_timeout(timeout if timeout is not None else os.environ.get(TEST_TIMEOUT_ENV))
+        self._which = which
+
+    def parse(self, args: list[str] | tuple[str, ...]) -> TestCommand:
+        return parse_test_args(self.sandbox, args)
+
+    def _executable_argv(self, cmd: TestCommand, env: dict[str, str]) -> list[str]:
+        found = self._which(cmd.tool, path=env["PATH"])
+        if found:
+            return [found, *cmd.argv[1:]]
+        if cmd.tool == "pytest":
+            # The server's own interpreter, never a user-chosen one: `python` is not on the allowlist.
+            return [sys.executable, "-m", "pytest", *cmd.argv[1:]]
+        raise SandboxViolation(f"/test could not find '{cmd.tool}' on PATH.")
+
+    def run(self, cmd: TestCommand, aborted: Callable[[], bool] | None = None) -> TestResult:
+        env = scrubbed_env()
+        argv = self._executable_argv(cmd, env)
+        started = time.monotonic()
+        try:
+            proc = subprocess.Popen(
+                argv,
+                cwd=str(self.sandbox.root),
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                shell=False,
+                start_new_session=True,  # own process group, so the whole tree can be killed at once
+            )
+        except OSError as exc:
+            raise SandboxViolation(f"/test could not start '{cmd.tool}': {exc}") from exc
+
+        reader = _BoundedReader(proc.stdout)
+        reader.start()
+        deadline = started + self.timeout
+        timed_out = abandoned = False
+        while True:
+            try:
+                proc.wait(timeout=POLL_INTERVAL_S)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            if aborted is not None and aborted():
+                abandoned = True
+            elif time.monotonic() >= deadline:
+                timed_out = True
+            if timed_out or abandoned:
+                _signal_group(proc.pid, signal.SIGTERM)
+                try:
+                    proc.wait(timeout=TERM_GRACE_S)
+                except subprocess.TimeoutExpired:
+                    _signal_group(proc.pid, signal.SIGKILL)
+                    proc.wait()
+                break
+
+        # Sweep anything the run left behind (servers, watchers) so it cannot outlive the turn
+        # or hold the output pipe open.
+        _signal_group(proc.pid, signal.SIGKILL)
+        reader.join(timeout=2.0)
+        if proc.stdout is not None:
+            proc.stdout.close()
+        duration = time.monotonic() - started
+
+        raw = bytes(reader.buffer).decode("utf-8", errors="replace")
+        clean = redact(_ANSI.sub("", raw).replace("\r\n", "\n")).strip()
+        truncated = reader.total > len(reader.buffer) or len(clean) > MAX_TAIL_CHARS
+        tail = clean[-MAX_TAIL_CHARS:] if len(clean) > MAX_TAIL_CHARS else clean
+        killed = timed_out or abandoned
+        return TestResult(
+            command=cmd,
+            exit_code=None if killed else proc.returncode,
+            timed_out=timed_out,
+            abandoned=abandoned,
+            duration_s=round(duration, 2),
+            tail=tail,
+            truncated=truncated,
+        )
