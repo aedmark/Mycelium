@@ -24,6 +24,7 @@ from typing import Any, Callable
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from mycelium.chat_intake import has_credential
+from mycelium.turn_guard import TurnTimeout
 from .runner import TestCommand, TestRunner, parse_test_args
 from .sandbox import SandboxViolation, WorkspaceSandbox
 
@@ -51,6 +52,16 @@ class StagedPatch:
     updated_content: str
     diff: str
     rationale: str = ""
+
+
+@dataclass(frozen=True)
+class _AppliedWrite:
+    """What one successful apply changed, kept until the turn that made it commits."""
+
+    patch: StagedPatch
+    target: Path
+    before_bytes: bytes
+    after_sha256: str
 
 
 @dataclass(frozen=True)
@@ -88,6 +99,7 @@ def parse_verify_cmd(sandbox: WorkspaceSandbox) -> TestCommand | None:
 def _default_verify_runner(
     sandbox: WorkspaceSandbox,
     runner: TestRunner | None = None,
+    aborted: Callable[[], bool] | None = None,
 ) -> tuple[bool, str] | None:
     """Run `SPORE_VERIFY_CMD` in the jailed runner. A refused or missing command counts as a failure,
     so a misconfigured check rolls the patch back rather than letting it land unverified."""
@@ -99,7 +111,7 @@ def _default_verify_runner(
         return None
     active = runner if runner is not None else TestRunner(sandbox)
     try:
-        result = active.run(cmd)
+        result = active.run(cmd, aborted=aborted)
     except SandboxViolation as exc:
         return False, str(exc)
     if result.passed:
@@ -122,6 +134,31 @@ class PatchStager:
         self.verify_fn = verify_fn
         self.runner = runner
         self.staged: StagedPatch | None = None
+        self.last_applied: _AppliedWrite | None = None
+
+    def forget_applied(self) -> None:
+        """The turn that applied the last patch has committed; its write is now settled."""
+        self.last_applied = None
+
+    def revert_applied(self) -> bool:
+        """Undo the last apply because its turn was abandoned, and stage the patch again.
+
+        The write is only undone while the file still holds exactly what the apply wrote, so an
+        edit made after it (by the user or another tool) is never clobbered.
+        """
+        applied = self.last_applied
+        self.last_applied = None
+        if applied is None:
+            return False
+        try:
+            current = applied.target.read_bytes()
+        except OSError:
+            return False
+        if _sha256(current) != applied.after_sha256:
+            return False
+        applied.target.write_bytes(applied.before_bytes)
+        self.staged = applied.patch
+        return True
 
     def discard(self) -> bool:
         had = self.staged is not None
@@ -205,7 +242,15 @@ class PatchStager:
                 raise SandboxViolation(f"Invalid patch proposal: {exc}") from exc
         return self.stage(proposal)
 
-    def apply_staged(self) -> PatchApplyResult:
+    def apply_staged(self, aborted: Callable[[], bool] | None = None) -> PatchApplyResult:
+        """Write the staged patch, verify it, and roll back on failure.
+
+        `aborted` is the turn lease's flag. A turn the caller has stopped waiting for must leave the
+        workspace as it found it: no write if it is already abandoned, and the original bytes restored
+        (with the patch staged again) if it is abandoned during verification. Either way TurnTimeout
+        is raised so the engine restores its own state too.
+        """
+        self.last_applied = None
         if self.staged is None:
             return PatchApplyResult(applied=False, rolled_back=False, message="No staged patch waiting.")
 
@@ -221,14 +266,24 @@ class PatchStager:
                 message=f"[Patch Aborted] '{patch.rel_path}' changed on disk since staging. Re-read and re-stage.",
             )
 
-        resolved.write_text(patch.updated_content, encoding="utf-8")
+        if aborted is not None and aborted():
+            raise TurnTimeout()
+
+        after_bytes = patch.updated_content.encode("utf-8")
+        resolved.write_bytes(after_bytes)
 
         # Run optional verification; roll back automatically on failure.
         verify_outcome: tuple[bool, str] | None = None
         if self.verify_fn is not None:
             verify_outcome = self.verify_fn(self.sandbox.root)
         else:
-            verify_outcome = _default_verify_runner(self.sandbox, self.runner)
+            verify_outcome = _default_verify_runner(self.sandbox, self.runner, aborted)
+
+        if aborted is not None and aborted():
+            # Nobody is waiting for this verdict. Put the file back and keep the patch staged,
+            # so the next /confirm starts from the same world this one found.
+            resolved.write_bytes(before_bytes)
+            raise TurnTimeout()
 
         if verify_outcome is not None:
             ok, output = verify_outcome
@@ -243,6 +298,7 @@ class PatchStager:
                 )
 
         self.staged = None
+        self.last_applied = _AppliedWrite(patch, resolved, before_bytes, _sha256(after_bytes))
         return PatchApplyResult(
             applied=True,
             rolled_back=False,

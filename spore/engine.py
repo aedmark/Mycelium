@@ -371,6 +371,8 @@ class SporeEngine:
         before_physics = deepcopy(self.physics)
         before_exchanges = list(self.exchanges)
         before_pending = self.pending_confirmation
+        if self.stager is not None:
+            self.stager.forget_applied()
         try:
             reply, commit_exchange, persist = self._turn(text, aborted)
         except BaseException:
@@ -378,18 +380,33 @@ class SporeEngine:
             self.physics = before_physics
             self.exchanges = before_exchanges
             self.pending_confirmation = before_pending
+            self._revert_turn_writes()
             raise
         if aborted is not None and aborted():
-            # The caller stopped waiting, so neither draft nor ATP cost lands.
+            # The caller stopped waiting, so neither draft, ATP cost, nor file write lands.
             self.physics = before_physics
             self.exchanges = before_exchanges
             self.pending_confirmation = before_pending
+            self._revert_turn_writes()
             raise TurnTimeout()
+        if self.stager is not None:
+            self.stager.forget_applied()
         if commit_exchange is not None:
             self.exchanges.append(commit_exchange)
         if persist:
             self._save_session()
         return reply
+
+    def _revert_turn_writes(self) -> None:
+        """Undo a patch this turn applied, so an abandoned /confirm leaves the workspace as it was."""
+        if self.stager is None or self.stager.last_applied is None:
+            return
+        rel_path = self.stager.last_applied.patch.rel_path
+        if self.stager.revert_applied():
+            self.ledger.record("sandbox", "patch_reverted_abandoned", result_count=1, degraded=True, detail=rel_path)
+        else:
+            # The file changed again after the apply; leaving it alone is safer than clobbering it.
+            self.ledger.record("sandbox", "patch_revert_skipped", degraded=True, detail=rel_path)
 
     def _turn(self, text: str, aborted=None) -> tuple[str, tuple[str, str] | None, bool]:
         self.ledger.begin_turn()
@@ -426,7 +443,7 @@ class SporeEngine:
         if stripped.casefold() == "/confirm":
             if self.stager is not None and self.stager.staged is not None:
                 try:
-                    result = self.stager.apply_staged()
+                    result = self.stager.apply_staged(aborted=aborted)
                 except SandboxViolation as exc:
                     self.ledger.record("sandbox", "apply_refused", degraded=True, detail=str(exc))
                     return f"[Sandbox Refused] {exc}", None, False
