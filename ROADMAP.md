@@ -62,6 +62,16 @@ Goal: Close the inspect → patch → verify loop inside Spore's workspace jail 
 - [x] P9-01 Jailed `/test [args]` runner inside `SPORE_WORKSPACE` — execute only allowlisted verification binaries (`pytest`, `ruff`, `mypy`, `node`, `cargo`, `go`) with `shell=False`, redact output, and attach failure tails to Spore's inspected context buffer. Evidence: offline allowlist/shell-injection refusal tests and live failure-capture check. (`spore/runner.py`: per-tool flag policy, scrubbed env, process-group kill, `SPORE_VERIFY_CMD` on the same policy; [D-014](docs/DECISIONS.md#d-014-run-checks-only-through-a-typed-per-tool-allowlist-2026-12-09-accepted); live check in [HANDOFF](docs/HANDOFF.md) session 29.)
 - [x] P9-02 Multi-file atomic patch sets — extend `PatchStager` to stage edits across multiple files, preview one combined unified diff, and apply or roll back all modified files atomically if verification fails. Evidence: offline multi-file rollback fixtures verifying byte-exact restoration across all touched files. (Up to 12 edits across 6 inspected files, whole-file swaps, `[Patch Set PARTIAL]` + `/restore`; [D-015](docs/DECISIONS.md#d-015-land-a-patch-set-whole-or-not-at-all-2026-12-09-accepted).)
 
+## Phase 10: Inference-Time Control (In progress)
+Goal: let engine state act on generation (sampling, retries, routing, passes) and let what the model emitted feed back into state, measured on gemma4:12b and qwen4 before anything is claimed. [Plan](docs/INFERENCE_CONTROL_PLAN.md)
+- [x] P10-00 Generation receipts — every Core Chat and Spore model call records base, asked, and sent sampling values plus Ollama logprobs; llama-server skips are degraded receipts. Evidence: 11 offline tests with four mutation checks, live turns on both models. (Built 2026-12-18; Lichen, Muscaria, and the readers are not yet covered.)
+- [ ] P10-02 Does a logprob score predict a failed Spore patch (`/test`) on held-out tasks? Gate for P10-03.
+- [ ] P10-03 Feed generation strain into `ros` and a verified success into `dopamine` (needs maintainer confirmation, INV-003).
+- [ ] P10-05 Route cheap roles and low-stamina turns to a small resident model.
+- [ ] P10-01 Core Chat: does the existing temperature band measurably change replies?
+- [ ] P10-04 State-aware resampling on a rejected draft, only if P10-01 finds an effect.
+- [ ] P10-06 ATP-bounded multi-pass revision.
+
 ## Proposed BoneAmanita pulls
 
 This is a discussion draft. The order below expresses dependencies and recommendations. P4-10 remains active. The existing [decisions](docs/DECISIONS.md) record which contracts the maintainer has accepted.

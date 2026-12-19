@@ -30,6 +30,7 @@ from typing import Any, Callable
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from mycelium.chat_intake import has_credential
+from mycelium.generation import call_model
 from mycelium.turn_guard import TurnTimeout
 from .runner import TestCommand, TestRunner, parse_test_args
 from .sandbox import SandboxViolation, WorkspaceSandbox
@@ -434,7 +435,9 @@ class PatchStager:
         self.staged = patch
         return patch
 
-    def propose_with_llm(self, instruction: str, llm: Any) -> StagedPatchSet:
+    def propose_with_llm(
+        self, instruction: str, llm: Any, *, ledger: Any = None, traces: Any = None
+    ) -> StagedPatchSet:
         context = self.sandbox.format_context()
         if not context:
             raise SandboxViolation(
@@ -457,10 +460,10 @@ class PatchStager:
             f"{context}\n\n"
             f"INSTRUCTION: {instruction}\n"
         )
-        try:
-            raw = llm.generate(prompt, temperature=0.0, response_schema=PATCH_SET_SCHEMA)
-        except TypeError:
-            raw = llm.generate(prompt)
+        raw = call_model(
+            llm, prompt, role="patch", temperature=0.0, base_temperature=0.0,
+            response_schema=PATCH_SET_SCHEMA, ledger=ledger, traces=traces,
+        ).text
         if not raw:
             raise SandboxViolation("Model returned no patch proposal.")
         try:

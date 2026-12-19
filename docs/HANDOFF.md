@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-09. Phase 9 (Spore `/test` runner and multi-file patch sets) is on `main`, unreleased; Phase 8 is next._
+_Last updated: 2026-12-18. Phase 9 is on `main`, unreleased. Phase 10 (inference-time control) has started: P10-00 is built but not committed; P10-02 is next._
 
 ## Current state
 
@@ -81,6 +81,8 @@ is queued in `ROADMAP.md`.
 
 ## Next steps
 
+0. Phase 10: build the held-out Spore task set for P10-02 and score only non-syntax patch spans
+   ([plan](INFERENCE_CONTROL_PLAN.md)). Extend generation receipts to Lichen, Muscaria, and the readers.
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
@@ -98,29 +100,6 @@ is queued in `ROADMAP.md`.
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 20 (2026-11-27)
-
-Closed the two premise-to-state contracts the shared-premise replay exposed.
-
-- A premise that hands something over now seeds it. `lichen/premise.py` reads the placement verbs
-  ("sets a sealed letter between us") and the passages the premise names ("the back door"), then adds
-  any missing prop as a takeable item and any missing passage as a feature with an unexplored exit.
-  The Text Adventure opening shows the seeded room, so the visible reply matches what the engine accepts.
-- A prop behind a lock or lid stays scenery: it becomes a point of interest and a blocked name instead of
-  inventory. Scenery, body parts, and props the premise only mentions stay the opening draft's business.
-- In Free Adventure the same prop becomes an addressable object at the opening scene, promoted from the note
-  the draft had stored, so the GM keeps one entity and gains an `oN` reference and a custody field. A narrated
-  pickup then has to carry an `object_changes` custody change or the draft is refused and corrected. The bare
-  word "letter" now resolves to a seeded "Sealed letter" when no other object shares it.
-- Following a named door is treated like crossing an unnamed opening, so "Follow her through the back door"
-  reaches the structured crossing instead of failing after a long draft.
-- [OBSERVED] Four new fixtures cover the seeded letter and door, the locked prop, and the Free Adventure
-  handoff with its restart. The four offline suites reported 188 passed.
-- [OBSERVED] The replay re-ran on the same model: both Text runs held the letter and a door route, following
-  the back door crossed in 4.87 s with the OUT route confirmed, and Free Adventure's second run had a narrated
-  pickup refused, corrected, and saved as `between us` → `player` across restart.
-  [Shared premise](archive/SHARED_PREMISE_RESULTS.md)
 
 ### Session 21 (2026-11-27)
 
@@ -300,3 +279,16 @@ Planned and shipped Phase 9, the Spore developer loop.
   refused live, and `/api/diag` recorded every sandbox effect. No server errors were logged.
 - Not covered live: injected disk failures and `/restore` (offline only), and a hard kill mid-apply (D-015
   documents the gap). P9-01 steps landed on `main` as `a03f5a9`..`822af45`.
+
+### Session 30 (2026-12-18)
+
+Scoped Phase 10 (inference-time control) from BoneAmanita's record and built P10-00.
+
+- Wrote [the Phase 10 plan](INFERENCE_CONTROL_PLAN.md). Gordon chose: better replies first, gemma4:12b and
+  qwen4 as the two models, Spore first, two resident models fit, channels may be Ollama-only.
+- P10-00: `mycelium/generation.py`; `generate_detailed()` on both clients; `generation` receipts and trace
+  buffers in Core Chat and Spore. Built on top of the uncommitted llama-server backend edits already in the tree.
+- [OBSERVED] Offline suites: 474 passed (463 before). Four mutations each fail a new test.
+- [OBSERVED] Live, both models: band binding visible at stamina 15 (`asked=0.60 sent=0.60`); Spore `/patch`
+  receipted with logprobs. A schema-forced `{` scored −17.16 on gemma. Logprobs cost 6% (gemma) and 2% (qwen)
+  decode speed.

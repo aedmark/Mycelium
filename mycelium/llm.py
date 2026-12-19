@@ -3,6 +3,8 @@ import urllib.request
 import urllib.error
 from typing import Optional, Sequence
 
+from .generation import DEFAULT_TOP_LOGPROBS, GenerationResult, parse_ollama_logprobs
+
 
 def list_ollama_models(
     host: str = "http://127.0.0.1:11434", timeout: float = 3.0
@@ -115,6 +117,21 @@ class OllamaInterface:
         response_schema: dict | None = None,
         images: Sequence[str] | None = None,
     ) -> Optional[str]:
+        return self.generate_detailed(
+            prompt, temperature, response_schema=response_schema, images=images
+        ).text
+
+    def generate_detailed(
+        self,
+        prompt: str,
+        temperature: float = 0.7,
+        *,
+        response_schema: dict | None = None,
+        images: Sequence[str] | None = None,
+        logprobs: bool = False,
+        top_logprobs: int = DEFAULT_TOP_LOGPROBS,
+    ) -> GenerationResult:
+        """Generate and report what was sent and what came back (P10-00); ``text`` is ``None`` on failure."""
         self.last_error = None
         payload = {
             "model": self.model,
@@ -124,6 +141,11 @@ class OllamaInterface:
                 "temperature": temperature
             }
         }
+        # Logprobs are read-only: same seed, same text with or without them (probe 2026-12-18).
+        if logprobs:
+            payload["logprobs"] = True
+            payload["top_logprobs"] = max(0, int(top_logprobs))
+        sent = dict(payload["options"])
         if self.think is not None:
             payload["think"] = self.think
         if response_schema is not None:
@@ -140,10 +162,14 @@ class OllamaInterface:
             headers={'Content-Type': 'application/json'}
         )
         
+        def failed() -> GenerationResult:
+            return GenerationResult(
+                text=None, backend=self.backend, model=self.model, sent=sent, error=self.last_error
+            )
+
         try:
             with urllib.request.urlopen(req, timeout=120) as response:
                 result = json.loads(response.read().decode('utf-8'))
-                return result.get("response", "").strip()
         except urllib.error.HTTPError as e:
             detail = ""
             try:
@@ -152,11 +178,27 @@ class OllamaInterface:
                 pass
             self.last_error = detail or str(e)
             print(f"[OllamaInterface] HTTP {e.code} from {self.host}: {self.last_error}")
-            return None
+            return failed()
         except (urllib.error.URLError, TimeoutError) as e:
             self.last_error = str(e)
             print(f"[OllamaInterface] Error connecting to {self.host}: {e}")
-            return None
+            return failed()
+
+        parsed = parse_ollama_logprobs(result.get("logprobs")) if logprobs else None
+        duration = result.get("total_duration")
+        return GenerationResult(
+            text=str(result.get("response", "")).strip(),
+            backend=self.backend,
+            model=self.model,
+            sent=sent,
+            done_reason=result.get("done_reason"),
+            prompt_tokens=result.get("prompt_eval_count"),
+            eval_tokens=result.get("eval_count"),
+            duration_ms=duration / 1e6 if isinstance(duration, (int, float)) else None,
+            logprobs=parsed,
+            # An older Ollama that ignores the flag returns no array: say so rather than imply "no signal".
+            skipped=("logprobs",) if logprobs and "logprobs" not in result else (),
+        )
 
 
 class OpenAIInterface:
@@ -207,7 +249,27 @@ class OpenAIInterface:
         response_schema: dict | None = None,
         images: Sequence[str] | None = None,
     ) -> Optional[str]:
+        return self.generate_detailed(
+            prompt, temperature, response_schema=response_schema, images=images
+        ).text
+
+    def generate_detailed(
+        self,
+        prompt: str,
+        temperature: float = 0.7,
+        *,
+        response_schema: dict | None = None,
+        images: Sequence[str] | None = None,
+        logprobs: bool = False,
+        top_logprobs: int = DEFAULT_TOP_LOGPROBS,
+    ) -> GenerationResult:
+        """Generate and report what was sent (P10-00).
+
+        Logprobs are an Ollama-only channel (Q-F, 2026-12-18): a request for them here is not sent
+        and is listed in ``skipped``, so the receipt shows the gap instead of hiding it.
+        """
         self.last_error = None
+        skipped = ("logprobs",) if logprobs else ()
         content: str | list[dict] = prompt
         if images:
             parts: list[dict] = [{"type": "text", "text": prompt}]
@@ -241,15 +303,17 @@ class OpenAIInterface:
             headers={"Content-Type": "application/json"},
         )
 
+        sent = {"temperature": temperature}
+
+        def failed() -> GenerationResult:
+            return GenerationResult(
+                text=None, backend=self.backend, model=self.model, sent=sent,
+                skipped=skipped, error=self.last_error,
+            )
+
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as response:
                 result = json.loads(response.read().decode("utf-8"))
-            choices = result.get("choices") or []
-            if not choices:
-                self.last_error = "Server returned no choices."
-                return None
-            message = choices[0].get("message") or {}
-            return str(message.get("content") or "").strip()
         except urllib.error.HTTPError as e:
             detail = ""
             try:
@@ -258,11 +322,28 @@ class OpenAIInterface:
                 pass
             self.last_error = detail or str(e)
             print(f"[OpenAIInterface] HTTP {e.code} from {self.host}: {self.last_error}")
-            return None
+            return failed()
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
             self.last_error = str(e)
             print(f"[OpenAIInterface] Error connecting to {self.host}: {e}")
-            return None
+            return failed()
+
+        choices = result.get("choices") or []
+        if not choices:
+            self.last_error = "Server returned no choices."
+            return failed()
+        message = choices[0].get("message") or {}
+        usage = result.get("usage") or {}
+        return GenerationResult(
+            text=str(message.get("content") or "").strip(),
+            backend=self.backend,
+            model=self.model,
+            sent=sent,
+            done_reason=choices[0].get("finish_reason"),
+            prompt_tokens=usage.get("prompt_tokens"),
+            eval_tokens=usage.get("completion_tokens"),
+            skipped=skipped,
+        )
 
 
 def create_llm(

@@ -316,3 +316,26 @@ Verified the fenced sample in the terminal, and ran the shared-premise replay.
   contracts: guaranteed opening objects and exits in Text Adventure, and addressable custody for an
   introduced object in Free Adventure. [Shared premise](SHARED_PREMISE_RESULTS.md)
 - The four offline suites reported 184 passed; no engine code changed in this session.
+
+### Session 20 (2026-11-27)
+
+Closed the two premise-to-state contracts the shared-premise replay exposed.
+
+- A premise that hands something over now seeds it. `lichen/premise.py` reads the placement verbs
+  ("sets a sealed letter between us") and the passages the premise names ("the back door"), then adds
+  any missing prop as a takeable item and any missing passage as a feature with an unexplored exit.
+  The Text Adventure opening shows the seeded room, so the visible reply matches what the engine accepts.
+- A prop behind a lock or lid stays scenery: it becomes a point of interest and a blocked name instead of
+  inventory. Scenery, body parts, and props the premise only mentions stay the opening draft's business.
+- In Free Adventure the same prop becomes an addressable object at the opening scene, promoted from the note
+  the draft had stored, so the GM keeps one entity and gains an `oN` reference and a custody field. A narrated
+  pickup then has to carry an `object_changes` custody change or the draft is refused and corrected. The bare
+  word "letter" now resolves to a seeded "Sealed letter" when no other object shares it.
+- Following a named door is treated like crossing an unnamed opening, so "Follow her through the back door"
+  reaches the structured crossing instead of failing after a long draft.
+- [OBSERVED] Four new fixtures cover the seeded letter and door, the locked prop, and the Free Adventure
+  handoff with its restart. The four offline suites reported 188 passed.
+- [OBSERVED] The replay re-ran on the same model: both Text runs held the letter and a door route, following
+  the back door crossed in 4.87 s with the OUT route confirmed, and Free Adventure's second run had a narrated
+  pickup refused, corrected, and saved as `between us` → `player` across restart.
+  [Shared premise](SHARED_PREMISE_RESULTS.md)

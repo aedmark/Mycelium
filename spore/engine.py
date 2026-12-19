@@ -19,6 +19,7 @@ from mycelium.config import (
     resolve_llm_backend,
     resolve_model_settings,
 )
+from mycelium.generation import call_model, new_trace_buffer
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import create_llm
 from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
@@ -170,7 +171,9 @@ class SporeEngine:
         self.llm = create_llm(model, host, think, backend=resolve_llm_backend())
         self.embedder = OllamaEmbedder(host=resolve_embed_host(host))
         self.ledger = ReceiptLedger()
-        self.ledger.expect("intake", "gate", "budget", "recall", "memory_zones", "sandbox", "validator")
+        self.ledger.expect("intake", "gate", "budget", "recall", "memory_zones", "sandbox", "validator", "generation")
+        # Recent model calls with logprobs, in memory only: P10-02 reads /patch confidence against /test.
+        self.generation_traces = new_trace_buffer()
 
         self._restore_session()
         print("[Spore] Kernel Active. Ready for input.\n")
@@ -371,7 +374,9 @@ class SporeEngine:
                 instruction = stripped[len(parts[0]):].strip()
                 if not instruction:
                     return "[Sandbox] Usage: /patch <describe the exact change to stage>"
-                staged = self.stager.propose_with_llm(instruction, self.llm)
+                staged = self.stager.propose_with_llm(
+                    instruction, self.llm, ledger=self.ledger, traces=self.generation_traces
+                )
                 self.ledger.record("sandbox", "patch_staged", result_count=len(staged.files))
                 rationale = f"\nRationale: {staged.rationale}" if staged.rationale else ""
                 return (
@@ -570,7 +575,10 @@ class SporeEngine:
         max_retries = 3
         for attempt in range(max_retries):
             try:
-                raw_response = self.llm.generate(prompt, temperature=0.1)
+                raw_response = call_model(
+                    self.llm, prompt, role="reply", temperature=0.1, base_temperature=0.1,
+                    ledger=self.ledger, traces=self.generation_traces, attempt=attempt,
+                ).text
             except (OSError, ValueError, AttributeError):
                 # Nothing reached the engineer, so the turn is not charged.
                 self.physics.energy.stamina = stamina_before

@@ -45,6 +45,11 @@ class ReceiptLedger:
         with self._lock:
             self._expected.update(s for s in subsystems if s)
 
+    @property
+    def current_turn(self) -> int:
+        with self._lock:
+            return self._turn
+
     def begin_turn(self) -> int:
         with self._lock:
             self._turn += 1

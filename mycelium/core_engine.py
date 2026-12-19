@@ -17,6 +17,7 @@ from .composer import (
 from .config import resolve_embed_host, resolve_llm_backend, resolve_model_settings
 from .distress import CRISIS_LINE, DistressReader, RiskReader, trim_companion_opener
 from .gate import StageArbiter
+from .generation import call_model, new_trace_buffer
 from .lexicon import LinguisticAnalyzer
 from .llm import OllamaInterface, create_llm
 from .memory_zones import (
@@ -75,6 +76,9 @@ class ChatTurnError(Exception):
         self.status = status
 
 
+REPLY_BASE_TEMPERATURE = 0.7
+
+
 class MyceliumEngine:
     def __init__(
         self,
@@ -118,24 +122,32 @@ class MyceliumEngine:
         self.memory_zones = memory_zones
         self.auto_consolidate = auto_consolidate_enabled(auto_consolidate)
         self.ledger = ReceiptLedger()
-        self.ledger.expect("intake", "budget", "recall", "memory_zones", "validator")
+        self.ledger.expect("intake", "budget", "recall", "memory_zones", "validator", "generation")
+        # Recent model calls with logprobs, kept in memory only (P10-00; no Halcyon schema change).
+        self.generation_traces = new_trace_buffer()
 
     def _rewrite_query(self, question: str, older: list[tuple[str, str]]) -> str | None:
         """Ask the model for the transcript's own words, so a synonym can reach a turn the stem read misses."""
         try:
-            reply = self.llm.generate(rewrite_prompt(question, older), temperature=0.0)
+            result = call_model(
+                self.llm, rewrite_prompt(question, older), role="recall_rewrite",
+                temperature=0.0, base_temperature=0.0,
+                ledger=self.ledger, traces=self.generation_traces,
+            )
         except (OSError, ValueError, AttributeError):
             return None
-        return reply
+        return result.text
 
-    def _generate(self, prompt: str, temperature: float | None) -> str | None:
-        """Call the configured LLM, preserving 1-arg test doubles when no temperature override is needed."""
-        if temperature is None:
-            return self.llm.generate(prompt)
-        try:
-            return self.llm.generate(prompt, temperature=temperature)
-        except TypeError:
-            return self.llm.generate(prompt)
+    def _generate(self, prompt: str, temperature: float | None, *, attempt: int = 0) -> str | None:
+        """Call the configured LLM and leave a generation receipt; 1-arg test doubles still work.
+
+        ``base`` is Core Chat's unclamped 0.7, so a receipt shows when the somatic band binds.
+        """
+        result = call_model(
+            self.llm, prompt, role="reply", temperature=temperature, base_temperature=REPLY_BASE_TEMPERATURE,
+            ledger=self.ledger, traces=self.generation_traces, attempt=attempt,
+        )
+        return result.text
 
     def process_input(self, text: str, session: ChatSession) -> str:
         self.ledger.begin_turn()
@@ -268,7 +280,7 @@ class MyceliumEngine:
 
         prev_reply = history_window[-1][1] if history_window else None
         clamped_temp = (
-            clamp_temperature(0.7, budget) if budget.temperature_band is not None else None
+            clamp_temperature(REPLY_BASE_TEMPERATURE, budget) if budget.temperature_band is not None else None
         )
         attempts = max(1, budget.retry_allowance)
         retry_note: str | None = None
@@ -288,7 +300,7 @@ class MyceliumEngine:
                 budget=budget,
             )
             try:
-                raw_reply = self._generate(prompt, clamped_temp)
+                raw_reply = self._generate(prompt, clamped_temp, attempt=attempt)
             except (OSError, ValueError, AttributeError):
                 self.ledger.record("validator", "model_unavailable", degraded=True)
                 raise ChatTurnError("model_unavailable", "Ollama could not return a reply.", 502) from None
