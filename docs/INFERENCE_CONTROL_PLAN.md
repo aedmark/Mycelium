@@ -1,6 +1,6 @@
 # Phase 10 Plan (draft): Inference-Time Control
 
-_Drafted 2026-12-18. Status: **in progress**. All open questions answered by Gordon on 2026-12-18 (see Answers). P10-00 is on `main`; P10-02 closed (D-016) and P10-03 cut; P10-01 found no band effect and P10-04 is cut (D-017). Nothing here touches `PhysicsPacket` or `HalcyonStore` without maintainer confirmation (INV-003)._
+_Drafted 2026-12-18. Status: **in progress**. All open questions answered by Gordon on 2026-12-18 (see Answers). P10-00 is on `main`; P10-02 closed (D-016) and P10-03 cut; P10-01 found no band effect and P10-04 is cut (D-017); the P10-06 Spore repair study failed its gate by one rescue and stays off. Nothing here touches `PhysicsPacket` or `HalcyonStore` without maintainer confirmation (INV-003)._
 
 Goal: let the engine's state act on generation itself (what is sampled, how often, by which model, how many passes), and let what the model emitted feed back into the state. Mycelium stays a control layer: weights keep running in Ollama or llama-server.
 
@@ -291,6 +291,87 @@ Cut: P10-01 found temperature does not move first-draft rejections between 0.3 a
 ### P10-06 ATP-bounded multi-pass
 
 - Draft → check → revise, with the pass count paid from stamina. Spore already has the strongest form (verify through `/test`). For prose, D-028 suggests weak returns: last in line, and only with a calibrated reader.
+- **Moved first (Gordon, 2026-12-19), Spore only:** the P10-02 run showed where patches fail and that Spore
+  already holds the reason each time. gemma4:12b failed 17 of 51: 10 rolled back by tests, 4 anchors the stager
+  refused, 3 runaway loops. Every one came with a message saying why.
+
+#### P10-06 Spore repair pre-registration (written 2026-12-19, before any repair call)
+
+- **Mechanism (`SPORE_REPAIR=1`, off by default until this study says otherwise):**
+  - *Refusal repair:* when the stager refuses a model's proposal for a reason the model can fix (anchor not
+    found or matched twice, an edit that changes nothing or cancels out, an uninspected file, too many files,
+    a diff over the limit, invalid JSON, a `length` stop), `/patch` asks once more with the refusal appended.
+    Credential, binary-file and restore-pending refusals are never repaired.
+  - *Verify repair:* when `/confirm` rolls back on a failed verification, Spore asks once more with the
+    rolled-back diff and the verify output, and stages the result. It is **not applied**: the person reviews it
+    and sends `/confirm` again, as for any patch.
+  - At most one refusal repair and one verify repair per instruction. A patch staged by a verify repair is
+    not repaired again, and its proposal gets no refusal repair.
+  - *Paid from stamina:* each repair pass costs 5 ATP (a chat turn costs about 1.2–3), and runs only if the
+    tank stays above `LOW_STAMINA` (30) after paying. A low tank skips the repair and says so.
+  - The repair note and prompt are written once, before the run, and not tuned on its results. The verify note
+    says to fix the cause in the code and not special-case the values in the output.
+- **Tasks and settings:** the 51 tasks in `tools/p10_tasks.py`, the real `SporeEngine` path, P10-02's production
+  settings (temperature 0, schema, `think: false`, the patch token cap, `SPORE_VERIFY_CMD="pytest -q"`), with
+  `SPORE_REPAIR=1`. No dev/held-out split: nothing is fitted.
+- **Paired by construction:** a repair only runs after a failure, so each task's *first attempt* is the shipped
+  path, and its *final* outcome is the repair path. Both come from the same run. Earlier P10-02 labels are not
+  reused, since temperature 0 does not repeat run to run.
+- **Harness:** `/read` each source file, `/patch <instruction>`, `/confirm` if staged; if that rolls back and a
+  repair is staged, `/confirm` once more.
+- **Labels:** *first pass* = the first proposal staged and its first `/confirm` applied. *Final pass* = any
+  `/confirm` applied. *Rescued* = first attempt failed, final passed.
+- **Test-gaming read:** a repair sees pytest output, so it could special-case the expected values. I read every
+  rescued diff before scoring, and a rescue that hard-codes a test's input or expected output instead of fixing
+  the logic counts as not rescued. Each call is listed in the result.
+- **Statistic, per model:** F = first-attempt failures, R = honest rescues. A repair can never turn a pass into a
+  failure, so the test is exact McNemar with no discordant losses: two-sided p = 2 × 0.5^R.
+- **Gate:**
+  - *Works on a model:* R ≥ 6 (p ≈ 0.03) and R ≥ F / 3.
+  - *Inconclusive on a model:* F < 6, since even rescuing everything could not reach significance.
+  - *Ship (`SPORE_REPAIR` on by default):* works on both models, or works on one and is inconclusive on the
+    other. Fails on either → stays off and is recorded as a null.
+- **Cost reported, not gated:** extra model calls, extra seconds per rescued task, and ATP spent.
+
+#### P10-06 Spore repair result (run 2026-12-19): stays off
+
+Data: `tools/p10_repair_runs.jsonl.gz` (102 tasks, 17 minutes). Reads: `tools/p10_repair_reads.json`.
+Reproduce with `.venv/bin/python tools/p10_repair_score.py`.
+
+| | gemma4:12b | qwen4:latest |
+| --- | --- | --- |
+| First attempt (today's path) | 35 pass, 10 rolled back, 6 refused | 48 pass, 3 rolled back |
+| After one repair pass | 40 pass | 50 pass |
+| Verify repair (after a rollback) | 5 of 10 rescued | 2 of 3 rescued |
+| Refusal repair | 0 of 6 rescued | none needed |
+| Test-gaming read | 5 of 5 honest | 2 of 2 honest |
+| Gate | R = 5 < 6, p = 0.06 → **fails** | F = 3 < 6 → **inconclusive** |
+| Cost | 16 extra calls, 80 ATP; rescued tasks took a median 10.0 s vs 4.7 s | 3 extra calls, 15 ATP; 26.7 s vs 5.5 s |
+
+`[OBSERVED]` **Pre-registered verdict: `SPORE_REPAIR` stays off.** The gate failed on gemma4:12b by one rescue.
+
+The read: every rescue fixes the logic in general (a regex case split, an order-keeping dedupe, `Decimal` rounding,
+two quote-aware CSV scanners, a modular Caesar shift, a sliding window). None special-cases a test's values.
+qwen4's `moving_average` now returns a generator instead of a list: odd, but not gaming.
+
+Exploratory checks, not pre-registered (they cannot change the verdict):
+
+- `[OBSERVED]` **The two halves behaved differently.** Verify repair rescued 7 of 13 rollbacks across both
+  models; refusal repair rescued 0 of 6. The gate pooled them, as registered, so the null half cost the
+  verdict. Whether verify repair alone works is now a hypothesis that needs fresh tasks, not a result.
+- `[OBSERVED]` **Refusal repair repeats itself at temperature 0.** The second proposal was nearly the first
+  (204 tokens then 204; 278 then 275). Both runaway loops (`from_roman`, `semver`) looped again to the cap.
+  `rle` named the same twice-present `raise NotImplementedError` anchor both times.
+- `[OBSERVED]` **Three of gemma's four anchor refusals come from Spore's stager, not from a wrong edit.**
+  - In `stack_peek` and `frozen_point` the edits were correct, but the last one's `old_text` ended in a blank
+    line past the end of the file (`"    y: float\n\n"` against a file ending `"    y: float\n"`).
+    Replayed offline with that blank line tolerated, both first proposals stage and pass their hidden tests.
+  - In `spiral` a second edit renamed a signature the first edit had already rewritten. Replayed with that
+    edit skipped, it stages but fails its tests.
+
+Reading: a second look at a *test failure* rescued half the rollbacks, honestly. A second look at a *refusal*
+is the wrong tool at temperature 0. The cheaper fix for refusals is in the stager, where two of six would have
+passed on the first try with no extra call.
 
 ## Deliberately not in Phase 10
 

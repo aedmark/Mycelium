@@ -362,3 +362,21 @@ Completed milestone 5 with the Text Adventure half, and tightened the premise se
 - [OBSERVED] The same day's follow-up put container contents in the read-only snapshot and a `containers`
   proposal in the structured turn; see Session 22.
 - The four offline suites reported 197 passed.
+
+### Session 22 (2026-11-27)
+
+Added packed contents to the read-only Core Chat snapshot and let the structured narrator propose packing.
+
+- `SnapshotItem` gained an optional `contents` tuple of nested items, and Lichen's inventory view, export
+  endpoint, and transferred items all carry it. The snapshot version stays 1, so a file written before
+  containers loads with empty contents. Because the projection forbids unknown fields, a reader older than this
+  change refuses a file that carries contents; old files still open in the new reader.
+- The structured turn gained `containers`: up to four entries with an action, item_id, and container_id. The
+  engine resolves both IDs against what the player carries, applies the same refusal rules as the typed commands
+  (a carried container, a carried item, room inside, a free slot to take it back out), and writes the packing
+  line after the narration. Observation and social turns cannot carry a packing proposal.
+- [OBSERVED] Live on `mistral-nemo:latest` through Uvicorn: take the brass key, then say "I hide the brass key
+  inside the flask." The narrator proposed the pack in one call at 5.02 s, and the reply read the narration
+  followed by "You pack Brass Key in Flask." The exported snapshot held Flask with a nested Brass Key, and the
+  inventory read "Flask (holds Brass Key)".
+- The four offline suites reported 201 passed.

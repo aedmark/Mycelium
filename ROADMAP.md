@@ -70,7 +70,7 @@ Goal: let engine state act on generation (sampling, retries, routing, passes) an
 - [ ] P10-05 Route cheap roles and low-stamina turns to a small resident model.
 - [x] P10-01 Core Chat: does the existing temperature band measurably change replies? **Closed 2026-12-19: no.** A pre-registered run of 600 replies on both models found no band contrast that moves any metric on qwen4, and no temperature from 0.3 to 0.9 that moves rejections; the band is frozen as is ([D-017](docs/DECISIONS.md#d-017-freeze-the-temperature-band-and-add-no-sampling-knobs-2026-12-19-accepted)). [Result](docs/INFERENCE_CONTROL_PLAN.md#p10-01-result-run-2026-12-19-the-band-does-nothing-measurable)
 - [-] P10-04 State-aware resampling on a rejected draft. **Cut 2026-12-19** by [D-017](docs/DECISIONS.md#d-017-freeze-the-temperature-band-and-add-no-sampling-knobs-2026-12-19-accepted).
-- [ ] P10-06 ATP-bounded multi-pass revision.
+- [ ] P10-06 ATP-bounded multi-pass revision. Spore repair built behind `SPORE_REPAIR=1` and studied 2026-12-19: **stays off**, failing its gate by one rescue on gemma4:12b (5 of 16 first-attempt failures rescued, all honest; qwen4 inconclusive). Verify repair rescued 7 of 13 rollbacks and refusal repair 0 of 6. [Result](docs/INFERENCE_CONTROL_PLAN.md#p10-06-spore-repair-result-run-2026-12-19-stays-off)
 
 ## Proposed BoneAmanita pulls
 
