@@ -432,6 +432,87 @@ Not rescued, for the record: 8 gemma rollbacks (`matmul`, `word_freq`, `group_by
 - Not built: routing low-stamina turns or cheap roles to a small model, the milestone's original wording. No
   measurement here says a smaller model would keep those usable, so it waits for one.
 
+### P10-07 A reasoning switch that works on any model (scoped 2026-12-19, not started)
+
+Asked by Gordon after the real-setup check: his config leaves Core Chat's reasoning unset, so qwen4 reasons
+on every turn, while D-005 tested Core Chat with reasoning off. Before measuring whether reasoning helps, the
+switch has to do what it says on every model.
+
+What is known today `[OBSERVED]`:
+
+- The setting is three-way in code (`True` / `False` / `None` = send nothing, so the model decides), but the UI
+  can only express two. The Hub's onboarding checkbox saves `False` when ticked and `None` when not, and there
+  is no way to ask for reasoning *on*. That is how Gordon's config came to hold `null` for Core Chat.
+- `set_model(think=None)` keeps the old value instead of clearing it, so a sidebar model switch cannot return
+  an app to "model decides". The Hub works around this by assigning the field directly.
+- Ollama receives `"think": <bool>`; llama-server receives `chat_template_kwargs.enable_thinking`, which only
+  templates that read it (Qwen's) obey. Any other template ignores it without saying so.
+- Generation receipts record temperature, seed and token cap, but **not the reasoning setting**, so a receipt
+  cannot show asked vs sent for this channel. This is the same blind spot P10-00 closed for temperature.
+- Ollama returns reasoning in a separate `thinking` field. Mycelium drops it, but those tokens count in
+  `eval`, so a receipt's token count mixes reasoning and reply.
+- On qwen4 with the setting unset: about 75–90 reasoning tokens a turn, 1–2 s warm, no leak into replies
+  (3 Core Chat turns and a direct probe, 2026-12-19).
+
+Not known `[UNTESTED]`:
+
+- What Ollama does with `think: true` or `think: false` for a model that has no reasoning mode (an error, or
+  silently ignored), for each installed model: qwen4, gemma4:12b, gemma4:e4b, ministral-3:14b, llama3.1:8b,
+  mistral-nemo.
+- Whether any installed model reasons by default with the setting unset, other than qwen4.
+- Models whose reasoning takes levels (low/medium/high) instead of on/off: whether any are installed, and what
+  a boolean does to them.
+- Whether reasoning ever leaks into the reply text on some model (inline `<think>` tags, or planning prose like
+  the Lichen leak seen 2026-12-19).
+- llama-server with a non-Qwen template.
+
+Steps:
+
+1. **Inventory.** One scripted probe per installed model and backend: send unset / `true` / `false`, record
+   HTTP status, whether a `thinking` field came back, reasoning tokens, and any `<think>` text in the reply. Keep
+   the table in this plan.
+2. **Receipt the channel.** Add asked and sent reasoning to generation receipts (`think=on|off|model`), and
+   reasoning token counts where the backend reports them, so P10-08 cannot mistake an ignored switch for a
+   real arm.
+3. **Make the switch honest per model.** From the inventory: a model that rejects the field gets no field and
+   a degraded receipt naming the skip (as Q-F does for logprobs). A model that ignores it is reported as such
+   rather than shown as "off". Any inline reasoning that reaches a reply is stripped and receipted.
+4. **Expose all three states.** Hub onboarding and each app's model switch offer *On*, *Off* and *Model
+   decides*, show which one is in force, and can return to "Model decides". Core Chat's default stays `False`
+   (D-005) until P10-08 says otherwise.
+5. **Evidence:** offline tests for each inventory outcome (rejected, ignored, honoured, leaked), mutation
+   checks, and one live turn per installed model through Core Chat with the receipt checked.
+
+Questions for Gordon before building:
+
+- **Which models count as "all models"?** Proposed: every chat model installed on this machine, on Ollama, plus
+  llama-server if you run it.
+- **Core Chat only, or every app?** The switch is shared code, so fixing it for Core Chat fixes the plumbing
+  everywhere. The UI and the defaults could still be Core-only.
+
+### P10-08 Does reasoning change Core Chat replies? (scoped 2026-12-19, not started; needs P10-07)
+
+Same discipline as P10-01: pre-registered, two models, verdict from mechanical metrics plus a blind human read
+(D-011), never an LLM judge.
+
+- **Models:** two that P10-07 shows truly honour the switch. qwen4 is one; the second depends on the inventory.
+  If only one model qualifies, the result is limited to that model, by the two-model rule.
+- **Arms:** reasoning on vs off, everything else fixed: the P10-01 harness, the parent's 20 messages, 3 seeds,
+  temperature 0.7, prompt composed once per message, the switch receipted as sent.
+- **Measures:** P10-01's five metrics (length, vocabulary, shared openers, first-draft rejection, between-seed
+  variety), plus the cost: latency, reasoning tokens, and time to the first reply token if the backend streams.
+- **Human read:** blind pairs, on vs off, same message and seed, order shuffled from a fixed seed. Gordon marks
+  which reply he would rather get, or "same". This is the primary test of "better replies"; the metrics say
+  whether anything moved at all.
+- **Optional objective arm, worth proposing:** Spore patches have a pass/fail label. Running the 42 fresh tasks
+  with reasoning on vs off (Spore ships it off) would show whether reasoning changes correctness, which prose
+  metrics cannot.
+- **Gate, to be fixed in the pre-registration:** Core Chat turns reasoning on by default only if the blind read
+  prefers it significantly on both models and the cost is acceptable to Gordon. Otherwise it stays off, and the
+  three-way switch from P10-07 lets anyone choose.
+- **Not in scope:** reasoning for the readers or the recall rewrite, and reasoning budgets or levels, unless
+  P10-07 finds a model that needs them.
+
 ## Deliberately not in Phase 10
 
 - Running model weights (kernels, KV cache, batching): Ollama and llama.cpp own that.
