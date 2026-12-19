@@ -468,7 +468,7 @@ Not known `[UNTESTED]`:
 
 Steps:
 
-1. **Inventory.** One scripted probe per installed model and backend: send unset / `true` / `false`, record
+1. **Inventory.** One scripted probe per installed Ollama chat model (embedding models excluded): send unset / `true` / `false`, record
    HTTP status, whether a `thinking` field came back, reasoning tokens, and any `<think>` text in the reply. Keep
    the table in this plan.
 2. **Receipt the channel.** Add asked and sent reasoning to generation receipts (`think=on|off|model`), and
@@ -485,8 +485,9 @@ Steps:
 
 Questions for Gordon before building:
 
-- **Which models count as "all models"?** Proposed: every chat model installed on this machine, on Ollama, plus
-  llama-server if you run it.
+- **Which models count as "all models"?** **Answered (Gordon, 2026-12-19):** every chat model installed on this
+  machine, on Ollama. llama-server is out of scope for P10-07; its switch keeps today's behaviour, and the gap
+  (only Qwen templates honour it) stays recorded above.
 - **Core Chat only, or every app?** The switch is shared code, so fixing it for Core Chat fixes the plumbing
   everywhere. The UI and the defaults could still be Core-only.
 
