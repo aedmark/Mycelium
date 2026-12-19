@@ -170,6 +170,15 @@ Exploratory checks, not pre-registered (they cannot change the verdict, but they
 Reading: so far, logprobs add nothing that the patch's length doesn't already say, and the cheaper, stronger
 failure signals here need no logprobs at all: a `length` stop, and the patch size.
 
+**Follow-up fixes (2026-12-18).** `/patch` no longer passes its instruction through `shlex`, so apostrophes reach
+the model. A proposal is capped at `max(1536, (2 × inspected chars + 2000) / 2.5)` tokens (1.8× the largest real
+proposal in the run), and a `length` stop is refused by name. Live rerun of the three runaway tasks on both models:
+`[OBSERVED]` three proposals stopped at 1,536 tokens in 33–45 s (about 75 s before); qwen4's 832-token `semver`
+rewrite passed untouched. `[OBSERVED]` Temperature 0 is not reproducible run to run: gemma's `camel_to_snake` did
+not loop this time, and qwen4's `from_roman`, a 470-token proposal in the main run, looped this time. So the
+P10-02 labels carry run-to-run noise. One capped gemma proposal (`from_roman`, 70 distinct lines out of 88) looked
+long rather than clearly looping; the refusal says "often a sign", not "always".
+
 **Closed 2026-12-18 (Gordon):** P10-02 ends on the length finding without a rerun. Logprobs stay a receipt
 ([D-016](DECISIONS.md#d-016-keep-logprobs-as-a-receipt-not-a-physics-input-2026-12-18-accepted)).
 

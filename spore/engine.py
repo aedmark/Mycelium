@@ -275,11 +275,15 @@ class SporeEngine:
             self.ledger.record("sandbox", "disabled")
             return "[Sandbox] Workspace tooling is disabled. Set SPORE_WORKSPACE=/path/to/repo before starting Spore."
 
-        try:
-            parts = shlex.split(stripped)
-        except ValueError as exc:
-            self.ledger.record("sandbox", "parse_error", degraded=True)
-            return f"[Sandbox] Could not parse command arguments: {exc}"
+        if head == "/patch":
+            # The instruction is free prose ("fix the user's name"): shlex would refuse its apostrophe.
+            parts = [stripped.split(None, 1)[0]]
+        else:
+            try:
+                parts = shlex.split(stripped)
+            except ValueError as exc:
+                self.ledger.record("sandbox", "parse_error", degraded=True)
+                return f"[Sandbox] Could not parse command arguments: {exc}"
 
         cmd = parts[0].casefold()
         args = parts[1:]

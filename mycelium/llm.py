@@ -130,6 +130,7 @@ class OllamaInterface:
         images: Sequence[str] | None = None,
         logprobs: bool = False,
         top_logprobs: int = DEFAULT_TOP_LOGPROBS,
+        max_tokens: int | None = None,
     ) -> GenerationResult:
         """Generate and report what was sent and what came back (P10-00); ``text`` is ``None`` on failure."""
         self.last_error = None
@@ -141,6 +142,8 @@ class OllamaInterface:
                 "temperature": temperature
             }
         }
+        if max_tokens is not None:
+            payload["options"]["num_predict"] = int(max_tokens)
         # Logprobs are read-only: same seed, same text with or without them (probe 2026-12-18).
         if logprobs:
             payload["logprobs"] = True
@@ -262,6 +265,7 @@ class OpenAIInterface:
         images: Sequence[str] | None = None,
         logprobs: bool = False,
         top_logprobs: int = DEFAULT_TOP_LOGPROBS,
+        max_tokens: int | None = None,
     ) -> GenerationResult:
         """Generate and report what was sent (P10-00).
 
@@ -284,6 +288,8 @@ class OpenAIInterface:
             "stream": False,
             "temperature": temperature,
         }
+        if max_tokens is not None:
+            payload["max_tokens"] = int(max_tokens)
         if self.think is not None:
             # llama-server passes this to the chat template (Qwen: reasoning on/off).
             payload["chat_template_kwargs"] = {"enable_thinking": bool(self.think)}
@@ -303,7 +309,7 @@ class OpenAIInterface:
             headers={"Content-Type": "application/json"},
         )
 
-        sent = {"temperature": temperature}
+        sent = {k: payload[k] for k in ("temperature", "max_tokens") if k in payload}
 
         def failed() -> GenerationResult:
             return GenerationResult(

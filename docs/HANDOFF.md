@@ -81,8 +81,7 @@ is queued in `ROADMAP.md`.
 
 ## Next steps
 
-0. Phase 10: next is P10-05 (routing) or P10-01 (Core Chat temperature). Open fixes: Spore `/patch` refuses
-   instructions with an apostrophe (`shlex`), and gemma4:12b can loop at temperature 0 until the token limit.
+0. Phase 10: next is P10-05 (routing) or P10-01 (Core Chat temperature).
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
@@ -298,3 +297,7 @@ Scoped Phase 10 (inference-time control) from BoneAmanita's record and built P10
 - [OBSERVED] Found while running: `/patch` with an apostrophe is refused before any model call; gemma4:12b loops
   at temperature 0 until `done_reason=length` (3 of 51 patches, about 3,800 tokens each).
 - Gordon closed P10-02 on the length finding; recorded as D-016, P10-03 cut.
+- Fixed both: `/patch` takes apostrophes, and a proposal is capped (floor 1,536 tokens) with a named refusal on a
+  `length` stop. [OBSERVED] 542 tests pass; five mutations each fail a new test in
+  `spore/tests/test_patch_limits.py`; live, three proposals stopped at the cap in 33–45 s, and temperature 0 did not
+  repeat run to run.

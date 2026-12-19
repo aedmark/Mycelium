@@ -41,6 +41,15 @@ VERIFY_CMD_ENV = "SPORE_VERIFY_CMD"
 MAX_EDITS = 12
 MAX_FILES = 6
 MAX_SET_DIFF_CHARS = 12_000
+# Token cap for a /patch proposal. gemma4:12b at temperature 0 can loop until the context fills (about 3,800
+# tokens, 75 s); the largest real proposal in the P10-02 run was 850 tokens, a full rewrite of a tiny file.
+PATCH_TOKEN_FLOOR = 1_536
+PATCH_CHARS_PER_TOKEN = 2.5  # conservative for code inside JSON strings (observed about 3.1)
+
+
+def patch_token_cap(context_chars: int) -> int:
+    """Room for every inspected character twice (old_text and new_text) plus JSON, never below the floor."""
+    return max(PATCH_TOKEN_FLOOR, int((2 * context_chars + 2_000) / PATCH_CHARS_PER_TOKEN))
 
 
 class FileEdit(BaseModel):
@@ -460,10 +469,17 @@ class PatchStager:
             f"{context}\n\n"
             f"INSTRUCTION: {instruction}\n"
         )
-        raw = call_model(
+        cap = patch_token_cap(len(context))
+        result = call_model(
             llm, prompt, role="patch", temperature=0.0, base_temperature=0.0,
-            response_schema=PATCH_SET_SCHEMA, ledger=ledger, traces=traces,
-        ).text
+            response_schema=PATCH_SET_SCHEMA, ledger=ledger, traces=traces, max_tokens=cap,
+        )
+        if result.done_reason == "length":
+            raise SandboxViolation(
+                f"The model's patch reached the {cap}-token limit before finishing, often a sign it was "
+                "repeating itself. Nothing was staged; try a narrower instruction."
+            )
+        raw = result.text
         if not raw:
             raise SandboxViolation("Model returned no patch proposal.")
         try:
