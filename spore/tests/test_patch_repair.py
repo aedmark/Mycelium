@@ -149,3 +149,22 @@ def test_spent_atp_is_saved_with_the_session(eng, monkeypatch):
     eng.llm = ScriptedModel(MISSING_ANCHOR, GOOD)
     eng.process_input("/patch fix add")
     assert len(saves) == 1
+
+
+def test_a_blank_line_past_the_end_of_the_file_is_tolerated(eng, tmp_path):
+    """Found by the P10-06 run: correct edits refused because old_text ended in "\\n\\n" at end of file."""
+    peek = "    return a - b\n\n    def peek(self):\n        return 0\n\n"
+    eng.llm = ScriptedModel(proposal("    return a - b\n\n", peek))
+    reply = eng.process_input("/patch add peek")
+    assert reply.startswith("[Patch Staged]")
+    assert eng.stager.staged.files[0].updated_content == (
+        "def add(a, b):\n    return a - b\n\n    def peek(self):\n        return 0\n"
+    )
+
+
+@pytest.mark.parametrize("old", ["    return a\n\n", "def add(a, b):\n\n", "    return a - b\n\n\n\nx"])
+def test_the_end_of_file_rule_loosens_nothing_else(eng, old, monkeypatch):
+    monkeypatch.delenv(REPAIR_ENV)
+    # Not at the end of the file, a prefix of a line, or other text after the newlines: still refused.
+    eng.llm = ScriptedModel(proposal(old, "changed\n"))
+    assert eng.process_input("/patch x").startswith("[Sandbox Refused] Target snippet not found")

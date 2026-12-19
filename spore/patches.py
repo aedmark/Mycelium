@@ -201,6 +201,24 @@ def _parse_proposal(raw: str) -> PatchSetProposal:
     raise ValueError("not a patch proposal")
 
 
+def _eof_tail_match(content: str, old_text: str) -> tuple[str, str] | None:
+    """Match an ``old_text`` whose only difference is blank lines past the end of the file.
+
+    Models often end the last edit with ``"\n\n"`` as if another line followed; the P10-06 run found two
+    correct patches refused for exactly that. The rest of ``old_text`` must still match exactly once and
+    end the file, so nothing else is loosened. Returns ``(before, trailing_newlines)``.
+    """
+    trimmed = old_text.rstrip("\n")
+    if trimmed == old_text or not trimmed or content.count(trimmed) != 1:
+        return None
+    idx = content.index(trimmed)
+    after = content[idx + len(trimmed):]
+    if after.strip("\n") or len(after) >= len(old_text) - len(trimmed):
+        # Text follows the match, or the file already has every newline asked for (then it would have matched).
+        return None
+    return content[:idx], after
+
+
 def inspected_paths(sandbox: WorkspaceSandbox) -> list[str]:
     """Workspace files whose code the model has actually seen this session (the anchor rule).
 
@@ -414,6 +432,10 @@ class PatchStager:
                 groups[target] = {"rel": rel_str, "raw": raw_bytes, "original": original, "content": original, "edits": 0}
             group = groups[target]
             occurrences = group["content"].count(edit.old_text)
+            if occurrences == 0 and (tail := _eof_tail_match(group["content"], edit.old_text)) is not None:
+                group["content"] = tail[0] + edit.new_text.rstrip("\n") + tail[1]
+                group["edits"] += 1
+                continue
             if occurrences == 0:
                 raise RepairableRefusal(f"Target snippet not found in '{rel_str}'.")
             if occurrences > 1:
