@@ -27,6 +27,8 @@ maintainer preferred this combination in all four pairs. Gemma paired with the p
 internal vitals in every sampled reply. Follow-up questions can show genuine curiosity or help the
 person move forward while respecting requested output formats. [Model trial](archive/MODEL_TRIAL_RESULTS.md)
 
+**Superseded in part (2026-12-19):** the model default is replaced by [D-019](#d-019-ship-no-model-and-ask-for-a-default-at-onboarding-2026-12-19-accepted): Mycelium ships no model. The tested prompt and reasoning-off setting still stand, and onboarding notes the model they were tested with.
+
 ## D-006 Adapt BoneAmanita's native Adventure checkpoint in Lichen (2026-11-26, accepted)
 
 Lichen owns its Adventure checkpoint and derives narration facts, direct answers, and export from

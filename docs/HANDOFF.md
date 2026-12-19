@@ -298,4 +298,5 @@ Built and studied the Spore repair pass (P10-06), after Gordon pushed back on cl
 - At Gordon's request, removed the built-in model names (D-019): onboarding asks for one installed default model
   with optional per-app overrides, and an app without a model says so. [OBSERVED] 625 tests pass; checked the fresh
   setup screen and save flow in the browser against an empty config. `AGENTS.md` still names
-  `mistral-nemo:latest` as the local development model; it is maintainer-owned, so it was left for Gordon.
+  `mistral-nemo:latest` as the local development model; updated with Gordon's permission. D-005 now carries a
+  note that D-019 supersedes its model half.

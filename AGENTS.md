@@ -45,7 +45,7 @@ The extracted biological core and its specialized fruiting bodies (Lichen, Musca
 ## Environment context
 | Context | Environment | Limits |
 | --- | --- | --- |
-| Local development | Local Ollama (`mistral-nemo:latest`) | Port 11434 must be open |
+| Local development | Local Ollama, with the model chosen at Hub onboarding or `MYCELIUM_DEFAULT_MODEL` (none ships; see D-019) | Port 11434 must be open |
 
 ## Commands
 - Setup: `pip install -r requirements.txt`.
