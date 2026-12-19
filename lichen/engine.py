@@ -15,8 +15,13 @@ from mycelium.physics import PhysicsPacket
 from mycelium.composer import PromptComposer, ResponseValidator
 from mycelium.receipts import ReceiptLedger
 from mycelium.store import HalcyonStore
-from mycelium.config import resolve_db_path, resolve_model_settings
-from mycelium.llm import OllamaInterface
+from mycelium.config import (
+    resolve_db_path,
+    resolve_embed_host,
+    resolve_llm_backend,
+    resolve_model_settings,
+)
+from mycelium.llm import create_llm
 from mycelium.vector_index import OllamaEmbedder
 from mycelium.turn_guard import TurnTimeout
 
@@ -167,8 +172,8 @@ class LichenEngine:
         model, think, host = resolve_model_settings(
             "lichen", default_model="mistral-nemo:latest", default_think=None
         )
-        self.llm = OllamaInterface(model=model, host=host, think=think)
-        self.embedder = OllamaEmbedder(host=host)
+        self.llm = create_llm(model, host, think, backend=resolve_llm_backend())
+        self.embedder = OllamaEmbedder(host=resolve_embed_host(host))
         self.ledger = ReceiptLedger()
         self.ledger.expect("intake", "validator", "inline_tags", "observations")
         

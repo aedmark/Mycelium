@@ -49,6 +49,29 @@ mycelium --workspace .
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). On first launch, the Hub checks Ollama, lets you assign installed models per app (check **Disable reasoning (`think: false`)** for Gemma 4), and saves your choices to `~/.config/mycelium/config.json`. You can switch models live from any app's sidebar dropdown, override via env vars (`MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`), or inspect health anytime via **Diagnostics** in the Hub topbar.
 
+### Using a llama.cpp server (OpenAI-compatible)
+
+Mycelium can also use an OpenAI-compatible chat server, such as `llama-server` from llama.cpp. Set the backend to `openai` in `~/.config/mycelium/config.json` (or with `MYCELIUM_LLM_BACKEND=openai`):
+
+```json
+{
+  "llm_backend": "openai",
+  "ollama_host": "http://127.0.0.1:8080",
+  "embed_host": "",
+  "models": {
+    "core":     {"model": "qwen4", "think": false},
+    "lichen":   {"model": "qwen4", "think": false},
+    "muscaria": {"model": "qwen4", "think": false},
+    "spore":    {"model": "qwen4", "think": false}
+  }
+}
+```
+
+- `ollama_host` is the chat server root. Mycelium calls `/v1/models` and `/v1/chat/completions`.
+- `think: false` sends `chat_template_kwargs: {"enable_thinking": false}` and turns reasoning off on Qwen models.
+- Embeddings stay on Ollama. Set `embed_host` or `MYCELIUM_EMBED_HOST` to change it (default `http://127.0.0.1:11434`).
+- Set `llm_backend` back to `ollama` (or unset `MYCELIUM_LLM_BACKEND`) to return to Ollama.
+
 You can also run any single app standalone:
 - Core Chat: `uvicorn mycelium.api:app --host 127.0.0.1 --port 8000`
 - Lichen: `uvicorn lichen.api:app --host 127.0.0.1 --port 8000`

@@ -13,9 +13,14 @@ from mycelium.composer import (
     ResponseValidator,
     clean_invisible_and_homoglyphs,
 )
-from mycelium.config import resolve_db_path, resolve_model_settings
+from mycelium.config import (
+    resolve_db_path,
+    resolve_embed_host,
+    resolve_llm_backend,
+    resolve_model_settings,
+)
 from mycelium.lexicon import LinguisticAnalyzer
-from mycelium.llm import OllamaInterface
+from mycelium.llm import create_llm
 from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
 from mycelium.receipts import ReceiptLedger
@@ -162,8 +167,8 @@ class SporeEngine:
         model, think, host = resolve_model_settings(
             "spore", default_model="mistral-nemo:latest", default_think=None
         )
-        self.llm = OllamaInterface(model=model, host=host, think=think)
-        self.embedder = OllamaEmbedder(host=host)
+        self.llm = create_llm(model, host, think, backend=resolve_llm_backend())
+        self.embedder = OllamaEmbedder(host=resolve_embed_host(host))
         self.ledger = ReceiptLedger()
         self.ledger.expect("intake", "gate", "budget", "recall", "memory_zones", "sandbox", "validator")
 

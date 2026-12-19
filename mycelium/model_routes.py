@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from .config import update_app_model
-from .llm import OllamaInterface, list_ollama_models
+from .llm import OllamaInterface, OpenAIInterface
 
 _SAFE_MARKDOWN_JS = Path(__file__).with_name("static") / "safe_markdown.js"
 
@@ -24,7 +24,7 @@ def attach_model_routes(
     app: FastAPI,
     *,
     app_name: str,
-    get_llm: Callable[[], OllamaInterface],
+    get_llm: Callable[[], OllamaInterface | OpenAIInterface],
     is_busy: Callable[[], bool] | None = None,
 ) -> None:
     """Mount ``GET /api/models``, ``POST /api/model``, and shared UI helper scripts on a FastAPI app."""
@@ -40,7 +40,7 @@ def attach_model_routes(
     @app.get("/api/models")
     def get_models():
         llm = get_llm()
-        ok, models, err = list_ollama_models(llm.host)
+        ok, models, err = llm.list_models()
         available = list(models)
         if llm.model and llm.model not in available:
             available.insert(0, llm.model)
@@ -51,6 +51,7 @@ def attach_model_routes(
                 "think": llm.think,
                 "available": available,
                 "ollama_ok": ok,
+                "backend": getattr(llm, "backend", "ollama"),
                 "host": llm.host,
                 "error": err,
             },

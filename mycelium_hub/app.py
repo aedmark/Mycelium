@@ -17,9 +17,15 @@ from pydantic import BaseModel
 from lichen.api import app as lichen_app, engine as lichen_engine
 from muscaria.api import app as muscaria_app, engine as muscaria_engine
 from mycelium.api import app as core_app
-from mycelium.config import DEFAULT_OLLAMA_HOST, get_config_path, load_config, save_config
+from mycelium.config import (
+    DEFAULT_OLLAMA_HOST,
+    get_config_path,
+    load_config,
+    resolve_llm_backend,
+    save_config,
+)
 from mycelium.doctor import doctor_report
-from mycelium.llm import list_ollama_models
+from mycelium.llm import list_models
 from spore.api import app as spore_app, engine as spore_engine
 
 HUB_STATIC_DIR = Path(__file__).with_name("static")
@@ -69,7 +75,8 @@ class OnboardRequest(BaseModel):
 def _build_status() -> dict[str, Any]:
     cfg = load_config()
     host = cfg.get("ollama_host") or DEFAULT_OLLAMA_HOST
-    ollama_ok, available, ollama_error = list_ollama_models(host)
+    backend = resolve_llm_backend()
+    ollama_ok, available, ollama_error = list_models(host, backend)
 
     apps_payload: dict[str, dict[str, Any]] = {}
     for key, meta in APP_REGISTRY.items():
@@ -86,6 +93,7 @@ def _build_status() -> dict[str, Any]:
         "onboarded": bool(cfg.get("onboarded", False)),
         "config_path": str(get_config_path()),
         "ollama_ok": ollama_ok,
+        "llm_backend": backend,
         "ollama_host": host,
         "ollama_error": ollama_error,
         "available_models": available,
@@ -105,7 +113,7 @@ def create_hub_app() -> FastAPI:
         cfg = load_config()
         host = cfg.get("ollama_host") or DEFAULT_OLLAMA_HOST
         return JSONResponse(
-            doctor_report(host=host, probe_chat=probe),
+            doctor_report(host=host, backend=resolve_llm_backend(), probe_chat=probe),
             headers={"Cache-Control": "no-store"},
         )
 

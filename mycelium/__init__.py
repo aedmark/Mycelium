@@ -14,7 +14,7 @@ from .composer import (
 from .distress import CRISIS_LINE, DistressReader, RiskReader, trim_companion_opener
 from .gate import ArbiterDecision, Nomination, StageArbiter
 from .lexicon import LinguisticAnalyzer
-from .llm import OllamaInterface
+from .llm import OllamaInterface, OpenAIInterface, create_llm, list_models, list_openai_models
 from .memory_zones import GLOBAL_SCOPE, MemoryEntry, MemoryZoneStore, format_sutras
 from .physics import EnergyState, PhysicsPacket, SpatialState
 from .receipts import ReceiptLedger, attach_diag_route
@@ -43,6 +43,7 @@ __all__ = [
     "Nomination",
     "OllamaEmbedder",
     "OllamaInterface",
+    "OpenAIInterface",
     "PartnerState",
     "PhysicsPacket",
     "PromptComposer",
@@ -56,10 +57,13 @@ __all__ = [
     "VectorIndex",
     "attach_diag_route",
     "clamp_temperature",
+    "create_llm",
     "clean_invisible_and_homoglyphs",
     "compute_budget",
     "format_sutras",
     "has_consecutive_opener_rut",
+    "list_models",
+    "list_openai_models",
     "semantic_rank_texts",
     "trim_companion_opener",
     "trim_to_sentence_cap",

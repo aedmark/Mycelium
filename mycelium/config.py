@@ -13,6 +13,15 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_OLLAMA_HOST = "http://127.0.0.1:11434"
+DEFAULT_LLM_BACKEND = "ollama"
+
+_BACKEND_ALIASES = {"openai", "openai-compatible", "llamacpp", "llama-cpp", "v1"}
+
+
+def normalize_backend(backend: Any) -> str:
+    """Return ``"openai"`` for OpenAI-compatible backends, else ``"ollama"``."""
+    value = str(backend or "").strip().lower().replace("_", "-")
+    return "openai" if value in _BACKEND_ALIASES else "ollama"
 
 DEFAULT_MODELS: dict[str, dict[str, Any]] = {
     "core": {"model": "gemma4:12b", "think": False},
@@ -71,7 +80,9 @@ def default_config() -> dict[str, Any]:
     return {
         "version": 1,
         "onboarded": False,
+        "llm_backend": DEFAULT_LLM_BACKEND,
         "ollama_host": DEFAULT_OLLAMA_HOST,
+        "embed_host": "",
         "models": copy.deepcopy(DEFAULT_MODELS),
     }
 
@@ -81,9 +92,13 @@ def _normalize_config(raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
         return cfg
     cfg["onboarded"] = bool(raw.get("onboarded", False))
+    cfg["llm_backend"] = normalize_backend(raw.get("llm_backend", DEFAULT_LLM_BACKEND))
     host = raw.get("ollama_host")
     if isinstance(host, str) and host.strip():
         cfg["ollama_host"] = host.strip().rstrip("/")
+    embed_host = raw.get("embed_host")
+    if isinstance(embed_host, str):
+        cfg["embed_host"] = embed_host.strip().rstrip("/")
     models = raw.get("models")
     if isinstance(models, dict):
         for app_name, defaults in DEFAULT_MODELS.items():
@@ -146,6 +161,36 @@ def resolve_model_settings(
             model = env_model
 
     return model, think, host
+
+
+def resolve_llm_backend() -> str:
+    """Resolve the chat backend: ``MYCELIUM_LLM_BACKEND`` env > config file > ``"ollama"``."""
+    env_backend = os.environ.get("MYCELIUM_LLM_BACKEND", "").strip()
+    if env_backend:
+        return normalize_backend(env_backend)
+    return normalize_backend(load_config().get("llm_backend", DEFAULT_LLM_BACKEND))
+
+
+def resolve_embed_host(chat_host: str | None = None) -> str:
+    """Resolve the Ollama host for embeddings.
+
+    Embeddings stay on Ollama even when chat uses an OpenAI-compatible server.
+    """
+    override = os.environ.get("MYCELIUM_EMBED_HOST", "").strip().rstrip("/")
+    if override:
+        return override
+    cfg = load_config()
+    configured = str(cfg.get("embed_host") or "").strip().rstrip("/")
+    if configured:
+        return configured
+    if chat_host and normalize_backend(cfg.get("llm_backend")) == "ollama":
+        env_override = os.environ.get("MYCELIUM_LLM_BACKEND", "").strip()
+        if not env_override or normalize_backend(env_override) == "ollama":
+            return chat_host.rstrip("/")
+    env_host = os.environ.get("OLLAMA_HOST", "").strip().rstrip("/")
+    if env_host:
+        return env_host
+    return DEFAULT_OLLAMA_HOST
 
 
 def update_app_model(app_name: str, model: str, think: bool | None = None) -> dict[str, Any]:

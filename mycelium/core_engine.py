@@ -14,11 +14,11 @@ from .composer import (
     clean_invisible_and_homoglyphs,
     has_consecutive_opener_rut,
 )
-from .config import resolve_model_settings
+from .config import resolve_embed_host, resolve_llm_backend, resolve_model_settings
 from .distress import CRISIS_LINE, DistressReader, RiskReader, trim_companion_opener
 from .gate import StageArbiter
 from .lexicon import LinguisticAnalyzer
-from .llm import OllamaInterface
+from .llm import OllamaInterface, create_llm
 from .memory_zones import (
     AUTO_CONSOLIDATE_EVERY,
     GLOBAL_SCOPE,
@@ -106,9 +106,10 @@ class MyceliumEngine:
             model, think, host = resolve_model_settings(
                 "core", default_model="gemma4:12b", default_think=False
             )
-            self.llm = OllamaInterface(model=model, host=host, think=think)
+            self.llm = create_llm(model, host, think, backend=resolve_llm_backend())
         host = getattr(self.llm, "host", "http://127.0.0.1:11434")
-        self.embedder = embedder if embedder is not None else OllamaEmbedder(host=host)
+        embed_host = resolve_embed_host(host)
+        self.embedder = embedder if embedder is not None else OllamaEmbedder(host=embed_host)
         self.recall_rewrite = (
             os.environ.get(RECALL_REWRITE_ENV) == "1" if recall_rewrite is None else recall_rewrite
         )
