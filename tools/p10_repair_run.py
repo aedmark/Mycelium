@@ -25,7 +25,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
 from mycelium.llm import OllamaInterface  # noqa: E402
-from p10_tasks import TASKS  # noqa: E402
+import p10_tasks  # noqa: E402
+import p10_tasks2  # noqa: E402
 from spore.engine import REPAIR_ENV, SporeEngine  # noqa: E402
 from spore.patches import VERIFY_CMD_ENV  # noqa: E402
 
@@ -125,15 +126,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="http://127.0.0.1:11434")
     parser.add_argument("--only", action="append", default=[], help="run just these task ids (smoke checks)")
     parser.add_argument("--gzip", action="store_true", help="compress --out to .jsonl.gz and remove the plain file")
+    parser.add_argument("--tasks", choices=("p10_02", "fresh"), default="p10_02",
+                        help="p10_02: the first 51 tasks (P10-06); fresh: the 42 tasks of P10-06b")
+    parser.add_argument("--repair", choices=("1", "verify"), default="1", help="SPORE_REPAIR mode")
     args = parser.parse_args(argv)
     # Set here, not at import, so importing this module (as tests do) changes nothing else.
-    os.environ[REPAIR_ENV] = "1"
+    os.environ[REPAIR_ENV] = args.repair
+    tasks = p10_tasks2.TASKS if args.tasks == "fresh" else p10_tasks.TASKS
     os.environ[VERIFY_CMD_ENV] = "pytest -q"
 
     for model in args.models:
         done = {(r["model"], r["task"]) for r in load_rows(args.out)}
         with args.out.open("a", encoding="utf-8") as f:
-            for index, task in enumerate(TASKS):
+            for index, task in enumerate(tasks):
                 if args.only and task["id"] not in args.only:
                     continue
                 if (model, task["id"]) in done:

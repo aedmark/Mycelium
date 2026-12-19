@@ -33,11 +33,12 @@ def mcnemar_p(rescued: int) -> float:
     return min(1.0, 2 * 0.5 ** rescued) if rescued else 1.0
 
 
-def analyse(rows: list[dict], reads: dict) -> dict:
+def analyse(rows: list[dict], reads: dict, counted: tuple[str, ...] = ("refused", "rolled_back")) -> dict:
+    """``counted`` names the first-attempt failures the gate counts: P10-06b counts rollbacks only."""
     report: dict = {}
     for model in sorted({r["model"] for r in rows}):
         mine = [r for r in rows if r["model"] == model and r["first"] != "no_model_call"]
-        failed = [r for r in mine if r["first"] != "pass"]
+        failed = [r for r in mine if r["first"] in counted]
         rescued = [r for r in failed if r["final"] == "pass"]
         if any(r["final"] != "pass" and r["first"] == "pass" for r in mine):
             raise AssertionError(f"{model}: a first-attempt pass ended as a failure; the harness is wrong")
@@ -62,8 +63,9 @@ def analyse(rows: list[dict], reads: dict) -> dict:
         repaired = [r for r in mine if r["repairs"]]
         report[model] = {
             "tasks": n,
-            "first_pass": n - f,
-            "final_pass": n - f + honest,
+            "first_pass": sum(r["first"] == "pass" for r in mine),
+            "final_pass": sum(r["first"] == "pass" for r in mine) + honest,
+            "first_outcomes": {k: sum(r["first"] == k for r in mine) for k in sorted({r["first"] for r in mine})},
             "failed_first": f,
             "rescued": len(rescued),
             "honest": honest,
@@ -108,6 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("runs", nargs="?", type=Path, default=DEFAULT_RUNS)
     parser.add_argument("--reads", type=Path, default=DEFAULT_READS)
     parser.add_argument("--rescued", action="store_true", help="print rescued diffs for the read")
+    parser.add_argument("--verify-only", action="store_true", help="P10-06b: count first-attempt rollbacks only")
     args = parser.parse_args(argv)
     rows = load_rows(args.runs)
     if args.rescued:
@@ -117,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(r["diffs"][-1])
         return 0
     reads = json.loads(args.reads.read_text()) if args.reads.exists() else {}
-    report = analyse(rows, reads)
+    report = analyse(rows, reads, ("rolled_back",) if args.verify_only else ("refused", "rolled_back"))
     print(json.dumps(report, indent=1))
     print(f"\nverdict: {verdict(report)}")
     return 0

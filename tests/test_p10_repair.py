@@ -106,3 +106,15 @@ def test_share_rule_and_harness_guard():
 
     with pytest.raises(AssertionError, match="harness is wrong"):
         score.analyse([_row("g", "x", "pass", "rolled_back")], {})
+
+
+def test_verify_only_counts_rollbacks_and_passes_correctly():
+    rows = [_row("g", f"t{i}", "rolled_back", "pass", 2) for i in range(6)]
+    rows += [_row("g", f"r{i}", "refused", "refused") for i in range(20)]
+    rows += [_row("g", "p", "pass", "pass")]
+    reads = {"g": {f"t{i}": {"verdict": "honest"} for i in range(6)}}
+    both = score.analyse(rows, reads)["g"]
+    verify = score.analyse(rows, reads, ("rolled_back",))["g"]
+    assert both["status"] == "fails" and verify["status"] == "works"  # 6 of 26 vs 6 of 6
+    assert (verify["first_pass"], verify["final_pass"], verify["failed_first"]) == (1, 7, 6)
+    assert verify["first_outcomes"] == {"pass": 1, "refused": 20, "rolled_back": 6}

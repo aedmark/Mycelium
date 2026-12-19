@@ -373,6 +373,29 @@ Reading: a second look at a *test failure* rescued half the rollbacks, honestly.
 is the wrong tool at temperature 0. The cheaper fix for refusals is in the stager, where two of six would have
 passed on the first try with no extra call.
 
+#### P10-06b verify-repair confirmation pre-registration (written 2026-12-19, before any run on the new tasks)
+
+Gordon asked for a fresh test of verify repair alone. The first study suggested it; a suggestion found after the
+fact is a hypothesis until new data confirms it.
+
+- **Change since P10-06:** the stager now accepts an anchor whose only difference is blank lines past the end
+  of the file (`3a61eae`). It can only help first attempts, and the gate below does not count first attempts.
+- **Mechanism:** `SPORE_REPAIR=verify`: verify repair exactly as in P10-06 (code and note unchanged), refusal
+  repair off.
+- **Tasks:** 42 new tasks in `tools/p10_tasks2.py`, written after the first study and before any run on them.
+  None repeats a P10-02 task. Each instruction states the whole behaviour the tests check, so test output
+  reveals mistakes, not hidden rules. Soundness checked (`tests/test_p10_tasks2.py`). No task is dropped or
+  edited after the first study call.
+- **Settings and harness:** as P10-06: real `SporeEngine`, temperature 0, schema, `think: false`, token cap,
+  `SPORE_VERIFY_CMD="pytest -q"`; `/read`, `/patch`, `/confirm`, and `/confirm` again if a repair was staged.
+- **Labels and read:** as P10-06. The test-gaming read covers every rescued diff before scoring.
+- **Statistic, per model:** F = first-attempt rollbacks (refusals cannot be rescued in this mode and are
+  reported, not counted). R = honest rescues. Exact McNemar, p = 2 × 0.5^R.
+- **Gate:** works on a model if R ≥ 6 and R ≥ F / 3; inconclusive if F < 6. **Ship `SPORE_REPAIR=verify` by
+  default** if it works on both models, or works on one and is inconclusive on the other. Fails on either →
+  stays off.
+- **Pooling, stated now:** P10-06's numbers are not added in. This run stands alone.
+
 ## Deliberately not in Phase 10
 
 - Running model weights (kernels, KV cache, batching): Ollama and llama.cpp own that.
