@@ -115,6 +115,8 @@ def receipt_detail(trace: GenerationTrace) -> str:
     cap = r.sent.get("num_predict", r.sent.get("max_tokens"))
     if cap is not None:
         parts.append(f"cap={cap}")
+    if r.sent.get("seed") is not None:
+        parts.append(f"seed={r.sent['seed']}")
     mean = r.mean_logprob()
     parts.append(f"lp_mean={mean:.3f}" if mean is not None else "lp=none")
     if r.skipped:
@@ -136,6 +138,7 @@ def call_model(
     traces: deque | None = None,
     attempt: int = 0,
     max_tokens: int | None = None,
+    seed: int | None = None,
 ) -> GenerationResult:
     """Call ``llm`` and leave a ``generation`` receipt.
 
@@ -155,6 +158,8 @@ def call_model(
             kwargs["response_schema"] = response_schema
         if max_tokens is not None:
             kwargs["max_tokens"] = max_tokens
+        if seed is not None:
+            kwargs["seed"] = seed
         result = llm.generate_detailed(prompt, **kwargs)
     if not isinstance(result, GenerationResult):
         result = _call_plain(llm, prompt, temperature, response_schema)

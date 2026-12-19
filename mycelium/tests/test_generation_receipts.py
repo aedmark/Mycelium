@@ -219,3 +219,32 @@ def test_trace_buffer_is_bounded():
     for _ in range(traces.maxlen + 5):
         call_model(model, "p", role="reply", traces=traces)
     assert len(traces) == traces.maxlen
+
+
+def test_seed_reaches_both_backends_and_the_receipt(monkeypatch):
+    """P10-01 pairs arms by seed; a seed that never left the client would make every pair noise."""
+    payloads: list[dict] = []
+    replies = iter([
+        {"response": "Hi.", "done_reason": "stop"},
+        {"choices": [{"message": {"content": "Hi."}, "finish_reason": "stop"}], "usage": {}},
+    ])
+
+    def fake_urlopen(req, timeout=None):
+        payloads.append(json.loads(req.data))
+        return io.BytesIO(json.dumps(next(replies)).encode())
+
+    monkeypatch.setattr("mycelium.llm.urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setenv(LOGPROBS_ENV, "0")
+    ledger = ReceiptLedger()
+
+    ollama = call_model(OllamaInterface(), "hi", role="reply", temperature=0.5, seed=7, ledger=ledger)
+    assert payloads[-1]["options"]["seed"] == 7 and ollama.sent["seed"] == 7
+    server = call_model(OpenAIInterface(model="qwen4"), "hi", role="reply", temperature=0.5, seed=7, ledger=ledger)
+    assert payloads[-1]["seed"] == 7 and server.sent["seed"] == 7
+    assert all("seed=7" in r["detail"] for r in _generation_receipts(ledger))
+
+    # Production calls send no seed, and the receipt does not invent one.
+    replies = iter([{"response": "Hi.", "done_reason": "stop"}])
+    call_model(OllamaInterface(), "hi", role="reply", ledger=ledger)
+    assert "seed" not in payloads[-1]["options"]
+    assert "seed=" not in _generation_receipts(ledger)[-1]["detail"]
