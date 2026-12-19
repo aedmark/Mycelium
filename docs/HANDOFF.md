@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-18. Phase 9 is on `main`, unreleased. Phase 10 (inference-time control) has started: P10-00 is built but not committed; P10-02 is next._
+_Last updated: 2026-12-18. Phase 9 is on `main`, unreleased. Phase 10 (inference-time control): P10-00 is on `main`; P10-02's first run was inconclusive and needs a maintainer decision._
 
 ## Current state
 
@@ -81,8 +81,9 @@ is queued in `ROADMAP.md`.
 
 ## Next steps
 
-0. Phase 10: build the held-out Spore task set for P10-02 and score only non-syntax patch spans
-   ([plan](INFERENCE_CONTROL_PLAN.md)). Extend generation receipts to Lichen, Muscaria, and the readers.
+0. Phase 10: decide whether to rerun P10-02 on a larger, harder task set, or to close it on the exploratory length
+   finding ([result](INFERENCE_CONTROL_PLAN.md#p10-02-result-run-2026-12-18-inconclusive)). Separately: Spore `/patch`
+   refuses instructions with an apostrophe (`shlex`), and gemma4:12b can loop at temperature 0 until the token limit.
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
@@ -292,3 +293,8 @@ Scoped Phase 10 (inference-time control) from BoneAmanita's record and built P10
 - [OBSERVED] Live, both models: band binding visible at stamina 15 (`asked=0.60 sent=0.60`); Spore `/patch`
   receipted with logprobs. A schema-forced `{` scored −17.16 on gemma. Logprobs cost 6% (gemma) and 2% (qwen)
   decode speed.
+- P10-02: 51 hidden-test Spore tasks, a real-path harness, and pre-registered scoring. Verdict **inconclusive**:
+  qwen4 passed 47 of 51, leaving 1 held-out failure. gemma4:12b's held-out result met the gate (AUROC 0.90), but
+  exploratory checks show the chosen `neg_min_lp` tracks patch length (Spearman 0.68), and length alone does as well.
+- [OBSERVED] Found while running: `/patch` with an apostrophe is refused before any model call; gemma4:12b loops
+  at temperature 0 until `done_reason=length` (3 of 51 patches, about 3,800 tokens each).

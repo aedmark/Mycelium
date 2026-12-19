@@ -100,6 +100,76 @@ Lichen, Muscaria, `DistressReader`/`RiskReader`, memory-zone consolidation.
 - **Label cost:** each label needs a real `/patch` → `/confirm` → `/test` cycle. P10-02 needs a fixture set of workspace tasks with known-good and known-bad outcomes, built first and held out like the parent's `tools/hold_set.json`.
 - `[HYPOTHESIS]` RLHF chat models are often poorly calibrated, so a null result here is plausible.
 
+#### P10-02 pre-registration (written 2026-12-18, before any task was run)
+
+Fixed before the first model call, so the held-out result cannot be tuned after the fact.
+
+- **Tasks:** `tools/p10_tasks.py`, small Python workspaces, each with source files, hidden pytest tests, and one
+  `/patch` instruction. Spore is shown the source with `/read`, never the tests. Difficulty is varied on
+  purpose so failures occur naturally; no task is written to fail.
+- **Split:** a task whose list index is divisible by 3 is held out; the rest are development. Fixed by position,
+  before any run.
+- **Path and settings:** the real `SporeEngine`: `/read` each source file, `/patch <instruction>`, `/confirm` with
+  `SPORE_VERIFY_CMD="pytest -q"`. Production settings: temperature 0, patch schema, `think: false`,
+  `top_logprobs: 3`. One run per task per model: temperature 0 is what ships.
+- **Label:** *pass* = staged and `/confirm` applied (tests passed). *Fail* = staged but rolled back, or refused at
+  staging. Primary analysis is pass vs fail; staged-only (pass vs rolled back) is reported as secondary.
+- **Spans:** tokens whose characters fall inside a `new_text` string value of the raw JSON. Keys, quotes,
+  braces, paths, `old_text` (copied from the shown file) and the rationale are excluded.
+- **Clarification before the main run (2026-12-18):** a two-task smoke run on gemma4:12b (discarded) showed
+  `/patch` refusing an instruction with an apostrophe before any model call (Spore splits the line with
+  `shlex`). Three instructions were reworded without apostrophes, and a refusal before any model call is
+  excluded as `no_model_call`, since it has no logprobs to score. "Refused at staging" in the label means the
+  stager refused a model's proposal.
+- **Scores (oriented so higher means more likely to fail):** `neg_mean_lp` (negative mean span logprob),
+  `neg_min_lp` (negative minimum), `surprise_rate` (share of span tokens with logprob < −2), `entropy` (mean
+  entropy of the renormalised top-3 alternatives). **Baselines:** `neg_mean_lp_all` (every token, forced ones
+  included) and `length` (characters of `new_text`). A score that cannot beat `length` is not a signal.
+- **Development:** AUROC of each score per model. One score is chosen by the higher of its two models' AUROCs
+  averaged. Its cut is set per model on development data by Youden's J, among cuts that flag at most 50% of tasks.
+- **Gate, on held-out data, on both gemma4:12b and qwen4:latest:** AUROC ≥ 0.70 with the 95% bootstrap lower
+  bound (2,000 resamples, seed 0) above 0.5; AUROC above the `length` baseline's; at most 50% of tasks flagged at
+  the development cut. If held-out has fewer than 4 failures (or fewer than 4 passes) on a model, the result is
+  **inconclusive** for that model, not a pass or fail; the remedy is more tasks, not a new cut.
+- **Outcomes:** gate met on both models → P10-03 may be proposed. Not met → logprobs stay a receipt and P10-03 is
+  cut. Inconclusive → grow the task set and rerun all of it under these same rules.
+
+#### P10-02 result (run 2026-12-18): inconclusive
+
+Data: `tools/p10_runs.jsonl.gz` (102 runs, raw tokens with top-3 alternatives). Reproduce with
+`.venv/bin/python tools/p10_score.py`. Task soundness: every task's starting code fails its tests and its
+reference solution passes (`tests/test_p10_tasks.py`).
+
+| | gemma4:12b | qwen4:latest |
+| --- | --- | --- |
+| Outcomes (51 tasks) | 34 pass, 10 rolled back, 7 refused | 47 pass, 4 rolled back |
+| Development AUROC: `neg_mean_lp` / `neg_min_lp` / `surprise_rate` / `entropy` | 0.53 / 0.70 / 0.58 / 0.46 | 0.84 / 0.87 / 0.50 / 0.85 |
+| Development AUROC baselines: `neg_mean_lp_all` / `length` | 0.28 / **0.87** | 0.59 / 0.83 |
+| Chosen score (by rule) | `neg_min_lp` | `neg_min_lp` |
+| Held-out (17 tasks) | 5 fails, AUROC 0.90 (CI 0.69–1.00), length 0.68, flags 24%, precision 0.75, recall 0.60 → **met** | 1 fail → **inconclusive** |
+
+`[OBSERVED]` **Pre-registered verdict: inconclusive.** qwen4 failed too rarely for its held-out set to test
+anything. By the pre-registration, the remedy is a larger, harder task set rerun under the same rules.
+
+Exploratory checks, not pre-registered (they cannot change the verdict, but they bear on whether to rerun):
+
+- `[OBSERVED]` The chosen score is mostly a length proxy. `neg_min_lp` correlates with the number of span tokens
+  (Spearman 0.68 gemma, 0.62 qwen). That's partly mechanical: a longer patch has more tokens to take the minimum
+  over. Pooled over both splits, `length` (AUROC 0.81 gemma, 0.89 qwen) is at least as good as `neg_min_lp`
+  (0.76, 0.86). After regressing out log span-token count, `neg_min_lp` falls to 0.44 (gemma) and 0.56 (qwen),
+  which is chance.
+- `[OBSERVED]` Removing the runaway rows (next point) leaves the order unchanged: on gemma, length 0.77 vs
+  `neg_min_lp` 0.71.
+- `[OBSERVED]` **Runaway loops.** Three of gemma's seven refusals (`from_roman`, `semver`, `camel_to_snake`) are
+  temperature-0 repetition loops that hit the token limit (`done_reason=length`, about 3,800 tokens each,
+  roughly 75 s of generation) and came back as invalid JSON. The other four refusals are anchors the stager
+  rejected (snippet not found or matched twice). qwen4 had no loops.
+- `[OBSERVED]` **Spore bug found by the smoke run:** `/patch` splits the whole line with `shlex`, so an instruction
+  containing an apostrophe is refused before any model call.
+
+Reading: so far, logprobs add nothing that the patch's length doesn't already say, and the cheaper, stronger
+failure signals here need no logprobs at all: a `length` stop, and the patch size.
+
 ### P10-03 Feed the signal into the physics (needs confirmation)
 
 - Candidate: write generation strain to the unused `ros`, and a verified success (Spore test pass) to `dopamine`, so the existing `compute_budget` ROS branch and the homeostasis decay start doing real work.
