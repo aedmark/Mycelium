@@ -203,6 +203,23 @@ behaviour for no measured gain, and no state is claimed to shape replies through
 temperature has no evidence of resolving what the validator rejects. [Result](INFERENCE_CONTROL_PLAN.md#p10-01-result-run-2026-12-19-the-band-does-nothing-measurable) ·
 [Scorer](../tools/p10_temp_score.py) · [Run data](../tools/p10_temp_runs.jsonl.gz)
 
+## D-018 Repair a failed Spore verification once by default (2026-12-19, accepted)
+
+When `/confirm` rolls back because the verify command failed, Spore now asks the model once more with the
+rolled-back diff and the verify output, and stages the result for the person to review and confirm. It never
+applies a repair unseen. The pass costs 5 ATP and is skipped, with a note, when it would leave the tank at or below
+30, so stamina decides whether Spore keeps working on a failure. A repaired patch is not repaired again. The
+first pre-registered study (P10-06) pooled this with a repair after stager refusals and missed its bar by one
+rescue: verify repair rescued 7 of 13 rollbacks, refusal repair 0 of 6, because at temperature 0 the model
+repeats a refused proposal almost exactly. A second pre-registered study on 42 fresh tasks (P10-06b) tested
+verify repair alone: gemma4:12b went from 26 to 33 passes (7 of 15 rollbacks rescued, p = 0.016) and qwen4
+from 37 to 40 (3 of 3, too few to judge). A read of every rescued diff found no special-casing of test values.
+Refusal repair stays available as `SPORE_REPAIR=1` but off. `SPORE_PATCH_MODEL` routing is opt-in, because on
+the measured pair it only helps a Spore running gemma4:12b (qwen4 passed 47–48 of 51 first attempts against
+34–35), and the shipped default model, mistral-nemo, was never measured.
+[Result](INFERENCE_CONTROL_PLAN.md#p10-06b-result-run-2026-12-19-verify-repair-ships) ·
+[Scorer](../tools/p10_repair_score.py) · [Run data](../tools/p10_repair2_runs.jsonl.gz)
+
 ## Open questions
 
 None.

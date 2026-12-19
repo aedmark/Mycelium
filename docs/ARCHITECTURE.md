@@ -268,7 +268,13 @@ tooling ([sandbox.py](../spore/sandbox.py), [patches.py](../spore/patches.py)) w
   permission bits, `os.replace`), runs the optional verification command (`SPORE_VERIFY_CMD`, run by the same
   `/test` runner and policy), and restores every file on a failed write, failed verification, or abandoned
   turn. A rollback that cannot finish is reported as `[Patch Set PARTIAL]`, kept in `pending_restore`, and
-  retried with `/restore`; nothing new is staged until it succeeds. A hard kill of the server mid-apply can
+  retried with `/restore`; nothing new is staged until it succeeds. After a failed verification Spore makes one
+  repair pass by default: it asks the model again with the rolled-back diff and the verify output, and stages the
+  result for review, never applying it (`SPORE_REPAIR`: `verify` by default, `1` also repairs fixable refusals,
+  `0` off). A pass costs 5 ATP and is skipped when it would leave the tank at or below 30
+  ([D-018](DECISIONS.md#d-018-repair-a-failed-spore-verification-once-by-default-2026-12-19-accepted)).
+  `SPORE_PATCH_MODEL` sends `/patch` proposals and repairs to their own model. An anchor whose only difference is
+  blank lines past the end of the file is accepted. A hard kill of the server mid-apply can
   still leave files patched ([D-015](DECISIONS.md#d-015-land-a-patch-set-whole-or-not-at-all-2026-12-09-accepted)).
   `GET /api/workspace` surfaces jail, staged-set, last-test, verify-error, and pending-restore state to the
   Spore sidebar.

@@ -59,12 +59,17 @@ VERIFY_NOTE_DIFF_CHARS = 4_000
 VERIFY_NOTE_OUTPUT_CHARS = 2_400
 
 
-def repair_enabled(kind: str) -> bool:
-    """Whether a ``refusal`` or ``verify`` repair may run: SPORE_REPAIR=1 allows both, =verify only the second.
+REPAIR_DEFAULT = "verify"
 
-    Off by default: the first P10-06 study failed its gate, and refusal repair rescued nothing.
+
+def repair_enabled(kind: str) -> bool:
+    """Whether a ``refusal`` or ``verify`` repair may run.
+
+    SPORE_REPAIR unset means ``verify``: P10-06b passed its pre-registered gate on fresh tasks (gemma4:12b
+    rescued 7 of 15 rollbacks, all honest). Refusal repair rescued nothing in P10-06, so it needs
+    SPORE_REPAIR=1 (or ``all``); SPORE_REPAIR=0 (or ``off``) turns repair off.
     """
-    mode = os.environ.get(REPAIR_ENV, "").strip().lower()
+    mode = os.environ.get(REPAIR_ENV, "").strip().lower() or REPAIR_DEFAULT
     return mode in ("1", "all") or mode == kind
 
 

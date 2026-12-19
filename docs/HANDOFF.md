@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-19. Phase 9 is on `main`, unreleased. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut; Spore repair (P10-06) built behind `SPORE_REPAIR=1`, stays off after failing its gate by one rescue._
+_Last updated: 2026-12-19. Phase 9 is on `main`, unreleased. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut; Spore verify repair on by default after a fresh pre-registered run (D-018); `SPORE_PATCH_MODEL` routing opt-in (P10-05)._
 
 ## Current state
 
@@ -81,9 +81,9 @@ is queued in `ROADMAP.md`.
 
 ## Next steps
 
-0. Phase 10: the Spore repair study left three leads. Stager tolerance for a blank line past the end of the
-   file (two refusals would have passed with no extra call); a fresh pre-registered test of verify repair
-   alone on new tasks (it rescued 7 of 13 rollbacks); and P10-05 routing (qwen4 passed 48 of 51, gemma4:12b 35).
+0. Phase 10: every milestone is closed, built, or cut. Open leads: measure mistral-nemo (Spore's shipped
+   default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still
+   end at the token cap, and a refusal repair at a nonzero temperature is untested.
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
@@ -290,3 +290,8 @@ Built and studied the Spore repair pass (P10-06), after Gordon pushed back on cl
   the bar); qwen4 48 → 50 (inconclusive). Verify repair rescued 7 of 13 rollbacks; refusal repair 0 of 6.
 - [OBSERVED] Found: two of gemma's refusals were correct edits refused for a blank line past the end of the file;
   replayed with that tolerated, both pass their hidden tests.
+- Then, at Gordon's request, three steps in order. (1) Stager accepts blank lines past end of file; both refused
+  gemma proposals now stage and pass. (2) P10-06b: 42 fresh tasks, verify repair alone, pre-registered and
+  committed before the run. [OBSERVED] gemma4:12b 26 → 33 (7 of 15 rollbacks rescued, p = 0.016), qwen4 37 → 40
+  (inconclusive); all 10 rescues honest. Shipped: `SPORE_REPAIR` defaults to `verify` (D-018). (3) P10-05:
+  `SPORE_PATCH_MODEL`, opt-in; receipts name the model. [OBSERVED] 623 tests pass.

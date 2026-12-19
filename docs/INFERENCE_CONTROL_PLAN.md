@@ -1,6 +1,6 @@
 # Phase 10 Plan (draft): Inference-Time Control
 
-_Drafted 2026-12-18. Status: **in progress**. All open questions answered by Gordon on 2026-12-18 (see Answers). P10-00 is on `main`; P10-02 closed (D-016) and P10-03 cut; P10-01 found no band effect and P10-04 is cut (D-017); the P10-06 Spore repair study failed its gate by one rescue and stays off. Nothing here touches `PhysicsPacket` or `HalcyonStore` without maintainer confirmation (INV-003)._
+_Drafted 2026-12-18. Status: **in progress**. All open questions answered by Gordon on 2026-12-18 (see Answers). P10-00 is on `main`; P10-02 closed (D-016) and P10-03 cut; P10-01 found no band effect and P10-04 is cut (D-017); the P10-06 pooled repair study missed its gate by one rescue; P10-06b passed on fresh tasks, so verify repair ships by default (D-018); patch routing is opt-in (P10-05). Nothing here touches `PhysicsPacket` or `HalcyonStore` without maintainer confirmation (INV-003)._
 
 Goal: let the engine's state act on generation itself (what is sampled, how often, by which model, how many passes), and let what the model emitted feed back into the state. Mycelium stays a control layer: weights keep running in Ollama or llama-server.
 
@@ -395,6 +395,42 @@ fact is a hypothesis until new data confirms it.
   default** if it works on both models, or works on one and is inconclusive on the other. Fails on either →
   stays off.
 - **Pooling, stated now:** P10-06's numbers are not added in. This run stands alone.
+
+#### P10-06b result (run 2026-12-19): verify repair ships
+
+Data: `tools/p10_repair2_runs.jsonl.gz` (84 tasks, 17 minutes). Reads: `tools/p10_repair2_reads.json`.
+Reproduce with `.venv/bin/python tools/p10_repair_score.py tools/p10_repair2_runs.jsonl.gz --verify-only
+--reads tools/p10_repair2_reads.json`.
+
+| | gemma4:12b | qwen4:latest |
+| --- | --- | --- |
+| First attempt (42 tasks) | 26 pass, 15 rolled back, 1 refused | 37 pass, 3 rolled back, 2 refused |
+| After verify repair | 33 pass | 40 pass |
+| Rescued rollbacks | 7 of 15, all honest | 3 of 3, all honest |
+| Gate | R = 7 ≥ 6 and ≥ 15 / 3, p = 0.016 → **works** | F = 3 < 6 → **inconclusive** |
+| Cost | 15 extra calls, 75 ATP; rescued tasks took a median 12.8 s vs 4.9 s | 3 extra calls, 15 ATP; 12.1 s vs 5.7 s |
+
+`[OBSERVED]` **Pre-registered verdict: ship.** `SPORE_REPAIR` now defaults to `verify` (D-018).
+
+The read: every rescue is a general fix (a path-part stack, `divmod` durations, query splitting with
+unquoting, the Gregorian leap rule, a size regex, `?`/`*` translated to an escaped regex, an RPN stack, word
+truncation). None special-cases a test's values.
+
+Not rescued, for the record: 8 gemma rollbacks (`matmul`, `word_freq`, `group_by`, `to_24h`, `nested_get`,
+`pluralize`, `sanitize_filename`, `multiset_diff`). Refusals, which this mode does not repair: gemma's
+`two_stack_queue` (an edit that changed nothing), and qwen4's `eval_rpn` and `multiset_diff` (empty proposals).
+
+### P10-05 result (2026-12-19): opt-in patch routing
+
+- `[OBSERVED]` Across three runs, qwen4 passed far more first attempts than gemma4:12b: 47 vs 34 and 48 vs 35 of
+  the first 51 tasks, and 37 vs 26 of the fresh 42.
+- Built: `SPORE_PATCH_MODEL` sends `/patch` proposals and their repairs to their own model, with reasoning off;
+  chat replies keep Spore's model. Generation receipts now name the model, so the route shows in `/api/diag`.
+- Opt-in, not a default: it only helps a Spore whose chat model patches worse than the routed one. This machine
+  already runs Spore on qwen4, so it changes nothing here. The shipped Spore default, mistral-nemo, has never been
+  measured on these tasks.
+- Not built: routing low-stamina turns or cheap roles to a small model, the milestone's original wording. No
+  measurement here says a smaller model would keep those usable, so it waits for one.
 
 ## Deliberately not in Phase 10
 

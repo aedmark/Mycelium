@@ -57,12 +57,28 @@ def _repairs(eng) -> list[dict]:
     return [r for r in eng.ledger.recent(100) if r["subsystem"] == "repair"]
 
 
-def test_off_by_default(eng, monkeypatch):
+def test_default_repairs_verification_failures_only(eng, monkeypatch):
+    """P10-06b shipped verify repair by default; refusal repair stays opt-in (it rescued 0 of 6)."""
     monkeypatch.delenv(REPAIR_ENV)
     eng.llm = ScriptedModel(MISSING_ANCHOR)
     reply = eng.process_input("/patch fix add")
     assert reply.startswith("[Sandbox Refused] Target snippet not found")
     assert len(eng.llm.prompts) == 1 and not _repairs(eng)
+
+    eng.stager.verify_fn = _adds
+    eng.llm = ScriptedModel(WRONG, GOOD)
+    eng.process_input("/patch fix add")
+    assert "[Repair] A corrected patch" in eng.process_input("/confirm")
+
+
+@pytest.mark.parametrize("off", ["0", "off"])
+def test_repair_can_be_switched_off(eng, monkeypatch, off):
+    monkeypatch.setenv(REPAIR_ENV, off)
+    eng.stager.verify_fn = _adds
+    eng.llm = ScriptedModel(WRONG)
+    eng.process_input("/patch fix add")
+    reply = eng.process_input("/confirm")
+    assert reply.startswith("[Patch Rolled Back]") and "[Repair" not in reply and not _repairs(eng)
 
 
 def test_a_fixable_refusal_gets_one_paid_repair_pass(eng):
