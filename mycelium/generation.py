@@ -109,6 +109,7 @@ def receipt_detail(trace: GenerationTrace) -> str:
         f"asked={_fmt(trace.asked_temperature)}",
         f"sent={_fmt(sent_t if isinstance(sent_t, (int, float)) else None)}",
         f"backend={r.backend}",
+        f"model={r.model or '-'}",
         f"done={r.done_reason or '-'}",
         f"eval={r.eval_tokens if r.eval_tokens is not None else '-'}",
     ]

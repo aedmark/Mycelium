@@ -168,3 +168,15 @@ def test_the_end_of_file_rule_loosens_nothing_else(eng, old, monkeypatch):
     # Not at the end of the file, a prefix of a line, or other text after the newlines: still refused.
     eng.llm = ScriptedModel(proposal(old, "changed\n"))
     assert eng.process_input("/patch x").startswith("[Sandbox Refused] Target snippet not found")
+
+
+def test_verify_only_mode_skips_refusal_repair(eng, monkeypatch):
+    monkeypatch.setenv(REPAIR_ENV, "verify")
+    eng.llm = ScriptedModel(MISSING_ANCHOR, GOOD)
+    assert eng.process_input("/patch fix add").startswith("[Sandbox Refused]")
+    assert len(eng.llm.prompts) == 1
+
+    eng.stager.verify_fn = _adds
+    eng.llm = ScriptedModel(WRONG, GOOD)
+    eng.process_input("/patch fix add")
+    assert "[Repair] A corrected patch" in eng.process_input("/confirm")

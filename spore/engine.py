@@ -51,14 +51,21 @@ EXHAUSTED = "[System] Kernel Panic: Exhaustion. (ATP = 0) Type /rest to recover.
 # A repair pass is a full patch generation, so it costs more than a chat turn's 1.2-3 ATP, and it never
 # spends the tank below LOW_STAMINA: a tired kernel reports the failure instead of grinding on it.
 REPAIR_ENV = "SPORE_REPAIR"
+# P10-05: route /patch proposals (and their repairs) to another model than chat. On the same 51 tasks qwen4
+# passed 47-48 first attempts against gemma4:12b's 34-35, in two runs; chat replies are untouched.
+PATCH_MODEL_ENV = "SPORE_PATCH_MODEL"
 REPAIR_ATP_COST = 5.0
 VERIFY_NOTE_DIFF_CHARS = 4_000
 VERIFY_NOTE_OUTPUT_CHARS = 2_400
 
 
-def repair_enabled() -> bool:
-    """Off unless SPORE_REPAIR=1, until the P10-06 study shows the extra pass earns its cost."""
-    return os.environ.get(REPAIR_ENV, "").strip() == "1"
+def repair_enabled(kind: str) -> bool:
+    """Whether a ``refusal`` or ``verify`` repair may run: SPORE_REPAIR=1 allows both, =verify only the second.
+
+    Off by default: the first P10-06 study failed its gate, and refusal repair rescued nothing.
+    """
+    mode = os.environ.get(REPAIR_ENV, "").strip().lower()
+    return mode in ("1", "all") or mode == kind
 
 
 def refusal_note(reason: str) -> str:
@@ -201,6 +208,13 @@ class SporeEngine:
             "spore", default_model="mistral-nemo:latest", default_think=None
         )
         self.llm = create_llm(model, host, think, backend=resolve_llm_backend())
+        patch_model = os.environ.get(PATCH_MODEL_ENV, "").strip()
+        # None means "use self.llm", so a test or caller that swaps self.llm swaps patches too.
+        self.patch_llm = (
+            create_llm(patch_model, host, False, backend=resolve_llm_backend())
+            if patch_model and patch_model != model
+            else None
+        )
         self.embedder = OllamaEmbedder(host=resolve_embed_host(host))
         self.ledger = ReceiptLedger()
         self.ledger.expect("intake", "gate", "budget", "recall", "memory_zones", "sandbox", "validator", "generation")
@@ -413,10 +427,10 @@ class SporeEngine:
                 lead = ""
                 try:
                     staged = self.stager.propose_with_llm(
-                        instruction, self.llm, ledger=self.ledger, traces=self.generation_traces
+                        instruction, self._patch_client(), ledger=self.ledger, traces=self.generation_traces
                     )
                 except RepairableRefusal as first:
-                    if not repair_enabled():
+                    if not repair_enabled("refusal"):
                         raise
                     if not self._can_repair():
                         self.ledger.record("repair", "skipped_low_atp", degraded=True, detail="refusal")
@@ -424,7 +438,7 @@ class SporeEngine:
                     self._pay_repair("refusal", str(first))
                     try:
                         staged = self.stager.propose_with_llm(
-                            instruction, self.llm, ledger=self.ledger, traces=self.generation_traces,
+                            instruction, self._patch_client(), ledger=self.ledger, traces=self.generation_traces,
                             repair_note=refusal_note(str(first)),
                         )
                     except SandboxViolation as second:
@@ -449,6 +463,9 @@ class SporeEngine:
             "No files were modified yet. Send /confirm to apply, or /discard to cancel."
         )
 
+    def _patch_client(self):
+        return self.patch_llm if self.patch_llm is not None else self.llm
+
     def _can_repair(self) -> bool:
         return self.physics.energy.stamina - REPAIR_ATP_COST > LOW_STAMINA
 
@@ -460,7 +477,7 @@ class SporeEngine:
     def _verify_repair(self, rollback_message: str) -> str:
         """After a rolled-back /confirm, stage one repaired patch for review; never apply it here."""
         failure = self.stager.last_verify_failure
-        if failure is None or not repair_enabled():
+        if failure is None or not repair_enabled("verify"):
             return rollback_message
         failed, output = failure
         if failed.repaired or not failed.instruction:
@@ -471,7 +488,7 @@ class SporeEngine:
         self._pay_repair("verify", failed.summary)
         try:
             staged = self.stager.propose_with_llm(
-                failed.instruction, self.llm, ledger=self.ledger, traces=self.generation_traces,
+                failed.instruction, self._patch_client(), ledger=self.ledger, traces=self.generation_traces,
                 repair_note=verify_note(failed, output), repaired=True,
             )
         except SandboxViolation as exc:
