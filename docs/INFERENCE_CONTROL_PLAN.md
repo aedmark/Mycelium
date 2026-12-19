@@ -477,19 +477,24 @@ Steps:
 3. **Make the switch honest per model.** From the inventory: a model that rejects the field gets no field and
    a degraded receipt naming the skip (as Q-F does for logprobs). A model that ignores it is reported as such
    rather than shown as "off". Any inline reasoning that reaches a reply is stripped and receipted.
-4. **Expose all three states.** Hub onboarding and each app's model switch offer *On*, *Off* and *Model
-   decides*, show which one is in force, and can return to "Model decides". Core Chat's default stays `False`
-   (D-005) until P10-08 says otherwise.
-5. **Evidence:** offline tests for each inventory outcome (rejected, ignored, honoured, leaked), mutation
-   checks, and one live turn per installed model through Core Chat with the receipt checked.
+4. **Expose all three states, in every app.** Hub onboarding and each app's model switch (Core Chat, Lichen,
+   Muscaria, Spore) offer *On*, *Off* and *Model decides*, show which one is in force, and can return to "Model
+   decides". Core Chat's default stays `False` (D-005) until P10-08 says otherwise.
+5. **Live check per app.** One turn in each app on each installed model, receipt read, so no app is left
+   with a switch that does nothing. (Lichen and Muscaria have no generation receipts yet, so this step brings
+   P10-00's receipts to them.)
+6. **Evidence:** offline tests for each inventory outcome (rejected, ignored, honoured, leaked) and for each
+   app's switch, mutation checks, and the live checks of step 5.
 
 Questions for Gordon before building:
 
 - **Which models count as "all models"?** **Answered (Gordon, 2026-12-19):** every chat model installed on this
   machine, on Ollama. llama-server is out of scope for P10-07; its switch keeps today's behaviour, and the gap
   (only Qwen templates honour it) stays recorded above.
-- **Core Chat only, or every app?** The switch is shared code, so fixing it for Core Chat fixes the plumbing
-  everywhere. The UI and the defaults could still be Core-only.
+- **Core Chat only, or every app?** **Answered (Gordon, 2026-12-19):** every app. The three-way switch, its
+  receipts and its per-model handling apply to Core Chat, Lichen, Muscaria and Spore, in the Hub and in each app's
+  own model switch. Each app keeps its current default (Core Chat off per D-005; the others as configured) until
+  a measurement says otherwise; P10-08 measures Core Chat only.
 
 ### P10-08 Does reasoning change Core Chat replies? (scoped 2026-12-19, not started; needs P10-07)
 

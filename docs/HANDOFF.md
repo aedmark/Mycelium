@@ -82,7 +82,7 @@ is queued in `ROADMAP.md`.
 ## Next steps
 
 0. Phase 10: P10-07 (a reasoning switch that works on any model) and then P10-08 (does reasoning change
-   Core Chat replies) are scoped, not started; two questions for Gordon are in the plan. Earlier milestones are
+   Core Chat replies) are scoped, not started; Gordon answered both scoping questions (installed Ollama models; every app). Earlier milestones are
    closed, built, or cut. Open leads: measure mistral-nemo (Spore's shipped
    default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still
    end at the token cap, and a refusal repair at a nonzero temperature is untested.
