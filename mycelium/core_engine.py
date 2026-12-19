@@ -14,7 +14,7 @@ from .composer import (
     clean_invisible_and_homoglyphs,
     has_consecutive_opener_rut,
 )
-from .config import resolve_embed_host, resolve_llm_backend, resolve_model_settings
+from .config import NO_MODEL_MESSAGE, resolve_embed_host, resolve_llm_backend, resolve_model_settings
 from .distress import CRISIS_LINE, DistressReader, RiskReader, trim_companion_opener
 from .gate import StageArbiter
 from .generation import call_model, new_trace_buffer
@@ -108,9 +108,11 @@ class MyceliumEngine:
             self.llm = llm
         else:
             model, think, host = resolve_model_settings(
-                "core", default_model="gemma4:12b", default_think=False
+                "core", default_think=False
             )
             self.llm = create_llm(model, host, think, backend=resolve_llm_backend())
+            if not model:
+                print("[Mycelium] No model is set. Open the Hub to choose a default model, or set MYCELIUM_DEFAULT_MODEL.")
         host = getattr(self.llm, "host", "http://127.0.0.1:11434")
         embed_host = resolve_embed_host(host)
         self.embedder = embedder if embedder is not None else OllamaEmbedder(host=embed_host)
@@ -306,6 +308,8 @@ class MyceliumEngine:
                 raise ChatTurnError("model_unavailable", "Ollama could not return a reply.", 502) from None
             if not raw_reply:
                 self.ledger.record("validator", "empty_reply", degraded=True)
+                if not getattr(self.llm, "model", "?"):
+                    raise ChatTurnError("no_model", NO_MODEL_MESSAGE, 503)
                 raise ChatTurnError("model_unavailable", "Ollama could not return a reply.", 502)
 
             reply = self.validator.inline_repair(raw_reply, budget=budget)

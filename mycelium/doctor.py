@@ -27,6 +27,7 @@ from .config import (
     normalize_backend,
     resolve_embed_host,
     resolve_llm_backend,
+    resolve_model_settings,
 )
 from .vector_index import DEFAULT_EMBED_MODEL
 
@@ -217,7 +218,9 @@ def _check_openai_compatible(
     checks.append(Check("openai", "OK", f"Reachable at {base} ({len(installed)} model(s) available)"))
 
     installed_norm = {_normalize_model(m) for m in installed}
-    if _normalize_model(model) not in installed_norm:
+    if not model:
+        checks.append(_no_model_check())
+    elif _normalize_model(model) not in installed_norm:
         checks.append(
             Check("chat_model", "FAIL", f"Configured chat model '{model}' is not served", f"Start the server with model '{model}'")
         )
@@ -263,6 +266,14 @@ def _check_openai_compatible(
     return checks
 
 
+def _no_model_check() -> Check:
+    # Mycelium ships no model; until one is chosen there is nothing to probe.
+    return Check(
+        "chat_model", "FAIL", "No chat model chosen yet",
+        "Open the Hub to choose a default model, or set MYCELIUM_DEFAULT_MODEL",
+    )
+
+
 def check_ollama(
     *,
     host: str,
@@ -301,7 +312,9 @@ def check_ollama(
     checks.append(Check("ollama", "OK", f"Reachable at {base} ({len(installed)} model(s) installed)"))
 
     installed_norm = {_normalize_model(m) for m in installed}
-    if _normalize_model(model) not in installed_norm:
+    if not model:
+        checks.append(_no_model_check())
+    elif _normalize_model(model) not in installed_norm:
         checks.append(
             Check(
                 "chat_model",
@@ -366,7 +379,7 @@ def run_doctor(
         or cfg.get("ollama_host")
         or DEFAULT_OLLAMA_HOST
     )
-    core_model = cfg.get("models", {}).get("core", {}).get("model", "gemma4:12b")
+    core_model = resolve_model_settings("core")[0]
     embed_model = os.environ.get("MYCELIUM_EMBED_MODEL", "").strip() or DEFAULT_EMBED_MODEL
 
     get_fn = get or _default_get

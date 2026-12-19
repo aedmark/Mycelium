@@ -53,7 +53,9 @@ def post_chat(app, path="/api/chat", **body):
     return asyncio.run(request())
 
 
-def test_core_chat_default_sends_the_tested_model_and_prompt(tmp_path, monkeypatch):
+def test_core_chat_sends_the_chosen_model_with_the_tested_prompt(tmp_path, monkeypatch):
+    """D-019: no model ships; Core Chat keeps D-005's tested prompt and reasoning off with whatever is chosen."""
+    monkeypatch.setenv("MYCELIUM_DEFAULT_MODEL", "gemma4:12b")
     requests = []
 
     def capture_request(request, *, timeout):
@@ -73,9 +75,9 @@ def test_core_chat_default_sends_the_tested_model_and_prompt(tmp_path, monkeypat
     assert payload["prompt"].startswith("You are Mycelium. Talk with the person in plain, ordinary language.")
     assert "Ground replies in what the person actually said." in payload["prompt"]
 
-    assert OllamaInterface().generate("Hello") == "A fern named Juniper."
-    assert requests[-1]["model"] == "mistral-nemo:latest"
-    assert "think" not in requests[-1]
+    # A client with no model refuses before any request rather than guessing a name.
+    assert OllamaInterface().generate("Hello") is None
+    assert len(requests) == 1
 
 
 def sample_snapshot():

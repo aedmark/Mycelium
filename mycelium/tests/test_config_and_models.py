@@ -46,17 +46,26 @@ def test_config_resolves_home_dir_and_priority(tmp_path, monkeypatch):
 
     cfg = load_config()
     assert cfg["onboarded"] is False
-    assert cfg["models"]["core"]["model"] == "gemma4:12b"
-    assert cfg["models"]["lichen"]["model"] == "mistral-nemo:latest"
+    # Mycelium ships no model: nothing resolves until the person chooses one.
+    assert cfg["default_model"] == "" and cfg["models"]["core"]["model"] == ""
+    assert resolve_model_settings("core")[:2] == ("", False)
+    assert resolve_model_settings("lichen")[0] == ""
 
+    cfg["default_model"] = "qwen4:latest"
     cfg["models"]["lichen"]["model"] = "gemma4:12b"
     cfg["onboarded"] = True
     save_config(cfg)
 
     model, think, host = resolve_model_settings("lichen")
-    assert model == "gemma4:12b"
+    assert model == "gemma4:12b"  # the app's own choice beats the default
     assert think is None
     assert host == "http://127.0.0.1:11434"
+    assert resolve_model_settings("spore")[0] == "qwen4:latest"  # no override: the default
+
+    monkeypatch.setenv("MYCELIUM_DEFAULT_MODEL", "llama3.1:8b")
+    assert resolve_model_settings("spore")[0] == "llama3.1:8b"
+    assert resolve_model_settings("lichen")[0] == "gemma4:12b"
+    monkeypatch.delenv("MYCELIUM_DEFAULT_MODEL")
 
     monkeypatch.setenv("LICHEN_MODEL", "qwen3:8b")
     assert resolve_model_settings("lichen")[0] == "qwen3:8b"
@@ -71,6 +80,7 @@ def test_list_ollama_models_and_core_model_switch(tmp_path, monkeypatch):
     ok, models, err = list_ollama_models()
     assert (ok, models, err) == (True, ["gemma4:12b", "mistral-nemo:latest"], None)
 
+    monkeypatch.setenv("MYCELIUM_DEFAULT_MODEL", "gemma4:12b")
     app = create_app(database=tmp_path / "chat.db")
     status, data = _asgi_request(app, "GET", "/api/models")
     assert status == 200

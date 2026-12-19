@@ -24,7 +24,7 @@ The Mycelium Network is a biological architecture for Language Model agents, iso
 2. The Engine calculates the physical cost of the text via the localized Lexicon.
 3. The Physics packet updates Stamina and Neurochemistry.
 4. The Prompt Composer generates a state-aware prompt.
-5. `OllamaInterface` queries the local model selected by the engine. Core Chat uses `gemma4:12b` with reasoning mode disabled. The fruiting bodies use `mistral-nemo:latest`.
+5. `OllamaInterface` queries the model chosen for that app. Mycelium ships no model: the person picks a default at Hub onboarding (or sets `MYCELIUM_DEFAULT_MODEL`), and each app may override it in the Hub, its sidebar, or its own env var. Until one is chosen, a client refuses to call and the app says no model is set ([D-019](DECISIONS.md#d-019-ship-no-model-and-ask-for-a-default-at-onboarding-2026-12-19-accepted)). Core Chat sends reasoning mode disabled; its prompt was tested with `gemma4:12b`.
 6. The Firewall checks configured phrases. Core Chat, Lichen, and Muscaria update vitals after a rejected draft and recompose before the next attempt. Spore uses a fixed prompt during the turn because its retry policy leaves vitals steady.
 7. The valid response and biological vitals are sent to the frontend.
 

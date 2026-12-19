@@ -196,7 +196,8 @@ def test_physics_homeostasis_and_receipt_ledger_scorecard():
     assert sc["chronic_empty"] == ["recall"]
 
 
-def test_doctor_offline_and_online_mocked():
+def test_doctor_offline_and_online_mocked(monkeypatch):
+    monkeypatch.setenv("MYCELIUM_DEFAULT_MODEL", "gemma4:12b")
     def fake_get_ok(url: str, timeout: float):
         return 200, {"models": [{"name": "gemma4:12b"}, {"name": "nomic-embed-text:latest"}]}
 

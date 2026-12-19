@@ -18,7 +18,8 @@ Requires **Python 3.10+** and a local **[Ollama](https://ollama.com/)** instance
 ### Install globally without cloning (recommended on Linux/Arch/macOS)
 
 ```sh
-# Pull local models (+ optional embeddings for ordvec semantic recall)
+# Mycelium ships no chat model: pull any you like (Core Chat's prompt was tested with gemma4:12b),
+# then pick it as the default when the Hub first opens. Embeddings are optional, for semantic recall.
 ollama pull gemma4:12b
 ollama pull nomic-embed-text
 

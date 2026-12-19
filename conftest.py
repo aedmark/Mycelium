@@ -10,3 +10,6 @@ def isolate_mycelium_config(tmp_path, monkeypatch):
     """Keep tests isolated from ~/.config/mycelium/config.json and live Ollama embeddings."""
     monkeypatch.setenv("MYCELIUM_CONFIG_PATH", str(tmp_path / "mycelium-config.json"))
     monkeypatch.setenv("MYCELIUM_EMBED_OFFLINE", "1")
+    # A model chosen in the developer's shell must not leak into tests that check the no-model state.
+    for var in ("MYCELIUM_DEFAULT_MODEL", "MYCELIUM_MODEL", "LICHEN_MODEL", "MUSCARIA_MODEL", "SPORE_MODEL"):
+        monkeypatch.delenv(var, raising=False)

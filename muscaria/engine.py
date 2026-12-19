@@ -18,7 +18,7 @@ from mycelium.config import (
     resolve_model_settings,
 )
 from mycelium.lexicon import LinguisticAnalyzer
-from mycelium.llm import create_llm
+from mycelium.llm import create_llm, offline_reply
 from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
 from mycelium.receipts import ReceiptLedger
@@ -117,9 +117,11 @@ class MuscariaEngine:
         self.store = HalcyonStore(self.db_path)
         self.memory_zones = MemoryZoneStore(self.store)
         model, think, host = resolve_model_settings(
-            "muscaria", default_model="mistral-nemo:latest", default_think=None
+            "muscaria", default_think=None
         )
         self.llm = create_llm(model, host, think, backend=resolve_llm_backend())
+        if not model:
+            print("[Muscaria] No model is set. Open the Hub to choose a default model, or set MYCELIUM_DEFAULT_MODEL.")
         self.embedder = OllamaEmbedder(host=resolve_embed_host(host))
         self.ledger = ReceiptLedger()
         self.ledger.expect("intake", "budget", "recall", "memory_zones", "validator")
@@ -287,7 +289,7 @@ class MuscariaEngine:
                 # Nothing reached the writer, so the turn is not charged.
                 self.physics.energy.stamina = stamina_before
                 self.ledger.record("validator", "model_unavailable", degraded=True)
-                return "[System] LLM offline.", None, False
+                return offline_reply(self.llm, "[System] LLM offline."), None, False
             if not raw_response:
                 self.physics.energy.stamina = stamina_before
                 self.ledger.record("validator", "empty_reply", degraded=True)
@@ -299,7 +301,7 @@ class MuscariaEngine:
                         None,
                         False,
                     )
-                return "[System] LLM offline.", None, False
+                return offline_reply(self.llm, "[System] LLM offline."), None, False
 
             repaired = self.validator.inline_repair(raw_response)
             if budget.sentence_cap is not None:
@@ -322,4 +324,4 @@ class MuscariaEngine:
                     self.physics.energy.stamina = stamina_before
                     self.ledger.record("validator", "rejected", degraded=True)
                     return f"[FIREWALL REJECTION]: {e}", None, True
-        return "[System] LLM offline.", None, False
+        return offline_reply(self.llm, "[System] LLM offline."), None, False

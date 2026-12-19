@@ -21,7 +21,7 @@ from mycelium.config import (
 )
 from mycelium.generation import call_model, new_trace_buffer
 from mycelium.lexicon import LinguisticAnalyzer
-from mycelium.llm import create_llm
+from mycelium.llm import create_llm, offline_reply
 from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
 from mycelium.receipts import ReceiptLedger
@@ -210,9 +210,11 @@ class SporeEngine:
                 self.verify_error = str(exc)
                 print(f"[Spore] WARNING: {exc} Every /confirm will roll back until it is fixed.")
         model, think, host = resolve_model_settings(
-            "spore", default_model="mistral-nemo:latest", default_think=None
+            "spore", default_think=None
         )
         self.llm = create_llm(model, host, think, backend=resolve_llm_backend())
+        if not model:
+            print("[Spore] No model is set. Open the Hub to choose a default model, or set MYCELIUM_DEFAULT_MODEL.")
         patch_model = os.environ.get(PATCH_MODEL_ENV, "").strip()
         # None means "use self.llm", so a test or caller that swaps self.llm swaps patches too.
         self.patch_llm = (
@@ -700,11 +702,11 @@ class SporeEngine:
                 # Nothing reached the engineer, so the turn is not charged.
                 self.physics.energy.stamina = stamina_before
                 self.ledger.record("validator", "model_unavailable", degraded=True)
-                return "[System] LLM offline.", None, False
+                return offline_reply(self.llm, "[System] LLM offline."), None, False
             if not raw_response:
                 self.physics.energy.stamina = stamina_before
                 self.ledger.record("validator", "empty_reply", degraded=True)
-                return "[System] LLM offline.", None, False
+                return offline_reply(self.llm, "[System] LLM offline."), None, False
 
             candidate = raw_response
             if budget.sentence_cap is not None and stamina_before < 20.0:
@@ -724,4 +726,4 @@ class SporeEngine:
                     self.physics.energy.stamina = stamina_before
                     self.ledger.record("validator", "rejected", degraded=True)
                     return f"[FIREWALL REJECTION]: {e}", None, False
-        return "[System] LLM offline.", None, False
+        return offline_reply(self.llm, "[System] LLM offline."), None, False

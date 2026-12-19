@@ -21,7 +21,7 @@ from mycelium.config import (
     resolve_llm_backend,
     resolve_model_settings,
 )
-from mycelium.llm import create_llm
+from mycelium.llm import create_llm, offline_reply
 from mycelium.vector_index import OllamaEmbedder
 from mycelium.turn_guard import TurnTimeout
 
@@ -170,9 +170,11 @@ class LichenEngine:
             db_path or str(resolve_db_path("lichen.db", env_var="LICHEN_DB"))
         )
         model, think, host = resolve_model_settings(
-            "lichen", default_model="mistral-nemo:latest", default_think=None
+            "lichen", default_think=None
         )
         self.llm = create_llm(model, host, think, backend=resolve_llm_backend())
+        if not model:
+            print("[Lichen] No model is set. Open the Hub to choose a default model, or set MYCELIUM_DEFAULT_MODEL.")
         self.embedder = OllamaEmbedder(host=resolve_embed_host(host))
         self.ledger = ReceiptLedger()
         self.ledger.expect("intake", "validator", "inline_tags", "observations")
@@ -361,7 +363,7 @@ class LichenEngine:
             prompt += "\n" + self._pacing_instruction() + context
             raw_response = self.llm.generate(prompt, temperature=0.7)
             if not raw_response:
-                return "[System] LLM offline or timed out."
+                return offline_reply(self.llm, "[System] LLM offline or timed out.")
                 
             try:
                 self.validator.validate(raw_response)
@@ -551,7 +553,7 @@ class LichenEngine:
             )
             raw = self.llm.generate(prompt, temperature=0.55, response_schema=STORY_SCHEMA)
             if not raw:
-                raise UnresolvedTurn("[System] LLM offline or timed out.")
+                raise UnresolvedTurn(offline_reply(self.llm, "[System] LLM offline or timed out."))
             try:
                 if has_credential(raw, in_story=True):
                     raise ValueError("The draft appears to contain a credential.")
@@ -710,7 +712,7 @@ class LichenEngine:
             )
             raw = self.llm.generate(prompt, temperature=0.35 if social else 0.7, response_schema=schema)
             if not raw:
-                raise UnresolvedTurn("[System] LLM offline or timed out.")
+                raise UnresolvedTurn(offline_reply(self.llm, "[System] LLM offline or timed out."))
             try:
                 if schema is NARRATION_SCHEMA:
                     if has_credential(raw):

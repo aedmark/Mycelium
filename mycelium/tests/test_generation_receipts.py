@@ -183,7 +183,7 @@ def test_failed_call_keeps_its_sent_values(monkeypatch):
         raise urllib.error.URLError("refused")
 
     monkeypatch.setattr("mycelium.llm.urllib.request.urlopen", refuse)
-    result = OllamaInterface().generate_detailed("hi", 0.2)
+    result = OllamaInterface(model="m").generate_detailed("hi", 0.2)
     assert result.text is None and result.sent == {"temperature": 0.2} and "refused" in result.error
 
 
@@ -237,7 +237,7 @@ def test_seed_reaches_both_backends_and_the_receipt(monkeypatch):
     monkeypatch.setenv(LOGPROBS_ENV, "0")
     ledger = ReceiptLedger()
 
-    ollama = call_model(OllamaInterface(), "hi", role="reply", temperature=0.5, seed=7, ledger=ledger)
+    ollama = call_model(OllamaInterface(model="m"), "hi", role="reply", temperature=0.5, seed=7, ledger=ledger)
     assert payloads[-1]["options"]["seed"] == 7 and ollama.sent["seed"] == 7
     server = call_model(OpenAIInterface(model="qwen4"), "hi", role="reply", temperature=0.5, seed=7, ledger=ledger)
     assert payloads[-1]["seed"] == 7 and server.sent["seed"] == 7
@@ -245,6 +245,6 @@ def test_seed_reaches_both_backends_and_the_receipt(monkeypatch):
 
     # Production calls send no seed, and the receipt does not invent one.
     replies = iter([{"response": "Hi.", "done_reason": "stop"}])
-    call_model(OllamaInterface(), "hi", role="reply", ledger=ledger)
+    call_model(OllamaInterface(model="m"), "hi", role="reply", ledger=ledger)
     assert "seed" not in payloads[-1]["options"]
     assert "seed=" not in _generation_receipts(ledger)[-1]["detail"]

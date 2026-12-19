@@ -225,18 +225,15 @@
                         <input id="ollama-host" type="text" value="http://127.0.0.1:11434">
                     </div>
                     <p id="pull-hint" class="dim" style="margin: 10px 0 0;" hidden>
-                        No local models found. Run <code>ollama pull gemma4:12b</code> or <code>ollama pull mistral-nemo:latest</code>, then click Re-check Ollama.
+                        No local models found. Mycelium ships without a model: pull one with <code>ollama pull &lt;model&gt;</code>, then click Re-check Ollama.
                     </p>
                 </div>
 
                 <div class="panel">
-                    <h2>2. Assign Models to Fruiting Bodies</h2>
-                    <div class="row" style="margin-bottom: 10px;">
-                        <div style="flex: 1; min-width: 220px;">
-                            <label for="apply-all-select" class="dim">Quick apply to all apps</label>
-                            <select id="apply-all-select"></select>
-                        </div>
-                        <button id="apply-all-btn" class="btn" type="button" style="align-self: flex-end;">Apply to All</button>
+                    <h2>2. Choose a Default Model</h2>
+                    <div style="margin-bottom: 14px;">
+                        <label for="default-model-select" class="dim">Every app uses this model unless you pick another for it below.</label>
+                        <select id="default-model-select"></select>
                     </div>
 
                     <div id="model-fields" class="form-grid"></div>
@@ -281,8 +278,7 @@
         const ollamaHostInput = document.getElementById('ollama-host');
         const pullHint = document.getElementById('pull-hint');
         const recheckBtn = document.getElementById('recheck-btn');
-        const applyAllSelect = document.getElementById('apply-all-select');
-        const applyAllBtn = document.getElementById('apply-all-btn');
+        const defaultModelSelect = document.getElementById('default-model-select');
         const modelFields = document.getElementById('model-fields');
         const saveOnboardBtn = document.getElementById('save-onboard-btn');
         const cancelSetupBtn = document.getElementById('cancel-setup-btn');
@@ -310,12 +306,16 @@
                 substrateStatus.innerHTML = `<span class="ok">Online</span> — ${status.available_models.length} local model(s) detected at <code>${status.ollama_host}</code>.`;
                 pullHint.hidden = status.available_models.length > 0;
             } else {
-                substrateStatus.innerHTML = `<span class="err">Offline</span> — Could not reach Ollama at <code>${status.ollama_host}</code>. Using configured defaults until Ollama is running.`;
+                substrateStatus.innerHTML = `<span class="err">Offline</span> — Could not reach Ollama at <code>${status.ollama_host}</code>. Start Ollama to see your installed models.`;
                 pullHint.hidden = false;
             }
 
-            const allModels = status.available_models.length ? status.available_models : ['gemma4:12b', 'mistral-nemo:latest'];
-            populateSelect(applyAllSelect, allModels, allModels[0]);
+            // No built-in names: only installed models (plus any already saved) are offered.
+            const allModels = status.available_models;
+            populateSelect(defaultModelSelect, allModels, status.default_model);
+            if (!status.default_model) {
+                defaultModelSelect.add(new Option('Choose a model…', '', true, true), 0);
+            }
 
             modelFields.replaceChildren();
             for (const key of APP_ORDER) {
@@ -330,7 +330,13 @@
                 const select = document.createElement('select');
                 select.id = `model-${key}`;
                 select.dataset.app = key;
-                populateSelect(select, allModels, appInfo.model);
+                populateSelect(select, allModels, appInfo.override);
+                select.add(new Option('Use the default model', '', false, !appInfo.override), 0);
+
+                const note = document.createElement('div');
+                note.className = 'dim';
+                note.style.fontSize = '12px';
+                note.textContent = appInfo.tested_with ? `Prompt tested with ${appInfo.tested_with}.` : '';
 
                 const checkWrap = document.createElement('label');
                 checkWrap.className = 'check';
@@ -340,10 +346,10 @@
                 checkbox.checked = appInfo.think === false;
                 checkWrap.append(checkbox, document.createTextNode('Disable reasoning (think: false)'));
 
-                wrap.append(label, select, checkWrap);
+                wrap.append(label, select, note, checkWrap);
                 modelFields.append(wrap);
             }
-            cancelSetupBtn.hidden = !status.onboarded;
+            cancelSetupBtn.hidden = status.needs_setup;
         }
 
         function renderDashboard(status) {
@@ -360,7 +366,9 @@
                 desc.textContent = appInfo.description;
                 const tag = document.createElement('span');
                 tag.className = 'model-tag';
-                tag.textContent = `Model: ${appInfo.model}`;
+                tag.textContent = appInfo.model
+                    ? `Model: ${appInfo.model}${appInfo.override ? '' : ' (default)'}`
+                    : 'Model: none chosen';
                 top.append(title, desc, tag);
 
                 const foot = document.createElement('div');
@@ -396,7 +404,7 @@
 
             renderOnboarding(status);
             renderDashboard(status);
-            showView(forceSetup || !status.onboarded);
+            showView(forceSetup || status.needs_setup);
         }
 
         async function loadDiagnostics() {
@@ -441,15 +449,11 @@
         cancelSetupBtn.addEventListener('click', () => showView(false));
         recheckBtn.addEventListener('click', () => loadStatus(true));
 
-        applyAllBtn.addEventListener('click', () => {
-            const chosen = applyAllSelect.value;
-            for (const key of APP_ORDER) {
-                const sel = document.getElementById(`model-${key}`);
-                if (sel) sel.value = chosen;
-            }
-        });
-
         saveOnboardBtn.addEventListener('click', async () => {
+            if (!defaultModelSelect.value) {
+                onboardMsg.textContent = 'Choose a default model first.';
+                return;
+            }
             onboardMsg.textContent = 'Saving...';
             const models = {};
             for (const key of APP_ORDER) {
@@ -462,6 +466,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     ollama_host: ollamaHostInput.value.trim(),
+                    default_model: defaultModelSelect.value,
                     models,
                 }),
             });

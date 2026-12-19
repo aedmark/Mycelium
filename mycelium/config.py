@@ -23,12 +23,18 @@ def normalize_backend(backend: Any) -> str:
     value = str(backend or "").strip().lower().replace("_", "-")
     return "openai" if value in _BACKEND_ALIASES else "ollama"
 
+# Mycelium ships no model: the person picks a default at onboarding, and each app may override it.
+# An empty model means "use the default"; the think values are the apps' tested reasoning settings.
 DEFAULT_MODELS: dict[str, dict[str, Any]] = {
-    "core": {"model": "gemma4:12b", "think": False},
-    "lichen": {"model": "mistral-nemo:latest", "think": None},
-    "muscaria": {"model": "mistral-nemo:latest", "think": None},
-    "spore": {"model": "mistral-nemo:latest", "think": None},
+    "core": {"model": "", "think": False},
+    "lichen": {"model": "", "think": None},
+    "muscaria": {"model": "", "think": None},
+    "spore": {"model": "", "think": None},
 }
+DEFAULT_MODEL_ENV = "MYCELIUM_DEFAULT_MODEL"
+NO_MODEL_MESSAGE = (
+    "No model is set. Open the Hub to choose a default model, or set MYCELIUM_DEFAULT_MODEL."
+)
 
 ENV_MODEL_VARS: dict[str, str] = {
     "core": "MYCELIUM_MODEL",
@@ -83,6 +89,7 @@ def default_config() -> dict[str, Any]:
         "llm_backend": DEFAULT_LLM_BACKEND,
         "ollama_host": DEFAULT_OLLAMA_HOST,
         "embed_host": "",
+        "default_model": "",
         "models": copy.deepcopy(DEFAULT_MODELS),
     }
 
@@ -99,6 +106,9 @@ def _normalize_config(raw: Any) -> dict[str, Any]:
     embed_host = raw.get("embed_host")
     if isinstance(embed_host, str):
         cfg["embed_host"] = embed_host.strip().rstrip("/")
+    default_model = raw.get("default_model")
+    if isinstance(default_model, str):
+        cfg["default_model"] = default_model.strip()
     models = raw.get("models")
     if isinstance(models, dict):
         for app_name, defaults in DEFAULT_MODELS.items():
@@ -138,21 +148,28 @@ def save_config(data: dict[str, Any]) -> Path:
 def resolve_model_settings(
     app_name: str,
     *,
-    default_model: str | None = None,
     default_think: bool | None = None,
 ) -> tuple[str, bool | None, str]:
-    """Resolve ``(model, think, host)`` with priority: env var > config file > fallback defaults."""
+    """Resolve ``(model, think, host)``.
+
+    Model priority: the app's env var > the app's own choice in the config > MYCELIUM_DEFAULT_MODEL > the
+    config's default model > ``""``. An empty result means nobody has chosen a model yet; clients then refuse
+    to call rather than guess at one that may not be installed.
+    """
     cfg = load_config()
     host = os.environ.get("OLLAMA_HOST", "").strip().rstrip("/") or cfg["ollama_host"]
 
     entry = cfg["models"].get(app_name, {})
-    fallback_model = default_model or DEFAULT_MODELS.get(app_name, {}).get("model", "mistral-nemo:latest")
-    model = entry.get("model") or fallback_model
+    model = (
+        entry.get("model")
+        or os.environ.get(DEFAULT_MODEL_ENV, "").strip()
+        or cfg.get("default_model", "")
+    )
 
     if "think" in entry:
         think = entry["think"]
     else:
-        think = default_think
+        think = DEFAULT_MODELS.get(app_name, {}).get("think", default_think)
 
     env_var = ENV_MODEL_VARS.get(app_name)
     if env_var:

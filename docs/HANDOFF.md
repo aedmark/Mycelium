@@ -295,3 +295,7 @@ Built and studied the Spore repair pass (P10-06), after Gordon pushed back on cl
   committed before the run. [OBSERVED] gemma4:12b 26 → 33 (7 of 15 rollbacks rescued, p = 0.016), qwen4 37 → 40
   (inconclusive); all 10 rescues honest. Shipped: `SPORE_REPAIR` defaults to `verify` (D-018). (3) P10-05:
   `SPORE_PATCH_MODEL`, opt-in; receipts name the model. [OBSERVED] 623 tests pass.
+- At Gordon's request, removed the built-in model names (D-019): onboarding asks for one installed default model
+  with optional per-app overrides, and an app without a model says so. [OBSERVED] 625 tests pass; checked the fresh
+  setup screen and save flow in the browser against an empty config. `AGENTS.md` still names
+  `mistral-nemo:latest` as the local development model; it is maintainer-owned, so it was left for Gordon.

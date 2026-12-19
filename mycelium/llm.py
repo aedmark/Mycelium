@@ -3,7 +3,19 @@ import urllib.request
 import urllib.error
 from typing import Optional, Sequence
 
+from .config import NO_MODEL_MESSAGE
 from .generation import DEFAULT_TOP_LOGPROBS, GenerationResult, parse_ollama_logprobs
+
+
+def offline_reply(llm, default: str = "[System] LLM offline.") -> str:
+    """The reply for a failed model call: say so plainly when the cause is that no model was chosen."""
+    return f"[System] {NO_MODEL_MESSAGE}" if not getattr(llm, "model", "?") else default
+
+
+def _no_model(client) -> GenerationResult:
+    """Refuse before any request: Mycelium ships no model, so an empty name means none was chosen."""
+    client.last_error = NO_MODEL_MESSAGE
+    return GenerationResult(text=None, backend=client.backend, model="", error=NO_MODEL_MESSAGE)
 
 
 def list_ollama_models(
@@ -83,7 +95,7 @@ class OllamaInterface:
 
     def __init__(
         self,
-        model: str = "mistral-nemo:latest",
+        model: str = "",
         host: str = "http://127.0.0.1:11434",
         *,
         think: bool | None = None,
@@ -135,6 +147,8 @@ class OllamaInterface:
     ) -> GenerationResult:
         """Generate and report what was sent and what came back (P10-00); ``text`` is ``None`` on failure."""
         self.last_error = None
+        if not self.model:
+            return _no_model(self)
         payload = {
             "model": self.model,
             "prompt": prompt,
@@ -217,7 +231,7 @@ class OpenAIInterface:
 
     def __init__(
         self,
-        model: str = "qwen4",
+        model: str = "",
         host: str = "http://127.0.0.1:8080",
         *,
         think: bool | None = None,
@@ -277,6 +291,8 @@ class OpenAIInterface:
         and is listed in ``skipped``, so the receipt shows the gap instead of hiding it.
         """
         self.last_error = None
+        if not self.model:
+            return _no_model(self)
         skipped = ("logprobs",) if logprobs else ()
         content: str | list[dict] = prompt
         if images:

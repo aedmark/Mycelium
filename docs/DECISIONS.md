@@ -220,6 +220,18 @@ the measured pair it only helps a Spore running gemma4:12b (qwen4 passed 47–48
 [Result](INFERENCE_CONTROL_PLAN.md#p10-06b-result-run-2026-12-19-verify-repair-ships) ·
 [Scorer](../tools/p10_repair_score.py) · [Run data](../tools/p10_repair2_runs.jsonl.gz)
 
+## D-019 Ship no model and ask for a default at onboarding (2026-12-19, accepted)
+
+Mycelium installs no model, so a built-in name (`gemma4:12b` for Core Chat, `mistral-nemo:latest` for the
+fruiting bodies) only pointed at a model that might not exist, and every Phase 10 measurement used other models
+anyway. Gordon chose to have the person pick instead. The Hub's onboarding now asks for one default model,
+offering only installed ones, with an optional override per app; saving refuses an empty or uninstalled choice,
+and setup returns whenever an app has no model. Resolution is the app's env var, then its own choice, then
+`MYCELIUM_DEFAULT_MODEL`, then the configured default. With none, the client refuses before any request and the
+app says no model is set, and `mycelium doctor` fails its chat-model check. This replaces the model half of
+D-005: Core Chat keeps the tested prompt and reasoning off, and onboarding notes that the prompt was tested with
+`gemma4:12b`. Existing configs keep their per-app models.
+
 ## Open questions
 
 None.

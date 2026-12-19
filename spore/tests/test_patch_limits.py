@@ -91,13 +91,13 @@ def _capture(monkeypatch, reply: dict) -> list[dict]:
 
 def test_clients_send_the_cap(monkeypatch):
     sent = _capture(monkeypatch, {"response": "ok", "done_reason": "length"})
-    result = OllamaInterface().generate_detailed("p", 0.0, max_tokens=99)
+    result = OllamaInterface(model="m").generate_detailed("p", 0.0, max_tokens=99)
     assert sent[-1]["options"]["num_predict"] == 99 and result.sent["num_predict"] == 99
     assert result.done_reason == "length"
-    OllamaInterface().generate_detailed("p", 0.0)
+    OllamaInterface(model="m").generate_detailed("p", 0.0)
     assert "num_predict" not in sent[-1]["options"]
 
     sent = _capture(monkeypatch, {"choices": [{"message": {"content": "ok"}, "finish_reason": "length"}]})
-    result = OpenAIInterface().generate_detailed("p", 0.0, max_tokens=99)
+    result = OpenAIInterface(model="m").generate_detailed("p", 0.0, max_tokens=99)
     assert sent[-1]["max_tokens"] == 99 and result.sent == {"temperature": 0.0, "max_tokens": 99}
     assert result.done_reason == "length"

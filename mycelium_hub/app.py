@@ -36,6 +36,8 @@ APP_REGISTRY: dict[str, dict[str, Any]] = {
         "path": "/chat/",
         "description": "Ordinary conversation with SomaticBudget, bounded /checkin, Memory Zones, recall, credential intake, and Lichen snapshot import.",
         "get_llm": lambda: core_app.state.engine.llm,
+        # D-005: Core Chat's prompt was chosen in a blind trial on this model (a note, not a default).
+        "tested_with": "gemma4:12b",
         "get_ledger": lambda: core_app.state.engine.ledger,
     },
     "lichen": {
@@ -63,13 +65,16 @@ APP_REGISTRY: dict[str, dict[str, Any]] = {
 
 
 class AppModelChoice(BaseModel):
-    model: str
+    # Empty means "use the default model".
+    model: str = ""
     think: bool | None = None
 
 
 class OnboardRequest(BaseModel):
     ollama_host: str | None = None
-    models: dict[str, AppModelChoice]
+    # Mycelium ships no model, so the person chooses one here; each app may override it.
+    default_model: str
+    models: dict[str, AppModelChoice] = {}
 
 
 def _build_status() -> dict[str, Any]:
@@ -87,10 +92,15 @@ def _build_status() -> dict[str, Any]:
             "description": meta["description"],
             "model": llm.model,
             "think": llm.think,
+            "override": cfg["models"].get(key, {}).get("model", ""),
+            "tested_with": meta.get("tested_with"),
         }
 
     return {
         "onboarded": bool(cfg.get("onboarded", False)),
+        "default_model": cfg.get("default_model", ""),
+        # Setup is shown until every app has a model, whatever the onboarded flag says.
+        "needs_setup": not cfg.get("onboarded", False) or any(not a["model"] for a in apps_payload.values()),
         "config_path": str(get_config_path()),
         "ollama_ok": ollama_ok,
         "llm_backend": backend,
@@ -129,13 +139,27 @@ def create_hub_app() -> FastAPI:
         if not host:
             return JSONResponse({"error": "Ollama host must not be empty."}, status_code=422)
 
-        for app_key, choice in request.models.items():
+        default_model = request.default_model.strip()
+        if not default_model:
+            return JSONResponse({"error": "Choose a default model."}, status_code=422)
+        for app_key in request.models:
             if app_key not in APP_REGISTRY:
                 return JSONResponse({"error": f"Unknown app '{app_key}'."}, status_code=422)
-            clean_model = choice.model.strip()
-            if not clean_model:
-                return JSONResponse({"error": f"Model for '{app_key}' must not be empty."}, status_code=422)
-            cfg["models"][app_key] = {"model": clean_model, "think": choice.think}
+        chosen = {default_model} | {c.model.strip() for c in request.models.values() if c.model.strip()}
+        ok, available, _ = list_models(host, resolve_llm_backend())
+        missing = sorted(m for m in chosen if ok and available and m not in available)
+        if missing:
+            # Catch a typo or an unpulled model now, not on the first turn.
+            return JSONResponse(
+                {"error": f"Not installed on {host}: {', '.join(missing)}. Pull it first (ollama pull <model>)."},
+                status_code=422,
+            )
+
+        cfg["default_model"] = default_model
+        for app_key in APP_REGISTRY:
+            choice = request.models.get(app_key)
+            if choice is not None:
+                cfg["models"][app_key] = {"model": choice.model.strip(), "think": choice.think}
 
         cfg["ollama_host"] = host
         cfg["onboarded"] = True
@@ -144,7 +168,7 @@ def create_hub_app() -> FastAPI:
         for app_key, meta in APP_REGISTRY.items():
             saved_entry = cfg["models"][app_key]
             llm = meta["get_llm"]()
-            llm.set_model(saved_entry["model"], think=saved_entry["think"], host=host)
+            llm.set_model(saved_entry["model"] or default_model, think=saved_entry["think"], host=host)
             if saved_entry["think"] is None:
                 llm.think = None
 
