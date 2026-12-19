@@ -23,7 +23,7 @@ import os
 import re
 import shlex
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable
 
@@ -97,11 +97,23 @@ class StagedFile:
         return self.updated_content.encode("utf-8")
 
 
+class RepairableRefusal(SandboxViolation):
+    """A refusal the model can fix by trying again with the reason in hand (P10-06).
+
+    Credential, binary-file and restore-pending refusals stay plain ``SandboxViolation``: retrying cannot
+    make them safe, so they are never repaired.
+    """
+
+
 @dataclass(frozen=True)
 class StagedPatchSet:
     files: tuple[StagedFile, ...]
     diff: str
     rationale: str = ""
+    # The /patch instruction behind this set, so a failed verification can ask for a repair of the same intent.
+    instruction: str = ""
+    # Staged by a verify repair (P10-06): such a set is never repaired again, which bounds the loop.
+    repaired: bool = False
 
     @property
     def rel_paths(self) -> list[str]:
@@ -280,6 +292,8 @@ class PatchStager:
         self.runner = runner
         self.staged: StagedPatchSet | None = None
         self.last_applied: _AppliedWrite | None = None
+        # The set and verify output of the last rolled-back /confirm, for a verify repair (P10-06).
+        self.last_verify_failure: tuple[StagedPatchSet, str] | None = None
         # Snapshots a rollback could not write back. Until /restore succeeds, nothing new is staged
         # or applied, so a half-restored workspace is never built on.
         self.pending_restore: list[_FileSnapshot] = []
@@ -378,18 +392,18 @@ class PatchStager:
             target = self.sandbox.resolve_safe_path(edit.path, allow_dir=False)
             rel_str = str(target.relative_to(self.sandbox.root))
             if anchored is not None and rel_str not in anchored:
-                raise SandboxViolation(
+                raise RepairableRefusal(
                     f"'{rel_str}' has not been inspected. /read it (or /grep for it) before patching it."
                 )
             if has_credential(edit.new_text):
                 raise SandboxViolation("Proposed patch appears to contain a credential and was refused.")
             if edit.old_text == edit.new_text:
-                raise SandboxViolation(
+                raise RepairableRefusal(
                     f"An edit to '{rel_str}' makes no textual changes; the patch was not staged."
                 )
             if target not in groups:
                 if len(groups) >= MAX_FILES:
-                    raise SandboxViolation(f"A patch set may touch at most {MAX_FILES} files.")
+                    raise RepairableRefusal(f"A patch set may touch at most {MAX_FILES} files.")
                 raw_bytes = target.read_bytes()
                 if b"\x00" in raw_bytes[:4096]:
                     raise SandboxViolation(f"Cannot patch binary file: {rel_str}")
@@ -401,9 +415,9 @@ class PatchStager:
             group = groups[target]
             occurrences = group["content"].count(edit.old_text)
             if occurrences == 0:
-                raise SandboxViolation(f"Target snippet not found in '{rel_str}'.")
+                raise RepairableRefusal(f"Target snippet not found in '{rel_str}'.")
             if occurrences > 1:
-                raise SandboxViolation(
+                raise RepairableRefusal(
                     f"Target snippet matched {occurrences} times in '{rel_str}'; provide more context."
                 )
             group["content"] = group["content"].replace(edit.old_text, edit.new_text, 1)
@@ -413,7 +427,7 @@ class PatchStager:
         for target, group in sorted(groups.items(), key=lambda item: item[1]["rel"]):
             rel_str = group["rel"]
             if group["content"] == group["original"]:
-                raise SandboxViolation(f"The edits to '{rel_str}' cancel out; the patch was not staged.")
+                raise RepairableRefusal(f"The edits to '{rel_str}' cancel out; the patch was not staged.")
             diff_text = "".join(
                 difflib.unified_diff(
                     group["original"].splitlines(keepends=True),
@@ -436,7 +450,7 @@ class PatchStager:
 
         combined = "\n".join(f.diff for f in staged_files)
         if len(combined) > MAX_SET_DIFF_CHARS:
-            raise SandboxViolation(
+            raise RepairableRefusal(
                 f"The combined diff is {len(combined):,} characters; the limit is {MAX_SET_DIFF_CHARS:,}. "
                 "Split the change into smaller patches."
             )
@@ -445,8 +459,20 @@ class PatchStager:
         return patch
 
     def propose_with_llm(
-        self, instruction: str, llm: Any, *, ledger: Any = None, traces: Any = None
+        self,
+        instruction: str,
+        llm: Any,
+        *,
+        ledger: Any = None,
+        traces: Any = None,
+        repair_note: str | None = None,
+        repaired: bool = False,
     ) -> StagedPatchSet:
+        """Ask the model for a patch set and stage it.
+
+        ``repair_note`` carries why the previous attempt failed (P10-06); ``repaired`` marks a verify repair,
+        so the engine never repairs that set a second time.
+        """
         context = self.sandbox.format_context()
         if not context:
             raise SandboxViolation(
@@ -467,7 +493,8 @@ class PatchStager:
             "Never include secrets, tokens, or unrelated edits.\n\n"
             f"ALLOWED FILES: {', '.join(allowed)}\n\n"
             f"{context}\n\n"
-            f"INSTRUCTION: {instruction}\n"
+            + (f"PREVIOUS ATTEMPT:\n{repair_note}\n\n" if repair_note else "")
+            + f"INSTRUCTION: {instruction}\n"
         )
         cap = patch_token_cap(len(context))
         result = call_model(
@@ -475,7 +502,7 @@ class PatchStager:
             response_schema=PATCH_SET_SCHEMA, ledger=ledger, traces=traces, max_tokens=cap,
         )
         if result.done_reason == "length":
-            raise SandboxViolation(
+            raise RepairableRefusal(
                 f"The model's patch reached the {cap}-token limit before finishing, often a sign it was "
                 "repeating itself. Nothing was staged; try a narrower instruction."
             )
@@ -487,12 +514,14 @@ class PatchStager:
         except ValueError:
             match = re.search(r"\{.*\}", str(raw), re.S)
             if not match:
-                raise SandboxViolation("Model did not return valid patch proposal JSON.") from None
+                raise RepairableRefusal("Model did not return valid patch proposal JSON.") from None
             try:
                 proposal = _parse_proposal(match.group(0))
             except ValueError:
-                raise SandboxViolation("Model did not return a valid patch proposal.") from None
-        return self.stage(proposal, require_anchor=True)
+                raise RepairableRefusal("Model did not return a valid patch proposal.") from None
+        staged = replace(self.stage(proposal, require_anchor=True), instruction=instruction, repaired=repaired)
+        self.staged = staged
+        return staged
 
     def apply_staged(self, aborted: Callable[[], bool] | None = None) -> PatchApplyResult:
         """Write the staged set, verify it, and roll every file back on failure.
@@ -507,6 +536,7 @@ class PatchStager:
         and kept for /restore, never silently dropped.
         """
         self.last_applied = None
+        self.last_verify_failure = None
         self._refuse_if_restore_pending()
         if self.staged is None:
             return PatchApplyResult(applied=False, rolled_back=False, message="No staged patch waiting.")
@@ -600,6 +630,7 @@ class PatchStager:
                         message=_partial_message(failed, "Verification failed, and the rollback did not finish.") + detail,
                     )
                 restored = "original file restored" if len(names) == 1 else "original files restored"
+                self.last_verify_failure = (patch, output or "")
                 return PatchApplyResult(
                     applied=False,
                     rolled_back=True,

@@ -31,7 +31,7 @@ from mycelium.store import HalcyonStore
 from mycelium.turn_guard import TurnTimeout
 from mycelium.vector_index import OllamaEmbedder
 
-from .patches import PatchStager, parse_verify_cmd
+from .patches import PatchStager, RepairableRefusal, StagedPatchSet, parse_verify_cmd
 from .runner import TestResult, TestRunner
 from .sandbox import SandboxViolation, WorkspaceSandbox, resolve_configured_workspace
 
@@ -46,6 +46,38 @@ LOW_STAMINA_HINT = (
     "commands exact. Leave alternatives and follow-up tests for a rested turn.\n"
 )
 EXHAUSTED = "[System] Kernel Panic: Exhaustion. (ATP = 0) Type /rest to recover."
+
+# P10-06: one more patch proposal after a fixable refusal or a failed verification, paid from stamina.
+# A repair pass is a full patch generation, so it costs more than a chat turn's 1.2-3 ATP, and it never
+# spends the tank below LOW_STAMINA: a tired kernel reports the failure instead of grinding on it.
+REPAIR_ENV = "SPORE_REPAIR"
+REPAIR_ATP_COST = 5.0
+VERIFY_NOTE_DIFF_CHARS = 4_000
+VERIFY_NOTE_OUTPUT_CHARS = 2_400
+
+
+def repair_enabled() -> bool:
+    """Off unless SPORE_REPAIR=1, until the P10-06 study shows the extra pass earns its cost."""
+    return os.environ.get(REPAIR_ENV, "").strip() == "1"
+
+
+def refusal_note(reason: str) -> str:
+    return (
+        f"Your previous proposal for this instruction was refused before staging: {reason}\n"
+        "Fix that problem: copy old_text exactly from the file as shown, and keep the patch as small as "
+        "the change needs."
+    )
+
+
+def verify_note(failed: StagedPatchSet, output: str) -> str:
+    return (
+        "Your previous patch for this instruction was applied, the verification command failed, and every "
+        "file was rolled back to the version shown above.\n"
+        f"Previous patch:\n{failed.diff[:VERIFY_NOTE_DIFF_CHARS]}\n"
+        f"Verification output:\n{output[-VERIFY_NOTE_OUTPUT_CHARS:]}\n"
+        "Propose a corrected patch against the files exactly as shown above. Fix the cause in the code; "
+        "do not special-case the values in the output."
+    )
 
 # Irreversible operational patterns gated behind an explicit /confirm step (BoneAmanita D-019).
 POINT_OF_NO_RETURN = re.compile(
@@ -378,21 +410,77 @@ class SporeEngine:
                 instruction = stripped[len(parts[0]):].strip()
                 if not instruction:
                     return "[Sandbox] Usage: /patch <describe the exact change to stage>"
-                staged = self.stager.propose_with_llm(
-                    instruction, self.llm, ledger=self.ledger, traces=self.generation_traces
-                )
+                lead = ""
+                try:
+                    staged = self.stager.propose_with_llm(
+                        instruction, self.llm, ledger=self.ledger, traces=self.generation_traces
+                    )
+                except RepairableRefusal as first:
+                    if not repair_enabled():
+                        raise
+                    if not self._can_repair():
+                        self.ledger.record("repair", "skipped_low_atp", degraded=True, detail="refusal")
+                        raise RepairableRefusal(f"{first} (No repair pass: ATP is too low.)") from None
+                    self._pay_repair("refusal", str(first))
+                    try:
+                        staged = self.stager.propose_with_llm(
+                            instruction, self.llm, ledger=self.ledger, traces=self.generation_traces,
+                            repair_note=refusal_note(str(first)),
+                        )
+                    except SandboxViolation as second:
+                        raise SandboxViolation(
+                            f"{second} (A repair pass was tried after the first refusal: {first})"
+                        ) from None
+                    lead = f"[Repair] The first proposal was refused ({first}); this is the repair pass.\n"
                 self.ledger.record("sandbox", "patch_staged", result_count=len(staged.files))
-                rationale = f"\nRationale: {staged.rationale}" if staged.rationale else ""
-                return (
-                    f"[Patch Staged] {staged.summary}{rationale}\n\n"
-                    f"{_fence(staged.diff, 'diff')}\n\n"
-                    "No files were modified yet. Send /confirm to apply, or /discard to cancel."
-                )
+                return lead + self._staged_reply(staged)
         except (SandboxViolation, ValueError) as exc:
             self.ledger.record("sandbox", "refused", degraded=True, detail=str(exc))
             return f"[Sandbox Refused] {exc}"
 
         return None
+
+    @staticmethod
+    def _staged_reply(staged: StagedPatchSet) -> str:
+        rationale = f"\nRationale: {staged.rationale}" if staged.rationale else ""
+        return (
+            f"[Patch Staged] {staged.summary}{rationale}\n\n"
+            f"{_fence(staged.diff, 'diff')}\n\n"
+            "No files were modified yet. Send /confirm to apply, or /discard to cancel."
+        )
+
+    def _can_repair(self) -> bool:
+        return self.physics.energy.stamina - REPAIR_ATP_COST > LOW_STAMINA
+
+    def _pay_repair(self, kind: str, reason: str) -> None:
+        self.physics.energy.stamina = max(0.0, self.physics.energy.stamina - REPAIR_ATP_COST)
+        self._repair_paid = True
+        self.ledger.record("repair", kind, result_count=1, detail=reason[:200])
+
+    def _verify_repair(self, rollback_message: str) -> str:
+        """After a rolled-back /confirm, stage one repaired patch for review; never apply it here."""
+        failure = self.stager.last_verify_failure
+        if failure is None or not repair_enabled():
+            return rollback_message
+        failed, output = failure
+        if failed.repaired or not failed.instruction:
+            return rollback_message
+        if not self._can_repair():
+            self.ledger.record("repair", "skipped_low_atp", degraded=True, detail="verify")
+            return rollback_message + "\n\n[Repair Skipped] ATP is too low for a repair pass. /rest, then /patch again."
+        self._pay_repair("verify", failed.summary)
+        try:
+            staged = self.stager.propose_with_llm(
+                failed.instruction, self.llm, ledger=self.ledger, traces=self.generation_traces,
+                repair_note=verify_note(failed, output), repaired=True,
+            )
+        except SandboxViolation as exc:
+            self.ledger.record("sandbox", "refused", degraded=True, detail=f"repair: {exc}")
+            return rollback_message + f"\n\n[Repair Refused] {exc}"
+        self.ledger.record("sandbox", "patch_staged", result_count=len(staged.files), detail="repair")
+        return rollback_message + "\n\n[Repair] A corrected patch, written from the verification output:\n" + (
+            self._staged_reply(staged)
+        )
 
     def process_input(self, text: str, aborted=None) -> str:
         before_physics = deepcopy(self.physics)
@@ -465,8 +553,10 @@ class SporeEngine:
             return mem_cmd.reply, None, False
 
         # Phase 6 read-only inspection & patch staging commands.
+        self._repair_paid = False
         if (sandbox_reply := self._handle_sandbox_command(stripped, aborted)) is not None:
-            return sandbox_reply, None, False
+            # Sandbox commands are free, but a repair pass spent ATP, and that has to be saved.
+            return sandbox_reply, None, self._repair_paid
 
         # /confirm applies a staged workspace patch first, or else unlocks a pending irreversible command.
         confirmed = False
@@ -487,7 +577,8 @@ class SporeEngine:
                     result_count=1 if result.applied else 0,
                     degraded=result.rolled_back or result.partial,
                 )
-                return result.message, None, False
+                message = self._verify_repair(result.message) if result.rolled_back else result.message
+                return message, None, self._repair_paid
             if self.pending_confirmation is None:
                 self.ledger.record("gate", "nothing_pending")
                 return "[System] No irreversible operation is waiting for confirmation.", None, False
