@@ -176,6 +176,19 @@ yet asks for, so that gap is documented rather than solved. [Plan](SPORE_DEV_LOO
 [Stager](../spore/patches.py) · [Set checks](../spore/tests/test_patch_sets.py) ·
 [Failure checks](../spore/tests/test_patch_apply_hardening.py)
 
+## D-016 Keep logprobs as a receipt, not a physics input (2026-12-18, accepted)
+
+P10-02 asked whether a logprob score over a Spore patch predicts a failed `/test`. The pre-registered run was
+inconclusive, because qwen4 failed only once in its held-out tasks. Exploratory checks then showed the best
+score, the patch's lowest token logprob, tracking patch length (Spearman 0.68 on gemma4:12b, 0.62 on qwen4).
+Length alone predicted failure as well or better, and with length removed the score fell to chance. Gordon
+closed P10-02 on that finding instead of rerunning on a harder task set. Logprobs therefore stay in generation
+receipts and traces for inspection, and no physics value is computed from them: the logprob half of P10-03
+(generation strain into `ros`) is cut. A verified success raising `dopamine` did not depend on logprobs and
+would need its own case. Failure signals that need no logprobs, a `length` stop and patch size, remain open
+for later work. [Result](INFERENCE_CONTROL_PLAN.md#p10-02-result-run-2026-12-18-inconclusive) ·
+[Scorer](../tools/p10_score.py) · [Run data](../tools/p10_runs.jsonl.gz)
+
 ## Open questions
 
 None.

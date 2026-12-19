@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-18. Phase 9 is on `main`, unreleased. Phase 10 (inference-time control): P10-00 is on `main`; P10-02's first run was inconclusive and needs a maintainer decision._
+_Last updated: 2026-12-18. Phase 9 is on `main`, unreleased. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut._
 
 ## Current state
 
@@ -81,9 +81,8 @@ is queued in `ROADMAP.md`.
 
 ## Next steps
 
-0. Phase 10: decide whether to rerun P10-02 on a larger, harder task set, or to close it on the exploratory length
-   finding ([result](INFERENCE_CONTROL_PLAN.md#p10-02-result-run-2026-12-18-inconclusive)). Separately: Spore `/patch`
-   refuses instructions with an apostrophe (`shlex`), and gemma4:12b can loop at temperature 0 until the token limit.
+0. Phase 10: next is P10-05 (routing) or P10-01 (Core Chat temperature). Open fixes: Spore `/patch` refuses
+   instructions with an apostrophe (`shlex`), and gemma4:12b can loop at temperature 0 until the token limit.
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
@@ -298,3 +297,4 @@ Scoped Phase 10 (inference-time control) from BoneAmanita's record and built P10
   exploratory checks show the chosen `neg_min_lp` tracks patch length (Spearman 0.68), and length alone does as well.
 - [OBSERVED] Found while running: `/patch` with an apostrophe is refused before any model call; gemma4:12b loops
   at temperature 0 until `done_reason=length` (3 of 51 patches, about 3,800 tokens each).
+- Gordon closed P10-02 on the length finding; recorded as D-016, P10-03 cut.

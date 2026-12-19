@@ -170,7 +170,13 @@ Exploratory checks, not pre-registered (they cannot change the verdict, but they
 Reading: so far, logprobs add nothing that the patch's length doesn't already say, and the cheaper, stronger
 failure signals here need no logprobs at all: a `length` stop, and the patch size.
 
-### P10-03 Feed the signal into the physics (needs confirmation)
+**Closed 2026-12-18 (Gordon):** P10-02 ends on the length finding without a rerun. Logprobs stay a receipt
+([D-016](DECISIONS.md#d-016-keep-logprobs-as-a-receipt-not-a-physics-input-2026-12-18-accepted)).
+
+### P10-03 Feed the signal into the physics — cut 2026-12-18 (D-016)
+
+Cut: P10-02 found no logprob signal beyond patch length. The `dopamine` half did not depend on logprobs
+and would need its own case before it returns.
 
 - Candidate: write generation strain to the unused `ros`, and a verified success (Spore test pass) to `dopamine`, so the existing `compute_budget` ROS branch and the homeostasis decay start doing real work.
 - Semantics change to `PhysicsPacket` fields (no new fields): **confirm before building** (INV-003).
