@@ -189,6 +189,20 @@ would need its own case. Failure signals that need no logprobs, a `length` stop 
 for later work. [Result](INFERENCE_CONTROL_PLAN.md#p10-02-result-run-2026-12-18-inconclusive) ·
 [Scorer](../tools/p10_score.py) · [Run data](../tools/p10_runs.jsonl.gz)
 
+## D-017 Freeze the temperature band and add no sampling knobs (2026-12-19, accepted)
+
+P10-01 asked whether Core Chat's somatic temperature band (0.7 rested, clamped to 0.6 at low stamina and 0.5 at
+high cortisol) changes replies. A pre-registered run sent 20 fixed prompts at 0.3, 0.5, 0.6, 0.7 and 0.9 on
+gemma4:12b and qwen4, three seeds each, and measured length, vocabulary, shared openers, first-draft rejection
+and between-seed variety. On qwen4 neither band contrast moved any metric; on gemma4:12b only between-seed variety
+fell at 0.5, which a person reading one reply per turn cannot see. Across the whole 0.3–0.9 range temperature
+moved variety on both models, so the channel works, but it moved rejections on neither: 16 of 600 first drafts
+were rejected, all for stock empathy. The band therefore stays as it is, because removing it would change
+behaviour for no measured gain, and no state is claimed to shape replies through it. No further sampling knobs
+(top_p, min_p, penalties) are added in Phase 10, and P10-04's resampling on rejection is cut: a retry at another
+temperature has no evidence of resolving what the validator rejects. [Result](INFERENCE_CONTROL_PLAN.md#p10-01-result-run-2026-12-19-the-band-does-nothing-measurable) ·
+[Scorer](../tools/p10_temp_score.py) · [Run data](../tools/p10_temp_runs.jsonl.gz)
+
 ## Open questions
 
 None.

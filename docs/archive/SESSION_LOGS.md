@@ -339,3 +339,26 @@ Closed the two premise-to-state contracts the shared-premise replay exposed.
   the back door crossed in 4.87 s with the OUT route confirmed, and Free Adventure's second run had a narrated
   pickup refused, corrected, and saved as `between us` → `player` across restart.
   [Shared premise](SHARED_PREMISE_RESULTS.md)
+
+### Session 21 (2026-11-27)
+
+Completed milestone 5 with the Text Adventure half, and tightened the premise seed against a wider set of openings.
+
+- A carried item becomes a container when something is packed into it. `put <item> in <container>`,
+  `take <item> from <container>`, and `unpack <container>` are native commands, so the whole flow costs no model
+  call. A container holds four items; packed items leave the top-level inventory, so carrying a packed container
+  spends no slots. `inventory` shows "Flask (holds Brass Key)", and `take the brass key` while it is packed names
+  the container instead of claiming the item is missing.
+- Item records now nest, and the checkpoint guard walks contents, so a container keeping an item no longer looks
+  like a lost inventory item. Loading a save restores nested item IDs.
+- [OBSERVED] Live through Uvicorn with a temporary save: preset Lantern Station, take the brass key, pack it in
+  the flask, cross east to the Lower Platform, stop the server, and restart it. The room and the Flask came back,
+  and `Take the brass key from the flask` returned the same item ID (`29321922-…`) to the inventory. Every turn
+  was a native command.
+- [OBSERVED] The premise extraction now drops path prepositions ("through the bars", "across the desk"), trims a
+  placement at a second preposition ("on the table between us" → "on the table"), ignores quoted speech, and skips
+  negated passages ("nobody has come through the north door"). A twelve-opening corpus and a parameterized fixture
+  cover the results.
+- [OBSERVED] The same day's follow-up put container contents in the read-only snapshot and a `containers`
+  proposal in the structured turn; see Session 22.
+- The four offline suites reported 197 passed.

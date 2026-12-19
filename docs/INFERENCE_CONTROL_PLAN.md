@@ -1,6 +1,6 @@
 # Phase 10 Plan (draft): Inference-Time Control
 
-_Drafted 2026-12-18. Status: **in progress**. All open questions answered by Gordon on 2026-12-18 (see Answers). P10-00 built 2026-12-18, not yet committed. Nothing here touches `PhysicsPacket` or `HalcyonStore` without maintainer confirmation (INV-003)._
+_Drafted 2026-12-18. Status: **in progress**. All open questions answered by Gordon on 2026-12-18 (see Answers). P10-00 is on `main`; P10-02 closed (D-016) and P10-03 cut; P10-01 found no band effect and P10-04 is cut (D-017). Nothing here touches `PhysicsPacket` or `HalcyonStore` without maintainer confirmation (INV-003)._
 
 Goal: let the engine's state act on generation itself (what is sampled, how often, by which model, how many passes), and let what the model emitted feed back into the state. Mycelium stays a control layer: weights keep running in Ollama or llama-server.
 
@@ -90,6 +90,90 @@ Lichen, Muscaria, `DistressReader`/`RiskReader`, memory-zone consolidation.
 - Port the parent's controlled-arm design (`tools/audit_somatic.py`), with **sampling as the variable** this time: same prompt, temperatures at 0.3 / 0.5 / 0.7 / 0.9, fixed seeds.
 - Metrics: reply length, lexical diversity, opener repetition, validator rejection rate, retry count. Human read of a blind sample (D-011).
 - **Gate:** if no measurable, noticeable difference on two models, record it, freeze the band as is, and drop sampling expansion from the phase. If yes, P10-04 proceeds.
+
+#### P10-01 pre-registration (written 2026-12-18, before any study call)
+
+Fixed before the first study call. Two probes ran first and measured only mechanism, not outcomes: seeds now
+reach both backends (`generate_detailed(seed=)`, receipted as `seed=`), and `[OBSERVED]` qwen4 reproduces a
+seeded 0.7 reply exactly while gemma4:12b does not (2 distinct texts in 4 calls with seed 1; 1 in 4 at 0.0).
+
+- **What the band sends.** Rested Core Chat sends 0.7. Stamina below 20 clamps it to 0.6, and cortisol ≥ 0.8
+  clamps it to 0.5. So the shipped contrasts are **0.6 vs 0.7** and **0.5 vs 0.7**.
+- **Arms:** 0.3, 0.5, 0.6, 0.7, 0.9. The 0.3 and 0.9 arms bracket the band to ask whether temperature matters
+  at all in this range.
+- **Messages:** the parent's 20 `MESSAGES` (`BoneAmanita/tools/audit_somatic.py`), copied verbatim.
+- **Prompt, held constant:** the real Core Chat composer, a fresh `ChatSession` after the message's lexical
+  vector is applied, the partner observed from the message with `model_distress=0` (the distress reader is a
+  model call), the budget from `compute_budget` as `process_input` computes it, no history. One prompt per
+  message, asserted identical across arms. The band's own clamp is bypassed: the arm temperature is sent.
+  In production a clamped turn also tightens the sentence cap; this study isolates temperature on purpose.
+- **Sampling:** Core Chat production settings (`think: false`, no token cap), logprobs off. 3 repeats per
+  message with seed `sha256(model|message|repeat)`, shared across arms. Since gemma ignores part of the seed,
+  every analysis is paired by message, not by seed.
+- **Receipt check:** each row stores the receipted sent temperature and seed; a row whose sent temperature ≠
+  its arm stops the run (the parent's thermal-lock failure).
+- **Validator, first draft only:** the production pipeline without retries: `inline_repair`, the length and
+  credential check, the word and sentence trims, then `find_violation`. *Rejected* = any of them fails.
+  In production every rejected draft costs a retry, so the first-draft rejection rate stands in for retry
+  count. The opener rut against a previous reply needs history and is not measured.
+- **Metrics (five),** on the reply as shipped after repair and trims:
+  `words`; `mattr` (moving type-token ratio, 25-word window, plain TTR when shorter); `rejected` (0/1);
+  `opener_shared` (0/1: the reply's 3-word opener key is non-empty and equals that of a reply to another
+  message in the same model, arm and repeat); and per message and arm, `divergence` (mean pairwise
+  1 − Jaccard of word-bigram sets over its 3 replies).
+- **Contrasts, per model:** 0.6 − 0.7 and 0.5 − 0.7 (the band), 0.3 − 0.9 (the range). Means over repeats per
+  message, paired by message, percentile bootstrap over the 20 messages (2,000 resamples, seed 0).
+  Bonferroni: the band's 2 contrasts × 5 metrics use 99.5% intervals; the range's 5 metrics use 99%.
+  A contrast **moves** a metric when its interval excludes zero.
+- **Human read (D-011):** 20 blind pairs per model, one per message, 0.5 vs 0.7 at repeat 0, order shuffled
+  with seed 0 and recomputed by the scorer (no key file). Gordon marks each pair A, B or `same`: which reply
+  would you rather receive. **Noticeable** = at most half of the 40 pairs marked `same`, and a two-sided sign
+  test on the rest gives p < 0.05.
+- **Gate:**
+  - *The band does something* only if, on both models, a band contrast moves at least one metric, **and** the
+    human read is noticeable. If the mechanical half fails on either model, the band fails without the read.
+    Fail → record it, freeze the band as is, add no sampling knobs to the phase.
+  - *P10-04 proceeds* only if 0.3 − 0.9 moves `rejected` on both models: resampling exists to resolve
+    rejections, so temperature has to move them. Otherwise P10-04 is cut.
+- **Power, said in advance:** 60 drafts per arm per model. A rejection-rate difference of a few points cannot
+  be detected at this size; a null on `rejected` means "not large", not "none".
+
+#### P10-01 result (run 2026-12-19): the band does nothing measurable
+
+Data: `tools/p10_temp_runs.jsonl.gz` (600 replies: 20 messages × 3 repeats × 5 arms × 2 models, 35 minutes).
+Reproduce with `.venv/bin/python tools/p10_temp_score.py`. `[OBSERVED]` Every receipt shows sent = arm, the 20
+prompts were identical across arms, and all 600 replies stopped on their own (`done_reason=stop`).
+
+| Arm means (gemma4:12b / qwen4) | 0.3 | 0.5 | 0.6 | 0.7 | 0.9 |
+| --- | --- | --- | --- | --- | --- |
+| `words` | 104 / 119 | 105 / 122 | 102 / 119 | 99 / 126 | 102 / 114 |
+| `mattr` | .889 / .916 | .887 / .920 | .889 / .920 | .886 / .925 | .892 / .928 |
+| `rejected` | .033 / .050 | .000 / .017 | .017 / .017 | .017 / .050 | .033 / .033 |
+| `opener_shared` | .100 / .183 | .100 / .167 | .100 / .167 | .100 / .167 | .167 / .150 |
+| `divergence` | .682 / .769 | .746 / .809 | .767 / .834 | .795 / .827 | .812 / .822 |
+
+| Contrast | gemma4:12b | qwen4:latest |
+| --- | --- | --- |
+| 0.6 − 0.7 (99.5%) | nothing moves | nothing moves |
+| 0.5 − 0.7 (99.5%) | `divergence` −0.049 [−0.094, −0.009] **moves**; nothing else | nothing moves |
+| 0.3 − 0.9 (99%) | `divergence` −0.130 [−0.210, −0.056] **moves** | `divergence` −0.053 [−0.106, −0.002] and `mattr` −0.013 [−0.025, −0.001] **move** |
+| 0.3 − 0.9 `rejected` | +0.000 [0.000, 0.000] | +0.017 [0.000, +0.067] |
+
+`[OBSERVED]` **Pre-registered verdict: the band fails on its mechanical half** (no band contrast moves anything
+on qwen4), so the blind read was not needed and was not run. **P10-04 is cut:** the 0.3 − 0.9 range does not
+move `rejected` on either model.
+
+Reading:
+
+- The channel is live, not dead. Across 0.3 to 0.9, both models' replies vary more between seeds as
+  temperature rises, as they should. What temperature does not change, within this range, is anything the
+  validator or these metrics care about: length, vocabulary, openers, or rejection.
+- The one band effect (gemma, 0.5 vs 0.7) is that three replies to the same message resemble each other a little
+  more. A person sees one reply per message, so that is not a difference anyone would notice in a turn.
+- Rejections are rare at every temperature: 16 of 600 first drafts, all `stock_empathy` (6 gemma, 10 qwen).
+  What drives rejection is the prompt and the model, not sampling heat.
+- Limits: one turn with no history, so opener ruts across turns and long-chat drift are not tested; replies in
+  real clamped turns also get a tighter sentence cap, which this study held out on purpose.
 
 ### P10-02 Does a logprob signal predict a bad output?
 
@@ -191,7 +275,9 @@ and would need its own case before it returns.
 - Semantics change to `PhysicsPacket` fields (no new fields): **confirm before building** (INV-003).
 - Note: logprobs describe a reply that already exists. They can only shape the next turn or trigger a resample of this one, and a resample costs time and ATP.
 
-### P10-04 State-aware resampling
+### P10-04 State-aware resampling — cut 2026-12-19 (D-017)
+
+Cut: P10-01 found temperature does not move first-draft rejections between 0.3 and 0.9 on either model.
 
 - On rejection, adjust the retry: the parent's damping, or a low-strain resample with a new seed. Only if P10-01 showed temperature moves outcomes.
 - **Evidence:** rejections resolved per retry and turns lost to `reply_rejected`, before vs after, two models.

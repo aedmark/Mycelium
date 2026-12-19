@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-18. Phase 9 is on `main`, unreleased. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut._
+_Last updated: 2026-12-19. Phase 9 is on `main`, unreleased. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut._
 
 ## Current state
 
@@ -81,7 +81,8 @@ is queued in `ROADMAP.md`.
 
 ## Next steps
 
-0. Phase 10: next is P10-05 (routing) or P10-01 (Core Chat temperature).
+0. Phase 10: what remains is P10-05 (routing cheap roles and low-stamina turns to a small model) and P10-06
+   (ATP-bounded revision). Both measurement milestones came back null, so ask whether either is still worth building.
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
@@ -99,29 +100,6 @@ is queued in `ROADMAP.md`.
 ## Session logs
 
 [Earlier sessions](archive/SESSION_LOGS.md)
-
-### Session 21 (2026-11-27)
-
-Completed milestone 5 with the Text Adventure half, and tightened the premise seed against a wider set of openings.
-
-- A carried item becomes a container when something is packed into it. `put <item> in <container>`,
-  `take <item> from <container>`, and `unpack <container>` are native commands, so the whole flow costs no model
-  call. A container holds four items; packed items leave the top-level inventory, so carrying a packed container
-  spends no slots. `inventory` shows "Flask (holds Brass Key)", and `take the brass key` while it is packed names
-  the container instead of claiming the item is missing.
-- Item records now nest, and the checkpoint guard walks contents, so a container keeping an item no longer looks
-  like a lost inventory item. Loading a save restores nested item IDs.
-- [OBSERVED] Live through Uvicorn with a temporary save: preset Lantern Station, take the brass key, pack it in
-  the flask, cross east to the Lower Platform, stop the server, and restart it. The room and the Flask came back,
-  and `Take the brass key from the flask` returned the same item ID (`29321922-…`) to the inventory. Every turn
-  was a native command.
-- [OBSERVED] The premise extraction now drops path prepositions ("through the bars", "across the desk"), trims a
-  placement at a second preposition ("on the table between us" → "on the table"), ignores quoted speech, and skips
-  negated passages ("nobody has come through the north door"). A twelve-opening corpus and a parameterized fixture
-  cover the results.
-- [OBSERVED] The same day's follow-up put container contents in the read-only snapshot and a `containers`
-  proposal in the structured turn; see Session 22.
-- The four offline suites reported 197 passed.
 
 ### Session 22 (2026-11-27)
 
@@ -301,3 +279,17 @@ Scoped Phase 10 (inference-time control) from BoneAmanita's record and built P10
   `length` stop. [OBSERVED] 542 tests pass; five mutations each fail a new test in
   `spore/tests/test_patch_limits.py`; live, three proposals stopped at the cap in 33–45 s, and temperature 0 did not
   repeat run to run.
+
+### Session 31 (2026-12-19)
+
+Ran P10-01: does Core Chat's temperature band change replies?
+
+- Seeds now reach both backends (`seed=` in the generation receipt). [OBSERVED] qwen4 reproduces a seeded reply;
+  gemma4:12b does not fully (2 distinct texts in 4 at 0.7), so the study pairs arms by message.
+- Pre-registered, then ran 600 replies (20 of the parent's audit messages × 3 seeds × 0.3/0.5/0.6/0.7/0.9 × two
+  models), first-draft validator verdicts instead of retries. Tools: `tools/p10_temp_run.py`,
+  `tools/p10_temp_score.py`, 9 tests; three mutations each fail one.
+- [OBSERVED] Verdict: the band fails on its mechanical half. On qwen4 no band contrast moves any metric; on gemma
+  only between-seed variety falls at 0.5. Across 0.3–0.9 variety rises on both models (the channel works), but
+  rejections do not move (16 of 600, all stock empathy). The blind read was not needed.
+- Recorded as D-017: band frozen as is, no new sampling knobs, P10-04 cut.

@@ -68,8 +68,8 @@ Goal: let engine state act on generation (sampling, retries, routing, passes) an
 - [x] P10-02 Does a logprob score predict a failed Spore patch (`/test`) on held-out tasks? **Closed 2026-12-18: no signal beyond patch length.** The pre-registered run was inconclusive (qwen4 had 1 held-out failure in 17); exploratory checks found the best score to be a length proxy, and Gordon closed it without a rerun ([D-016](docs/DECISIONS.md#d-016-keep-logprobs-as-a-receipt-not-a-physics-input-2026-12-18-accepted)). [Result](docs/INFERENCE_CONTROL_PLAN.md#p10-02-result-run-2026-12-18-inconclusive)
 - [-] P10-03 Feed generation strain into `ros` and a verified success into `dopamine`. **Cut 2026-12-18** by [D-016](docs/DECISIONS.md#d-016-keep-logprobs-as-a-receipt-not-a-physics-input-2026-12-18-accepted).
 - [ ] P10-05 Route cheap roles and low-stamina turns to a small resident model.
-- [ ] P10-01 Core Chat: does the existing temperature band measurably change replies?
-- [ ] P10-04 State-aware resampling on a rejected draft, only if P10-01 finds an effect.
+- [x] P10-01 Core Chat: does the existing temperature band measurably change replies? **Closed 2026-12-19: no.** A pre-registered run of 600 replies on both models found no band contrast that moves any metric on qwen4, and no temperature from 0.3 to 0.9 that moves rejections; the band is frozen as is ([D-017](docs/DECISIONS.md#d-017-freeze-the-temperature-band-and-add-no-sampling-knobs-2026-12-19-accepted)). [Result](docs/INFERENCE_CONTROL_PLAN.md#p10-01-result-run-2026-12-19-the-band-does-nothing-measurable)
+- [-] P10-04 State-aware resampling on a rejected draft. **Cut 2026-12-19** by [D-017](docs/DECISIONS.md#d-017-freeze-the-temperature-band-and-add-no-sampling-knobs-2026-12-19-accepted).
 - [ ] P10-06 ATP-bounded multi-pass revision.
 
 ## Proposed BoneAmanita pulls
