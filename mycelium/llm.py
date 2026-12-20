@@ -1,15 +1,53 @@
 import json
+import re
 import urllib.request
 import urllib.error
-from typing import Optional, Sequence
+from typing import Any, Optional, Sequence
 
-from .config import NO_MODEL_MESSAGE
+from .config import KEEP, NO_MODEL_MESSAGE
 from .generation import DEFAULT_TOP_LOGPROBS, GenerationResult, parse_ollama_logprobs
 
 
 def offline_reply(llm, default: str = "[System] LLM offline.") -> str:
     """The reply for a failed model call: say so plainly when the cause is that no model was chosen."""
     return f"[System] {NO_MODEL_MESSAGE}" if not getattr(llm, "model", "?") else default
+
+
+# (host, model) -> whether Ollama lists "thinking" among the model's capabilities (P10-07 inventory).
+_REASONING_CACHE: dict[tuple[str, str], bool | None] = {}
+_INLINE_THINK = re.compile(r"^\s*<think>(.*?)</think>\s*", re.S)
+
+
+def ollama_reasoning_supported(host: str, model: str, timeout: float = 3.0) -> bool | None:
+    """True or False from /api/show capabilities, cached per model; None when Ollama cannot say.
+
+    The 2026-12-19 inventory found exactly the models listing "thinking" accept ``think``; the others answer
+    ``think: true`` with HTTP 400.
+    """
+    if not model:
+        return None
+    key = (host.rstrip("/"), model)
+    if key in _REASONING_CACHE:
+        return _REASONING_CACHE[key]
+    req = urllib.request.Request(
+        f"{key[0]}/api/show", data=json.dumps({"model": model}).encode(), headers={"Content-Type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            caps = json.loads(response.read().decode("utf-8")).get("capabilities")
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return None  # not cached: a later call may reach Ollama
+    supported = "thinking" in caps if isinstance(caps, list) else None
+    _REASONING_CACHE[key] = supported
+    return supported
+
+
+def strip_inline_reasoning(text: str) -> tuple[str, str]:
+    """Remove a leading ``<think>...</think>`` block some templates leave in the reply; returns (reply, removed)."""
+    match = _INLINE_THINK.match(text)
+    if not match:
+        return text, ""
+    return text[match.end():], match.group(1)
 
 
 def _no_model(client) -> GenerationResult:
@@ -106,13 +144,13 @@ class OllamaInterface:
         self.think = think
         self.last_error: str | None = None
 
-    def set_model(self, model: str, *, think: bool | None = None, host: str | None = None) -> None:
-        """Switch the active model (and optionally thinking mode or host) in place."""
+    def set_model(self, model: str, *, think: Any = KEEP, host: str | None = None) -> None:
+        """Switch the active model in place; ``think`` True, False or None (model decides) replaces the setting."""
         clean = model.strip()
         if not clean:
             raise ValueError("Model name must not be empty.")
         self.model = clean
-        if think is not None:
+        if think is not KEEP:
             self.think = think
         if host is not None and host.strip():
             self.host = host.strip().rstrip("/")
@@ -166,8 +204,15 @@ class OllamaInterface:
             payload["logprobs"] = True
             payload["top_logprobs"] = max(0, int(top_logprobs))
         sent = dict(payload["options"])
+        supported = self.reasoning_supported()
+        skipped: list[str] = []
         if self.think is not None:
-            payload["think"] = self.think
+            if supported is False:
+                # No reasoning mode: "on" cannot be honoured (Ollama answers 400), "off" is already true.
+                if self.think is not False:
+                    skipped.append("think")
+            else:
+                payload["think"] = self.think
         if response_schema is not None:
             payload["format"] = response_schema
         if images:
@@ -175,39 +220,56 @@ class OllamaInterface:
                 img.split(",", 1)[1] if img.startswith("data:") and "," in img else img
                 for img in images
             ]
-        
-        req = urllib.request.Request(
-            self.api_url, 
-            data=json.dumps(payload).encode('utf-8'),
-            headers={'Content-Type': 'application/json'}
-        )
-        
+
         def failed() -> GenerationResult:
             return GenerationResult(
-                text=None, backend=self.backend, model=self.model, sent=sent, error=self.last_error
+                text=None, backend=self.backend, model=self.model, sent=sent, error=self.last_error,
+                think_asked=self.think, think_sent=payload.get("think"),
+                reasoning_supported=supported, skipped=tuple(skipped),
             )
 
-        try:
-            with urllib.request.urlopen(req, timeout=120) as response:
-                result = json.loads(response.read().decode('utf-8'))
-        except urllib.error.HTTPError as e:
-            detail = ""
+        result: dict | None = None
+        for _ in range(2):
+            req = urllib.request.Request(
+                self.api_url,
+                data=json.dumps(payload).encode('utf-8'),
+                headers={'Content-Type': 'application/json'}
+            )
             try:
-                detail = e.read().decode("utf-8", errors="replace").strip()
-            except OSError:
-                pass
-            self.last_error = detail or str(e)
-            print(f"[OllamaInterface] HTTP {e.code} from {self.host}: {self.last_error}")
-            return failed()
-        except (urllib.error.URLError, TimeoutError) as e:
-            self.last_error = str(e)
-            print(f"[OllamaInterface] Error connecting to {self.host}: {e}")
+                with urllib.request.urlopen(req, timeout=120) as response:
+                    result = json.loads(response.read().decode('utf-8'))
+                break
+            except urllib.error.HTTPError as e:
+                detail = ""
+                try:
+                    detail = e.read().decode("utf-8", errors="replace").strip()
+                except OSError:
+                    pass
+                self.last_error = detail or str(e)
+                if e.code == 400 and "think" in payload and "does not support thinking" in self.last_error:
+                    # Capabilities were unknown and the model has no reasoning mode: learn it, drop the field.
+                    _REASONING_CACHE[(self.host, self.model)] = supported = False
+                    if payload.pop("think") is not False:
+                        skipped.append("think")
+                    self.last_error = None
+                    continue
+                print(f"[OllamaInterface] HTTP {e.code} from {self.host}: {self.last_error}")
+                return failed()
+            except (urllib.error.URLError, TimeoutError) as e:
+                self.last_error = str(e)
+                print(f"[OllamaInterface] Error connecting to {self.host}: {e}")
+                return failed()
+        if result is None:
             return failed()
 
+        text, leaked = strip_inline_reasoning(str(result.get("response", "")))
         parsed = parse_ollama_logprobs(result.get("logprobs")) if logprobs else None
         duration = result.get("total_duration")
+        if logprobs and "logprobs" not in result:
+            # An older Ollama that ignores the flag returns no array: say so rather than imply "no signal".
+            skipped.insert(0, "logprobs")
         return GenerationResult(
-            text=str(result.get("response", "")).strip(),
+            text=text.strip(),
             backend=self.backend,
             model=self.model,
             sent=sent,
@@ -216,9 +278,17 @@ class OllamaInterface:
             eval_tokens=result.get("eval_count"),
             duration_ms=duration / 1e6 if isinstance(duration, (int, float)) else None,
             logprobs=parsed,
-            # An older Ollama that ignores the flag returns no array: say so rather than imply "no signal".
-            skipped=("logprobs",) if logprobs and "logprobs" not in result else (),
+            skipped=tuple(skipped),
+            think_asked=self.think,
+            think_sent=payload.get("think"),
+            reasoning_chars=len(result.get("thinking") or "") + len(leaked),
+            reasoning_supported=supported,
+            reasoning_leaked=bool(leaked),
         )
+
+    def reasoning_supported(self) -> bool | None:
+        """Whether the model has a reasoning mode, from Ollama's /api/show capabilities; None if unknown."""
+        return ollama_reasoning_supported(self.host, self.model)
 
 
 class OpenAIInterface:
@@ -245,13 +315,13 @@ class OpenAIInterface:
         self.timeout = timeout
         self.last_error: str | None = None
 
-    def set_model(self, model: str, *, think: bool | None = None, host: str | None = None) -> None:
-        """Switch the active model (and optionally thinking mode or host) in place."""
+    def set_model(self, model: str, *, think: Any = KEEP, host: str | None = None) -> None:
+        """Switch the active model in place; ``think`` True, False or None (model decides) replaces the setting."""
         clean = model.strip()
         if not clean:
             raise ValueError("Model name must not be empty.")
         self.model = clean
-        if think is not None:
+        if think is not KEEP:
             self.think = think
         if host is not None and host.strip():
             self.host = host.strip().rstrip("/")
@@ -260,6 +330,10 @@ class OpenAIInterface:
 
     def list_models(self, timeout: float = 3.0) -> tuple[bool, list[str], str | None]:
         return list_openai_models(self.host, timeout=timeout)
+
+    def reasoning_supported(self) -> bool | None:
+        # llama-server does not report capabilities; enable_thinking only reaches templates that read it.
+        return None
 
     def generate(
         self,
@@ -332,11 +406,14 @@ class OpenAIInterface:
         )
 
         sent = {k: payload[k] for k in ("temperature", "max_tokens", "seed") if k in payload}
+        # Only templates that read enable_thinking (Qwen's) obey it; the receipt can only say it was sent.
+        think_sent = bool(self.think) if self.think is not None else None
 
         def failed() -> GenerationResult:
             return GenerationResult(
                 text=None, backend=self.backend, model=self.model, sent=sent,
                 skipped=skipped, error=self.last_error,
+                think_asked=self.think, think_sent=think_sent,
             )
 
         try:
@@ -371,6 +448,9 @@ class OpenAIInterface:
             prompt_tokens=usage.get("prompt_tokens"),
             eval_tokens=usage.get("completion_tokens"),
             skipped=skipped,
+            think_asked=self.think,
+            think_sent=think_sent,
+            reasoning_chars=len(message.get("reasoning_content") or ""),
         )
 
 

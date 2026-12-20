@@ -1,0 +1,792 @@
+{
+ "states": {
+  "core": false,
+  "lichen": true,
+  "muscaria": null,
+  "spore": true
+ },
+ "rows": [
+  {
+   "app": "core",
+   "model": "aratan/Ternary-Bonsai-2-27B-gguf:TQ1_0",
+   "asked": false,
+   "seconds": 0.3,
+   "error": "ChatTurnError: Ollama could not return a reply.",
+   "reply_chars": 0,
+   "reply_start": "",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=- sent=0.70 backend=ollama model=aratan/Ternary-Bonsai-2-27B-gguf:TQ1_0 done=- eval=- think=off lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": false,
+     "sent": false,
+     "supported": null,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": null,
+     "error": "{\"error\":\"read GGUF metadata \\\"/usr/share/ollama/.ollama/models/blobs/sha256-53107f530aa52eb00912263ab1ee29bd199261c87cd7b4ad4ca1318c1fe33ee3\\\": unsupported tensor \\\"output.weight\\\" size overflows\"}"
+    }
+   ]
+  },
+  {
+   "app": "lichen",
+   "model": "aratan/Ternary-Bonsai-2-27B-gguf:TQ1_0",
+   "asked": true,
+   "seconds": 0.3,
+   "error": null,
+   "reply_chars": 34,
+   "reply_start": "[System] LLM offline or timed out.",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=0.70 sent=0.70 backend=ollama model=aratan/Ternary-Bonsai-2-27B-gguf:TQ1_0 done=- eval=- think=on>none lp=none skipped=think"
+   ],
+   "calls": [
+    {
+     "role": "structured",
+     "asked": true,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [
+      "think"
+     ],
+     "eval": null,
+     "error": "{\"error\":\"read GGUF metadata \\\"/usr/share/ollama/.ollama/models/blobs/sha256-53107f530aa52eb00912263ab1ee29bd199261c87cd7b4ad4ca1318c1fe33ee3\\\": unsupported tensor \\\"output.weight\\\" size overflows\"}"
+    }
+   ]
+  },
+  {
+   "app": "muscaria",
+   "model": "aratan/Ternary-Bonsai-2-27B-gguf:TQ1_0",
+   "asked": null,
+   "seconds": 0.2,
+   "error": null,
+   "reply_chars": 21,
+   "reply_start": "[System] LLM offline.",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.80 asked=0.80 sent=0.80 backend=ollama model=aratan/Ternary-Bonsai-2-27B-gguf:TQ1_0 done=- eval=- think=model>none lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": null,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": null,
+     "error": "{\"error\":\"read GGUF metadata \\\"/usr/share/ollama/.ollama/models/blobs/sha256-53107f530aa52eb00912263ab1ee29bd199261c87cd7b4ad4ca1318c1fe33ee3\\\": unsupported tensor \\\"output.weight\\\" size overflows\"}"
+    }
+   ]
+  },
+  {
+   "app": "spore",
+   "model": "aratan/Ternary-Bonsai-2-27B-gguf:TQ1_0",
+   "asked": true,
+   "seconds": 0.2,
+   "error": null,
+   "reply_chars": 21,
+   "reply_start": "[System] LLM offline.",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.10 asked=0.10 sent=0.10 backend=ollama model=aratan/Ternary-Bonsai-2-27B-gguf:TQ1_0 done=- eval=- think=on>none lp=none skipped=think"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": true,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [
+      "think"
+     ],
+     "eval": null,
+     "error": "{\"error\":\"read GGUF metadata \\\"/usr/share/ollama/.ollama/models/blobs/sha256-53107f530aa52eb00912263ab1ee29bd199261c87cd7b4ad4ca1318c1fe33ee3\\\": unsupported tensor \\\"output.weight\\\" size overflows\"}"
+    }
+   ]
+  },
+  {
+   "app": "core",
+   "model": "gemma4:12b",
+   "asked": false,
+   "seconds": 6.3,
+   "error": null,
+   "reply_chars": 397,
+   "reply_start": "Fried rice is one of the most versatile ways to use leftover rice because the grains are already sli",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=- sent=0.70 backend=ollama model=gemma4:12b done=stop eval=83 think=off lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": false,
+     "sent": false,
+     "supported": true,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 83,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "lichen",
+   "model": "gemma4:12b",
+   "asked": true,
+   "seconds": 55.8,
+   "error": null,
+   "reply_chars": 34,
+   "reply_start": "[System] LLM offline or timed out.",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=0.70 sent=0.70 backend=ollama model=gemma4:12b done=length eval=2713 think=on reasoned=10953c lp=none"
+   ],
+   "calls": [
+    {
+     "role": "structured",
+     "asked": true,
+     "sent": true,
+     "supported": true,
+     "reasoning_chars": 10953,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 2713,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "muscaria",
+   "model": "gemma4:12b",
+   "asked": null,
+   "seconds": 23.8,
+   "error": null,
+   "reply_chars": 158,
+   "reply_start": "The tide exhales a ghost of brine against the iron teeth of the pier.\nA bruised violet dawn bleeds i",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.80 asked=0.80 sent=0.80 backend=ollama model=gemma4:12b done=stop eval=1190 think=model reasoned=4336c lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": null,
+     "sent": null,
+     "supported": true,
+     "reasoning_chars": 4336,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 1190,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "spore",
+   "model": "gemma4:12b",
+   "asked": true,
+   "seconds": 3.9,
+   "error": null,
+   "reply_chars": 179,
+   "reply_start": "Python's `enumerate()` function adds a counter to an iterable and returns an enumerate object that y",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.10 asked=0.10 sent=0.10 backend=ollama model=gemma4:12b done=stop eval=192 think=on reasoned=639c lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": true,
+     "sent": true,
+     "supported": true,
+     "reasoning_chars": 639,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 192,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "core",
+   "model": "gemma4:e4b",
+   "asked": false,
+   "seconds": 4.3,
+   "error": null,
+   "reply_chars": 192,
+   "reply_start": "Leftover rice is quite versatile. A really easy and tasty way is to make fried rice. You can mix it ",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=- sent=0.70 backend=ollama model=gemma4:e4b done=stop eval=45 think=off lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": false,
+     "sent": false,
+     "supported": true,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 45,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "lichen",
+   "model": "gemma4:e4b",
+   "asked": true,
+   "seconds": 17.6,
+   "error": null,
+   "reply_chars": 68,
+   "reply_start": "[System] The narrator couldn't resolve this turn. You can try again.",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=0.70 sent=0.70 backend=ollama model=gemma4:e4b done=stop eval=855 think=on reasoned=2336c lp=none",
+    "base=0.70 asked=0.70 sent=0.70 backend=ollama model=gemma4:e4b done=stop eval=746 think=on reasoned=1816c lp=none attempt=1"
+   ],
+   "calls": [
+    {
+     "role": "structured",
+     "asked": true,
+     "sent": true,
+     "supported": true,
+     "reasoning_chars": 2336,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 855,
+     "error": null
+    },
+    {
+     "role": "structured",
+     "asked": true,
+     "sent": true,
+     "supported": true,
+     "reasoning_chars": 1816,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 746,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "muscaria",
+   "model": "gemma4:e4b",
+   "asked": null,
+   "seconds": 3.1,
+   "error": null,
+   "reply_chars": 174,
+   "reply_start": "Copper light spilled over the sleeping tide, catching the oily sheen of the docks.\nMist dissolved in",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.80 asked=0.80 sent=0.80 backend=ollama model=gemma4:e4b done=stop eval=298 think=model reasoned=1030c lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": null,
+     "sent": null,
+     "supported": true,
+     "reasoning_chars": 1030,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 298,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "spore",
+   "model": "gemma4:e4b",
+   "asked": true,
+   "seconds": 2.4,
+   "error": null,
+   "reply_chars": 81,
+   "reply_start": "It adds a counter to an iterable, yielding pairs of (index, value) for each item.",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.10 asked=0.10 sent=0.10 backend=ollama model=gemma4:e4b done=stop eval=231 think=on reasoned=857c lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": true,
+     "sent": true,
+     "supported": true,
+     "reasoning_chars": 857,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 231,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "core",
+   "model": "llama3.1:8b",
+   "asked": false,
+   "seconds": 3.2,
+   "error": null,
+   "reply_chars": 189,
+   "reply_start": "You can use leftover rice to make fried rice. It's a simple way to repurpose the rice and add some f",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=- sent=0.70 backend=ollama model=llama3.1:8b done=stop eval=41 think=off>none lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": false,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 41,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "lichen",
+   "model": "llama3.1:8b",
+   "asked": true,
+   "seconds": 1.7,
+   "error": null,
+   "reply_chars": 308,
+   "reply_start": "As you look around the deserted waystation, you notice the faint scent of old leather and oil wafts ",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=0.70 sent=0.70 backend=ollama model=llama3.1:8b done=stop eval=97 think=on>none lp=none skipped=think"
+   ],
+   "calls": [
+    {
+     "role": "structured",
+     "asked": true,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [
+      "think"
+     ],
+     "eval": 97,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "muscaria",
+   "model": "llama3.1:8b",
+   "asked": null,
+   "seconds": 0.7,
+   "error": null,
+   "reply_chars": 207,
+   "reply_start": "Silken tendrils of mist caress the waters, veiling the harbour's secrets. As dawn's tender fingers b",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.80 asked=0.80 sent=0.80 backend=ollama model=llama3.1:8b done=stop eval=51 think=model>none lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": null,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 51,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "spore",
+   "model": "llama3.1:8b",
+   "asked": true,
+   "seconds": 0.5,
+   "error": null,
+   "reply_chars": 196,
+   "reply_start": "`enumerate` is a built-in Python function that returns an iterator yielding tuples containing a coun",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.10 asked=0.10 sent=0.10 backend=ollama model=llama3.1:8b done=stop eval=39 think=on>none lp=none skipped=think"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": true,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [
+      "think"
+     ],
+     "eval": 39,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "core",
+   "model": "ministral-3:14b",
+   "asked": false,
+   "seconds": 7.3,
+   "error": null,
+   "reply_chars": 247,
+   "reply_start": "Stir-fry with an egg. Or mix it into a frittata. Both turn stale rice into something crispy or chewy",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=- sent=0.70 backend=ollama model=ministral-3:14b done=stop eval=62 think=off>none lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": false,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 62,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "lichen",
+   "model": "ministral-3:14b",
+   "asked": true,
+   "seconds": 15.7,
+   "error": null,
+   "reply_chars": 1299,
+   "reply_start": "Your boots scuff against the warped floorboards as you turn in a slow circle. The **lantern\u2019s** glas",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=0.70 sent=0.70 backend=ollama model=ministral-3:14b done=stop eval=454 think=on>none lp=none skipped=think",
+    "base=0.70 asked=0.70 sent=0.70 backend=ollama model=ministral-3:14b done=stop eval=328 think=on>none lp=none skipped=think attempt=1"
+   ],
+   "calls": [
+    {
+     "role": "structured",
+     "asked": true,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [
+      "think"
+     ],
+     "eval": 454,
+     "error": null
+    },
+    {
+     "role": "structured",
+     "asked": true,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [
+      "think"
+     ],
+     "eval": 328,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "muscaria",
+   "model": "ministral-3:14b",
+   "asked": null,
+   "seconds": 0.6,
+   "error": null,
+   "reply_chars": 79,
+   "reply_start": "The tide peels back in silver veins,\nand the world coughs up its drowned stars\u2014",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.80 asked=0.80 sent=0.80 backend=ollama model=ministral-3:14b done=stop eval=20 think=model>none lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": null,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 20,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "spore",
+   "model": "ministral-3:14b",
+   "asked": true,
+   "seconds": 0.7,
+   "error": null,
+   "reply_chars": 164,
+   "reply_start": "`enumerate()` returns an iterator yielding pairs of **(index, element)** for each item in an iterabl",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.10 asked=0.10 sent=0.10 backend=ollama model=ministral-3:14b done=stop eval=31 think=on>none lp=none skipped=think"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": true,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [
+      "think"
+     ],
+     "eval": 31,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "core",
+   "model": "mistral-nemo:latest",
+   "asked": false,
+   "seconds": 5.3,
+   "error": null,
+   "reply_chars": 163,
+   "reply_start": "Hello! That's a great question. One way to use leftover rice is to make fried rice. You can add vege",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=- sent=0.70 backend=ollama model=mistral-nemo:latest done=stop eval=41 think=off>none lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": false,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 41,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "lichen",
+   "model": "mistral-nemo:latest",
+   "asked": true,
+   "seconds": 2.7,
+   "error": null,
+   "reply_chars": 359,
+   "reply_start": "You take a moment to look around the lantern station. The rain continues to patter against the glass",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=0.70 sent=0.70 backend=ollama model=mistral-nemo:latest done=stop eval=116 think=on>none lp=none skipped=think"
+   ],
+   "calls": [
+    {
+     "role": "structured",
+     "asked": true,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [
+      "think"
+     ],
+     "eval": 116,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "muscaria",
+   "model": "mistral-nemo:latest",
+   "asked": null,
+   "seconds": 0.8,
+   "error": null,
+   "reply_chars": 142,
+   "reply_start": "In the hush of dawn, the harbour is a mirrored ballet of masts and ripples, kissed by the timid sun,",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.80 asked=0.80 sent=0.80 backend=ollama model=mistral-nemo:latest done=stop eval=37 think=model>none lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": null,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 37,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "spore",
+   "model": "mistral-nemo:latest",
+   "asked": true,
+   "seconds": 0.5,
+   "error": null,
+   "reply_chars": 105,
+   "reply_start": "Python's enumerate() function adds a counter to an iterable and returns it in a form of enumerate ob",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.10 asked=0.10 sent=0.10 backend=ollama model=mistral-nemo:latest done=stop eval=23 think=on>none lp=none skipped=think"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": true,
+     "sent": null,
+     "supported": false,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [
+      "think"
+     ],
+     "eval": 23,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "core",
+   "model": "qwen4:latest",
+   "asked": false,
+   "seconds": 18.9,
+   "error": null,
+   "reply_chars": 580,
+   "reply_start": "Fried rice is the classic move \u2014 break up the cold rice in a hot pan with a little oil, scramble in ",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=- sent=0.70 backend=ollama model=qwen4:latest done=stop eval=130 think=off lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": false,
+     "sent": false,
+     "supported": true,
+     "reasoning_chars": 0,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 130,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "lichen",
+   "model": "qwen4:latest",
+   "asked": true,
+   "seconds": 83.0,
+   "error": null,
+   "reply_chars": 1621,
+   "reply_start": "You stand in the entry hall of **The Lantern Station** and let your eyes go slowly round it. Rain co",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.70 asked=0.70 sent=0.70 backend=ollama model=qwen4:latest done=stop eval=1943 think=on reasoned=6167c lp=none",
+    "base=0.70 asked=0.70 sent=0.70 backend=ollama model=qwen4:latest done=stop eval=1102 think=on reasoned=3170c lp=none attempt=1"
+   ],
+   "calls": [
+    {
+     "role": "structured",
+     "asked": true,
+     "sent": true,
+     "supported": true,
+     "reasoning_chars": 6167,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 1943,
+     "error": null
+    },
+    {
+     "role": "structured",
+     "asked": true,
+     "sent": true,
+     "supported": true,
+     "reasoning_chars": 3170,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 1102,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "muscaria",
+   "model": "qwen4:latest",
+   "asked": null,
+   "seconds": 7.1,
+   "error": null,
+   "reply_chars": 188,
+   "reply_start": "Before the sun the harbour is all rope and rust, a knot of sleeping boats breathing on black water.\n",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.80 asked=0.80 sent=0.80 backend=ollama model=qwen4:latest done=stop eval=248 think=model reasoned=780c lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": null,
+     "sent": null,
+     "supported": true,
+     "reasoning_chars": 780,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 248,
+     "error": null
+    }
+   ]
+  },
+  {
+   "app": "spore",
+   "model": "qwen4:latest",
+   "asked": true,
+   "seconds": 2.1,
+   "error": null,
+   "reply_chars": 177,
+   "reply_start": "`enumerate()` wraps an iterable to yield tuples of `(index, element)`, starting at 0 by default (or ",
+   "think_tag_in_reply": false,
+   "receipts": [
+    "base=0.10 asked=0.10 sent=0.10 backend=ollama model=qwen4:latest done=stop eval=64 think=on reasoned=111c lp=none"
+   ],
+   "calls": [
+    {
+     "role": "reply",
+     "asked": true,
+     "sent": true,
+     "supported": true,
+     "reasoning_chars": 111,
+     "leak_stripped": false,
+     "skipped": [],
+     "eval": 64,
+     "error": null
+    }
+   ]
+  }
+ ]
+}

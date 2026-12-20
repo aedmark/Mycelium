@@ -8,7 +8,7 @@ Run with:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
@@ -19,13 +19,15 @@ from muscaria.api import app as muscaria_app, engine as muscaria_engine
 from mycelium.api import app as core_app
 from mycelium.config import (
     DEFAULT_OLLAMA_HOST,
+    REASONING_CHOICES,
     get_config_path,
     load_config,
+    reasoning_label,
     resolve_llm_backend,
     save_config,
 )
 from mycelium.doctor import doctor_report
-from mycelium.llm import list_models
+from mycelium.llm import list_models, ollama_reasoning_supported
 from spore.api import app as spore_app, engine as spore_engine
 
 HUB_STATIC_DIR = Path(__file__).with_name("static")
@@ -67,7 +69,12 @@ APP_REGISTRY: dict[str, dict[str, Any]] = {
 class AppModelChoice(BaseModel):
     # Empty means "use the default model".
     model: str = ""
+    # P10-07: on, off or model (decides). ``think`` is the older form (false or null) kept for old callers.
+    reasoning: Literal["on", "off", "model"] | None = None
     think: bool | None = None
+
+    def think_value(self) -> bool | None:
+        return REASONING_CHOICES[self.reasoning] if self.reasoning is not None else self.think
 
 
 class OnboardRequest(BaseModel):
@@ -92,6 +99,7 @@ def _build_status() -> dict[str, Any]:
             "description": meta["description"],
             "model": llm.model,
             "think": llm.think,
+            "reasoning": reasoning_label(llm.think),
             "override": cfg["models"].get(key, {}).get("model", ""),
             "tested_with": meta.get("tested_with"),
         }
@@ -107,6 +115,10 @@ def _build_status() -> dict[str, Any]:
         "ollama_host": host,
         "ollama_error": ollama_error,
         "available_models": available,
+        # Which installed models have a reasoning mode, so the switch can say "On" means nothing for the rest.
+        "reasoning_models": (
+            {name: ollama_reasoning_supported(host, name) for name in available} if backend == "ollama" else {}
+        ),
         "apps": apps_payload,
     }
 
@@ -159,7 +171,7 @@ def create_hub_app() -> FastAPI:
         for app_key in APP_REGISTRY:
             choice = request.models.get(app_key)
             if choice is not None:
-                cfg["models"][app_key] = {"model": choice.model.strip(), "think": choice.think}
+                cfg["models"][app_key] = {"model": choice.model.strip(), "think": choice.think_value()}
 
         cfg["ollama_host"] = host
         cfg["onboarded"] = True
@@ -169,8 +181,6 @@ def create_hub_app() -> FastAPI:
             saved_entry = cfg["models"][app_key]
             llm = meta["get_llm"]()
             llm.set_model(saved_entry["model"] or default_model, think=saved_entry["think"], host=host)
-            if saved_entry["think"] is None:
-                llm.think = None
 
         return JSONResponse(_build_status(), headers={"Cache-Control": "no-store"})
 

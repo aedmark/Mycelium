@@ -210,15 +210,31 @@ def resolve_embed_host(chat_host: str | None = None) -> str:
     return DEFAULT_OLLAMA_HOST
 
 
-def update_app_model(app_name: str, model: str, think: bool | None = None) -> dict[str, Any]:
-    """Persist a single app's model selection to the user config."""
+class _Keep:
+    """Sentinel for "leave the reasoning setting alone": ``None`` is a real value (the model decides)."""
+
+    def __repr__(self) -> str:
+        return "KEEP"
+
+
+KEEP: Any = _Keep()
+REASONING_CHOICES = {"on": True, "off": False, "model": None}
+
+
+def reasoning_label(think: Any) -> str:
+    """The three-way switch's name for a stored value: on, off, or model (decides)."""
+    return {True: "on", False: "off"}.get(think, "model") if think is None or isinstance(think, bool) else "model"
+
+
+def update_app_model(app_name: str, model: str, think: Any = KEEP) -> dict[str, Any]:
+    """Persist a single app's model selection; ``think`` is True, False, None (model decides) or KEEP."""
     clean_model = model.strip()
     if not clean_model:
         raise ValueError("Model name must not be empty.")
     cfg = load_config()
     entry = cfg["models"].setdefault(app_name, {"model": clean_model, "think": None})
     entry["model"] = clean_model
-    if think is not None or "think" not in entry:
+    if think is not KEEP:
         entry["think"] = think
     save_config(cfg)
     return cfg

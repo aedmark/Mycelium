@@ -13,6 +13,7 @@ from mycelium.chat_intake import has_credential
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.physics import PhysicsPacket
 from mycelium.composer import PromptComposer, ResponseValidator
+from mycelium.generation import call_model, new_trace_buffer
 from mycelium.receipts import ReceiptLedger
 from mycelium.store import HalcyonStore
 from mycelium.config import (
@@ -178,6 +179,8 @@ class LichenEngine:
         self.embedder = OllamaEmbedder(host=resolve_embed_host(host))
         self.ledger = ReceiptLedger()
         self.ledger.expect("intake", "validator", "inline_tags", "observations")
+        # Recent model calls, in memory only (P10-07 brings P10-00's receipts to Lichen).
+        self.generation_traces = new_trace_buffer()
         
         print("[Lichen] Booting MUD Mechanics...")
         
@@ -361,7 +364,10 @@ class LichenEngine:
                 text, state["energy"], state["space"], "ADVENTURE", history=self.context_history, include_vitals=False
             )
             prompt += "\n" + self._pacing_instruction() + context
-            raw_response = self.llm.generate(prompt, temperature=0.7)
+            raw_response = call_model(
+                self.llm, prompt, role="narration", temperature=0.7, base_temperature=0.7,
+                ledger=self.ledger, traces=self.generation_traces, attempt=attempt - 1,
+            ).text
             if not raw_response:
                 return offline_reply(self.llm, "[System] LLM offline or timed out.")
                 
@@ -551,7 +557,10 @@ class LichenEngine:
                 text, state["energy"], state["space"], "FREE_ADVENTURE",
                 history=recent, include_vitals=False, scene_context=context + correction,
             )
-            raw = self.llm.generate(prompt, temperature=0.55, response_schema=STORY_SCHEMA)
+            raw = call_model(
+                self.llm, prompt, role="story", temperature=0.55, base_temperature=0.55, response_schema=STORY_SCHEMA,
+                ledger=self.ledger, traces=self.generation_traces, attempt=attempt,
+            ).text
             if not raw:
                 raise UnresolvedTurn(offline_reply(self.llm, "[System] LLM offline or timed out."))
             try:
@@ -598,10 +607,11 @@ class LichenEngine:
                 if stops_at_threshold(self.story, draft.scene, draft.narration):
                     draft.scene = draft.scene.model_copy(update={"destination": None, "companions": []})
                 elif scene_needs_review(self.story, draft.scene, draft.narration):
-                    review = self.llm.generate(
-                        scene_review_prompt(self.story, draft.scene, draft.narration), temperature=0,
-                        response_schema=SCENE_AUDIT_SCHEMA,
-                    )
+                    review = call_model(
+                        self.llm, scene_review_prompt(self.story, draft.scene, draft.narration), role="scene_review",
+                        temperature=0, base_temperature=0, response_schema=SCENE_AUDIT_SCHEMA,
+                        ledger=self.ledger, traces=self.generation_traces,
+                    ).text
                     if not review:
                         raise ValueError("The location review could not settle where the player ends the turn.")
                     if has_credential(review):
@@ -710,7 +720,12 @@ class LichenEngine:
                 "SOCIAL_ADVENTURE" if social else "STRUCTURED_ADVENTURE",
                 history=self.context_history, include_vitals=False, scene_context=context + correction,
             )
-            raw = self.llm.generate(prompt, temperature=0.35 if social else 0.7, response_schema=schema)
+            reply_temperature = 0.35 if social else 0.7
+            raw = call_model(
+                self.llm, prompt, role="social" if social else "structured", temperature=reply_temperature,
+                base_temperature=reply_temperature, response_schema=schema,
+                ledger=self.ledger, traces=self.generation_traces, attempt=attempt,
+            ).text
             if not raw:
                 raise UnresolvedTurn(offline_reply(self.llm, "[System] LLM offline or timed out."))
             try:

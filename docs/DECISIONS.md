@@ -234,6 +234,17 @@ app says no model is set, and `mycelium doctor` fails its chat-model check. This
 D-005: Core Chat keeps the tested prompt and reasoning off, and onboarding notes that the prompt was tested with
 `gemma4:12b`. Existing configs keep their per-app models.
 
+## D-020 One three-way reasoning switch, honest per model (2026-12-19, accepted)
+
+Gordon's config held `null` for Core Chat's reasoning because the Hub's checkbox could only express "off" or
+"model decides", so qwen4 reasoned on every turn while D-005 had tested Core Chat with reasoning off. Every app now
+offers *On*, *Off* and *Model decides*, in Hub onboarding and in each app's sidebar. A model switch alone keeps the
+setting. Ollama's `/api/show` capabilities decide whether the field is sent: a model with no reasoning mode is sent
+nothing, and a request for *on* is receipted as skipped. Every generation receipt shows the setting asked for and
+sent. Defaults are unchanged: Core Chat is off (D-005) and the other apps keep their configured value, until P10-08
+measures whether reasoning helps. Levels such as `"low"` are not offered. llama-server keeps its unverified
+`enable_thinking` mapping ([P10-07 result](INFERENCE_CONTROL_PLAN.md#p10-07-result-run-2026-12-19-the-switch-is-honest-on-every-installed-model)).
+
 ## Open questions
 
 None.

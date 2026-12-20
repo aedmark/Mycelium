@@ -13,3 +13,9 @@ def isolate_mycelium_config(tmp_path, monkeypatch):
     # A model chosen in the developer's shell must not leak into tests that check the no-model state.
     for var in ("MYCELIUM_DEFAULT_MODEL", "MYCELIUM_MODEL", "LICHEN_MODEL", "MUSCARIA_MODEL", "SPORE_MODEL"):
         monkeypatch.delenv(var, raising=False)
+    # Capability lookups go to Ollama's /api/show; tests that fake the network expect only their own calls.
+    # "Unknown" sends the reasoning field as asked, exactly as before P10-07. Tests of detection override this.
+    import mycelium.llm as llm
+
+    monkeypatch.setattr(llm, "ollama_reasoning_supported", lambda host, model, timeout=3.0: None)
+    llm._REASONING_CACHE.clear()

@@ -81,8 +81,9 @@ is queued in `ROADMAP.md`.
 
 ## Next steps
 
-0. Phase 10: P10-07 (a reasoning switch that works on any model) and then P10-08 (does reasoning change
-   Core Chat replies) are scoped, not started; Gordon answered both scoping questions (installed Ollama models; every app). Earlier milestones are
+0. Phase 10: the reasoning switch is built (D-020). Next is P10-08 (does reasoning change Core Chat replies), on qwen4 and
+   gemma4:12b; write its pre-registration before any run. Gordon's own config still has Core Chat on "Model
+   decides", which on qwen4 means reasoning on; he can now pick Off in the sidebar. Earlier milestones are
    closed, built, or cut. Open leads: measure mistral-nemo (Spore's shipped
    default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still
    end at the token cap, and a refusal repair at a nonzero temperature is untested.

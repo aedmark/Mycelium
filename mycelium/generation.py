@@ -48,6 +48,15 @@ class GenerationResult:
     logprobs: tuple[TokenLogprob, ...] | None = None
     skipped: tuple[str, ...] = ()
     error: str | None = None
+    # Reasoning (P10-07): what the app asked for and what went on the wire. ``None`` means the field was not
+    # sent, so the model decided; a rejected or ignored request shows up as asked != sent.
+    think_asked: Any = None
+    think_sent: Any = None
+    reasoning_chars: int = 0
+    # Whether the model has a reasoning mode at all (Ollama capabilities); None when the backend cannot say.
+    reasoning_supported: bool | None = None
+    # Reasoning arrived inline in the reply and was stripped before anyone saw it.
+    reasoning_leaked: bool = False
 
     def mean_logprob(self) -> float | None:
         if not self.logprobs:
@@ -100,6 +109,16 @@ def _fmt(value: float | None) -> str:
     return "-" if value is None else f"{value:.2f}"
 
 
+def think_label(value: Any) -> str:
+    if value is None:
+        return "model"
+    if value is True:
+        return "on"
+    if value is False:
+        return "off"
+    return str(value)
+
+
 def receipt_detail(trace: GenerationTrace) -> str:
     """Compact one-line receipt (the ledger caps details at 240 characters)."""
     r = trace.result
@@ -116,6 +135,14 @@ def receipt_detail(trace: GenerationTrace) -> str:
     cap = r.sent.get("num_predict", r.sent.get("max_tokens"))
     if cap is not None:
         parts.append(f"cap={cap}")
+    asked = think_label(r.think_asked)
+    # A model with no reasoning mode was sent nothing because it has nothing to switch: say "none".
+    sent = "none" if r.think_sent is None and r.reasoning_supported is False else think_label(r.think_sent)
+    parts.append(f"think={asked}" if asked == sent else f"think={asked}>{sent}")
+    if r.reasoning_chars:
+        parts.append(f"reasoned={r.reasoning_chars}c")
+    if r.reasoning_leaked:
+        parts.append("leak_stripped")
     if r.sent.get("seed") is not None:
         parts.append(f"seed={r.sent['seed']}")
     mean = r.mean_logprob()
@@ -140,6 +167,7 @@ def call_model(
     attempt: int = 0,
     max_tokens: int | None = None,
     seed: int | None = None,
+    images: Any = None,
 ) -> GenerationResult:
     """Call ``llm`` and leave a ``generation`` receipt.
 
@@ -161,9 +189,11 @@ def call_model(
             kwargs["max_tokens"] = max_tokens
         if seed is not None:
             kwargs["seed"] = seed
+        if images:
+            kwargs["images"] = images
         result = llm.generate_detailed(prompt, **kwargs)
     if not isinstance(result, GenerationResult):
-        result = _call_plain(llm, prompt, temperature, response_schema)
+        result = _call_plain(llm, prompt, temperature, response_schema, images)
 
     trace = GenerationTrace(
         turn=ledger.current_turn if ledger is not None else 0,
@@ -186,12 +216,16 @@ def call_model(
     return result
 
 
-def _call_plain(llm: Any, prompt: str, temperature: float | None, response_schema: dict | None) -> GenerationResult:
+def _call_plain(
+    llm: Any, prompt: str, temperature: float | None, response_schema: dict | None, images: Any = None
+) -> GenerationResult:
     kwargs: dict[str, Any] = {}
     if temperature is not None:
         kwargs["temperature"] = temperature
     if response_schema is not None:
         kwargs["response_schema"] = response_schema
+    if images:
+        kwargs["images"] = images
     try:
         text = llm.generate(prompt, **kwargs)
     except TypeError:

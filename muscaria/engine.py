@@ -21,6 +21,7 @@ from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import create_llm, offline_reply
 from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
+from mycelium.generation import call_model, new_trace_buffer
 from mycelium.receipts import ReceiptLedger
 from mycelium.recall import format_recall, recalled_turns
 from mycelium.somatic_budget import (
@@ -125,6 +126,8 @@ class MuscariaEngine:
         self.embedder = OllamaEmbedder(host=resolve_embed_host(host))
         self.ledger = ReceiptLedger()
         self.ledger.expect("intake", "budget", "recall", "memory_zones", "validator")
+        # Recent model calls, in memory only (P10-07 brings P10-00's receipts to Muscaria).
+        self.generation_traces = new_trace_buffer()
 
         self._restore_session()
         print("[Muscaria] The Muse is Awake.\n")
@@ -280,11 +283,11 @@ class MuscariaEngine:
             )
             if stamina_before <= LOW_STAMINA:
                 prompt += LOW_STAMINA_HINT
-            gen_kwargs: dict = {"temperature": clamp_temperature(0.8, budget)}
-            if image_list:
-                gen_kwargs["images"] = image_list
             try:
-                raw_response = self.llm.generate(prompt, **gen_kwargs)
+                raw_response = call_model(
+                    self.llm, prompt, role="reply", temperature=clamp_temperature(0.8, budget), base_temperature=0.8,
+                    images=image_list or None, ledger=self.ledger, traces=self.generation_traces,
+                ).text
             except (OSError, ValueError, AttributeError):
                 # Nothing reached the writer, so the turn is not charged.
                 self.physics.energy.stamina = stamina_before

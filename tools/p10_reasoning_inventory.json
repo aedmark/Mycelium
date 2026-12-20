@@ -1,0 +1,357 @@
+{
+ "ollama": {
+  "version": "0.40.23"
+ },
+ "prompt": "In one sentence, what is a good way to use leftover rice?",
+ "models": [
+  {
+   "model": "aratan/Ternary-Bonsai-2-27B-gguf:TQ1_0",
+   "capabilities": null,
+   "settings": {
+    "unset": {
+     "status": 500,
+     "error": "read GGUF metadata \"/usr/share/ollama/.ollama/models/blobs/sha256-53107f530aa52eb00912263ab1ee29bd199261c87cd7b4ad4ca1318c1fe33ee3\": unsupported tensor \"output.weight\" size overflows",
+     "seconds": 0.4,
+     "thinking_chars": 0,
+     "eval_tokens": null,
+     "reply_chars": 0,
+     "leak": false,
+     "reply_start": ""
+    },
+    "true": {
+     "status": 400,
+     "error": "\"aratan/Ternary-Bonsai-2-27B-gguf:TQ1_0\" does not support thinking",
+     "seconds": 0.03,
+     "thinking_chars": 0,
+     "eval_tokens": null,
+     "reply_chars": 0,
+     "leak": false,
+     "reply_start": ""
+    },
+    "false": {
+     "status": 500,
+     "error": "read GGUF metadata \"/usr/share/ollama/.ollama/models/blobs/sha256-53107f530aa52eb00912263ab1ee29bd199261c87cd7b4ad4ca1318c1fe33ee3\": unsupported tensor \"output.weight\" size overflows",
+     "seconds": 0.23,
+     "thinking_chars": 0,
+     "eval_tokens": null,
+     "reply_chars": 0,
+     "leak": false,
+     "reply_start": ""
+    },
+    "level_low": {
+     "status": 400,
+     "error": "\"aratan/Ternary-Bonsai-2-27B-gguf:TQ1_0\" does not support thinking",
+     "seconds": 0.03,
+     "thinking_chars": 0,
+     "eval_tokens": null,
+     "reply_chars": 0,
+     "leak": false,
+     "reply_start": ""
+    }
+   }
+  },
+  {
+   "model": "gemma4:12b",
+   "capabilities": [
+    "completion",
+    "vision",
+    "audio",
+    "tools",
+    "thinking"
+   ],
+   "settings": {
+    "unset": {
+     "status": 200,
+     "error": null,
+     "seconds": 10.75,
+     "thinking_chars": 1137,
+     "eval_tokens": 311,
+     "reply_chars": 123,
+     "leak": false,
+     "reply_start": "Transform leftover rice into a delicious fried rice by saut\u00e9ing it with your favorite vegetables, proteins, and seasonin"
+    },
+    "true": {
+     "status": 200,
+     "error": null,
+     "seconds": 6.08,
+     "thinking_chars": 1137,
+     "eval_tokens": 311,
+     "reply_chars": 123,
+     "leak": false,
+     "reply_start": "Transform leftover rice into a delicious fried rice by saut\u00e9ing it with your favorite vegetables, proteins, and seasonin"
+    },
+    "false": {
+     "status": 200,
+     "error": null,
+     "seconds": 0.61,
+     "thinking_chars": 0,
+     "eval_tokens": 29,
+     "reply_chars": 131,
+     "leak": false,
+     "reply_start": "A great way to use leftover rice is to stir-fry it with vegetables and your choice of protein to create a flavorful and "
+    },
+    "level_low": {
+     "status": 200,
+     "error": null,
+     "seconds": 6.09,
+     "thinking_chars": 1137,
+     "eval_tokens": 311,
+     "reply_chars": 123,
+     "leak": false,
+     "reply_start": "Transform leftover rice into a delicious fried rice by saut\u00e9ing it with your favorite vegetables, proteins, and seasonin"
+    }
+   }
+  },
+  {
+   "model": "gemma4:e4b",
+   "capabilities": [
+    "completion",
+    "vision",
+    "audio",
+    "tools",
+    "thinking"
+   ],
+   "settings": {
+    "unset": {
+     "status": 200,
+     "error": null,
+     "seconds": 7.18,
+     "thinking_chars": 1117,
+     "eval_tokens": 325,
+     "reply_chars": 134,
+     "leak": false,
+     "reply_start": "Transform it into delicious fried rice by stir-frying it with eggs, mixed vegetables, and a savory sauce for a quick, sa"
+    },
+    "true": {
+     "status": 200,
+     "error": null,
+     "seconds": 3.48,
+     "thinking_chars": 1190,
+     "eval_tokens": 336,
+     "reply_chars": 149,
+     "leak": false,
+     "reply_start": "The most popular and easiest way is to transform it into flavorful fried rice by stir-frying it with eggs, mixed vegetab"
+    },
+    "false": {
+     "status": 200,
+     "error": null,
+     "seconds": 0.31,
+     "thinking_chars": 0,
+     "eval_tokens": 27,
+     "reply_chars": 140,
+     "leak": false,
+     "reply_start": "Fried rice is a classic and delicious way to use up leftover rice, incorporating it with your favorite vegetables, prote"
+    },
+    "level_low": {
+     "status": 200,
+     "error": null,
+     "seconds": 3.38,
+     "thinking_chars": 1117,
+     "eval_tokens": 325,
+     "reply_chars": 134,
+     "leak": false,
+     "reply_start": "Transform it into delicious fried rice by stir-frying it with eggs, mixed vegetables, and a savory sauce for a quick, sa"
+    }
+   }
+  },
+  {
+   "model": "llama3.1:8b",
+   "capabilities": [
+    "completion",
+    "tools"
+   ],
+   "settings": {
+    "unset": {
+     "status": 200,
+     "error": null,
+     "seconds": 3.54,
+     "thinking_chars": 0,
+     "eval_tokens": 38,
+     "reply_chars": 180,
+     "leak": false,
+     "reply_start": "A good way to use leftover rice is to make fried rice, a versatile and flavorful dish that can be customized with a vari"
+    },
+    "true": {
+     "status": 400,
+     "error": "\"llama3.1:8b\" does not support thinking",
+     "seconds": 0.0,
+     "thinking_chars": 0,
+     "eval_tokens": null,
+     "reply_chars": 0,
+     "leak": false,
+     "reply_start": ""
+    },
+    "false": {
+     "status": 200,
+     "error": null,
+     "seconds": 0.42,
+     "thinking_chars": 0,
+     "eval_tokens": 38,
+     "reply_chars": 180,
+     "leak": false,
+     "reply_start": "A good way to use leftover rice is to make fried rice, a versatile and flavorful dish that can be customized with a vari"
+    },
+    "level_low": {
+     "status": 400,
+     "error": "\"llama3.1:8b\" does not support thinking",
+     "seconds": 0.0,
+     "thinking_chars": 0,
+     "eval_tokens": null,
+     "reply_chars": 0,
+     "leak": false,
+     "reply_start": ""
+    }
+   }
+  },
+  {
+   "model": "ministral-3:14b",
+   "capabilities": [
+    "completion",
+    "vision",
+    "tools"
+   ],
+   "settings": {
+    "unset": {
+     "status": 200,
+     "error": null,
+     "seconds": 7.05,
+     "thinking_chars": 0,
+     "eval_tokens": 34,
+     "reply_chars": 128,
+     "leak": false,
+     "reply_start": "A good way to use leftover rice is to **fry it with eggs, vegetables, and soy sauce for a quick and flavorful fried rice"
+    },
+    "true": {
+     "status": 400,
+     "error": "\"ministral-3:14b\" does not support thinking",
+     "seconds": 0.0,
+     "thinking_chars": 0,
+     "eval_tokens": null,
+     "reply_chars": 0,
+     "leak": false,
+     "reply_start": ""
+    },
+    "false": {
+     "status": 200,
+     "error": null,
+     "seconds": 0.63,
+     "thinking_chars": 0,
+     "eval_tokens": 34,
+     "reply_chars": 128,
+     "leak": false,
+     "reply_start": "A good way to use leftover rice is to **fry it with eggs, vegetables, and soy sauce for a quick and flavorful fried rice"
+    },
+    "level_low": {
+     "status": 400,
+     "error": "\"ministral-3:14b\" does not support thinking",
+     "seconds": 0.0,
+     "thinking_chars": 0,
+     "eval_tokens": null,
+     "reply_chars": 0,
+     "leak": false,
+     "reply_start": ""
+    }
+   }
+  },
+  {
+   "model": "mistral-nemo:latest",
+   "capabilities": [
+    "completion",
+    "tools"
+   ],
+   "settings": {
+    "unset": {
+     "status": 200,
+     "error": null,
+     "seconds": 4.77,
+     "thinking_chars": 0,
+     "eval_tokens": 27,
+     "reply_chars": 114,
+     "leak": false,
+     "reply_start": "\"Make fried rice by saut\u00e9ing leftover rice with mixed vegetables, scrambled eggs, and soy sauce for added flavor.\""
+    },
+    "true": {
+     "status": 400,
+     "error": "\"mistral-nemo:latest\" does not support thinking",
+     "seconds": 0.0,
+     "thinking_chars": 0,
+     "eval_tokens": null,
+     "reply_chars": 0,
+     "leak": false,
+     "reply_start": ""
+    },
+    "false": {
+     "status": 200,
+     "error": null,
+     "seconds": 0.32,
+     "thinking_chars": 0,
+     "eval_tokens": 20,
+     "reply_chars": 79,
+     "leak": false,
+     "reply_start": "\"Fry leftover rice with eggs and vegetables for a quick, delicious fried rice.\""
+    },
+    "level_low": {
+     "status": 400,
+     "error": "\"mistral-nemo:latest\" does not support thinking",
+     "seconds": 0.0,
+     "thinking_chars": 0,
+     "eval_tokens": null,
+     "reply_chars": 0,
+     "leak": false,
+     "reply_start": ""
+    }
+   }
+  },
+  {
+   "model": "qwen4:latest",
+   "capabilities": [
+    "completion",
+    "vision",
+    "tools",
+    "thinking"
+   ],
+   "settings": {
+    "unset": {
+     "status": 200,
+     "error": null,
+     "seconds": 17.94,
+     "thinking_chars": 449,
+     "eval_tokens": 145,
+     "reply_chars": 179,
+     "leak": false,
+     "reply_start": "Chilled leftover rice is ideal for fried rice, since a day in the fridge dries out the grains so they stay separate and "
+    },
+    "true": {
+     "status": 200,
+     "error": null,
+     "seconds": 3.7,
+     "thinking_chars": 449,
+     "eval_tokens": 145,
+     "reply_chars": 179,
+     "leak": false,
+     "reply_start": "Chilled leftover rice is ideal for fried rice, since a day in the fridge dries out the grains so they stay separate and "
+    },
+    "false": {
+     "status": 200,
+     "error": null,
+     "seconds": 0.76,
+     "thinking_chars": 0,
+     "eval_tokens": 21,
+     "reply_chars": 94,
+     "leak": false,
+     "reply_start": "Saut\u00e9 leftover rice with eggs, vegetables, and soy sauce for a quick and delicious fried rice."
+    },
+    "level_low": {
+     "status": 200,
+     "error": null,
+     "seconds": 1.95,
+     "thinking_chars": 94,
+     "eval_tokens": 64,
+     "reply_chars": 192,
+     "leak": false,
+     "reply_start": "Fry it in a hot pan with a beaten egg, some chopped vegetables or leftover meat, and a splash of soy sauce to make quick"
+    }
+   }
+  }
+ ]
+}

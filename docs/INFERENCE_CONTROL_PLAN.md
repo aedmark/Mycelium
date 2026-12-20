@@ -432,7 +432,7 @@ Not rescued, for the record: 8 gemma rollbacks (`matmul`, `word_freq`, `group_by
 - Not built: routing low-stamina turns or cheap roles to a small model, the milestone's original wording. No
   measurement here says a smaller model would keep those usable, so it waits for one.
 
-### P10-07 A reasoning switch that works on any model (scoped 2026-12-19, not started)
+### P10-07 A reasoning switch that works on any model (scoped 2026-12-19, built 2026-12-19)
 
 Asked by Gordon after the real-setup check: his config leaves Core Chat's reasoning unset, so qwen4 reasons
 on every turn, while D-005 tested Core Chat with reasoning off. Before measuring whether reasoning helps, the
@@ -496,13 +496,73 @@ Questions for Gordon before building:
   own model switch. Each app keeps its current default (Core Chat off per D-005; the others as configured) until
   a measurement says otherwise; P10-08 measures Core Chat only.
 
+#### P10-07 result (run 2026-12-19): the switch is honest on every installed model
+
+Inventory (`tools/p10_reasoning_probe.py`, data in `tools/p10_reasoning_inventory.json`; Ollama 0.40.23, one prompt,
+temperature 0, seed 1) `[OBSERVED]`:
+
+| Model | `thinking` in /api/show | Unset | `true` | `false` | `"low"` |
+| --- | --- | --- | --- | --- | --- |
+| qwen4:latest | yes | reasons (449 chars, 145 tokens) | same as unset | no reasoning (21 tokens) | shorter (94 chars) |
+| gemma4:12b | yes | reasons (1,137 chars, 311 tokens) | same as unset | no reasoning (29 tokens) | same as `true` |
+| gemma4:e4b | yes | reasons (1,117 chars, 325 tokens) | reasons | no reasoning (27 tokens) | same as unset |
+| llama3.1:8b | no | no reasoning | HTTP 400 "does not support thinking" | accepted, no effect | HTTP 400 |
+| ministral-3:14b | no | no reasoning | HTTP 400 | accepted, no effect | HTTP 400 |
+| mistral-nemo | no | no reasoning | HTTP 400 | accepted, no effect | HTTP 400 |
+| Ternary-Bonsai-2-27B | none reported | HTTP 500 (Ollama cannot read the file) | HTTP 400 | HTTP 500 | HTTP 400 |
+
+What this showed:
+
+- `/api/show` capabilities predicted the outcome exactly: every model listing `thinking` honoured the switch, and
+  every model without it refused `true` and ignored `false`.
+- **gemma4 reasons by default, as qwen4 does.** The scope assumed it had no reasoning mode. Any app left on
+  "model decides" with gemma4 spends roughly ten times the tokens of "off" on reasoning nobody sees.
+- No model leaked reasoning into the reply on this prompt.
+- qwen4 takes levels (`"low"` cut reasoning by about 80%); the gemma4 models treat a level as on. Levels are not
+  offered: nothing yet says they help, and P10-08 measures on and off first.
+- The Bonsai model fails before reaching reasoning. It is broken on this Ollama, not a switch problem.
+
+What was built:
+
+- **Per-model handling** (`mycelium/llm.py`): the Ollama client reads capabilities once per model and caches the
+  answer. A model with no reasoning mode is sent no field: *on* is skipped, and the receipt is degraded with
+  `skipped=think`; *off* is already true, so the receipt shows it without a degrade. When capabilities cannot be
+  read, the field is sent as asked, and a 400 "does not support thinking" teaches the cache and retries once
+  without it. A leading `<think>…</think>` block in a reply is stripped and receipted as `leak_stripped`.
+- **Receipts:** every generation receipt shows `think=asked` or `think=asked>sent` (`on`, `off`, `model`, or `none`
+  for a model with no reasoning mode) and `reasoned=<chars>` when the model reasoned.
+- **Three states everywhere:** `POST /api/model` takes `reasoning: on|off|model`. A model switch alone keeps the
+  current setting, and `set_model(think=None)` now means "model decides" instead of "keep". Hub onboarding
+  replaces the "Disable reasoning" checkbox with the same three choices per app and says which models have no
+  reasoning mode. Each app's sidebar gets a shared Reasoning picker (`mycelium/static/reasoning_switch.js`). The old
+  `think` boolean is still accepted.
+- **Lichen and Muscaria receipts:** their model calls go through `call_model`. (Lichen's continuity reader in
+  `story_observations.py` still calls the model directly and leaves no receipt.)
+
+Live check (`tools/p10_reasoning_live.py`, data in `tools/p10_reasoning_live.json`): one real turn in each app
+on each installed model, with Core Chat off, Lichen on, Muscaria "model decides" and Spore on `[OBSERVED]`:
+
+- All 24 turns on the six working models delivered a reply, and every receipt matched the switch. On the three
+  reasoning models, *on* and *model* reasoned and *off* did not. On the three models without reasoning, *on*
+  was skipped and receipted, and nothing was sent.
+- No reasoning reached a reply on any model in any app.
+- The Bonsai model failed loudly in every app, with Ollama's error in the receipt.
+- Cost, from single turns only, not a measurement: with reasoning on, Lichen took 55.8 s on gemma4:12b (10,953
+  reasoning characters, stopped at its token limit) and 83.0 s on qwen4, against 1.7–15.7 s on the models
+  without reasoning.
+
+Tests: `mycelium/tests/test_reasoning_switch.py` (13), plus one Hub onboarding test. Mutation checks: always
+sending the field, `set_model` ignoring `None`, not stripping inline reasoning, Muscaria bypassing receipts, a
+model switch clearing the setting, and the Hub dropping the choice each fail a test. The model-switch mutation
+first survived, and the test was strengthened until it failed.
+
 ### P10-08 Does reasoning change Core Chat replies? (scoped 2026-12-19, not started; needs P10-07)
 
 Same discipline as P10-01: pre-registered, two models, verdict from mechanical metrics plus a blind human read
 (D-011), never an LLM judge.
 
-- **Models:** two that P10-07 shows truly honour the switch. qwen4 is one; the second depends on the inventory.
-  If only one model qualifies, the result is limited to that model, by the two-model rule.
+- **Models:** two that P10-07 shows truly honour the switch. Both standing models qualify: qwen4 and gemma4:12b
+  (P10-07 result).
 - **Arms:** reasoning on vs off, everything else fixed: the P10-01 harness, the parent's 20 messages, 3 seeds,
   temperature 0.7, prompt composed once per message, the switch receipted as sent.
 - **Measures:** P10-01's five metrics (length, vocabulary, shared openers, first-draft rejection, between-seed

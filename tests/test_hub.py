@@ -151,3 +151,25 @@ def test_setup_returns_when_an_app_has_no_model(monkeypatch):
     save_config(cfg)
     status, raw, _ = _asgi_call(hub.create_hub_app(), "GET", "/api/hub/status")
     assert json.loads(raw)["needs_setup"] is True
+
+
+def test_onboarding_saves_three_way_reasoning(monkeypatch):
+    monkeypatch.setattr("mycelium.llm.urllib.request.urlopen",
+                        lambda *a, **k: BytesIO(b'{"models": [{"name": "qwen4:latest"}, {"name": "llama3.1:8b"}]}'))
+    import sys
+
+    # mycelium_hub exports the FastAPI app under the module's own name, so patch the module object directly.
+    monkeypatch.setattr(sys.modules["mycelium_hub.app"], "ollama_reasoning_supported",
+                        lambda host, model, timeout=3.0: model == "qwen4:latest")
+    hub_app = hub.create_hub_app()
+    status, raw, _ = _asgi_call(hub_app, "POST", "/api/hub/onboard", {
+        "default_model": "qwen4:latest",
+        "models": {"core": {"reasoning": "on"}, "lichen": {"reasoning": "model"},
+                   "muscaria": {"think": False}, "spore": {"reasoning": "off"}},
+    })
+    data = json.loads(raw)
+    assert status == 200
+    assert {k: a["reasoning"] for k, a in data["apps"].items()} == {
+        "core": "on", "lichen": "model", "muscaria": "off", "spore": "off"}
+    assert load_config()["models"]["lichen"]["think"] is None and load_config()["models"]["core"]["think"] is True
+    assert data["reasoning_models"] == {"qwen4:latest": True, "llama3.1:8b": False}

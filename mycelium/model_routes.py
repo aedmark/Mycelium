@@ -3,21 +3,30 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable, Literal
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from .config import update_app_model
+from .config import KEEP, REASONING_CHOICES, reasoning_label, update_app_model
 from .llm import OllamaInterface, OpenAIInterface
 
 _SAFE_MARKDOWN_JS = Path(__file__).with_name("static") / "safe_markdown.js"
+_REASONING_SWITCH_JS = Path(__file__).with_name("static") / "reasoning_switch.js"
 
 
 class ModelSwitchRequest(BaseModel):
     model: str
+    # P10-07: on, off or model (decides). Omitted keeps the current setting, so a model switch alone
+    # never changes reasoning. ``think`` is the older boolean form: true or false only.
+    reasoning: Literal["on", "off", "model"] | None = None
     think: bool | None = None
+
+
+def _reasoning_payload(llm: Any) -> dict[str, Any]:
+    supported = llm.reasoning_supported() if callable(getattr(llm, "reasoning_supported", None)) else None
+    return {"think": llm.think, "reasoning": reasoning_label(llm.think), "supports_reasoning": supported}
 
 
 def attach_model_routes(
@@ -37,6 +46,14 @@ def attach_model_routes(
             headers={"Cache-Control": "no-store"},
         )
 
+    @app.get("/api/ui/reasoning_switch.js")
+    def reasoning_switch_script():
+        return FileResponse(
+            _REASONING_SWITCH_JS,
+            media_type="application/javascript",
+            headers={"Cache-Control": "no-store"},
+        )
+
     @app.get("/api/models")
     def get_models():
         llm = get_llm()
@@ -48,7 +65,7 @@ def attach_model_routes(
             {
                 "app": app_name,
                 "current": llm.model,
-                "think": llm.think,
+                **_reasoning_payload(llm),
                 "available": available,
                 "ollama_ok": ok,
                 "backend": getattr(llm, "backend", "ollama"),
@@ -66,14 +83,20 @@ def attach_model_routes(
         if is_busy is not None and is_busy():
             return JSONResponse({"error": "A turn is currently in progress."}, status_code=409)
 
+        if request.reasoning is not None:
+            think: Any = REASONING_CHOICES[request.reasoning]
+        elif request.think is not None:
+            think = request.think
+        else:
+            think = KEEP
         llm = get_llm()
-        llm.set_model(clean_model, think=request.think)
-        update_app_model(app_name, clean_model, think=request.think)
+        llm.set_model(clean_model, think=think)
+        update_app_model(app_name, clean_model, think=think)
         return JSONResponse(
             {
                 "app": app_name,
                 "current": llm.model,
-                "think": llm.think,
+                **_reasoning_payload(llm),
             },
             headers={"Cache-Control": "no-store"},
         )

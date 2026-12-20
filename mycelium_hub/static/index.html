@@ -338,13 +338,32 @@
                 note.style.fontSize = '12px';
                 note.textContent = appInfo.tested_with ? `Prompt tested with ${appInfo.tested_with}.` : '';
 
-                const checkWrap = document.createElement('label');
-                checkWrap.className = 'check';
-                const checkbox = document.createElement('input');
-                checkbox.type = 'checkbox';
-                checkbox.id = `think-${key}`;
-                checkbox.checked = appInfo.think === false;
-                checkWrap.append(checkbox, document.createTextNode('Disable reasoning (think: false)'));
+                // P10-07: three states, so "the model decides" is a choice rather than an unticked box.
+                const reasonLabel = document.createElement('label');
+                reasonLabel.htmlFor = `reasoning-${key}`;
+                reasonLabel.className = 'dim';
+                reasonLabel.textContent = 'Reasoning';
+                const reasoning = document.createElement('select');
+                reasoning.id = `reasoning-${key}`;
+                for (const [value, text] of [['model', 'Model decides'], ['on', 'On'], ['off', 'Off']]) {
+                    reasoning.add(new Option(text, value, false, value === (appInfo.reasoning || 'model')));
+                }
+                const reasonNote = document.createElement('div');
+                reasonNote.className = 'dim';
+                reasonNote.style.fontSize = '12px';
+                const describe = () => {
+                    const chosen = select.value || defaultModelSelect.value;
+                    const supported = (status.reasoning_models || {})[chosen];
+                    reasonNote.textContent = supported === false
+                        ? `${chosen} has no reasoning mode; On would be skipped.`
+                        : (supported && reasoning.value === 'model' ? `${chosen} reasons unless set to Off.` : '');
+                };
+                select.addEventListener('change', describe);
+                reasoning.addEventListener('change', describe);
+                defaultModelSelect.addEventListener('change', describe);
+                describe();
+                const checkWrap = document.createElement('div');
+                checkWrap.append(reasonLabel, reasoning, reasonNote);
 
                 wrap.append(label, select, note, checkWrap);
                 modelFields.append(wrap);
@@ -458,8 +477,8 @@
             const models = {};
             for (const key of APP_ORDER) {
                 const modelVal = document.getElementById(`model-${key}`).value;
-                const disableThink = document.getElementById(`think-${key}`).checked;
-                models[key] = { model: modelVal, think: disableThink ? false : null };
+                const reasoning = document.getElementById(`reasoning-${key}`).value;
+                models[key] = { model: modelVal, reasoning };
             }
             const res = await fetch('api/hub/onboard', {
                 method: 'POST',
