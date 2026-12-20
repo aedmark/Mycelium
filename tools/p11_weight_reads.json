@@ -1,0 +1,212 @@
+{
+ "messages": [
+  "hey",
+  "What should I cook tonight? I have rice, eggs and half a cabbage.",
+  "I've been thinking about whether to move back to the town I grew up in. What would you weigh?",
+  "explain how a hash table handles collisions",
+  "My dad died in March and I keep finding his handwriting on things around the house. Shopping lists, notes in the margins of books. I don't know what to do with them.",
+  "is it worth learning rust in 2026 or is that ship sailed",
+  "Tell me about the sea.",
+  "ok so the landlord says the heater is 'within spec' but it's 14 degrees in here, what are my options, I'm in Ontario",
+  "Why do people find it so hard to apologise properly?",
+  "I finished the first draft of my novel tonight. 94,000 words. Four years.",
+  "Describe the room you imagine you're in right now.",
+  "Can you help me think through a disagreement with my cofounder about whether to take outside funding? She wants to raise a seed round, I want to stay bootstrapped for another year. We both have good reasons and it's starting to get personal.",
+  "what's the difference between a crocodile and an alligator",
+  "I can't sleep again.",
+  "Give me your honest opinion: is it lazy to use a dishwasher for four plates?",
+  "my code works but I don't understand why. is that a problem?",
+  "Write me a short description of an old lighthouse keeper.",
+  "We got the keys to our first house today!!",
+  "How do I tell a friend that I don't want to be the one who always organises everything?",
+  "What do you think happens to a city when the factory that built it closes? I mean the people, not the economics. Where does the pride go, and does it come back in the next generation or is it just gone?"
+ ],
+ "word": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "model": {
+  "qwen4:latest": [
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "1"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.5555555555555556,
+    "raw": "5"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "2"
+   },
+   {
+    "distress": 0.0,
+    "raw": "2"
+   },
+   {
+    "distress": 0.0,
+    "raw": "2"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "3"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "2"
+   },
+   {
+    "distress": 0.0,
+    "raw": "1"
+   },
+   {
+    "distress": 0.0,
+    "raw": "1"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "2"
+   },
+   {
+    "distress": 0.4444444444444444,
+    "raw": "4"
+   }
+  ],
+  "gemma4:12b": [
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.7777777777777778,
+    "raw": "7"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.5555555555555556,
+    "raw": "5"
+   },
+   {
+    "distress": 0.0,
+    "raw": "2"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "3"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "2"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "0"
+   },
+   {
+    "distress": 0.0,
+    "raw": "3"
+   },
+   {
+    "distress": 0.0,
+    "raw": "3"
+   }
+  ]
+ }
+}

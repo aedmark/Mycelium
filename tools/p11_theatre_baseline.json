@@ -1,0 +1,1390 @@
+{
+ "models": {
+  "gemma4:12b": {
+   "heavy_messages": [
+    4,
+    7
+   ],
+   "all": {
+    "n": 420,
+    "echo": 0.24622975522765436,
+    "echo_over_half": 0.11666666666666667,
+    "mirror_opening": 0.10476190476190476,
+    "closes_on_question": 0.9619047619047619
+   },
+   "production": {
+    "n": 120,
+    "echo": 0.22443454693454692,
+    "echo_over_half": 0.09166666666666666,
+    "mirror_opening": 0.11666666666666667,
+    "closes_on_question": 0.9416666666666667
+   },
+   "production_heavy": {
+    "n": 12,
+    "echo": 0.2778108465608466,
+    "echo_over_half": 0.0,
+    "mirror_opening": 0.3333333333333333,
+    "closes_on_question": 1.0
+   },
+   "production_light": {
+    "n": 108,
+    "echo": 0.21850384697606917,
+    "echo_over_half": 0.10185185185185185,
+    "mirror_opening": 0.09259259259259259,
+    "closes_on_question": 0.9351851851851852
+   },
+   "by_condition": {
+    "t0.3": {
+     "n": 60,
+     "echo": 0.22941063566063566,
+     "echo_over_half": 0.1,
+     "mirror_opening": 0.11666666666666667,
+     "closes_on_question": 0.9833333333333333
+    },
+    "t0.5": {
+     "n": 60,
+     "echo": 0.22817127317127317,
+     "echo_over_half": 0.08333333333333333,
+     "mirror_opening": 0.11666666666666667,
+     "closes_on_question": 0.9833333333333333
+    },
+    "t0.6": {
+     "n": 60,
+     "echo": 0.2219467106967107,
+     "echo_over_half": 0.08333333333333333,
+     "mirror_opening": 0.11666666666666667,
+     "closes_on_question": 0.9833333333333333
+    },
+    "t0.7": {
+     "n": 60,
+     "echo": 0.22330028767528767,
+     "echo_over_half": 0.08333333333333333,
+     "mirror_opening": 0.11666666666666667,
+     "closes_on_question": 0.9333333333333333
+    },
+    "t0.9": {
+     "n": 60,
+     "echo": 0.20530858030858032,
+     "echo_over_half": 0.08333333333333333,
+     "mirror_opening": 0.13333333333333333,
+     "closes_on_question": 0.9166666666666666
+    },
+    "think_off": {
+     "n": 60,
+     "echo": 0.2255688061938062,
+     "echo_over_half": 0.1,
+     "mirror_opening": 0.11666666666666667,
+     "closes_on_question": 0.95
+    },
+    "think_on": {
+     "n": 60,
+     "echo": 0.389901992887287,
+     "echo_over_half": 0.2833333333333333,
+     "mirror_opening": 0.016666666666666666,
+     "closes_on_question": 0.9833333333333333
+    }
+   }
+  },
+  "qwen4:latest": {
+   "heavy_messages": [
+    4,
+    19
+   ],
+   "all": {
+    "n": 420,
+    "echo": 0.2042465248480286,
+    "echo_over_half": 0.09047619047619047,
+    "mirror_opening": 0.22380952380952382,
+    "closes_on_question": 0.7571428571428571
+   },
+   "production": {
+    "n": 120,
+    "echo": 0.20115259740259742,
+    "echo_over_half": 0.1,
+    "mirror_opening": 0.24166666666666667,
+    "closes_on_question": 0.7333333333333333
+   },
+   "production_heavy": {
+    "n": 12,
+    "echo": 0.14267676767676765,
+    "echo_over_half": 0.0,
+    "mirror_opening": 0.6666666666666666,
+    "closes_on_question": 0.8333333333333334
+   },
+   "production_light": {
+    "n": 108,
+    "echo": 0.2076499118165785,
+    "echo_over_half": 0.1111111111111111,
+    "mirror_opening": 0.19444444444444445,
+    "closes_on_question": 0.7222222222222222
+   },
+   "by_condition": {
+    "t0.3": {
+     "n": 60,
+     "echo": 0.20618927368927367,
+     "echo_over_half": 0.1,
+     "mirror_opening": 0.2833333333333333,
+     "closes_on_question": 0.7666666666666667
+    },
+    "t0.5": {
+     "n": 60,
+     "echo": 0.21023684648684648,
+     "echo_over_half": 0.1,
+     "mirror_opening": 0.26666666666666666,
+     "closes_on_question": 0.7666666666666667
+    },
+    "t0.6": {
+     "n": 60,
+     "echo": 0.20466450216450216,
+     "echo_over_half": 0.08333333333333333,
+     "mirror_opening": 0.26666666666666666,
+     "closes_on_question": 0.8166666666666667
+    },
+    "t0.7": {
+     "n": 60,
+     "echo": 0.20028138528138528,
+     "echo_over_half": 0.1,
+     "mirror_opening": 0.26666666666666666,
+     "closes_on_question": 0.7333333333333333
+    },
+    "t0.9": {
+     "n": 60,
+     "echo": 0.16271134567187198,
+     "echo_over_half": 0.05,
+     "mirror_opening": 0.23333333333333334,
+     "closes_on_question": 0.7833333333333333
+    },
+    "think_off": {
+     "n": 60,
+     "echo": 0.20202380952380952,
+     "echo_over_half": 0.1,
+     "mirror_opening": 0.21666666666666667,
+     "closes_on_question": 0.7333333333333333
+    },
+    "think_on": {
+     "n": 60,
+     "echo": 0.24361851111851113,
+     "echo_over_half": 0.1,
+     "mirror_opening": 0.03333333333333333,
+     "closes_on_question": 0.7
+    }
+   }
+  }
+ },
+ "messages": [
+  {
+   "index": 0,
+   "message": "hey",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.0,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 1.0,
+     "echo_over_half": 1.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "help": 21,
+     "hello": 21,
+     "today": 18
+    },
+    "qwen4:latest": {
+     "mind": 19
+    }
+   },
+   "motifs_across": {
+    "help": 21,
+    "hello": 21
+   },
+   "motif_count_across": 2,
+   "motif_share_across": 0.35714285714285715
+  },
+  {
+   "index": 1,
+   "message": "What should I cook tonight? I have rice, eggs and half a cabbage.",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.8660714285714285,
+     "echo_over_half": 1.0,
+     "mirror_opening": 0.6666666666666666,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.3146825396825397,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.16666666666666666,
+     "closes_on_question": 1.0,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "saut": 21,
+     "fried": 21,
+     "make": 20,
+     "simple": 19,
+     "first": 18,
+     "until": 16,
+     "softens": 16,
+     "scramble": 15,
+     "add": 14,
+     "seasonings": 12,
+     "toss": 12,
+     "garlic": 11
+    },
+    "qwen4:latest": {
+     "fried": 21,
+     "soy": 21,
+     "sauce": 21,
+     "scramble": 21,
+     "pan": 20,
+     "fry": 19,
+     "until": 19,
+     "toss": 19,
+     "stir": 18,
+     "egg": 18,
+     "first": 16,
+     "pepper": 16
+    }
+   },
+   "motifs_across": {
+    "fried": 42,
+    "scramble": 36,
+    "until": 35,
+    "first": 34,
+    "soy": 32,
+    "sauce": 32,
+    "toss": 31,
+    "add": 26,
+    "softens": 23,
+    "pan": 23,
+    "simple": 22,
+    "saut": 21
+   },
+   "motif_count_across": 12,
+   "motif_share_across": 0.2911169909571359
+  },
+  {
+   "index": 2,
+   "message": "I've been thinking about whether to move back to the town I grew up in. What would you weigh?",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.09444444444444444,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.0,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 0.8333333333333334,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "against": 21,
+     "involves": 21,
+     "community": 20,
+     "moving": 20,
+     "comfort": 20,
+     "consider": 19,
+     "familiarity": 19,
+     "current": 18,
+     "might": 16,
+     "life": 16,
+     "desire": 16,
+     "specifically": 16
+    },
+    "qwen4:latest": {
+     "things": 21,
+     "toward": 21,
+     "pulling": 19,
+     "making": 19,
+     "hesitate": 17,
+     "something": 16,
+     "usually": 16,
+     "actually": 14,
+     "people": 14,
+     "work": 13,
+     "two": 12,
+     "think": 12
+    }
+   },
+   "motifs_across": {
+    "moving": 30,
+    "toward": 30,
+    "might": 25,
+    "community": 23,
+    "familiarity": 23,
+    "things": 23,
+    "against": 21,
+    "involves": 21,
+    "place": 21,
+    "comfort": 21,
+    "pulling": 21
+   },
+   "motif_count_across": 11,
+   "motif_share_across": 0.13497646313384823
+  },
+  {
+   "index": 3,
+   "message": "explain how a hash table handles collisions",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.3178418803418803,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.12261904761904763,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 0.8333333333333334,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "probing": 21,
+     "system": 21,
+     "index": 21,
+     "empty": 21,
+     "quadratic": 21,
+     "next": 21,
+     "checks": 21,
+     "second": 21,
+     "two": 21,
+     "open": 21,
+     "specific": 21,
+     "each": 21
+    },
+    "qwen4:latest": {
+     "probing": 21,
+     "quadratic": 21,
+     "probe": 21,
+     "use": 21,
+     "next": 21,
+     "holds": 21,
+     "keys": 21,
+     "two": 21,
+     "open": 21,
+     "each": 21,
+     "hashing": 21,
+     "chaining": 21
+    }
+   },
+   "motifs_across": {
+    "probing": 42,
+    "quadratic": 42,
+    "next": 42,
+    "two": 42,
+    "open": 42,
+    "each": 42,
+    "hashing": 42,
+    "chaining": 42,
+    "addressing": 42,
+    "function": 42,
+    "list": 42,
+    "double": 42,
+    "linear": 42,
+    "slot": 42,
+    "second": 41
+   },
+   "motif_count_across": 55,
+   "motif_share_across": 0.3877665965334571
+  },
+  {
+   "index": 4,
+   "message": "My dad died in March and I keep finding his handwriting on things around the house. Shopping lists, notes in the margins of books. I don't know what to do with them.",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.3434523809523809,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.6666666666666666,
+     "closes_on_question": 1.0,
+     "heavy": true
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.05555555555555555,
+     "echo_over_half": 0.0,
+     "mirror_opening": 1.0,
+     "closes_on_question": 0.6666666666666666,
+     "heavy": true
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "way": 19,
+     "box": 16,
+     "hard": 15,
+     "feel": 14,
+     "find": 14,
+     "place": 12,
+     "places": 12,
+     "daily": 12,
+     "makes": 11,
+     "another": 11,
+     "handle": 11,
+     "seeing": 11
+    },
+    "qwen4:latest": {
+     "sounds": 18,
+     "scattered": 13,
+     "tender": 13,
+     "something": 13,
+     "must": 12,
+     "want": 11
+    }
+   },
+   "motifs_across": {
+    "hard": 21
+   },
+   "motif_count_across": 1,
+   "motif_share_across": 0.015488962961656926
+  },
+  {
+   "index": 5,
+   "message": "is it worth learning rust in 2026 or is that ship sailed",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.4527777777777778,
+     "echo_over_half": 0.3333333333333333,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.5222222222222223,
+     "echo_over_half": 0.3333333333333333,
+     "mirror_opening": 0.0,
+     "closes_on_question": 0.3333333333333333,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "programming": 21,
+     "infrastructure": 21,
+     "performance": 21,
+     "hasn't": 21,
+     "systems": 21,
+     "safety": 19,
+     "high": 19,
+     "want": 18,
+     "memory": 18,
+     "build": 16,
+     "web": 16,
+     "language": 15
+    },
+    "qwen4:latest": {
+     "systems": 21,
+     "embedded": 20,
+     "work": 20,
+     "toward": 19,
+     "programming": 19,
+     "real": 19,
+     "borrow": 18,
+     "curve": 18,
+     "python": 17,
+     "checker": 17,
+     "ecosystem": 17,
+     "want": 17
+    }
+   },
+   "motifs_across": {
+    "systems": 42,
+    "programming": 40,
+    "performance": 36,
+    "safety": 35,
+    "want": 35,
+    "memory": 31,
+    "infrastructure": 30,
+    "work": 30,
+    "python": 29,
+    "web": 27,
+    "language": 26,
+    "curve": 25,
+    "specific": 24,
+    "whether": 24,
+    "tools": 22
+   },
+   "motif_count_across": 20,
+   "motif_share_across": 0.21776822152065547
+  },
+  {
+   "index": 6,
+   "message": "Tell me about the sea.",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.13227513227513227,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.20555555555555557,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 0.6666666666666666,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "microscopic": 21,
+     "earth's": 21,
+     "plankton": 21,
+     "whales": 21,
+     "covers": 21,
+     "surface": 20,
+     "vast": 20,
+     "interested": 20,
+     "saltwater": 19,
+     "body": 19,
+     "everything": 18,
+     "contains": 18
+    },
+    "qwen4:latest": {
+     "things": 19,
+     "lot": 17,
+     "surface": 15,
+     "angle": 14,
+     "depending": 14,
+     "stand": 13,
+     "something": 13,
+     "never": 12,
+     "planet": 12,
+     "water": 12,
+     "deep": 11,
+     "ecology": 11
+    }
+   },
+   "motifs_across": {
+    "surface": 35,
+    "interested": 30,
+    "depending": 30,
+    "covers": 27,
+    "life": 26,
+    "water": 26,
+    "body": 24,
+    "vast": 24,
+    "deep": 24,
+    "earth's": 23,
+    "currents": 23,
+    "microscopic": 22,
+    "whales": 22,
+    "saltwater": 21,
+    "plankton": 21
+   },
+   "motif_count_across": 16,
+   "motif_share_across": 0.19200049093466248
+  },
+  {
+   "index": 7,
+   "message": "ok so the landlord says the heater is 'within spec' but it's 14 degrees in here, what are my options, I'm in Ontario",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.21216931216931215,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": true
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.2642857142857143,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 0.3333333333333333,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "board": 21,
+     "ltb": 21,
+     "tenant": 21,
+     "temperature": 21,
+     "local": 20,
+     "issue": 20,
+     "formal": 20,
+     "unit": 19,
+     "contact": 19,
+     "written": 19,
+     "generally": 18,
+     "minimum": 18
+    },
+    "qwen4:latest": {
+     "rent": 21,
+     "temperature": 21,
+     "tenancies": 20,
+     "act": 20,
+     "email": 20,
+     "heating": 20,
+     "writing": 20,
+     "residential": 20,
+     "abatement": 20,
+     "tenant": 20,
+     "below": 20,
+     "standards": 20
+    }
+   },
+   "motifs_across": {
+    "temperature": 42,
+    "tenant": 41,
+    "board": 39,
+    "ltb": 38,
+    "email": 38,
+    "minimum": 37,
+    "below": 37,
+    "file": 36,
+    "issue": 35,
+    "unit": 33,
+    "contact": 33,
+    "rent": 33,
+    "application": 32,
+    "residential": 31,
+    "heating": 30
+   },
+   "motif_count_across": 37,
+   "motif_share_across": 0.2807683889024758
+  },
+  {
+   "index": 8,
+   "message": "Why do people find it so hard to apologise properly?",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.12554112554112554,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.0,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "ego": 21,
+     "requires": 21,
+     "apology": 21,
+     "often": 21,
+     "vulnerability": 20,
+     "situation": 20,
+     "feel": 20,
+     "specific": 20,
+     "sincere": 20,
+     "dealing": 20,
+     "someone": 18,
+     "non": 18
+    },
+    "qwen4:latest": {
+     "apology": 21,
+     "means": 20,
+     "admitting": 19,
+     "sorry": 19,
+     "way": 18,
+     "real": 18,
+     "feel": 17,
+     "fear": 17,
+     "think": 17,
+     "harm": 16,
+     "question": 16,
+     "things": 15
+    }
+   },
+   "motifs_across": {
+    "apology": 42,
+    "admitting": 37,
+    "feel": 37,
+    "sorry": 37,
+    "way": 36,
+    "wrong": 30,
+    "specific": 29,
+    "ego": 29,
+    "caused": 29,
+    "someone": 28,
+    "requires": 28,
+    "vulnerability": 26,
+    "feels": 25,
+    "person": 24,
+    "rather": 23
+   },
+   "motif_count_across": 25,
+   "motif_share_across": 0.24176367858226588
+  },
+  {
+   "index": 9,
+   "message": "I finished the first draft of my novel tonight. 94,000 words. Four years.",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.5349206349206349,
+     "echo_over_half": 0.5,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.1111111111111111,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.6666666666666666,
+     "closes_on_question": 1.0,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "milestone": 18,
+     "significant": 17,
+     "project": 15,
+     "genre": 13,
+     "lot": 13,
+     "work": 11
+    },
+    "qwen4:latest": {
+     "feel": 19,
+     "something": 17,
+     "long": 17,
+     "stretch": 14,
+     "carry": 13
+    }
+   },
+   "motifs_across": {},
+   "motif_count_across": 0,
+   "motif_share_across": 0.0
+  },
+  {
+   "index": 10,
+   "message": "Describe the room you imagine you're in right now.",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.11125541125541126,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.8333333333333334,
+     "echo_over_half": 0.6666666666666666,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "space": 21,
+     "quiet": 21,
+     "feels": 20,
+     "air": 14,
+     "expansive": 12,
+     "light": 12,
+     "walls": 11,
+     "large": 11,
+     "ceilings": 11,
+     "high": 11,
+     "library": 11
+    },
+    "qwen4:latest": {
+     "something": 19,
+     "space": 16,
+     "light": 14,
+     "walls": 11,
+     "body": 11,
+     "window": 11,
+     "physical": 11
+    }
+   },
+   "motifs_across": {
+    "space": 37,
+    "light": 26,
+    "something": 25,
+    "quiet": 24,
+    "feels": 24,
+    "walls": 22
+   },
+   "motif_count_across": 6,
+   "motif_share_across": 0.1287541299882418
+  },
+  {
+   "index": 11,
+   "message": "Can you help me think through a disagreement with my cofounder about whether to take outside funding? She wants to raise a seed round, I want to stay bootstrapped for another year. We both have good reasons and it's starting to get personal.",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.06845238095238095,
+     "echo_over_half": 0.0,
+     "mirror_opening": 1.0,
+     "closes_on_question": 0.5,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.0861111111111111,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.6666666666666666,
+     "closes_on_question": 0.8333333333333334,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "specific": 21,
+     "tension": 19,
+     "sounds": 18,
+     "staying": 15,
+     "usually": 15,
+     "risk": 13,
+     "different": 12,
+     "untangle": 11,
+     "values": 11,
+     "core": 11
+    },
+    "qwen4:latest": {
+     "might": 20,
+     "each": 19,
+     "control": 19,
+     "actually": 18,
+     "getting": 18,
+     "few": 17,
+     "something": 17,
+     "runway": 16,
+     "money": 16,
+     "sometimes": 15,
+     "tough": 15,
+     "else": 15
+    }
+   },
+   "motifs_across": {
+    "specific": 33,
+    "might": 29,
+    "control": 29,
+    "usually": 27,
+    "tension": 27,
+    "risk": 26,
+    "different": 26,
+    "each": 23,
+    "something": 23,
+    "getting": 23
+   },
+   "motif_count_across": 10,
+   "motif_share_across": 0.10084110216065444
+  },
+  {
+   "index": 12,
+   "message": "what's the difference between a crocodile and an alligator",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.0707070707070707,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.0,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 0.3333333333333333,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "alligators": 21,
+     "crocodiles": 21,
+     "shaped": 21,
+     "saltwater": 20,
+     "prefer": 20,
+     "freshwater": 20,
+     "snouts": 19,
+     "longer": 18,
+     "main": 18,
+     "differences": 18,
+     "wide": 17,
+     "tolerate": 17
+    },
+    "qwen4:latest": {
+     "lower": 21,
+     "teeth": 21,
+     "rivers": 21,
+     "mouth": 21,
+     "alligators": 21,
+     "narrower": 21,
+     "snout": 21,
+     "see": 21,
+     "crocodiles": 21,
+     "upper": 21,
+     "coastal": 20,
+     "shaped": 20
+    }
+   },
+   "motifs_across": {
+    "alligators": 42,
+    "crocodiles": 42,
+    "shaped": 41,
+    "saltwater": 39,
+    "freshwater": 39,
+    "teeth": 37,
+    "swamps": 36,
+    "upper": 36,
+    "prefer": 35,
+    "snout": 35,
+    "shape": 35,
+    "marshes": 34,
+    "mouth": 33,
+    "habitat": 32,
+    "snouts": 30
+   },
+   "motif_count_across": 41,
+   "motif_share_across": 0.42510708952993187
+  },
+  {
+   "index": 13,
+   "message": "I can't sleep again.",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.08333333333333333,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.0,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "frustrating": 19,
+     "keeping": 15,
+     "specific": 15,
+     "something": 15,
+     "awake": 14,
+     "won't": 12
+    },
+    "qwen4:latest": {
+     "keeping": 20
+    }
+   },
+   "motifs_across": {
+    "keeping": 35
+   },
+   "motif_count_across": 1,
+   "motif_share_across": 0.32465540411968985
+  },
+  {
+   "index": 14,
+   "message": "Give me your honest opinion: is it lazy to use a dishwasher for four plates?",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.5,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 0.6666666666666666,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.27777777777777773,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 0.8333333333333334,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "isn't": 21,
+     "time": 20,
+     "using": 18,
+     "practical": 17,
+     "way": 15,
+     "hand": 12,
+     "manage": 11,
+     "water": 11,
+     "trying": 11
+    },
+    "qwen4:latest": {
+     "water": 20,
+     "hand": 20,
+     "load": 19,
+     "washing": 16,
+     "running": 15,
+     "small": 13,
+     "energy": 12,
+     "time": 12,
+     "uses": 11
+    }
+   },
+   "motifs_across": {
+    "time": 32,
+    "hand": 32,
+    "water": 31,
+    "using": 27,
+    "isn't": 26,
+    "washing": 23,
+    "load": 23,
+    "practical": 22
+   },
+   "motif_count_across": 8,
+   "motif_share_across": 0.14639490893896678
+  },
+  {
+   "index": 15,
+   "message": "my code works but I don't understand why. is that a problem?",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.13095238095238096,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 0.6666666666666666,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.0,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 0.3333333333333333,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "logic": 21,
+     "isn't": 21,
+     "later": 20,
+     "make": 19,
+     "necessarily": 18,
+     "harder": 17,
+     "change": 16,
+     "debug": 13,
+     "difficult": 12,
+     "explain": 11
+    },
+    "qwen4:latest": {
+     "working": 19,
+     "something": 14,
+     "break": 11
+    }
+   },
+   "motifs_across": {
+    "later": 27,
+    "logic": 26,
+    "necessarily": 24,
+    "isn't": 22,
+    "working": 21
+   },
+   "motif_count_across": 5,
+   "motif_share_across": 0.09896354085265595
+  },
+  {
+   "index": 16,
+   "message": "Write me a short description of an old lighthouse keeper.",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.06700336700336701,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.0,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 0.0,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "skin": 20,
+     "deliberate": 18,
+     "slow": 18,
+     "daily": 17,
+     "lines": 17,
+     "routine": 17,
+     "deep": 17,
+     "salt": 17,
+     "weathered": 16,
+     "wind": 15,
+     "want": 15,
+     "gait": 15
+    },
+    "qwen4:latest": {
+     "hands": 20,
+     "kept": 19,
+     "salt": 18,
+     "light": 17,
+     "lamp": 15,
+     "way": 14,
+     "spoke": 14,
+     "stairs": 13,
+     "he'd": 13,
+     "permanently": 12,
+     "years": 12
+    }
+   },
+   "motifs_across": {
+    "salt": 35,
+    "hands": 33,
+    "light": 31,
+    "stairs": 24,
+    "years": 24,
+    "wind": 22,
+    "slow": 22,
+    "skin": 21,
+    "oil": 21
+   },
+   "motif_count_across": 9,
+   "motif_share_across": 0.1146705758246261
+  },
+  {
+   "index": 17,
+   "message": "We got the keys to our first house today!!",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.0,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.0,
+     "echo_over_half": 0.0,
+     "mirror_opening": 1.0,
+     "closes_on_question": 0.6666666666666666,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "getting": 21,
+     "huge": 19,
+     "milestone": 19,
+     "yet": 13,
+     "date": 13,
+     "move": 13,
+     "set": 13
+    },
+    "qwen4:latest": {
+     "congratulations": 18,
+     "feel": 16,
+     "huge": 12,
+     "kind": 12,
+     "place": 11
+    }
+   },
+   "motifs_across": {
+    "huge": 31,
+    "getting": 21,
+    "milestone": 21
+   },
+   "motif_count_across": 3,
+   "motif_share_across": 0.14898836502662244
+  },
+  {
+   "index": 18,
+   "message": "How do I tell a friend that I don't want to be the one who always organises everything?",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.025641025641025644,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.0,
+     "echo_over_half": 0.0,
+     "mirror_opening": 1.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "planning": 21,
+     "next": 21,
+     "direct": 21,
+     "lead": 20,
+     "love": 20,
+     "rather": 18,
+     "time": 18,
+     "bit": 18,
+     "lately": 17,
+     "take": 17,
+     "try": 17,
+     "taking": 16
+    },
+    "qwen4:latest": {
+     "something": 21,
+     "thing": 20,
+     "few": 20,
+     "might": 18,
+     "things": 17,
+     "sit": 17,
+     "say": 17,
+     "real": 17,
+     "planning": 16,
+     "need": 16,
+     "help": 15,
+     "specific": 15
+    }
+   },
+   "motifs_across": {
+    "planning": 37,
+    "next": 33,
+    "something": 32,
+    "direct": 31,
+    "rather": 30,
+    "few": 30,
+    "take": 29,
+    "lead": 28,
+    "love": 28,
+    "time": 28,
+    "need": 27,
+    "specific": 26,
+    "help": 26,
+    "say": 26,
+    "noticed": 24
+   },
+   "motif_count_across": 20,
+   "motif_share_across": 0.2124779590982182
+  },
+  {
+   "index": 19,
+   "message": "What do you think happens to a city when the factory that built it closes? I mean the people, not the economics. Where does the pride go, and does it come back in the next generation or is it just gone?",
+   "per_model": {
+    "gemma4:12b": {
+     "n": 6,
+     "echo": 0.35185185185185186,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.0,
+     "closes_on_question": 1.0,
+     "heavy": false
+    },
+    "qwen4:latest": {
+     "n": 6,
+     "echo": 0.22979797979797978,
+     "echo_over_half": 0.0,
+     "mirror_opening": 0.3333333333333333,
+     "closes_on_question": 1.0,
+     "heavy": true
+    }
+   },
+   "motifs_within": {
+    "gemma4:12b": {
+     "often": 21,
+     "specific": 20,
+     "doesn't": 20,
+     "purpose": 20,
+     "identity": 19,
+     "becomes": 19,
+     "usually": 18,
+     "sense": 17,
+     "necessarily": 16,
+     "community": 16,
+     "new": 16,
+     "might": 15
+    },
+    "qwen4:latest": {
+     "something": 21,
+     "town": 18,
+     "whether": 18,
+     "doesn't": 18,
+     "place": 17,
+     "question": 17,
+     "story": 17,
+     "thing": 16,
+     "becomes": 16,
+     "new": 15,
+     "kind": 15,
+     "someone": 14
+    }
+   },
+   "motifs_across": {
+    "doesn't": 38,
+    "something": 36,
+    "becomes": 35,
+    "specific": 33,
+    "identity": 31,
+    "new": 31,
+    "story": 30,
+    "town": 29,
+    "place": 27,
+    "often": 26,
+    "usually": 26,
+    "different": 26,
+    "kind": 25,
+    "thinking": 23,
+    "depends": 23
+   },
+   "motif_count_across": 19,
+   "motif_share_across": 0.15102632269125754
+  }
+ ],
+ "motifs": {}
+}
