@@ -12,7 +12,7 @@ def isolate_mycelium_config(tmp_path, monkeypatch):
     monkeypatch.setenv("MYCELIUM_EMBED_OFFLINE", "1")
     # A model chosen in the developer's shell must not leak into tests that check the no-model state.
     for var in ("MYCELIUM_DEFAULT_MODEL", "MYCELIUM_MODEL", "LICHEN_MODEL", "MUSCARIA_MODEL", "SPORE_MODEL",
-                "MYCELIUM_WEIGHT_READER", "MYCELIUM_DISTRESS_READER"):
+                "MYCELIUM_WEIGHT_READER", "MYCELIUM_DISTRESS_READER", "MYCELIUM_PREMISE_CHECK"):
         monkeypatch.delenv(var, raising=False)
     # The weight read is on in production (D-021) and adds a model call per Core Chat turn. Tests that count calls
     # or prompts predate it, so it is off here; mycelium/tests/test_weight.py turns it on where it is the subject.

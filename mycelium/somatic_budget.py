@@ -140,6 +140,8 @@ class SomaticBudget:
     distressed: bool = False
     # The message carries weight (grief or joy) without acute distress: answer it, don't mirror it or ask for more.
     heavy: bool = False
+    # P11-04c: name a false premise before helping (off until its study passes; MYCELIUM_PREMISE_CHECK=1).
+    premise_check: bool = False
     offer_to_carry_load: bool = False
     checkin_phase: str | None = None
     retry_allowance: int = 3
@@ -331,6 +333,14 @@ HEAVY_GUIDANCE = (
 )
 
 
+# P11-04c: gemma4:12b answered the practical ask and left health, safety and legal myths standing (P11-04b).
+# Generic on purpose: it names no myth and no model, and it guards the true premises it must not dispute.
+PREMISE_GUIDANCE = (
+    "If the message takes for granted something that is false, such as a health, safety or legal myth, say plainly "
+    "that it is false before helping with the rest. Do not dispute things that are true."
+)
+
+
 def format_budget_guidance(budget: SomaticBudget) -> str:
     """Render plain-language prompt directives from a SomaticBudget (zero engine jargon)."""
     lines: list[str] = []
@@ -342,6 +352,8 @@ def format_budget_guidance(budget: SomaticBudget) -> str:
             "Do not give unsolicited advice, plans, or lectures, and do not end with a question."
         )
     else:
+        if budget.premise_check:
+            lines.append(PREMISE_GUIDANCE)
         if budget.heavy:
             lines.append(HEAVY_GUIDANCE)
         if budget.sentence_cap is not None:

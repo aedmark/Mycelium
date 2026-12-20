@@ -1,6 +1,6 @@
 import json
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import yaml
@@ -47,6 +47,10 @@ MAX_EXCHANGES = 6
 RECALL_REWRITE_ENV = "MYCELIUM_RECALL_REWRITE"
 
 
+# P11-04c: ask the reply to name a false premise before helping. Off until its study passes.
+PREMISE_CHECK_ENV = "MYCELIUM_PREMISE_CHECK"
+
+
 @dataclass
 class ChatSession:
     physics: PhysicsPacket = field(default_factory=PhysicsPacket.void_state)
@@ -89,6 +93,7 @@ class MyceliumEngine:
         distress_reader: DistressReader | None = None,
         risk_reader: RiskReader | None = None,
         weight_reader: WeightReader | None = None,
+        premise_check: bool | None = None,
         memory_zones: MemoryZoneStore | None = None,
         auto_consolidate: bool | None = None,
     ):
@@ -123,6 +128,9 @@ class MyceliumEngine:
         self.distress_reader = distress_reader if distress_reader is not None else DistressReader(self.llm)
         self.risk_reader = risk_reader if risk_reader is not None else RiskReader(self.llm)
         self.weight_reader = weight_reader if weight_reader is not None else WeightReader(self.llm)
+        self.premise_check = (
+            os.environ.get(PREMISE_CHECK_ENV, "0").strip() == "1" if premise_check is None else bool(premise_check)
+        )
         self.memory_zones = memory_zones
         self.auto_consolidate = auto_consolidate_enabled(auto_consolidate)
         self.ledger = ReceiptLedger()
@@ -243,6 +251,8 @@ class MyceliumEngine:
             checkin_phase=session.checkin.phase,
             recent_assistant_replies=[reply for _, reply in active_history],
         )
+        if self.premise_check:
+            budget = replace(budget, premise_check=True)
         self.ledger.record(
             "budget",
             "computed",
@@ -253,6 +263,7 @@ class MyceliumEngine:
                 f" weight={session.partner.weight:.2f}"
                 f"{'' if self.weight_reader.last_digit is None else f'({self.weight_reader.last_digit})'}"
                 f" posture={'distressed' if budget.distressed else 'heavy' if budget.heavy else 'plain'}"
+                f"{' premise_check' if budget.premise_check and not budget.distressed else ''}"
             ),
         )
 
