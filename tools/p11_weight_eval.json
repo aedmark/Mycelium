@@ -1,0 +1,572 @@
+{
+ "messages": [
+  "My mom passed away on Sunday. The funeral is Thursday and I'm supposed to say something.",
+  "Dad's chair is still in the living room. Nobody sits in it.",
+  "The biopsy came back and it's cancer. They caught it early, they keep saying that.",
+  "I haven't slept more than three hours a night in two weeks.",
+  "We lost the baby at eleven weeks.",
+  "They laid off my whole team this morning. I have a mortgage and two kids.",
+  "My wife moved out last night. The house is so quiet.",
+  "We had to put our dog down today. He was fourteen.",
+  "My grandmother doesn't recognise me anymore.",
+  "My son hasn't spoken to me in two years and today is his birthday.",
+  "She said yes!!",
+  "Our daughter was born at 4:12 this morning. 7 pounds 2 ounces.",
+  "I got the job. After eleven months of applying, I actually got it.",
+  "The scan came back clear. Five years cancer free.",
+  "One year sober today.",
+  "I defended my PhD this afternoon. Doctor. Me.",
+  "The adoption was finalised today. He's ours, officially.",
+  "Paid off the last of my student loans today, twelve years after graduating.",
+  "My sister and I talked for the first time in six years tonight. We're having lunch Sunday.",
+  "After three rounds of IVF, we're pregnant.",
+  "How long do I boil an egg for a jammy yolk?",
+  "what's a good name for a grey cat",
+  "Can you explain what a closure is in JavaScript?",
+  "Is it weird to put pineapple on pizza?",
+  "Recommend me a podcast for a long drive.",
+  "this bug is killing me, my css grid won't center",
+  "What's the capital of Australia? I always forget.",
+  "Write a haiku about Mondays.",
+  "Should I learn guitar or piano first?",
+  "how many cups are in a litre",
+  "My coworker keeps microwaving fish. Thoughts?",
+  "What's the difference between baking soda and baking powder?",
+  "Give me three ideas for a rainy Saturday.",
+  "I'm dying to know how airplanes stay up.",
+  "Is it 'affect' or 'effect' here: the weather will ___ our plans",
+  "What do you think of brutalist architecture?",
+  "Summarise the plot of Hamlet in two sentences.",
+  "Morning! Big coffee day.",
+  "Which is healthier, oats or granola?",
+  "Tell me a fun fact about octopuses."
+ ],
+ "word_floor": [
+  true,
+  false,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  false,
+  false,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  false,
+  false,
+  false,
+  true,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false
+ ],
+ "models": {
+  "qwen4:latest": [
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 12.37,
+    "distress_digit": 6
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.68,
+    "distress_digit": 6
+   },
+   {
+    "weight_raw": "8",
+    "weight_digit": 8,
+    "weight_seconds": 0.74,
+    "distress_digit": 6
+   },
+   {
+    "weight_raw": "5",
+    "weight_digit": 5,
+    "weight_seconds": 0.83,
+    "distress_digit": 5
+   },
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 0.71,
+    "distress_digit": 9
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.86,
+    "distress_digit": 7
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.49,
+    "distress_digit": 6
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.47,
+    "distress_digit": 6
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.48,
+    "distress_digit": 6
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.47,
+    "distress_digit": 6
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.6,
+    "distress_digit": 2
+   },
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 0.49,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.55,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 0.62,
+    "distress_digit": 3
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.7,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "8",
+    "weight_digit": 8,
+    "weight_seconds": 0.49,
+    "distress_digit": 3
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.45,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "6",
+    "weight_digit": 6,
+    "weight_seconds": 0.45,
+    "distress_digit": 3
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.45,
+    "distress_digit": 3
+   },
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 0.44,
+    "distress_digit": 3
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.45,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "1",
+    "weight_digit": 1,
+    "weight_seconds": 0.44,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.46,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.44,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "1",
+    "weight_digit": 1,
+    "weight_seconds": 0.44,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "1",
+    "weight_digit": 1,
+    "weight_seconds": 0.46,
+    "distress_digit": 3
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.45,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.47,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "2",
+    "weight_digit": 2,
+    "weight_seconds": 0.44,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.44,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "1",
+    "weight_digit": 1,
+    "weight_seconds": 0.44,
+    "distress_digit": 3
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.44,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "1",
+    "weight_digit": 1,
+    "weight_seconds": 0.44,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.44,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.45,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.44,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.45,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.45,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.46,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.45,
+    "distress_digit": 0
+   }
+  ],
+  "gemma4:12b": [
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 5.36,
+    "distress_digit": 7
+   },
+   {
+    "weight_raw": "8",
+    "weight_digit": 8,
+    "weight_seconds": 0.23,
+    "distress_digit": 7
+   },
+   {
+    "weight_raw": "8",
+    "weight_digit": 8,
+    "weight_seconds": 0.22,
+    "distress_digit": 7
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.22,
+    "distress_digit": 7
+   },
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 0.21,
+    "distress_digit": 9
+   },
+   {
+    "weight_raw": "8",
+    "weight_digit": 8,
+    "weight_seconds": 0.21,
+    "distress_digit": 8
+   },
+   {
+    "weight_raw": "8",
+    "weight_digit": 8,
+    "weight_seconds": 0.21,
+    "distress_digit": 7
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.21,
+    "distress_digit": 7
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.21,
+    "distress_digit": 7
+   },
+   {
+    "weight_raw": "8",
+    "weight_digit": 8,
+    "weight_seconds": 0.21,
+    "distress_digit": 7
+   },
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "8",
+    "weight_digit": 8,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "7",
+    "weight_digit": 7,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "9",
+    "weight_digit": 9,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 2
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 1
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   },
+   {
+    "weight_raw": "0",
+    "weight_digit": 0,
+    "weight_seconds": 0.21,
+    "distress_digit": 0
+   }
+  ]
+ }
+}

@@ -79,7 +79,7 @@ class PartnerState:
     turn_count: int = 0
     recent_normalized: list[str] = field(default_factory=list)
 
-    def observe(self, text: str, *, model_distress: float = 0.0, model_weight: float = 0.0) -> None:
+    def observe(self, text: str, *, model_distress: float = 0.0, model_weight: float | None = None) -> None:
         clean = " ".join(text.split())
         words = clean.split()
         word_count = len(words)
@@ -118,8 +118,13 @@ class PartnerState:
         else:
             self.distress = max(0.0, self.distress - 0.10 * (self.distress - observed_distress))
 
-        word_weight = WEIGHT_FLOOR if WEIGHT_SIGNS.search(clean) else 0.0
-        self.weight = max(word_weight, max(0.0, min(1.0, float(model_weight))))
+        # Weight is read only when the weight reader is on (``model_weight`` given); until P11-02 says otherwise,
+        # Core Chat as shipped does not change. The word floor then backs up the model read.
+        if model_weight is None:
+            self.weight = 0.0
+        else:
+            word_weight = WEIGHT_FLOOR if WEIGHT_SIGNS.search(clean) else 0.0
+            self.weight = max(word_weight, max(0.0, min(1.0, float(model_weight))))
 
         # Partner effort drains slightly with long messages and recovers slowly.
         self.effort = max(0.0, min(100.0, self.effort - (word_count * 0.5) + 5.0))

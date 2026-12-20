@@ -32,7 +32,7 @@ from mycelium.somatic_budget import (
 )
 def test_explicit_life_events_read_heavy_without_a_model(message):
     partner = PartnerState()
-    partner.observe(message)
+    partner.observe(message, model_weight=0.0)  # reader on, model read nothing: the floor still fires
     assert partner.weight >= 5 / 9
     assert compute_budget(partner=partner).heavy
 
@@ -43,14 +43,14 @@ def test_explicit_life_events_read_heavy_without_a_model(message):
 )
 def test_idioms_and_small_talk_stay_light(message):
     partner = PartnerState()
-    partner.observe(message)
+    partner.observe(message, model_weight=0.0)
     assert partner.weight == 0.0 and not compute_budget(partner=partner).heavy
 
 
 def test_weight_is_per_message_not_carried_into_a_light_follow_up():
     partner = PartnerState()
-    partner.observe("My mom passed away on Sunday.")
-    partner.observe("thanks")
+    partner.observe("My mom passed away on Sunday.", model_weight=0.0)
+    partner.observe("thanks", model_weight=0.0)
     assert partner.weight == 0.0
 
 
@@ -62,13 +62,13 @@ def test_model_read_supplies_weight_the_words_miss():
 
 def test_heavy_closes_the_question_and_distress_keeps_its_own_posture():
     heavy = PartnerState()
-    heavy.observe("She said yes!!")
+    heavy.observe("She said yes!!", model_weight=0.0)
     budget = compute_budget(partner=heavy)
     assert budget.heavy and not budget.closing_question_allowed and not budget.distressed
     assert HEAVY_GUIDANCE in format_budget_guidance(budget)
 
     both = PartnerState()
-    both.observe("My mom passed away and I'm falling apart.")
+    both.observe("My mom passed away and I'm falling apart.", model_weight=0.0)
     budget = compute_budget(partner=both)
     assert budget.distressed and not budget.heavy
     assert HEAVY_GUIDANCE not in format_budget_guidance(budget)
@@ -149,3 +149,13 @@ def test_core_chat_without_the_reader_says_plain_and_shows_no_digit():
     [budget] = [r for r in engine.ledger.recent(50) if r["subsystem"] == "budget"]
     assert "weight=0.00 posture=plain" in budget["detail"]
     assert not any("DIGIT:" in p for p in llm.prompts)
+
+
+def test_without_the_reader_core_chat_is_unchanged_even_for_explicit_events():
+    partner = PartnerState()
+    partner.observe("My mom passed away on Sunday.")  # reader off: no weight read at all
+    assert partner.weight == 0.0 and not compute_budget(partner=partner).heavy
+    llm = Writer("7", "Hello.")
+    engine = MyceliumEngine(llm)
+    engine.process_input("My mom passed away on Sunday.", ChatSession())
+    assert HEAVY_GUIDANCE not in llm.prompts[-1]

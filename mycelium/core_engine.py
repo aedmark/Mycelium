@@ -228,7 +228,7 @@ class MyceliumEngine:
 
         # Update partner fatigue/distress state and derive the turn's concrete SomaticBudget.
         model_distress = self.distress_reader.read(cleaned_text)
-        model_weight = self.weight_reader.read(cleaned_text)
+        model_weight = self.weight_reader.read(cleaned_text) if self.weight_reader.enabled else None
         session.partner.observe(cleaned_text, model_distress=model_distress, model_weight=model_weight)
         active_history = (
             session.checkin.buffer[-MAX_EXCHANGES:]
