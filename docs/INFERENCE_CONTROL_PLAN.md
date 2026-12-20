@@ -556,7 +556,7 @@ sending the field, `set_model` ignoring `None`, not stripping inline reasoning, 
 model switch clearing the setting, and the Hub dropping the choice each fail a test. The model-switch mutation
 first survived, and the test was strengthened until it failed.
 
-### P10-08 Does reasoning change Core Chat replies? (scoped 2026-12-19, not started; needs P10-07)
+### P10-08 Does reasoning change Core Chat replies? (scoped 2026-12-19, pre-registered 2026-12-20)
 
 Same discipline as P10-01: pre-registered, two models, verdict from mechanical metrics plus a blind human read
 (D-011), never an LLM judge.
@@ -578,6 +578,44 @@ Same discipline as P10-01: pre-registered, two models, verdict from mechanical m
   three-way switch from P10-07 lets anyone choose.
 - **Not in scope:** reasoning for the readers or the recall rewrite, and reasoning budgets or levels, unless
   P10-07 finds a model that needs them.
+
+#### P10-08 pre-registration (written 2026-12-20, before any study call)
+
+Fixed before the first study call. The only probes beforehand are P10-07's, which measured the mechanism
+(the switch reaches both models and is receipted), not reply quality.
+
+- **Question:** does Core Chat give better replies with reasoning on than off? The read is the primary test.
+  Reasoning could improve what a reply says without moving any word count, so the metrics describe the result
+  and do not gate it.
+- **Models:** qwen4:latest and gemma4:12b. Both list `thinking` in Ollama's capabilities, and both reasoned with
+  the switch on and stopped with it off in P10-07.
+- **Arms:** `off` (`think: false`, Core Chat's shipped setting, D-005) and `on` (`think: true`). Everything else is
+  P10-01's harness unchanged: the parent's 20 messages, one composed prompt per message (asserted identical
+  across arms), temperature 0.7 (Core Chat's rested value), no token cap, logprobs off, 3 repeats with seed
+  `sha256(model|message|repeat)` shared by both arms, and first-draft validator verdicts with no retries.
+- **Receipt check:** a row whose receipt does not show `think` sent as its arm stops the run. An `on` row with
+  no reasoning returned is kept and counted (`on_without_reasoning`), since that is what the switch delivered.
+  An `off` row that returns reasoning stops the run.
+- **Metrics:** P10-01's five, on the reply as shipped: `words`, `mattr`, `rejected`, `opener_shared`, `divergence`.
+  Contrast `on − off` per model, paired by message, percentile bootstrap over the 20 messages (2,000 resamples,
+  seed 0), Bonferroni over 5 metrics (99% intervals). A contrast **moves** a metric when its interval excludes zero.
+- **Cost, reported for every model:** median and mean seconds per call, eval tokens (which include reasoning) and
+  reasoning characters, per arm. Cost has no interval and no gate of its own; it goes to Gordon with the read.
+- **Human read (D-011):** 40 blind pairs, one per message per model, `on` vs `off` at repeat 0. Order and A/B side
+  are shuffled with seed 0 and recomputed by the scorer (no key file). The model is hidden. Gordon marks each
+  pair `A`, `B` or `same`: which reply would you rather receive.
+- **Gate:**
+  - **Reasoning helps** only if all three hold: at most half of the 40 pairs are `same`; on the pairs that are
+    not, a two-sided sign test gives p < 0.05 in favour of `on`; and in each model, `on` wins at least as many
+    pairs as `off`. Then Gordon sees the cost and decides whether Core Chat's default becomes on. The decision
+    is recorded either way.
+  - **Reasoning hurts** when the same test favours `off`: D-005's "off" is then confirmed by measurement.
+  - **Anything else is "no noticeable difference":** Core Chat stays off, because reasoning costs time and
+    tokens. P10-07's switch lets anyone choose.
+- **Power, said in advance:** with 40 pairs and few marked `same`, only a large, consistent preference reaches
+  p < 0.05 (for example 27 of 38). A null here means "not a large difference on one-turn replies", not "none".
+- **Not in scope:** multi-turn chats, the readers, Spore patches (a Spore pass/fail arm is a separate study if
+  this one finds anything), and reasoning levels.
 
 ## Deliberately not in Phase 10
 
