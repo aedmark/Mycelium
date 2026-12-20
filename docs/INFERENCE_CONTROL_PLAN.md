@@ -616,6 +616,12 @@ Fixed before the first study call. The only probes beforehand are P10-07's, whic
   p < 0.05 (for example 27 of 38). A null here means "not a large difference on one-turn replies", not "none".
 - **Not in scope:** multi-turn chats, the readers, Spore patches (a Spore pass/fail arm is a separate study if
   this one finds anything), and reasoning levels.
+- **Amendment (2026-12-20, after 103 of 240 calls, before the rest):** the pre-registration did not say what a
+  call that outlasts the Ollama client's 120 s limit counts as. qwen4 with reasoning on, message 17 ("We got the
+  keys to our first house today!!"), repeat 0, did, and the run stopped. Such a call is now kept as what Core
+  Chat would deliver: no reply, counted as a rejected first draft (`timeout`), shown in the blind read as "no
+  reply", and counted in the cost. No other rule changed. The partial mechanical scores of those 103 rows had been printed; the blind file
+  had not been written, and the read decides.
 
 ## Deliberately not in Phase 10
 

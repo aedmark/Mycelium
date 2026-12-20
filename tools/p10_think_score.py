@@ -49,6 +49,7 @@ def cost(rows: list[dict]) -> dict:
             "without_reasoning": sum(1 for r in rs if not r["reasoning_chars"]),
             "leaked": sum(1 for r in rs if r.get("reasoning_leaked")),
             "stopped_at_length": sum(1 for r in rs if r["done_reason"] == "length"),
+            "timed_out": sum(1 for r in rs if r.get("timed_out")),
         }
     return dict(out)
 
@@ -80,8 +81,13 @@ def blind_pairs(rows: list[dict]) -> list[dict]:
     for model, mi in items:
         off, on = (pick[(model, mi, arm)] for arm in ARMS)
         a, b = (off, on) if rng.random() < 0.5 else (on, off)
-        pairs.append({"model": model, "message": a["message"], "a": a["reply"], "b": b["reply"], "a_arm": a["arm"]})
+        pairs.append({"model": model, "message": a["message"], "a": _shown(a), "b": _shown(b), "a_arm": a["arm"]})
     return pairs
+
+
+def _shown(row: dict) -> str:
+    # A timed-out turn is shown as what a person would see: no reply. Both arms can time out, so this hides nothing.
+    return "(no reply: the model timed out)" if row.get("timed_out") else row["reply"]
 
 
 def write_blind(rows: list[dict], path: Path) -> int:

@@ -59,9 +59,13 @@ def run_model(model: str, out: Path, host: str, engine: MyceliumEngine | None = 
                         raise AssertionError(f"arm {arm}: receipt says think sent {result.think_sent!r}")
                     if not think and result.reasoning_chars:
                         raise AssertionError(f"arm off returned {result.reasoning_chars} reasoning characters")
-                    if result.text is None:
+                    timed_out = result.text is None and "timed out" in (result.error or "")
+                    if result.text is None and not timed_out:
                         raise RuntimeError(f"model call failed: {result.error}")
-                    reply, reason = first_draft(engine, result.text, budget)
+                    # Amendment (2026-12-20, before the remaining calls): a call that outlasts the client's 120 s
+                    # limit is what a person would get in Core Chat, a turn with no reply, so it is kept as a
+                    # rejected first draft rather than stopping the study.
+                    reply, reason = ("", "timeout") if timed_out else first_draft(engine, result.text, budget)
                     row = {
                         "model": model,
                         "message_index": mi,
@@ -80,6 +84,7 @@ def run_model(model: str, out: Path, host: str, engine: MyceliumEngine | None = 
                         "done_reason": result.done_reason,
                         "eval_tokens": result.eval_tokens,
                         "seconds": round(time.time() - started, 2),
+                        "timed_out": timed_out,
                     }
                     f.write(json.dumps(row) + "\n")
                     f.flush()

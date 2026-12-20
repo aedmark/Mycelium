@@ -148,3 +148,22 @@ def test_contrast_and_cost_are_per_model():
     words = next(c for c in report["m0"]["contrasts"] if c["metric"] == "words")
     assert words["moves"] and words["mean"] > 0
     assert costs["m0"]["on"]["median_seconds"] == 5.0 and costs["m0"]["off"]["without_reasoning"] == 20
+
+
+def test_a_timeout_is_kept_as_a_turn_with_no_reply(tmp_path, small):
+    class Slow(FakeModel):
+        def generate_detailed(self, prompt, temperature=0.7, *, seed=None, **_):
+            if self.think:
+                return GenerationResult(text=None, backend="ollama", model=self.model, error="timed out",
+                                        think_asked=True, think_sent=True)
+            return super().generate_detailed(prompt, temperature, seed=seed)
+
+    log: list = []
+    clients = {"off": Slow(False, log), "on": Slow(True, log)}
+    out = tmp_path / "r.jsonl"
+    run.run_model("fake:1b", out, "", engine=MyceliumEngine(llm=clients["off"]), clients=clients)
+    on = [r for r in run.load_rows(out) if r["arm"] == "on"]
+    assert on and all(r["timed_out"] and r["rejected"] == "timeout" and r["reply"] == "" for r in on)
+    pairs = score.blind_pairs([dict(r, model="m") for r in run.load_rows(out)])
+    assert any("timed out" in (p["a"] + p["b"]) for p in pairs)
+    assert score.cost(run.load_rows(out))["fake:1b"]["on"]["timed_out"] == len(on)
