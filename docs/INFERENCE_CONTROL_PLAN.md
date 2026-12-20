@@ -622,6 +622,12 @@ Fixed before the first study call. The only probes beforehand are P10-07's, whic
   Chat would deliver: no reply, counted as a rejected first draft (`timeout`), shown in the blind read as "no
   reply", and counted in the cost. No other rule changed. The partial mechanical scores of those 103 rows had been printed; the blind file
   had not been written, and the read decides.
+- **Second amendment (2026-12-20, after all 240 calls, before the blind file was written):** both remaining
+  timeouts (qwen4, message 18: repeat 1 `on` and repeat 2 `off`) came back to back while Gordon's machine had
+  slowed to a crawl. A reasoning-off call that usually takes 4 s also hit the limit, so these measure the machine,
+  not the arm. Each timed-out call is rerun once with the same model, arm, prompt and seed, and the rerun is kept
+  in `tools/p10_think_reruns.jsonl`. **Primary analysis:** reruns replace the timeouts. A rerun that times out
+  again stays "no reply". **Also reported:** the analysis with the timeouts kept, as the first amendment had it.
 
 ## Deliberately not in Phase 10
 

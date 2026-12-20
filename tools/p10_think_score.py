@@ -32,6 +32,16 @@ BLIND_REPEAT = 0
 ARMS = ("off", "on")
 
 
+def apply_reruns(rows: list[dict], reruns: list[dict]) -> list[dict]:
+    """Primary analysis (second amendment): a timed-out row is replaced by its rerun, and nothing else changes."""
+    by_key = {(r["model"], r["message_index"], r["repeat"], r["arm"]): r for r in reruns}
+    out = []
+    for r in rows:
+        key = (r["model"], r["message_index"], r["repeat"], r["arm"])
+        out.append(by_key[key] if r.get("timed_out") and key in by_key else r)
+    return out
+
+
 def cost(rows: list[dict]) -> dict:
     out: dict = defaultdict(dict)
     groups: dict = defaultdict(list)
@@ -164,8 +174,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--blind", type=Path, help="write the blind pairs here")
     parser.add_argument("--answers", type=Path, help="score a filled blind file")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--reruns", type=Path, help="second amendment: replace timed-out rows with their reruns")
     args = parser.parse_args(argv)
     rows = load_rows(args.runs)
+    if args.reruns:
+        rows = apply_reruns(rows, load_rows(args.reruns))
     if args.blind:
         print(f"wrote {write_blind(rows, args.blind)} pairs to {args.blind}")
         return 0

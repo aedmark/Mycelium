@@ -93,16 +93,52 @@ def run_model(model: str, out: Path, host: str, engine: MyceliumEngine | None = 
     return count
 
 
+def rerun_timeouts(out: Path, reruns: Path, host: str) -> int:
+    """Second amendment: call each timed-out row once more, same model, arm, prompt and seed."""
+    rows = [r for r in load_rows(out) if r.get("timed_out")]
+    done = {(r["model"], r["message_index"], r["repeat"], r["arm"]) for r in load_rows(reruns)}
+    with reruns.open("a", encoding="utf-8") as f:
+        for old in rows:
+            key = (old["model"], old["message_index"], old["repeat"], old["arm"])
+            if key in done:
+                continue
+            client = OllamaInterface(model=old["model"], host=host, think=ARMS[old["arm"]])
+            engine = MyceliumEngine(llm=client)
+            prompt, budget = compose_prompt(engine, old["message"])
+            if hashlib.sha256(prompt.encode()).hexdigest()[:16] != old["prompt_sha"]:
+                raise AssertionError(f"rerun prompt differs from the original for {key}")
+            started = time.time()
+            result = call_model(client, prompt, role="p10_08", temperature=TEMPERATURE, seed=old["seed"])
+            if result.think_sent is not ARMS[old["arm"]]:
+                raise AssertionError(f"rerun {key}: receipt says think sent {result.think_sent!r}")
+            timed_out = result.text is None and "timed out" in (result.error or "")
+            if result.text is None and not timed_out:
+                raise RuntimeError(f"model call failed: {result.error}")
+            reply, reason = ("", "timeout") if timed_out else first_draft(engine, result.text, budget)
+            row = dict(old, sent=result.sent, think_sent=result.think_sent, reasoning_chars=result.reasoning_chars,
+                       reasoning_leaked=result.reasoning_leaked, raw=result.text, reply=reply, rejected=reason,
+                       done_reason=result.done_reason, eval_tokens=result.eval_tokens,
+                       seconds=round(time.time() - started, 2), timed_out=timed_out, rerun=True)
+            f.write(json.dumps(row) + "\n")
+            f.flush()
+            print(f"  rerun {key} {row['seconds']:.1f}s reasoned={row['reasoning_chars']} {reason or 'ok'}", flush=True)
+    return len(rows)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("models", nargs="*")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--host", default="http://127.0.0.1:11434")
     parser.add_argument("--gzip", action="store_true", help="compress --out to .jsonl.gz and remove the plain file")
+    parser.add_argument("--rerun-timeouts", type=Path, metavar="RERUNS",
+                        help="second amendment: rerun each timed-out row once, appending to RERUNS")
     args = parser.parse_args(argv)
     os.environ.setdefault("MYCELIUM_LOGPROBS", "0")
     for model in args.models:
         run_model(model, args.out, args.host)
+    if args.rerun_timeouts:
+        rerun_timeouts(args.out, args.rerun_timeouts, args.host)
     if args.gzip:
         target = args.out.with_suffix(args.out.suffix + ".gz")
         with args.out.open("rb") as src, gzip.open(target, "wb", compresslevel=9) as dst:

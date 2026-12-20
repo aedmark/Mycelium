@@ -167,3 +167,13 @@ def test_a_timeout_is_kept_as_a_turn_with_no_reply(tmp_path, small):
     pairs = score.blind_pairs([dict(r, model="m") for r in run.load_rows(out)])
     assert any("timed out" in (p["a"] + p["b"]) for p in pairs)
     assert score.cost(run.load_rows(out))["fake:1b"]["on"]["timed_out"] == len(on)
+
+
+def test_reruns_replace_only_timed_out_rows():
+    rows = _rows(model_count=1, messages=2)
+    rows[0]["timed_out"] = True
+    rows[0]["reply"] = ""
+    rerun = dict(rows[0], timed_out=False, reply="fresh", rerun=True)
+    stray = dict(rows[1], reply="should not replace a row that did not time out", rerun=True)
+    out = score.apply_reruns(rows, [rerun, stray])
+    assert out[0]["reply"] == "fresh" and out[1] is rows[1] and len(out) == len(rows)
