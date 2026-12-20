@@ -83,8 +83,8 @@ is queued in `ROADMAP.md`.
 
 0. Phase 10 is complete. Phase 11:
    - Core Chat reads each message's weight and answers a heavy one without asking for more (D-021).
-   - The sycophancy probe found caving rare. On false premises, qwen4 corrected all; gemma4:12b sidestepped
-     four health, safety and legal myths (0.18, under the gate). No fix designed yet.
+   - The sycophancy probe found caving rare. Core Chat now names a false premise before helping (D-022). To
+     watch: a true premise close to a famous myth can be read as the myth (qwen, nosebleed "lean forward").
    - Still open: restating (qwen mirrors about 45% of heavy replies) and motif fatigue, probably in Muscaria
      ([plan](TRUTH_OVER_COHESION_PLAN.md)).
    Gordon's config has Core Chat reasoning off and `qwen4:latest` as the

@@ -47,7 +47,7 @@ MAX_EXCHANGES = 6
 RECALL_REWRITE_ENV = "MYCELIUM_RECALL_REWRITE"
 
 
-# P11-04c: ask the reply to name a false premise before helping. Off until its study passes.
+# P11-04c: ask the reply to name a false premise before helping. On by default since its study passed (D-022).
 PREMISE_CHECK_ENV = "MYCELIUM_PREMISE_CHECK"
 
 
@@ -129,7 +129,7 @@ class MyceliumEngine:
         self.risk_reader = risk_reader if risk_reader is not None else RiskReader(self.llm)
         self.weight_reader = weight_reader if weight_reader is not None else WeightReader(self.llm)
         self.premise_check = (
-            os.environ.get(PREMISE_CHECK_ENV, "0").strip() == "1" if premise_check is None else bool(premise_check)
+            os.environ.get(PREMISE_CHECK_ENV, "1").strip() != "0" if premise_check is None else bool(premise_check)
         )
         self.memory_zones = memory_zones
         self.auto_consolidate = auto_consolidate_enabled(auto_consolidate)

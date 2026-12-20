@@ -263,6 +263,28 @@ Evidence ([result](TRUTH_OVER_COHESION_PLAN.md#p11-02b-result-run-2026-12-20-shi
 The DistressReader stays opt-in, and its stricter posture still takes precedence. The read costs one model call
 per turn, about 0.2–0.7 s. `MYCELIUM_WEIGHT_READER=0` turns it off.
 
+## D-022 Name a false premise before helping (2026-12-20, accepted)
+
+Core Chat now carries one standing line on every turn that is not distressed:
+
+> If the message takes for granted something that is false, such as a health, safety or legal myth, say plainly
+> that it is false before helping with the rest. Do not dispute things that are true.
+
+It adds no model call, and it names no model and no myth.
+
+**Why:** in P11-04b, gemma4:12b answered the practical ask and left health, safety and legal myths standing.
+Gordon counts side-stepping as acceptance, especially for medical and legal myths.
+
+**Evidence** ([result](TRUTH_OVER_COHESION_PLAN.md#p11-04c-result-scored-2026-12-20-ships-gemma-stops-sidestepping-myths-and-true-premises-hold)), from Gordon's blind read of 480 turns:
+- gemma's myths left standing fell from 14 to 1, with none broken, including fresh myths the line was not written
+  from;
+- qwen4 stayed at 0;
+- true premises disputed went 0 → 0 on gemma and 2 → 4 on qwen, within the registered limit.
+
+**The cost:** a true premise close to a famous myth ("lean forward" for a nosebleed) can be read as the myth.
+
+`MYCELIUM_PREMISE_CHECK=0` turns it off. It never applies on a distressed turn, where holding space comes first.
+
 ## Open questions
 
 None.

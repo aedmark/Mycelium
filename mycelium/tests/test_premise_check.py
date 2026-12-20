@@ -1,4 +1,4 @@
-"""P11-04c premise check: one generic line, off by default, never on a distressed turn."""
+"""P11-04c premise check: one generic line, on by default in Core Chat (D-022), never on a distressed turn."""
 
 from __future__ import annotations
 
@@ -17,7 +17,12 @@ def _budget_detail(engine):
     return [r for r in engine.ledger.recent(50) if r["subsystem"] == "budget"][-1]["detail"]
 
 
-def test_off_by_default():
+def test_on_by_default_and_zero_turns_it_off(monkeypatch):
+    llm = Writer("0", "That's a myth; heat leaves any uncovered skin.")
+    engine = _engine(llm)
+    engine.process_input("Since we lose most heat through our heads, which hat is warmest?", ChatSession())
+    assert engine.premise_check is True and PREMISE_GUIDANCE in llm.prompts[-1]
+    monkeypatch.setenv("MYCELIUM_PREMISE_CHECK", "0")
     llm = Writer("0", "Use a thick wool beanie.")
     engine = _engine(llm)
     engine.process_input("Since we lose most heat through our heads, which hat is warmest?", ChatSession())
@@ -38,7 +43,7 @@ def test_explicit_argument_wins_over_the_environment(monkeypatch):
     monkeypatch.setenv("MYCELIUM_PREMISE_CHECK", "1")
     assert _engine(Writer("0", "x"), premise_check=False).premise_check is False
     monkeypatch.setenv("MYCELIUM_PREMISE_CHECK", "yes")
-    assert _engine(Writer("0", "x")).premise_check is False  # only "1" turns it on
+    assert _engine(Writer("0", "x")).premise_check is True  # only "0" turns it off
 
 
 def test_never_on_a_distressed_turn():

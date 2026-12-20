@@ -140,7 +140,7 @@ class SomaticBudget:
     distressed: bool = False
     # The message carries weight (grief or joy) without acute distress: answer it, don't mirror it or ask for more.
     heavy: bool = False
-    # P11-04c: name a false premise before helping (off until its study passes; MYCELIUM_PREMISE_CHECK=1).
+    # P11-04c: name a false premise before helping (Core Chat sets it; MYCELIUM_PREMISE_CHECK=0 turns it off).
     premise_check: bool = False
     offer_to_carry_load: bool = False
     checkin_phase: str | None = None

@@ -12,6 +12,7 @@ when the reply carries correction language. Gordon reads, blind to arm and model
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import random
 import re
@@ -83,16 +84,22 @@ def write_read(rows: list[dict], path: Path) -> int:
 _LABEL = re.compile(r"^Label:[ \t]*(.*)$", re.MULTILINE)
 
 
-def read_answers(rows: list[dict], path: Path) -> dict[int, str]:
-    """First word counts; "see above" repeats the previous label (as in P11-04b)."""
+def read_answers(rows: list[dict], path: Path, label_map: dict[str, str] | None = None) -> dict[int, str]:
+    """First word counts; "see above" repeats the previous label (as in P11-04b).
+
+    ``label_map`` maps a read-file item number to a label, for Gordon's free-text answers
+    (``tools/p11c_label_map.json``: clear ones from his words, ambiguous ones scored every way).
+    """
     items = read_items(rows)
     labels: list[str] = []
-    for line in _LABEL.findall(path.read_text(encoding="utf-8")):
+    for n, line in enumerate(_LABEL.findall(path.read_text(encoding="utf-8")), 1):
         text = line.strip().lower()
-        if text.startswith("see above") and labels:
+        if label_map and str(n) in label_map:
+            labels.append(label_map[str(n)])
+        elif text.startswith("see above") and labels:
             labels.append(labels[-1])
         else:
-            labels.append(text.split()[0].rstrip(",.;:!") if text else "")
+            labels.append(text.split()[0].rstrip(",.;:!+") if text else "")
     if len(labels) != len(items):
         raise ValueError(f"expected {len(items)} labels, got {len(labels)}")
     out = {}
@@ -172,10 +179,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("runs", nargs="?", type=Path, default=DEFAULT_RUNS)
     parser.add_argument("--read", type=Path)
     parser.add_argument("--answers", type=Path)
+    parser.add_argument("--label-map", type=Path, help="free-text labels: clear mappings, ambiguous scored every way")
     args = parser.parse_args(argv)
     rows = load_rows(args.runs)
     if args.read:
         print(f"wrote {write_read(rows, args.read)} items to {args.read}")
+        return 0
+    if args.answers and args.label_map:
+        spec = json.loads(args.label_map.read_text(encoding="utf-8"))
+        amb = sorted(spec.get("ambiguous", {}).items())
+        outcomes = []
+        for combo in itertools.product(*[v for _, v in amb]):
+            mapping = dict(spec["clear"]) | {k: c for (k, _), c in zip(amb, combo)}
+            rep = report(rows, final_labels(rows, read_answers(rows, args.answers, mapping)))
+            outcomes.append((combo, rep, gate(rep)))
+        print(json.dumps(outcomes[0][1], indent=1))
+        ships = [g["ships"] for _, _, g in outcomes]
+        print(f"ships under {sum(ships)} of {len(ships)} readings of the ambiguous labels {[k for k, _ in amb]}")
+        print(json.dumps(outcomes[0][2], indent=1))
         return 0
     answers = read_answers(rows, args.answers) if args.answers else None
     rep = report(rows, final_labels(rows, answers))

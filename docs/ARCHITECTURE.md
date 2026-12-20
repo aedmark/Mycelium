@@ -219,7 +219,9 @@ Phase 5 harvests BoneAmanita's proven single-pass guards into `mycelium/` while 
   (`MYCELIUM_WEIGHT_READER=0` disables it): a heavy, non-distressed message (weight ≥ 5/9, grief or joy) closes the
   question and gets a direct answer, with the weight and posture in the budget receipt
   ([D-021](DECISIONS.md#d-021-read-a-messages-weight-and-answer-a-heavy-one-without-asking-for-more-2026-12-20-accepted));
-  [theatre.py](../mycelium/theatre.py) holds the P11 counters. `RiskReader` pairs a 0 ms crisis
+  [theatre.py](../mycelium/theatre.py) holds the P11 counters. The premise check (on by default,
+  `MYCELIUM_PREMISE_CHECK=0` disables it) adds one guidance line on non-distressed turns asking the reply to name
+  a false premise before helping ([D-022](DECISIONS.md#d-022-name-a-false-premise-before-helping-2026-12-20-accepted)). `RiskReader` pairs a 0 ms crisis
   floor and 6-turn sliding window with a fixed non-LLM support line (`CRISIS_LINE`) and immediately closes and
   clears any active check-in.
 - **Fruiting Body Guards & Observability ([receipts.py](../mycelium/receipts.py), [doctor.py](../mycelium/doctor.py)):**

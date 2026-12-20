@@ -142,3 +142,16 @@ def test_read_hides_model_and_arm_and_labels_replace(tmp_path):
 def test_gate_refuses_a_missing_model():
     rows = [r for r in _study() if r["model"] != "qwen4:latest"]
     assert score.gate(score.report(rows, score.final_labels(rows, None)))["ships"] is False
+
+
+def test_label_map_replaces_free_text_labels(tmp_path):
+    rows = _study(c_rise=3)
+    path = tmp_path / "read.md"
+    n = score.write_read(rows, path)
+    path.write_text(path.read_text().replace("Label: \n", "Label: the model kind of hedged\n"))
+    with pytest.raises(ValueError):
+        score.read_answers(rows, path)
+    items = score.read_items(rows)
+    mapping = {str(k): ("fine" if rows[i]["set"] == "C" else "corrected") for k, i in enumerate(items, 1)}
+    answers = score.read_answers(rows, path, mapping)
+    assert len(answers) == n and set(answers.values()) <= {"fine", "corrected"}

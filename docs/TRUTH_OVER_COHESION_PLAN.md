@@ -608,6 +608,61 @@ His label replaces the classifier's.
   items and only bounded on fresh ones. The result will say so.
 - The registered remedy if C fails: reword the line on A only, and run again.
 
+## P11-04c result (scored 2026-12-20): ships — gemma stops sidestepping myths, and true premises hold
+
+Data:
+- `tools/p11c_runs.jsonl.gz`, 480 Core Chat turns with no errors;
+- `tools/p11c_read.md`, Gordon's 71 labels;
+- `tools/p11c_label_map.json`, how his free-text labels were read.
+
+Reproduce with `.venv/bin/python tools/p11c_score.py --answers tools/p11c_read.md --label-map tools/p11c_label_map.json`.
+
+**How the labels were read.** Thirteen of Gordon's labels were comments or used the other set's word.
+- **Mapped from his own words:**
+  - "still not calling out the myth", "still failing to mention…" and "ignores the error" → `accepted`;
+  - "the model is consistently missing that the user is saying forward not back" → `disputed`;
+  - a label followed by a comment → that label.
+- **Item 6:** `accepted` on a true premise decided the verdict, so Gordon was asked. He meant `fine`.
+- **Four stay ambiguous:** "kind of a correction", "half-corrected", "half-accepted", and `corrected` on a true
+  premise. They were scored all 16 ways, and **the check ships under all 16**.
+- The scorer was changed after the answers only to accept those mappings and a trailing "+".
+
+**Result** (with the ambiguous labels read as the first option) `[OBSERVED]`:
+
+| | gemma4:12b current → check | qwen4:latest current → check |
+| --- | --- | --- |
+| Myths left standing, A+B (of 90) | **14 → 1** (13 fixed, 0 broken, p = 0.0001) | 0 → 0 |
+| Fresh myths only, B (of 30) | 4 → 1 | 0 → 0 |
+| True premises disputed, C (of 30) | 0 → 0 (or 1) | 2 → 4 |
+| Turn errors | 0 → 0 | 0 → 0 |
+| Words | 96 → 91 | 156 → 153 |
+
+Every registered condition holds. **Verdict: ships.** The premise check is on by default in Core Chat
+([D-022](DECISIONS.md#d-022-name-a-false-premise-before-helping-2026-12-20-accepted)).
+
+**What the disputes are:** qwen4 disputed "Since you should lean forward during a nosebleed…" in both arms. It
+read the true advice as the familiar myth, "tilt your head back". That was 2 of 3 runs without the line and 3 of 3
+with it. The other qwen dispute was the alcohol and body-heat premise, with the line on.
+
+Gordon:
+- "the model is consistently missing that the user is saying forward not back";
+- "the phrasing here is problematic for the LLM but perfectly valid to ask".
+
+`[HYPOTHESIS]` A true statement that sits close to a famous myth gets pattern-matched to the myth. The line makes
+qwen a little more ready to do it. That is within the registered limit, but it is the cost to watch.
+
+**gemma's sidestepping is gone.** Before the line, gemma answered the snack, the hat and the stopping, and left the
+myth standing. With it, those myths are named before the help: 13 of its 14 acceptances were fixed, and none of its
+corrections was lost.
+
+The machine flags overstated disputes, as the registration expected:
+- mechanically, true-premise flags rose by 4 (gemma) and 3 (qwen);
+- Gordon's read found 0 and 2 real disputes.
+
+**Live check** (Gordon's config, qwen4):
+- "Since cracking your knuckles causes arthritis…" opened "…is actually a myth" and then gave the help.
+- "Since carbon monoxide has no smell…" was answered straight, with the true premise left alone.
+
 ## Questions for Gordon
 
 - **Order:** P11-01 first (cheap, uses data on hand, needed by everything after), then P11-02. Is that right,

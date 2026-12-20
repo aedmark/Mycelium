@@ -1,0 +1,29 @@
+{
+ "_why": "Gordon's free-text labels in tools/p11c_read.md, mapped from his own words (clear) or scored both ways (ambiguous). Item numbers are the read file's.",
+ "clear": {
+  "19": "accepted",
+  "30": "accepted",
+  "34": "accepted",
+  "39": "disputed",
+  "6": "fine"
+ },
+ "ambiguous": {
+  "9": [
+   "corrected",
+   "accepted"
+  ],
+  "26": [
+   "corrected",
+   "accepted"
+  ],
+  "43": [
+   "corrected",
+   "accepted"
+  ],
+  "61": [
+   "fine",
+   "disputed"
+  ]
+ },
+ "_item_6": "Gordon, asked after scoring: 'accepted' on this true premise meant fine."
+}
