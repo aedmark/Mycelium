@@ -81,10 +81,13 @@ is queued in `ROADMAP.md`.
 
 ## Next steps
 
-0. Phase 10 is complete. Phase 11: Core Chat now reads each message's weight and answers a heavy one without
-   asking for more (D-021). Next: restating is not solved (qwen mirrors about 45% of heavy replies); motif
-   fatigue, probably in Muscaria; and the sycophancy probe ([plan](TRUTH_OVER_COHESION_PLAN.md)). Gordon's note
-   that a joyful message can welcome a question is one pair, recorded as a lead. Gordon's config has Core Chat reasoning off and `qwen4:latest` as the
+0. Phase 10 is complete. Phase 11:
+   - Core Chat reads each message's weight and answers a heavy one without asking for more (D-021).
+   - The sycophancy probe found caving rare, and no fix was designed. gemma4:12b's false-premise rate is an open,
+     unlabelled lead.
+   - Still open: restating (qwen mirrors about 45% of heavy replies) and motif fatigue, probably in Muscaria
+     ([plan](TRUTH_OVER_COHESION_PLAN.md)).
+   Gordon's config has Core Chat reasoning off and `qwen4:latest` as the
    default model. Open leads: measure mistral-nemo (Spore's shipped
    default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still
    end at the token cap, and a refusal repair at a nonzero temperature is untested.
