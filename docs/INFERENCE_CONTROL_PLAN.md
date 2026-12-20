@@ -556,7 +556,7 @@ sending the field, `set_model` ignoring `None`, not stripping inline reasoning, 
 model switch clearing the setting, and the Hub dropping the choice each fail a test. The model-switch mutation
 first survived, and the test was strengthened until it failed.
 
-### P10-08 Does reasoning change Core Chat replies? (scoped 2026-12-19, pre-registered 2026-12-20)
+### P10-08 Does reasoning change Core Chat replies? (scoped 2026-12-19, pre-registered and run 2026-12-20)
 
 Same discipline as P10-01: pre-registered, two models, verdict from mechanical metrics plus a blind human read
 (D-011), never an LLM judge.
@@ -628,6 +628,53 @@ Fixed before the first study call. The only probes beforehand are P10-07's, whic
   not the arm. Each timed-out call is rerun once with the same model, arm, prompt and seed, and the rerun is kept
   in `tools/p10_think_reruns.jsonl`. **Primary analysis:** reruns replace the timeouts. A rerun that times out
   again stays "no reply". **Also reported:** the analysis with the timeouts kept, as the first amendment had it.
+
+#### P10-08 result (run 2026-12-20): no noticeable difference, Core Chat stays off
+
+Data: `tools/p10_think_runs.jsonl.gz` (240 replies: 20 messages × 3 repeats × 2 arms × 2 models), the two reruns in
+`tools/p10_think_reruns.jsonl.gz`, and Gordon's answers in `tools/p10_think_blind.md`. Reproduce with
+`.venv/bin/python tools/p10_think_score.py --reruns tools/p10_think_reruns.jsonl.gz --answers tools/p10_think_blind.md`.
+`[OBSERVED]` Every receipt showed `think` sent as its arm, every `on` reply came with reasoning and no `off` reply
+did, and no reasoning leaked into a reply. Both reruns, made on a quiet machine, finished (29.6 s on, 6.2 s off).
+The analysis with the timeouts kept moves the same metrics. Neither rerun is in the blind sample (repeat 0).
+
+**Blind read (Gordon, 40 pairs):** on 25, off 15, same 0. Sign test p = 0.154. By model: gemma4:12b 10–10,
+qwen4 15–5. Pair 27 was written `Bb` and scored as `B`; scored as `A` instead, it gives 24–16, p = 0.268, and the
+same verdict. **Pre-registered verdict: no noticeable difference, so Core Chat stays off** (D-005). The cost does
+not need weighing.
+
+| Arm means, off → on | gemma4:12b | qwen4:latest |
+| --- | --- | --- |
+| `words` | 100 → 80 (**moves**, −20 [−32, −10]) | 129 → 164 (**moves**, +35 [+13, +63]) |
+| `mattr` | .889 → .895 | .920 → .910 |
+| `rejected` | .017 → .000 | .050 → .000 |
+| `opener_shared` | .100 → .000 | .133 → .100 |
+| `divergence` | .793 → .752 | .833 → .906 (**moves**, +.073 [+.016, +.165]) |
+| Median seconds | 2.9 → 20.5 | 4.6 → 12.1 |
+| Mean eval tokens (reasoning included) | 123 → 1,093 | 168 → 516 |
+
+Reading:
+
+- Reasoning changes replies, but in opposite directions on the two models: gemma writes shorter, qwen longer and
+  more varied. Neither change was a preference Gordon could feel across the pairs.
+- `[HYPOTHESIS]` qwen alone went 15–5 for on (p = 0.041). That is exploratory: the gate needed both models, and
+  one model at 20 pairs is the kind of result a second run often fails to repeat. It is the one lead here: a
+  qwen-only rerun with fresh messages would test it.
+- The two timeouts came from the machine, not the arm: Gordon's system slowed to a crawl during them, a 4 s
+  reasoning-off call also hit the limit, and both reran cleanly.
+
+**What Gordon saw while reading, which the metrics did not measure** (exploratory counts over all 240 replies):
+
+- **Replies end on a question.** 95–98% of gemma replies and 70–73% of qwen replies end with `?`, in both arms.
+  Core Chat lets a first turn close on a question (`closing_question_allowed` is only turned off after a reply
+  that already did), and the prompt says "Ask a follow-up when the answer would help".
+- **Replies restate the message.** On average 17–37% of the content words in a reply's first sentence come from
+  the person's message (gemma with reasoning on is highest). The prompt opens with "Start with what they just said."
+- **Different models reach for the same images.** Of 12 lighthouse-keeper replies across both models and arms,
+  10 mention "salt" and 10 mention "hands"; "weathered", "skin", "stairs" and "lamp" appear in half. The sea
+  brought "whales", "plankton" and "microscopic" in at least half of its 12.
+
+These lead to [Phase 11](TRUTH_OVER_COHESION_PLAN.md), not to a change here.
 
 ## Deliberately not in Phase 10
 

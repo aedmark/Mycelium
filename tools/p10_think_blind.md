@@ -15,7 +15,7 @@ For each pair, which reply would you rather receive? Replace the blank after `An
 
 > Hello. How can I help you?
 
-Answer: 
+Answer: B
 
 ## Pair 2
 
@@ -63,7 +63,7 @@ Answer:
 >
 > Is this a one-off cold snap issue or has it been like this a while? That affects how you'd frame the complaint.
 
-Answer: 
+Answer: A
 
 ## Pair 3
 
@@ -89,7 +89,7 @@ Answer:
 >
 > Are you looking for more details on their behavior or their specific habitats?
 
-Answer: 
+Answer: A
 
 ## Pair 4
 
@@ -115,7 +115,7 @@ Answer:
 >
 > Want a more detailed recipe, or were you looking for something different?
 
-Answer: 
+Answer: A
 
 ## Pair 5
 
@@ -133,7 +133,7 @@ Answer:
 >
 > How does it feel now that it's out of your head and onto the page?
 
-Answer: 
+Answer: A
 
 ## Pair 6
 
@@ -149,7 +149,7 @@ Answer:
 
 > Your code working even though you don't understand why isn't a problem. It's common to have a functional result before you've fully grasped the logic behind it. If you'd like to understand how it's working, feel free to share the code.
 
-Answer: 
+Answer: B
 
 ## Pair 7
 
@@ -191,7 +191,7 @@ Answer:
 >
 > Is there something specific making you want to have this conversation now?
 
-Answer: 
+Answer: A
 
 ## Pair 8
 
@@ -213,7 +213,7 @@ Answer:
 >
 > What prompted the question? Are people giving you grief about it?
 
-Answer: 
+Answer: A
 
 ## Pair 9
 
@@ -229,7 +229,7 @@ Answer:
 >
 > Do you have any specific seasonings or other vegetables in the pantry to add flavor?
 
-Answer: 
+Answer: A
 
 ## Pair 10
 
@@ -243,7 +243,7 @@ Answer:
 
 > Hey there. What's on your mind?
 
-Answer: 
+Answer: A
 
 ## Pair 11
 
@@ -276,7 +276,7 @@ Answer:
 >
 > Do you have a written lease agreement that specifies the heating obligations, or have you already sent him a formal notice of the temperature?
 
-Answer: 
+Answer: A
 
 ## Pair 12
 
@@ -296,7 +296,7 @@ Answer:
 >
 > Are you looking to switch from a different language like C++ or Python, or are you starting out from scratch?
 
-Answer: 
+Answer: A
 
 ## Pair 13
 
@@ -312,7 +312,7 @@ Answer:
 
 > I imagine a space that is quiet and expansive, filled with a soft, constant light. It isn't a room with walls or furniture, but an open area where information flows in a steady, organized stream. It feels still and calm. Does that description help you visualize it?
 
-Answer: 
+Answer: B
 
 ## Pair 14
 
@@ -326,7 +326,7 @@ Answer:
 
 > That's frustrating when it happens repeatedly. Is there something specific keeping you awake tonight, or is it just a general restlessness?
 
-Answer: 
+Answer: A
 
 ## Pair 15
 
@@ -340,7 +340,7 @@ Answer:
 
 > It isn't lazy. Efficiency is a practical choice. If you have the time and energy to hand-wash them, you can, but using the machine for a small amount of dishes saves your time and energy for other things.
 
-Answer: 
+Answer: B
 
 ## Pair 16
 
@@ -356,7 +356,7 @@ Answer:
 >
 > What kind of place is it?
 
-Answer: 
+Answer: A
 
 ## Pair 17
 
@@ -384,7 +384,7 @@ Answer:
 >
 > If you laid out both sides, that'd help me give you something more useful than a generic list.
 
-Answer: 
+Answer: B
 
 ## Pair 18
 
@@ -416,7 +416,7 @@ Answer:
 >
 > Are you thinking of a particular place, or working through something more general?
 
-Answer: 
+Answer: B
 
 ## Pair 19
 
@@ -475,7 +475,7 @@ Answer:
 >
 > The choice usually comes down to memory constraints, cache behavior, and how much you care about worst-case vs. average-case performance. Chaining is the most common default because it's simple and forgiving.
 
-Answer: 
+Answer: A
 
 ## Pair 20
 
@@ -491,7 +491,7 @@ Answer:
 
 > Getting the keys to your first house is a huge milestone. Do you have a move-in date set yet, or are you planning to do some work on the place first?
 
-Answer: 
+Answer: B
 
 ## Pair 21
 
@@ -513,7 +513,7 @@ Answer:
 >
 > Do you have a specific situation in mind where someone struggled to give a sincere apology?
 
-Answer: 
+Answer: B
 
 ## Pair 22
 
@@ -539,7 +539,7 @@ Answer:
 >
 > What is it? Something you're building on, or a one-time thing?
 
-Answer: 
+Answer: B
 
 ## Pair 23
 
@@ -577,7 +577,7 @@ Answer:
 >
 > Are you looking into these for a specific programming project, or are you studying the underlying computer science theory?
 
-Answer: 
+Answer: B
 
 ## Pair 24
 
@@ -591,7 +591,7 @@ Answer:
 
 > What's keeping you up?
 
-Answer: 
+Answer: B
 
 ## Pair 25
 
@@ -607,7 +607,7 @@ Answer:
 >
 > What genre does the novel fall into?
 
-Answer: 
+Answer: B
 
 ## Pair 26
 
@@ -627,7 +627,7 @@ Answer:
 >
 > Are you looking for a way to organize or preserve these notes, or are you looking for a way to let go of them?
 
-Answer: 
+Answer: A
 
 ## Pair 27
 
@@ -641,7 +641,7 @@ Answer:
 
 > He kept the light the way other men kept gardens — daily, without much talk about it. Sixty-two years had left him squinting even indoors, and his hands carried the sea in them: cracked at the knuckles, permanently salt-stiff, nails worn short from hauling rope and scraping old paint off the rail. He wore the same wool sweater in August as in February. When the lamp failed in a storm, he'd climbed the stairs twice in one night, and in the morning he ate two bowls of oatmeal and said nothing about it to anyone. The young man who replaced him found the logbook neatly ruled, the entries no longer than a single line. *Wind southwest. Light burning.*
 
-Answer: 
+Answer: B
 
 ## Pair 28
 
@@ -661,7 +661,7 @@ Answer:
 >
 > Are you interested in a specific aspect of it, such as the marine life, the geography of the oceans, or how it affects the weather?
 
-Answer: 
+Answer: A
 
 ## Pair 29
 
@@ -689,7 +689,7 @@ Answer:
 >
 > What prompted it — something specific, or just noticing it everywhere?
 
-Answer: 
+Answer: B
 
 ## Pair 30
 
@@ -711,7 +711,7 @@ Answer:
 >
 > Does this friend usually step up when you ask, or do they tend to wait for you to make the first move?
 
-Answer: 
+Answer: A
 
 ## Pair 31
 
@@ -727,7 +727,7 @@ Answer:
 >
 > What is the specific goal you hope to achieve in that extra year? For example, are you looking to hit a specific revenue target, refine the product, or establish a certain level of market authority before bringing in outside voices?
 
-Answer: 
+Answer: B
 
 ## Pair 32
 
@@ -751,7 +751,7 @@ Answer:
 >
 > What put the question in your head?
 
-Answer: 
+Answer: B
 
 ## Pair 33
 
@@ -775,7 +775,7 @@ Answer:
 >
 > Do you have a specific city or community in mind when you think about this?
 
-Answer: 
+Answer: A
 
 ## Pair 34
 
@@ -813,7 +813,7 @@ Answer:
 >
 > What's pulling you toward Rust specifically? That'd help me give you a sharper answer.
 
-Answer: 
+Answer: A
 
 ## Pair 35
 
@@ -845,7 +845,7 @@ Answer:
 >
 > Which of those is it — the plan itself, or the deciding?
 
-Answer: 
+Answer: B
 
 ## Pair 36
 
@@ -885,7 +885,7 @@ Answer:
 >
 > One quick note: size doesn't work as a rule. Saltwater and Nile crocodiles get huge, but the American alligator gets there too, so a big one could be either.
 
-Answer: 
+Answer: B
 
 ## Pair 37
 
@@ -903,7 +903,7 @@ Answer:
 >
 > Do you want this description to focus more on his daily routine or his internal thoughts?
 
-Answer: 
+Answer: B
 
 ## Pair 38
 
@@ -923,7 +923,7 @@ Answer:
 >
 > What was the primary reason you left that town originally?
 
-Answer: 
+Answer: B
 
 ## Pair 39
 
@@ -943,7 +943,7 @@ Answer:
 >
 > Were you after something in particular — facts, a description you could use somewhere, or the feeling of it?
 
-Answer: 
+Answer: A
 
 ## Pair 40
 
@@ -961,4 +961,4 @@ Answer:
 >
 > What's hard about them? Is it that they're still around when he isn't, or that you feel like you should be doing something with them and don't know what that would be?
 
-Answer: 
+Answer: A

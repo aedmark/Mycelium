@@ -81,9 +81,10 @@ is queued in `ROADMAP.md`.
 
 ## Next steps
 
-0. Phase 10: the reasoning switch is built (D-020). Next is P10-08 (does reasoning change Core Chat replies), on qwen4 and
-   gemma4:12b; write its pre-registration before any run. Gordon's config now has Core Chat reasoning off and `qwen4:latest` as the default model. Earlier milestones are
-   closed, built, or cut. Open leads: measure mistral-nemo (Spore's shipped
+0. Phase 10 is complete: the reasoning study found no noticeable difference, so Core Chat stays off. Phase 11
+   (truth over cohesion, from Gordon's read and VSL) is scoped in
+   [its plan](TRUTH_OVER_COHESION_PLAN.md); P11-01 is next unless Gordon reorders it. Gordon's config has Core
+   Chat reasoning off and `qwen4:latest` as the default model. Open leads: measure mistral-nemo (Spore's shipped
    default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still
    end at the token cap, and a refusal repair at a nonzero temperature is untested.
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
