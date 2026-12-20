@@ -81,9 +81,9 @@ is queued in `ROADMAP.md`.
 
 ## Next steps
 
-0. Phase 10 is complete. Phase 11 (truth over cohesion) has its theatre counters and baseline. The baseline found
-   theatre heaviest on heavy messages, but the engine barely notices weight: its word read misses grief, and its
-   model reader is off by default. So the next step reads weight first, then cuts the theatre
+0. Phase 10 is complete. Phase 11: the weight read works (20/20 heavy, 0/20 light on both models) but is
+   opt-in. The heavy posture failed its gate, because the no-mirror rule rejected plain condolences and
+   congratulations. Next is a question-only posture, after Gordon says whether "I'm so sorry." counts as theatre
    ([plan](TRUTH_OVER_COHESION_PLAN.md)). Gordon's config has Core Chat reasoning off and `qwen4:latest` as the
    default model. Open leads: measure mistral-nemo (Spore's shipped
    default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still

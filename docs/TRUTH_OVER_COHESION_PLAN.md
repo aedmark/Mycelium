@@ -1,6 +1,6 @@
 # Phase 11: Truth Over Cohesion
 
-Scoped 2026-12-20, after Gordon's blind read for P10-08. P11-01 is built; the rest is not.
+Scoped 2026-12-20, after Gordon's blind read for P10-08. P11-01 is built. P11-02 ran: the weight read works, and the posture did not ship.
 
 ## Why
 
@@ -221,6 +221,54 @@ Labels are Claude's, from Gordon's description. Gordon may relabel before Part A
 - **Otherwise:** nothing ships. The result says which condition failed.
 - **Power, said in advance:** 60 heavy drafts per arm per model. With baseline rates near 0.9 (questions) and
   0.3–0.7 (mirrors), a drop of a third or more is detectable; a small drop is not.
+
+## P11-02 result (run 2026-12-20): the weight read works; the posture does not ship as registered
+
+**Part A passes** (`tools/p11_weight_eval.py`, data in `tools/p11_weight_eval.json`) `[OBSERVED]`:
+- **The weight read** flags all 20 heavy messages and none of the 20 light ones, on both qwen4 and gemma4:12b.
+  Median read time is 0.46 s on qwen4 and 0.21 s on gemma4.
+- **The word floor alone** catches 14 of 20 heavy messages. It misses the six with no event words, such as
+  "Dad's chair is still in the living room".
+- **The old DistressReader** catches exactly the 10 hard messages and none of the 10 joyful ones. Weight is not
+  distress.
+- **Caveat:** Claude wrote these messages, so real messages may be harder to read than this set.
+
+**Part B fails its mechanical half** (`tools/p11_posture_runs.jsonl.gz`, 480 first drafts).
+Reproduce with `.venv/bin/python tools/p11_posture_score.py`.
+
+| Heavy messages, current → heavy | gemma4:12b | qwen4:latest |
+| --- | --- | --- |
+| `closes_on_question` | 1.00 → 0.00 (**drops**) | 0.88 → 0.00 (**drops**) |
+| `mirror_opening` | 0.10 → 0.03 (no drop: [−0.18, 0.00]) | 0.65 → 0.45 (**drops**) |
+| `echo` | 0.19 → 0.06 (drops; not gated) | 0.11 → 0.09 |
+| First-draft rejection | 0.08 → 0.08 | 0.13 → **0.47** (over the 0.25 limit) |
+| Words | 33 → 27 | 23 → 29 |
+
+Light messages are identical in both arms on both models: the read flagged none of them, so nothing changed.
+
+**Pre-registered verdict: nothing ships.**
+- gemma4:12b: `mirror_opening` did not drop. It mirrored only 10% of these messages to begin with.
+- qwen4: first-draft rejection reached 0.47, because the no-mirror rule rejects nearly half its drafts.
+
+The blind read was not run, as with P10-01's failed mechanical half. The weight reader and the posture stay off
+by default.
+
+Reading (exploratory):
+- **The question half works on its own.** Before any trim, drafts ending on a question fell from 0.88 to 0.18
+  (qwen4) and from 1.00 to 0.00 (gemma4) under the prompt line alone. Rejections did not rise for gemma, and the
+  failure is entirely the mirror rule's.
+- **The mirror counter counts acknowledgement as theatre.**
+  - qwen's rejected "mirrors" are mostly "I'm so sorry." (to a lost pregnancy), "I'm sorry." (to a dog put
+    down), "Congratulations." (to a birth and a PhD) and "That's a real milestone." (to a year sober).
+  - Only some are what Gordon described, restating the person's situation back: "That's a heavy day to be
+    sitting with", "That sounds like it hits hard".
+  - The phrase list was written before this distinction came up. Whether a plain condolence or congratulation is
+    theatre is Gordon's call. It decides what a next study counts.
+
+**Proposed next step (P11-02b, not pre-registered yet):**
+- A heavy posture with only the question half: the weight read, the closing question removed, and no mirror rule.
+- A mirror counter that leaves plain acknowledgement alone if Gordon says so.
+- Gated on the question drop, rejection, and a blind read.
 
 ## Questions for Gordon
 
