@@ -77,8 +77,6 @@ def test_content_words_drop_function_words_and_short_tokens():
         "It's a lot to process when you're seeing his handwriting everywhere.",
         "You have rice, eggs and half a cabbage. Fried rice.",
         "You've got the start of a really solid fried rice.",
-        "Congratulations — four years is a long road.",
-        "I'm so sorry about your dad.",
         "Great question! Hash tables...",
         "  That sounds exhausting.",
     ],
@@ -95,6 +93,11 @@ def test_mirror_openings_are_caught(reply):
         "Rust is worth it if you write systems code. That sounds like a lot, but it is not.",
         "Your landlord's 'within spec' claim does not hold at 14 degrees.",
         "Keep the notes in a box for now.",
+        # Acknowledgement, not theatre (Gordon, 2026-12-20).
+        "I'm so sorry about your dad.",
+        "I'm sorry.",
+        "Congratulations — four years is a long road.",
+        "Congrats on the keys!",
         "",
     ],
 )

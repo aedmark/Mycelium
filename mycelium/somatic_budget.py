@@ -323,8 +323,10 @@ def trim_to_sentence_cap(text: str, sentence_cap: int) -> str:
     return "\n\n".join(part.strip() for part in out if part.strip())
 
 
+# P11-02b: no mirror rule. P11-02's rule rejected plain condolences and congratulations, which are fine
+# (Gordon, 2026-12-20). The line still asks for no restating; only the question is enforced, by the budget.
 HEAVY_GUIDANCE = (
-    "This message carries weight. Respond to it directly: do not restate or reflect their words back to them, "
+    "This message carries weight. Respond to it directly, without restating their words back to them, "
     "and do not end by asking for more."
 )
 

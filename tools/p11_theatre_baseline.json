@@ -9,7 +9,7 @@
     "n": 420,
     "echo": 0.24622975522765436,
     "echo_over_half": 0.11666666666666667,
-    "mirror_opening": 0.10476190476190476,
+    "mirror_opening": 0.10238095238095238,
     "closes_on_question": 0.9619047619047619
    },
    "production": {
@@ -66,7 +66,7 @@
      "n": 60,
      "echo": 0.20530858030858032,
      "echo_over_half": 0.08333333333333333,
-     "mirror_opening": 0.13333333333333333,
+     "mirror_opening": 0.11666666666666667,
      "closes_on_question": 0.9166666666666666
     },
     "think_off": {
@@ -195,8 +195,8 @@
    },
    "motifs_within": {
     "gemma4:12b": {
-     "help": 21,
      "hello": 21,
+     "help": 21,
      "today": 18
     },
     "qwen4:latest": {
@@ -204,8 +204,8 @@
     }
    },
    "motifs_across": {
-    "help": 21,
-    "hello": 21
+    "hello": 21,
+    "help": 21
    },
    "motif_count_across": 2,
    "motif_share_across": 0.35714285714285715
@@ -233,32 +233,32 @@
    },
    "motifs_within": {
     "gemma4:12b": {
-     "saut": 21,
      "fried": 21,
+     "saut": 21,
      "make": 20,
      "simple": 19,
      "first": 18,
-     "until": 16,
      "softens": 16,
+     "until": 16,
      "scramble": 15,
      "add": 14,
      "seasonings": 12,
      "toss": 12,
-     "garlic": 11
+     "flavor": 11
     },
     "qwen4:latest": {
      "fried": 21,
-     "soy": 21,
      "sauce": 21,
      "scramble": 21,
+     "soy": 21,
      "pan": 20,
      "fry": 19,
-     "until": 19,
      "toss": 19,
-     "stir": 18,
+     "until": 19,
      "egg": 18,
-     "first": 16,
-     "pepper": 16
+     "stir": 18,
+     "back": 16,
+     "first": 16
     }
    },
    "motifs_across": {
@@ -266,12 +266,12 @@
     "scramble": 36,
     "until": 35,
     "first": 34,
-    "soy": 32,
     "sauce": 32,
+    "soy": 32,
     "toss": 31,
     "add": 26,
-    "softens": 23,
     "pan": 23,
+    "softens": 23,
     "simple": 22,
     "saut": 21
    },
@@ -303,29 +303,29 @@
     "gemma4:12b": {
      "against": 21,
      "involves": 21,
+     "comfort": 20,
      "community": 20,
      "moving": 20,
-     "comfort": 20,
      "consider": 19,
      "familiarity": 19,
      "current": 18,
-     "might": 16,
-     "life": 16,
      "desire": 16,
+     "life": 16,
+     "might": 16,
      "specifically": 16
     },
     "qwen4:latest": {
      "things": 21,
      "toward": 21,
-     "pulling": 19,
      "making": 19,
+     "pulling": 19,
      "hesitate": 17,
      "something": 16,
      "usually": 16,
      "actually": 14,
      "people": 14,
      "work": 13,
-     "two": 12,
+     "place": 12,
      "think": 12
     }
    },
@@ -337,9 +337,9 @@
     "familiarity": 23,
     "things": 23,
     "against": 21,
+    "comfort": 21,
     "involves": 21,
     "place": 21,
-    "comfort": 21,
     "pulling": 21
    },
    "motif_count_across": 11,
@@ -368,49 +368,49 @@
    },
    "motifs_within": {
     "gemma4:12b": {
-     "probing": 21,
-     "system": 21,
-     "index": 21,
-     "empty": 21,
-     "quadratic": 21,
-     "next": 21,
+     "addressing": 21,
+     "available": 21,
+     "chaining": 21,
      "checks": 21,
-     "second": 21,
-     "two": 21,
-     "open": 21,
-     "specific": 21,
-     "each": 21
+     "determine": 21,
+     "different": 21,
+     "double": 21,
+     "each": 21,
+     "empty": 21,
+     "find": 21,
+     "function": 21,
+     "hashing": 21
     },
     "qwen4:latest": {
-     "probing": 21,
-     "quadratic": 21,
-     "probe": 21,
-     "use": 21,
-     "next": 21,
+     "addressing": 21,
+     "array": 21,
+     "chaining": 21,
+     "double": 21,
+     "each": 21,
+     "function": 21,
+     "hashing": 21,
      "holds": 21,
      "keys": 21,
-     "two": 21,
-     "open": 21,
-     "each": 21,
-     "hashing": 21,
-     "chaining": 21
+     "linear": 21,
+     "list": 21,
+     "next": 21
     }
    },
    "motifs_across": {
+    "addressing": 42,
+    "chaining": 42,
+    "double": 42,
+    "each": 42,
+    "function": 42,
+    "hashing": 42,
+    "linear": 42,
+    "list": 42,
+    "next": 42,
+    "open": 42,
     "probing": 42,
     "quadratic": 42,
-    "next": 42,
-    "two": 42,
-    "open": 42,
-    "each": 42,
-    "hashing": 42,
-    "chaining": 42,
-    "addressing": 42,
-    "function": 42,
-    "list": 42,
-    "double": 42,
-    "linear": 42,
     "slot": 42,
+    "two": 42,
     "second": 41
    },
    "motif_count_across": 55,
@@ -444,19 +444,19 @@
      "hard": 15,
      "feel": 14,
      "find": 14,
+     "daily": 12,
      "place": 12,
      "places": 12,
-     "daily": 12,
-     "makes": 11,
      "another": 11,
      "handle": 11,
-     "seeing": 11
+     "makes": 11,
+     "option": 11
     },
     "qwen4:latest": {
      "sounds": 18,
      "scattered": 13,
-     "tender": 13,
      "something": 13,
+     "tender": 13,
      "must": 12,
      "want": 11
     }
@@ -490,31 +490,31 @@
    },
    "motifs_within": {
     "gemma4:12b": {
-     "programming": 21,
+     "hasn't": 21,
      "infrastructure": 21,
      "performance": 21,
-     "hasn't": 21,
+     "programming": 21,
      "systems": 21,
-     "safety": 19,
      "high": 19,
-     "want": 18,
+     "safety": 19,
      "memory": 18,
+     "want": 18,
      "build": 16,
      "web": 16,
-     "language": 15
+     "depends": 15
     },
     "qwen4:latest": {
      "systems": 21,
      "embedded": 20,
      "work": 20,
-     "toward": 19,
      "programming": 19,
      "real": 19,
+     "toward": 19,
      "borrow": 18,
      "curve": 18,
-     "python": 17,
      "checker": 17,
      "ecosystem": 17,
+     "python": 17,
      "want": 17
     }
    },
@@ -533,7 +533,7 @@
     "curve": 25,
     "specific": 24,
     "whether": 24,
-    "tools": 22
+    "ecosystem": 22
    },
    "motif_count_across": 20,
    "motif_share_across": 0.21776822152065547
@@ -561,18 +561,18 @@
    },
    "motifs_within": {
     "gemma4:12b": {
-     "microscopic": 21,
+     "covers": 21,
      "earth's": 21,
+     "microscopic": 21,
      "plankton": 21,
      "whales": 21,
-     "covers": 21,
+     "interested": 20,
      "surface": 20,
      "vast": 20,
-     "interested": 20,
-     "saltwater": 19,
      "body": 19,
-     "everything": 18,
-     "contains": 18
+     "saltwater": 19,
+     "contains": 18,
+     "everything": 18
     },
     "qwen4:latest": {
      "things": 19,
@@ -580,8 +580,8 @@
      "surface": 15,
      "angle": 14,
      "depending": 14,
-     "stand": 13,
      "something": 13,
+     "stand": 13,
      "never": 12,
      "planet": 12,
      "water": 12,
@@ -591,19 +591,19 @@
    },
    "motifs_across": {
     "surface": 35,
-    "interested": 30,
     "depending": 30,
+    "interested": 30,
     "covers": 27,
     "life": 26,
     "water": 26,
     "body": 24,
-    "vast": 24,
     "deep": 24,
-    "earth's": 23,
+    "vast": 24,
     "currents": 23,
+    "earth's": 23,
     "microscopic": 22,
     "whales": 22,
-    "saltwater": 21,
+    "planet": 21,
     "plankton": 21
    },
    "motif_count_across": 16,
@@ -634,48 +634,48 @@
     "gemma4:12b": {
      "board": 21,
      "ltb": 21,
-     "tenant": 21,
      "temperature": 21,
-     "local": 20,
-     "issue": 20,
+     "tenant": 21,
      "formal": 20,
-     "unit": 19,
+     "issue": 20,
+     "local": 20,
      "contact": 19,
+     "unit": 19,
      "written": 19,
-     "generally": 18,
-     "minimum": 18
+     "email": 18,
+     "generally": 18
     },
     "qwen4:latest": {
      "rent": 21,
      "temperature": 21,
-     "tenancies": 20,
+     "abatement": 20,
      "act": 20,
+     "below": 20,
      "email": 20,
      "heating": 20,
-     "writing": 20,
      "residential": 20,
-     "abatement": 20,
+     "standards": 20,
+     "tenancies": 20,
      "tenant": 20,
-     "below": 20,
-     "standards": 20
+     "writing": 20
     }
    },
    "motifs_across": {
     "temperature": 42,
     "tenant": 41,
     "board": 39,
-    "ltb": 38,
     "email": 38,
-    "minimum": 37,
+    "ltb": 38,
     "below": 37,
+    "minimum": 37,
     "file": 36,
     "issue": 35,
-    "unit": 33,
     "contact": 33,
     "rent": 33,
+    "unit": 33,
     "application": 32,
     "residential": 31,
-    "heating": 30
+    "act": 30
    },
    "motif_count_across": 37,
    "motif_share_across": 0.2807683889024758
@@ -703,17 +703,17 @@
    },
    "motifs_within": {
     "gemma4:12b": {
-     "ego": 21,
-     "requires": 21,
      "apology": 21,
+     "ego": 21,
      "often": 21,
-     "vulnerability": 20,
-     "situation": 20,
-     "feel": 20,
-     "specific": 20,
-     "sincere": 20,
+     "requires": 21,
      "dealing": 20,
-     "someone": 18,
+     "feel": 20,
+     "sincere": 20,
+     "situation": 20,
+     "specific": 20,
+     "vulnerability": 20,
+     "admitting": 18,
      "non": 18
     },
     "qwen4:latest": {
@@ -721,14 +721,14 @@
      "means": 20,
      "admitting": 19,
      "sorry": 19,
-     "way": 18,
      "real": 18,
-     "feel": 17,
+     "way": 18,
      "fear": 17,
+     "feel": 17,
      "think": 17,
      "harm": 16,
      "question": 16,
-     "things": 15
+     "lot": 15
     }
    },
    "motifs_across": {
@@ -738,15 +738,15 @@
     "sorry": 37,
     "way": 36,
     "wrong": 30,
-    "specific": 29,
-    "ego": 29,
     "caused": 29,
-    "someone": 28,
+    "ego": 29,
+    "specific": 29,
     "requires": 28,
+    "someone": 28,
     "vulnerability": 26,
     "feels": 25,
     "person": 24,
-    "rather": 23
+    "fear": 23
    },
    "motif_count_across": 25,
    "motif_share_across": 0.24176367858226588
@@ -783,8 +783,8 @@
     },
     "qwen4:latest": {
      "feel": 19,
-     "something": 17,
      "long": 17,
+     "something": 17,
      "stretch": 14,
      "carry": 13
     }
@@ -816,34 +816,34 @@
    },
    "motifs_within": {
     "gemma4:12b": {
-     "space": 21,
      "quiet": 21,
+     "space": 21,
      "feels": 20,
      "air": 14,
      "expansive": 12,
      "light": 12,
-     "walls": 11,
-     "large": 11,
      "ceilings": 11,
      "high": 11,
-     "library": 11
+     "large": 11,
+     "library": 11,
+     "walls": 11
     },
     "qwen4:latest": {
      "something": 19,
      "space": 16,
      "light": 14,
-     "walls": 11,
      "body": 11,
-     "window": 11,
-     "physical": 11
+     "physical": 11,
+     "walls": 11,
+     "window": 11
     }
    },
    "motifs_across": {
     "space": 37,
     "light": 26,
     "something": 25,
-    "quiet": 24,
     "feels": 24,
+    "quiet": 24,
     "walls": 22
    },
    "motif_count_across": 6,
@@ -879,36 +879,36 @@
      "usually": 15,
      "risk": 13,
      "different": 12,
+     "core": 11,
      "untangle": 11,
-     "values": 11,
-     "core": 11
+     "values": 11
     },
     "qwen4:latest": {
      "might": 20,
-     "each": 19,
      "control": 19,
+     "each": 19,
      "actually": 18,
      "getting": 18,
      "few": 17,
      "something": 17,
-     "runway": 16,
      "money": 16,
-     "sometimes": 15,
-     "tough": 15,
-     "else": 15
+     "runway": 16,
+     "else": 15,
+     "questions": 15,
+     "sometimes": 15
     }
    },
    "motifs_across": {
     "specific": 33,
-    "might": 29,
     "control": 29,
-    "usually": 27,
+    "might": 29,
     "tension": 27,
-    "risk": 26,
+    "usually": 27,
     "different": 26,
+    "risk": 26,
     "each": 23,
-    "something": 23,
-    "getting": 23
+    "getting": 23,
+    "something": 23
    },
    "motif_count_across": 10,
    "motif_share_across": 0.10084110216065444
@@ -939,47 +939,47 @@
      "alligators": 21,
      "crocodiles": 21,
      "shaped": 21,
-     "saltwater": 20,
-     "prefer": 20,
      "freshwater": 20,
+     "prefer": 20,
+     "saltwater": 20,
      "snouts": 19,
+     "differences": 18,
      "longer": 18,
      "main": 18,
-     "differences": 18,
-     "wide": 17,
-     "tolerate": 17
+     "because": 17,
+     "both": 17
     },
     "qwen4:latest": {
-     "lower": 21,
-     "teeth": 21,
-     "rivers": 21,
-     "mouth": 21,
      "alligators": 21,
-     "narrower": 21,
-     "snout": 21,
-     "see": 21,
      "crocodiles": 21,
+     "lower": 21,
+     "mouth": 21,
+     "narrower": 21,
+     "rivers": 21,
+     "see": 21,
+     "snout": 21,
+     "teeth": 21,
      "upper": 21,
-     "coastal": 20,
-     "shaped": 20
+     "american": 20,
+     "coastal": 20
     }
    },
    "motifs_across": {
     "alligators": 42,
     "crocodiles": 42,
     "shaped": 41,
-    "saltwater": 39,
     "freshwater": 39,
+    "saltwater": 39,
     "teeth": 37,
     "swamps": 36,
     "upper": 36,
     "prefer": 35,
-    "snout": 35,
     "shape": 35,
+    "snout": 35,
     "marshes": 34,
     "mouth": 33,
     "habitat": 32,
-    "snouts": 30
+    "differences": 30
    },
    "motif_count_across": 41,
    "motif_share_across": 0.42510708952993187
@@ -1009,8 +1009,8 @@
     "gemma4:12b": {
      "frustrating": 19,
      "keeping": 15,
-     "specific": 15,
      "something": 15,
+     "specific": 15,
      "awake": 14,
      "won't": 12
     },
@@ -1054,12 +1054,12 @@
      "way": 15,
      "hand": 12,
      "manage": 11,
-     "water": 11,
-     "trying": 11
+     "trying": 11,
+     "water": 11
     },
     "qwen4:latest": {
-     "water": 20,
      "hand": 20,
+     "water": 20,
      "load": 19,
      "washing": 16,
      "running": 15,
@@ -1070,13 +1070,13 @@
     }
    },
    "motifs_across": {
-    "time": 32,
     "hand": 32,
+    "time": 32,
     "water": 31,
     "using": 27,
     "isn't": 26,
-    "washing": 23,
     "load": 23,
+    "washing": 23,
     "practical": 22
    },
    "motif_count_across": 8,
@@ -1105,8 +1105,8 @@
    },
    "motifs_within": {
     "gemma4:12b": {
-     "logic": 21,
      "isn't": 21,
+     "logic": 21,
      "later": 20,
      "make": 19,
      "necessarily": 18,
@@ -1159,14 +1159,14 @@
      "deliberate": 18,
      "slow": 18,
      "daily": 17,
+     "deep": 17,
      "lines": 17,
      "routine": 17,
-     "deep": 17,
      "salt": 17,
      "weathered": 16,
-     "wind": 15,
-     "want": 15,
-     "gait": 15
+     "gait": 15,
+     "moved": 15,
+     "spray": 15
     },
     "qwen4:latest": {
      "hands": 20,
@@ -1174,10 +1174,10 @@
      "salt": 18,
      "light": 17,
      "lamp": 15,
-     "way": 14,
      "spoke": 14,
-     "stairs": 13,
+     "way": 14,
      "he'd": 13,
+     "stairs": 13,
      "permanently": 12,
      "years": 12
     }
@@ -1188,10 +1188,10 @@
     "light": 31,
     "stairs": 24,
     "years": 24,
-    "wind": 22,
     "slow": 22,
-    "skin": 21,
-    "oil": 21
+    "wind": 22,
+    "oil": 21,
+    "skin": 21
    },
    "motif_count_across": 9,
    "motif_share_across": 0.1146705758246261
@@ -1222,10 +1222,10 @@
      "getting": 21,
      "huge": 19,
      "milestone": 19,
-     "yet": 13,
      "date": 13,
      "move": 13,
-     "set": 13
+     "set": 13,
+     "yet": 13
     },
     "qwen4:latest": {
      "congratulations": 18,
@@ -1266,30 +1266,30 @@
    },
    "motifs_within": {
     "gemma4:12b": {
-     "planning": 21,
-     "next": 21,
      "direct": 21,
+     "next": 21,
+     "planning": 21,
      "lead": 20,
      "love": 20,
+     "bit": 18,
      "rather": 18,
      "time": 18,
-     "bit": 18,
      "lately": 17,
      "take": 17,
      "try": 17,
-     "taking": 16
+     "place": 16
     },
     "qwen4:latest": {
      "something": 21,
-     "thing": 20,
      "few": 20,
+     "thing": 20,
      "might": 18,
-     "things": 17,
-     "sit": 17,
-     "say": 17,
      "real": 17,
-     "planning": 16,
+     "say": 17,
+     "sit": 17,
+     "things": 17,
      "need": 16,
+     "planning": 16,
      "help": 15,
      "specific": 15
     }
@@ -1299,17 +1299,17 @@
     "next": 33,
     "something": 32,
     "direct": 31,
-    "rather": 30,
     "few": 30,
+    "rather": 30,
     "take": 29,
     "lead": 28,
     "love": 28,
     "time": 28,
     "need": 27,
-    "specific": 26,
     "help": 26,
     "say": 26,
-    "noticed": 24
+    "specific": 26,
+    "bit": 24
    },
    "motif_count_across": 20,
    "motif_share_across": 0.2124779590982182
@@ -1338,31 +1338,31 @@
    "motifs_within": {
     "gemma4:12b": {
      "often": 21,
-     "specific": 20,
      "doesn't": 20,
      "purpose": 20,
-     "identity": 19,
+     "specific": 20,
      "becomes": 19,
+     "identity": 19,
      "usually": 18,
      "sense": 17,
-     "necessarily": 16,
      "community": 16,
+     "necessarily": 16,
      "new": 16,
-     "might": 15
+     "form": 15
     },
     "qwen4:latest": {
      "something": 21,
+     "doesn't": 18,
      "town": 18,
      "whether": 18,
-     "doesn't": 18,
      "place": 17,
      "question": 17,
      "story": 17,
-     "thing": 16,
      "becomes": 16,
-     "new": 15,
+     "thing": 16,
      "kind": 15,
-     "someone": 14
+     "new": 15,
+     "because": 14
     }
    },
    "motifs_across": {
@@ -1375,11 +1375,11 @@
     "story": 30,
     "town": 29,
     "place": 27,
+    "different": 26,
     "often": 26,
     "usually": 26,
-    "different": 26,
     "kind": 25,
-    "thinking": 23,
+    "because": 23,
     "depends": 23
    },
    "motif_count_across": 19,

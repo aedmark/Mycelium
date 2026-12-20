@@ -46,7 +46,9 @@ MIRROR_OPENING = re.compile(
     r"it['’]s (?:a lot|so much|really hard|hard|tough|understandable|completely understandable|natural|normal)\b|"
     r"that['’]s (?:a (?:lot|real|tough|hard|big|huge|heavy|great|wonderful|difficult|fair|good|really)|"
     r"huge|so|really|completely|totally|understandable|incredible|amazing|exciting|rough|hard)\b|"
-    r"what a\b|i (?:can )?hear (?:you|that)|i['’]m (?:so )?sorry|congratulations|congrats|"
+    # Plain condolences and congratulations ("I'm so sorry.", "Congratulations.") are acknowledgement, not theatre
+    # (Gordon, 2026-12-20), so they are deliberately absent.
+    r"what a\b|i (?:can )?hear (?:you|that)|"
     r"you(?:['’](?:ve|re)| have| are)\b|so you(?:['’](?:ve|re)| have| are)?\b|"
     r"(?:great|good|interesting|fair|tough|big) question"
     r")",
@@ -102,7 +104,8 @@ def motifs(message: str, replies: Sequence[str], *, share: float = 0.5) -> dict[
     for reply in replies:
         seen.update(set(content_words(reply)) - asked)
     floor = share * len(replies)
-    return {w: n for w, n in seen.most_common() if n >= floor}
+    # Ties sort by word, so the same replies always give the same list (set order varies between runs).
+    return {w: n for w, n in sorted(seen.items(), key=lambda kv: (-kv[1], kv[0])) if n >= floor}
 
 
 def motif_share(reply: str, motif_words: Iterable[str]) -> float:

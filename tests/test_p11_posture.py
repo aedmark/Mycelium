@@ -49,9 +49,9 @@ def test_arms_differ_only_in_the_weight_read(tmp_path, small):
     cur, hv = llm.calls[0], llm.calls[1]
     assert cur["seed"] == hv["seed"] and cur["temperature"] == hv["temperature"] == 0.7
     assert HEAVY_GUIDANCE not in cur["prompt"] and HEAVY_GUIDANCE in hv["prompt"]
-    # Under heavy, the mirror opening is a rejected first draft and the trailing question is trimmed.
+    # Under heavy, the trailing question is trimmed; since P11-02b a mirror opening is not a rejection.
     hv_row = next(r for r in heavy_rows if r["arm"] == "heavy")
-    assert hv_row["rejected"] == "mirror_opening" and not hv_row["reply"].endswith("?")
+    assert hv_row["rejected"] is None and not hv_row["reply"].endswith("?")
     cur_row = next(r for r in heavy_rows if r["arm"] == "current")
     assert cur_row["rejected"] is None and cur_row["reply"].endswith("?")
     before = len(llm.calls)

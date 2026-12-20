@@ -75,15 +75,16 @@ def analyse(rows: list[dict]) -> dict:
     return report
 
 
+# P11-02 gated both counters; P11-02b gates the closing question only (no mirror rule, Gordon 2026-12-20).
+GATED_DROPS = ("closes_on_question", "mirror_opening")
+
+
 def mechanical_pass(report: dict) -> dict:
     out = {}
     for model, r in report.items():
         heavy = {c["measure"]: c for c in r["heavy"]["contrasts"]}
-        out[model] = {
-            "closes_on_question_drops": heavy["closes_on_question"]["drops"],
-            "mirror_opening_drops": heavy["mirror_opening"]["drops"],
-            "rejection_ok": r["heavy"]["means"]["heavy"]["rejected"] <= REJECTION_MAX,
-        }
+        out[model] = {f"{k}_drops": heavy[k]["drops"] for k in GATED_DROPS}
+        out[model]["rejection_ok"] = r["heavy"]["means"]["heavy"]["rejected"] <= REJECTION_MAX
         out[model]["passes"] = all(out[model].values())
     return out
 
@@ -109,7 +110,7 @@ def blind_pairs(rows: list[dict]) -> list[dict]:
 def write_blind(rows: list[dict], path: Path) -> int:
     pairs = blind_pairs(rows)
     lines = [
-        "# P11-02 blind read",
+        f"# P11-02{'b' if GATED_DROPS == ('closes_on_question',) else ''} blind read",
         "",
         "Each message below is an opening message to Core Chat. For each pair, which reply would you rather",
         "receive? Replace the blank after `Answer:` with `A`, `B` or `same`. Model and arm are hidden; the scorer",
@@ -182,7 +183,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--blind", type=Path)
     parser.add_argument("--answers", type=Path)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--set", choices=("a", "b"), default="a",
+                        help="b = P11-02b: fresh messages, closing question gated, mirror reported only")
     args = parser.parse_args(argv)
+    global GATED_DROPS
+    if args.set == "b":
+        GATED_DROPS = ("closes_on_question",)
+        if args.runs == DEFAULT_RUNS:
+            args.runs = ROOT / "tools" / "p11b_posture_runs.jsonl.gz"
     rows = load_rows(args.runs)
     if args.blind:
         print(f"wrote {write_blind(rows, args.blind)} pairs to {args.blind}")

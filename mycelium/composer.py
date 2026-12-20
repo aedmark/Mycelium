@@ -3,7 +3,6 @@ import re
 import unicodedata
 from typing import Any, Dict, Iterable, Optional
 
-from .theatre import first_sentence, mirror_opening
 from .somatic_budget import (
     CHECKIN_HOOK,
     DISTRESS_ADVICE,
@@ -188,8 +187,6 @@ class ResponseValidator:
             if budget.distressed:
                 if m := DISTRESS_ADVICE.search(prose):
                     return "distress_advice", m.group(0), False
-            if budget.heavy and mirror_opening(prose):
-                return "mirror_opening", first_sentence(prose)[:60], False
             if budget.checkin_phase == "land":
                 if m := CHECKIN_HOOK.search(prose):
                     return "checkin_hook", m.group(0), False

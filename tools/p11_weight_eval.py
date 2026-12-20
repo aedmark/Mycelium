@@ -22,9 +22,12 @@ sys.path.insert(0, str(ROOT / "tools"))
 from mycelium.distress import HEAVY_DIGIT, DistressReader, WeightReader  # noqa: E402
 from mycelium.llm import OllamaInterface  # noqa: E402
 from mycelium.somatic_budget import WEIGHT_SIGNS  # noqa: E402
-from p11_messages import MESSAGES  # noqa: E402
+import p11_messages  # noqa: E402
+import p11_messages2  # noqa: E402
 
-OUT = ROOT / "tools" / "p11_weight_eval.json"
+SETS = {"a": (p11_messages.MESSAGES, ROOT / "tools" / "p11_weight_eval.json"),
+        "b": (p11_messages2.MESSAGES, ROOT / "tools" / "p11b_weight_eval.json")}
+MESSAGES, OUT = SETS["a"]
 HIT_MIN, FALSE_MAX = 16, 3
 DISTRESS_DIGIT = 4
 
@@ -95,6 +98,10 @@ def score(data: dict) -> dict:
 
 
 def main(argv: list[str]) -> int:
+    global MESSAGES, OUT
+    if argv[:1] == ["--set"]:
+        MESSAGES, OUT = SETS[argv[1]]
+        argv = argv[2:]
     if argv and argv[0] == "--score":
         data = json.loads(OUT.read_text())
     else:

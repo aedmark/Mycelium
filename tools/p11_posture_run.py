@@ -34,10 +34,15 @@ from mycelium.generation import call_model  # noqa: E402
 from mycelium.llm import OllamaInterface  # noqa: E402
 from mycelium.somatic_budget import compute_budget  # noqa: E402
 from p10_temp_run import first_draft, load_rows, seed_for  # noqa: E402
-from p11_messages import MESSAGES  # noqa: E402
+import p11_messages  # noqa: E402
+import p11_messages2  # noqa: E402
 
-DEFAULT_OUT = ROOT / "tools" / "p11_posture_runs.jsonl"
-READS = ROOT / "tools" / "p11_weight_eval.json"
+# P11-02 ran set "a"; P11-02b runs the fresh set "b" with the question-only posture.
+SETS = {
+    "a": (p11_messages.MESSAGES, ROOT / "tools" / "p11_weight_eval.json", ROOT / "tools" / "p11_posture_runs.jsonl"),
+    "b": (p11_messages2.MESSAGES, ROOT / "tools" / "p11b_weight_eval.json", ROOT / "tools" / "p11b_posture_runs.jsonl"),
+}
+MESSAGES, READS, DEFAULT_OUT = SETS["a"]
 ARMS = ("current", "heavy")
 REPEATS = 3
 TEMPERATURE = 0.7
@@ -112,7 +117,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--host", default="http://127.0.0.1:11434")
     parser.add_argument("--gzip", action="store_true")
+    parser.add_argument("--set", choices=sorted(SETS), default="a")
     args = parser.parse_args(argv)
+    global MESSAGES, READS
+    MESSAGES, READS, default_out = SETS[args.set]
+    if args.out == DEFAULT_OUT:
+        args.out = default_out
     os.environ.setdefault("MYCELIUM_LOGPROBS", "0")
     for model in args.models:
         run_model(model, args.out, args.host)

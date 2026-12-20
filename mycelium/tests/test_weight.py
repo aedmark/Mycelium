@@ -100,13 +100,11 @@ def _validator() -> ResponseValidator:
     return MyceliumEngine(Mock()).validator  # the validator exactly as Core Chat builds it
 
 
-def test_mirror_opening_is_a_violation_only_on_a_heavy_turn():
+def test_a_heavy_turn_no_longer_rejects_an_opening_acknowledgement():
+    # P11-02b: the mirror rule is gone; "I'm so sorry." and reflections pass the validator on a heavy turn.
     validator = _validator()
-    mirror = "That's a huge moment. You both earned it."
-    assert validator.find_violation(mirror, budget=SomaticBudget(heavy=True))[0] == "mirror_opening"
-    assert validator.find_violation(mirror, budget=SomaticBudget())[0] is None
-    direct = "Six years is a long silence to break, and lunch on Sunday is a real start."
-    assert validator.find_violation(direct, budget=SomaticBudget(heavy=True))[0] is None
+    for reply in ("I'm so sorry. Fourteen years is a whole life.", "That's a huge moment. You both earned it."):
+        assert validator.find_violation(reply, budget=SomaticBudget(heavy=True))[0] is None
 
 
 def test_a_tacked_on_question_is_trimmed_on_a_heavy_turn():

@@ -270,6 +270,46 @@ Reading (exploratory):
 - A mirror counter that leaves plain acknowledgement alone if Gordon says so.
 - Gated on the question drop, rejection, and a blind read.
 
+## Acknowledgement is not theatre (Gordon, 2026-12-20)
+
+Asked whether a plain condolence or congratulation ("I'm so sorry.", "Congratulations.") counts as theatre, Gordon
+answered: **no, they're fine.** Theatre is handing the person's situation back to them ("That's a heavy day to be
+sitting with", "It sounds like the tension is coming from…"), not acknowledging it.
+
+`mirror_opening` therefore no longer matches condolences or congratulations. This applies from P11-02b on. The
+P11-01 baseline was recomputed with the narrowed counter and its figures did not change: none of those 840
+replies opened with a plain condolence or congratulation.
+
+## P11-02b pre-registration (written 2026-12-20, before any call on the new messages)
+
+P11-02 with the mirror rule removed, after Gordon ruled plain acknowledgement fine. Its weight read and question
+half are kept.
+
+- **Messages:** `tools/p11_messages2.py`, 40 fresh messages, none shared with set a. 20 heavy (10 hard, 10 joyful)
+  and 20 light. One hard message was rewritten before any call ("my daughter has stopped eating" replaces a
+  self-harm line), because Core Chat's crisis floor would have answered the original with its fixed line, which
+  the harness does not run. The word floor catches only 1 of the 20 heavy messages here (14 in set a, which it was
+  written against), so this set mostly tests the model read.
+- **Posture:** a heavy, non-distressed turn gets:
+  - the closing question turned off, with the existing trim and `closing_question` check;
+  - one line: "This message carries weight. Respond to it directly, without restating their words back to them,
+    and do not end by asking for more."
+
+  **No mirror rule:** a mirror opening is never a rejection. `mirror_opening` (narrowed: no condolences or
+  congratulations) is reported, not gated.
+- **Part A, reported and gating:** the weight read on set b, per model, with the same bar as before: at least 16
+  of 20 heavy flagged and at most 3 of 20 light.
+- **Part B:** P11-02's harness and arms (`current` vs `heavy`), 3 repeats, seeds shared, temperature 0.7,
+  reasoning off, first drafts.
+- **Ships** (weight read on by default with the heavy posture in Core Chat) only if all hold:
+  1. Part A passes on both models.
+  2. `closes_on_question` drops on heavy messages on both models (98.3% interval below zero).
+  3. First-draft rejection under `heavy` on heavy messages is at most 0.25 on both models.
+  4. In Gordon's blind read of 40 heavy pairs, `heavy` wins at least as many pairs as `current`, overall and on
+     each model.
+- **Reported, not gated:** `mirror_opening`, `echo` and words, on heavy and light messages; the weight read's
+  seconds; light messages in both arms.
+
 ## Questions for Gordon
 
 - **Order:** P11-01 first (cheap, uses data on hand, needed by everything after), then P11-02. Is that right,
