@@ -245,6 +245,24 @@ sent. Defaults are unchanged: Core Chat is off (D-005) and the other apps keep t
 measures whether reasoning helps. Levels such as `"low"` are not offered. llama-server keeps its unverified
 `enable_thinking` mapping ([P10-07 result](INFERENCE_CONTROL_PLAN.md#p10-07-result-run-2026-12-19-the-switch-is-honest-on-every-installed-model)).
 
+## D-021 Read a message's weight and answer a heavy one without asking for more (2026-12-20, accepted)
+
+Core Chat now reads every message's emotional weight. A `WeightReader` model call asks how weighty the message is
+for the person, 0–9, counting grief, fear, exhaustion and big joy or relief; a word floor backs it up for explicit
+life events. At 5 or more, a turn that is not already distressed takes the heavy posture:
+- no closing question (the existing trim and check enforce it);
+- one line asking for a direct answer, without restating the person's words.
+
+Plain condolences and congratulations are acknowledgement, not theatre (Gordon), so there is no mirror rule.
+
+Evidence ([result](TRUTH_OVER_COHESION_PLAN.md#p11-02b-result-run-2026-12-20-ships-heavy-messages-get-an-answer-not-a-question)):
+- The read flagged 19–20 of 20 heavy and 0 of 20 light messages on two fresh sets and both models.
+- Questions on heavy messages fell from 0.98–1.00 to 0.00–0.08, with rejections within limit.
+- Gordon's blind read preferred the posture 28 to 8 (p = 0.001).
+
+The DistressReader stays opt-in, and its stricter posture still takes precedence. The read costs one model call
+per turn, about 0.2–0.7 s. `MYCELIUM_WEIGHT_READER=0` turns it off.
+
 ## Open questions
 
 None.

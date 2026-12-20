@@ -81,10 +81,10 @@ is queued in `ROADMAP.md`.
 
 ## Next steps
 
-0. Phase 10 is complete. Phase 11: the weight read works (20/20 heavy, 0/20 light on both models) but is
-   opt-in. The heavy posture failed its gate, because the no-mirror rule rejected plain condolences and
-   congratulations. Next is a question-only posture, after Gordon says whether "I'm so sorry." counts as theatre
-   ([plan](TRUTH_OVER_COHESION_PLAN.md)). Gordon's config has Core Chat reasoning off and `qwen4:latest` as the
+0. Phase 10 is complete. Phase 11: Core Chat now reads each message's weight and answers a heavy one without
+   asking for more (D-021). Next: restating is not solved (qwen mirrors about 45% of heavy replies); motif
+   fatigue, probably in Muscaria; and the sycophancy probe ([plan](TRUTH_OVER_COHESION_PLAN.md)). Gordon's note
+   that a joyful message can welcome a question is one pair, recorded as a lead. Gordon's config has Core Chat reasoning off and `qwen4:latest` as the
    default model. Open leads: measure mistral-nemo (Spore's shipped
    default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still
    end at the token cap, and a refusal repair at a nonzero temperature is untested.

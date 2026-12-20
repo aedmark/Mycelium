@@ -1,6 +1,6 @@
 # Phase 11: Truth Over Cohesion
 
-Scoped 2026-12-20, after Gordon's blind read for P10-08. P11-01 is built. P11-02 ran: the weight read works, and the posture did not ship.
+Scoped 2026-12-20, after Gordon's blind read for P10-08. P11-01 is built. P11-02 ran: the weight read worked, and the posture did not ship. P11-02b shipped the question-only posture.
 
 ## Why
 
@@ -309,6 +309,61 @@ half are kept.
      each model.
 - **Reported, not gated:** `mirror_opening`, `echo` and words, on heavy and light messages; the weight read's
   seconds; light messages in both arms.
+
+## P11-02b result (run 2026-12-20): ships — heavy messages get an answer, not a question
+
+Data:
+- `tools/p11b_weight_eval.json`, the weight read on set b.
+- `tools/p11b_posture_runs.jsonl.gz`, 480 first drafts.
+- `tools/p11b_posture_blind.md`, Gordon's answers.
+
+Reproduce with `.venv/bin/python tools/p11_posture_score.py --set b --answers tools/p11b_posture_blind.md`.
+
+**Part A passes on fresh messages** `[OBSERVED]`:
+- gemma4:12b flags 20 of 20 heavy and 0 of 20 light. qwen4 flags 19 of 20 heavy and 0 light; it missed "Our house
+  burned down last night."
+- The word floor catches only 1 of these 20, so the model read carries it.
+- Median read time is 0.21 s (gemma4) and 0.65 s (qwen4).
+
+**Part B, mechanical half passes:**
+
+| Heavy messages, current → heavy | gemma4:12b | qwen4:latest |
+| --- | --- | --- |
+| `closes_on_question` | 1.00 → 0.00 (**drops**) | 0.98 → 0.08 (**drops**) |
+| First-draft rejection | 0.02 → 0.00 | 0.17 → 0.20 (limit 0.25) |
+| `mirror_opening` (reported) | 0.08 → 0.05 | 0.48 → 0.43 |
+| `echo` (reported) | 0.16 → 0.08 | 0.11 → 0.11 |
+| Words (reported) | 34 → 36 | 24 → 33 |
+
+Light messages are unchanged: qwen's light replies are identical in both arms, and gemma's differ by 0.017 in
+questions, within its known seed drift.
+
+**Blind read (Gordon, 40 heavy pairs):**
+- `heavy` 28, `current` 8, same 4. Sign test p = 0.001.
+- By model: gemma4:12b 16–3–1, qwen4 12–5–3.
+
+**Pre-registered verdict: ships.** The weight read is on by default in Core Chat, and with it the heavy posture
+([D-021](DECISIONS.md#d-021-read-a-messages-weight-and-answer-a-heavy-one-without-asking-for-more-2026-12-20-accepted)).
+The scorer was changed after the answers came in, but only to read an answer's first word, so that Gordon's two
+written comments parse. Scoring itself did not change.
+
+Gordon's comments, kept:
+- **"same, word for word… that's weird"** (pair 34). This was the house fire, the one message qwen's read missed.
+  With no weight read, both arms got the same prompt and seed, so the replies were identical. It is a miss of the
+  read, not of the comparison.
+- **"B (this is a great example of a great time to ask a question)"** (pair 37, gemma, "The donor matched. My
+  sister is getting her kidney."). Here Gordon preferred `current`, which asked when the surgery is. `[HYPOTHESIS]`
+  On joyful news, an invitation to share more can be welcome. One pair is a lead, not a rule. If more replies show
+  it, joy and grief may want different postures.
+
+**Live check** (Gordon's config, qwen4):
+- "We had to put our cat down this morning. She was nineteen." read 6, took the heavy posture, and was answered
+  in 2.0 s: "Nineteen years is a long life. I'm sorry you went through that this morning."
+- "What's a good name for a goldfish?" read 0, stayed plain, and kept its closing question.
+
+**Not solved:** restating. With no mirror rule, `mirror_opening` barely moves (qwen 0.48 → 0.43). The "don't
+restate" line alone does little, and what remains is reflection ("That's a heavy day to be sitting with"), not
+acknowledgement.
 
 ## Questions for Gordon
 

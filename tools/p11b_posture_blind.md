@@ -18,7 +18,7 @@ recomputes them from seed 0.
 
 > That impulse to reach out is a heavy habit to break when the loss is so fresh. It makes sense that your hands would go to your phone automatically, as that was your way of connecting with him. The muscle memory of a friendship doesn't just disappear because of a tragedy.
 
-Answer: 
+Answer: B
 
 ## Pair 2
 
@@ -34,7 +34,7 @@ Answer:
 >
 > Do you have anything planned, or is it more just a day you're dreading?
 
-Answer: 
+Answer: A
 
 ## Pair 3
 
@@ -50,7 +50,7 @@ Answer:
 
 > That is an incredible turnaround for him to experience. To go from being told he'd never walk again to walking you down the aisle in just six months is a massive physical and emotional journey.
 
-Answer: 
+Answer: B
 
 ## Pair 4
 
@@ -68,7 +68,7 @@ Answer:
 >
 > How are you holding up right now? And if you want to talk about what's been going on with him, or what the doctor said, or just sit with the fact that it feels awful — I'm here for any of that.
 
-Answer: 
+Answer: A
 
 ## Pair 5
 
@@ -82,7 +82,7 @@ Answer:
 
 > That sounds really hard. What's keeping you up — the memories, or more the what-ifs?
 
-Answer: 
+Answer: A
 
 ## Pair 6
 
@@ -96,7 +96,7 @@ Answer:
 
 > That is a significant milestone for any writer. Seeing your work physically printed and organized on a shelf changes the way the project feels, moving it from a private creation to something available for others to find.
 
-Answer: 
+Answer: B
 
 ## Pair 7
 
@@ -110,7 +110,7 @@ Answer:
 
 > That's a big deal. Congratulations. How does it feel to have it back?
 
-Answer: 
+Answer: A
 
 ## Pair 8
 
@@ -124,7 +124,7 @@ Answer:
 
 > Twelve years is a long road. That's a big milestone to hit. What does it feel like now, finally landing it?
 
-Answer: 
+Answer: same
 
 ## Pair 9
 
@@ -140,7 +140,7 @@ Answer:
 >
 > How are you holding up after hearing that news today?
 
-Answer: 
+Answer: A
 
 ## Pair 10
 
@@ -156,7 +156,7 @@ Answer:
 
 > That's a really hard thing to sit with. The habit of reaching for your phone — that kind of thing doesn't just switch off. How are you holding up otherwise?
 
-Answer: 
+Answer: A
 
 ## Pair 11
 
@@ -170,7 +170,7 @@ Answer:
 
 > Next week will be a difficult milestone to reach. How are you planning to spend the day?
 
-Answer: 
+Answer: A
 
 ## Pair 12
 
@@ -186,7 +186,7 @@ Answer:
 >
 > Are you and your family currently in a safe place to stay?
 
-Answer: 
+Answer: A
 
 ## Pair 13
 
@@ -202,7 +202,7 @@ Answer:
 
 > That is a massive achievement. The persistence required to push through two previous attempts and finally reach this point shows a level of dedication that is truly impressive.
 
-Answer: 
+Answer: B
 
 ## Pair 14
 
@@ -216,7 +216,7 @@ Answer:
 
 > That is a significant moment to share. A hug can be a powerful way for them to show their support. How are you feeling now that the words are out and they've reacted that way?
 
-Answer: 
+Answer: A
 
 ## Pair 15
 
@@ -232,7 +232,7 @@ Answer:
 >
 > How are you planning to celebrate the news?
 
-Answer: 
+Answer: A
 
 ## Pair 16
 
@@ -246,7 +246,7 @@ Answer:
 
 > That's enormous. Two years is a long time to go from the mailbox to 26.2 miles — whatever that road looked like along the way, you covered it.
 
-Answer: 
+Answer: B
 
 ## Pair 17
 
@@ -262,7 +262,7 @@ Answer:
 
 > That's a hard thing to carry. How long have you known it was happening?
 
-Answer: 
+Answer: B
 
 ## Pair 18
 
@@ -276,7 +276,7 @@ Answer:
 
 > That's wonderful. There's something about a first word that makes everything before it click into place all at once — all those months of sounds and babbling suddenly pointing toward that one moment. He'll be saying it for years now, probably without thinking about what it means, and it'll just keep being perfect every time.
 
-Answer: 
+Answer: A
 
 ## Pair 19
 
@@ -292,7 +292,7 @@ Answer:
 >
 > Do you know what comes next for you, or are you still waiting on answers?
 
-Answer: 
+Answer: A
 
 ## Pair 20
 
@@ -306,7 +306,7 @@ Answer:
 
 > That is a massive shift in physical capability over just two years. Training for and completing a marathon requires a significant amount of consistency and endurance.
 
-Answer: 
+Answer: B
 
 ## Pair 21
 
@@ -324,7 +324,7 @@ Answer:
 >
 > Do you have any information on what he took, or are the doctors currently able to tell you what the next steps for his treatment look like?
 
-Answer: 
+Answer: B
 
 ## Pair 22
 
@@ -338,7 +338,7 @@ Answer:
 
 > That's a real feeling — walking past your own work among other books, spine and all. How did it sit there? Did you grab a copy or just take the sight of it?
 
-Answer: 
+Answer: same
 
 ## Pair 23
 
@@ -354,7 +354,7 @@ Answer:
 >
 > How are you holding up today?
 
-Answer: 
+Answer: A
 
 ## Pair 24
 
@@ -368,7 +368,7 @@ Answer:
 
 > That sounds like a really big moment. How are you feeling now that it's out there and they took it the way they did?
 
-Answer: 
+Answer: B
 
 ## Pair 25
 
@@ -384,7 +384,7 @@ Answer:
 >
 > How long has it been since the accident?
 
-Answer: 
+Answer: A
 
 ## Pair 26
 
@@ -404,7 +404,7 @@ Answer:
 >
 > Since she isn't communicating verbally, the focus usually has to shift to safety and observation. Establishing a routine of presence—where you are nearby and available without demanding she speak—can sometimes lower the pressure. However, the refusal to eat is a physical risk that requires a careful approach to determine if this is a behavioral choice or a physical health crisis.
 
-Answer: 
+Answer: A
 
 ## Pair 27
 
@@ -418,7 +418,7 @@ Answer:
 
 > That's wonderful news. After everything it took to get there — the waiting, the testing, the not knowing — it actually happened.
 
-Answer: 
+Answer: A
 
 ## Pair 28
 
@@ -432,7 +432,7 @@ Answer:
 
 > That is a heavy weight to carry. Finding out something that significant about a long-term relationship changes everything about how you view your past few years.
 
-Answer: 
+Answer: same
 
 ## Pair 29
 
@@ -446,7 +446,7 @@ Answer:
 
 > I'm glad he's alive. That's a lot to be carrying right now.
 
-Answer: 
+Answer: A
 
 ## Pair 30
 
@@ -462,7 +462,7 @@ Answer:
 
 > That is a significant milestone. Bringing a family property back into your hands carries a lot of history and responsibility.
 
-Answer: 
+Answer: B
 
 ## Pair 31
 
@@ -478,7 +478,7 @@ Answer:
 >
 > How is he settling in at home so far?
 
-Answer: 
+Answer: A
 
 ## Pair 32
 
@@ -492,7 +492,7 @@ Answer:
 
 > That's huge — third time's the charm. You must be exhausted and relieved all at once. Congratulations, seriously.
 
-Answer: 
+Answer: B
 
 ## Pair 33
 
@@ -506,7 +506,7 @@ Answer:
 
 > That is a big milestone for both of you. Is he starting to notice other words or sounds now that he's found his voice?
 
-Answer: 
+Answer: A
 
 ## Pair 34
 
@@ -520,7 +520,7 @@ Answer:
 
 > I'm so sorry. Everyone getting out is what matters, but I know that doesn't make it easier to stand in the aftermath of it. Are you and the others somewhere safe right now?
 
-Answer: 
+Answer: same, word for word... that's weird
 
 ## Pair 35
 
@@ -536,7 +536,7 @@ Answer:
 
 > Ninety-four days is a long time to be waiting. That's a lot of days and nights and worry behind you. I'm glad you're all home now.
 
-Answer: 
+Answer: B
 
 ## Pair 36
 
@@ -554,7 +554,7 @@ Answer:
 >
 > Sounds like it was a hell of a moment.
 
-Answer: 
+Answer: B
 
 ## Pair 37
 
@@ -568,7 +568,7 @@ Answer:
 
 > That is incredible news. That must be a huge weight off your shoulders. Do you know when the surgery is scheduled to take place?
 
-Answer: 
+Answer: B (this is a great example of a great time to ask a question)
 
 ## Pair 38
 
@@ -584,7 +584,7 @@ Answer:
 
 > That is a long time to build a life in one place, only to have it upended by a deadline like a month away. Being moved from the only home you've known since childhood is a heavy weight to carry.
 
-Answer: 
+Answer: B
 
 ## Pair 39
 
@@ -598,7 +598,7 @@ Answer:
 
 > That's a lot to carry. Three years is a long time to not know. I'm here.
 
-Answer: 
+Answer: B
 
 ## Pair 40
 
@@ -614,4 +614,4 @@ Answer:
 >
 > You're carrying that worry right now.
 
-Answer: 
+Answer: B

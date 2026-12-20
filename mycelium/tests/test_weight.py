@@ -87,11 +87,15 @@ def test_weight_reader_parses_one_digit(raw, value, digit):
     assert llm.generate.call_args.kwargs == {"temperature": 0.0}
 
 
-def test_weight_reader_is_off_by_default_and_never_costs_the_turn(monkeypatch):
+def test_weight_reader_is_on_by_default_can_be_turned_off_and_never_costs_the_turn(monkeypatch):
+    monkeypatch.delenv("MYCELIUM_WEIGHT_READER")  # conftest turns it off for older tests; production has no setting
     llm = Mock()
+    llm.generate.return_value = "6"
+    assert WeightReader(llm).enabled and WeightReader(llm).read("We lost the baby.") == pytest.approx(6 / 9)
+    monkeypatch.setenv("MYCELIUM_WEIGHT_READER", "0")
+    assert not WeightReader(llm).enabled
+    llm.generate.reset_mock()
     assert WeightReader(llm).read("We lost the baby.") == 0.0 and not llm.generate.called
-    monkeypatch.setenv("MYCELIUM_WEIGHT_READER", "1")
-    assert WeightReader(llm).enabled
     llm.generate.side_effect = OSError("offline")
     assert WeightReader(llm, enabled=True).read("We lost the baby.") == 0.0
 
@@ -157,3 +161,11 @@ def test_without_the_reader_core_chat_is_unchanged_even_for_explicit_events():
     engine = MyceliumEngine(llm)
     engine.process_input("My mom passed away on Sunday.", ChatSession())
     assert HEAVY_GUIDANCE not in llm.prompts[-1]
+
+
+def test_core_chat_reads_weight_by_default(monkeypatch):
+    monkeypatch.delenv("MYCELIUM_WEIGHT_READER")  # production: no setting at all
+    llm = Writer("8", "That's the whole family out, and that is what counts.")
+    engine = MyceliumEngine(llm, distress_reader=DistressReader(llm, enabled=False))
+    engine.process_input("Our house burned down last night. Everyone got out.", ChatSession())
+    assert any("DIGIT:" in p for p in llm.prompts) and HEAVY_GUIDANCE in llm.prompts[-1]

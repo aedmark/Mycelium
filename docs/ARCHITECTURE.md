@@ -215,7 +215,11 @@ Phase 5 harvests BoneAmanita's proven single-pass guards into `mycelium/` while 
   `StageArbiter` enforces `MAX_CONSECUTIVE_HOLDS = 2`, a 5-turn post-hold grace window, and a distress shield
   (`distress >= 0.4` suppresses non-safety holds). Core Chat's `/checkin [2-12]` runs a 3-phase arc
   (`settle` → `wind` → `land`) strictly in memory with zero SQLite persistence unless explicitly committed via
-  `/checkin keep`. `DistressReader` is opt-in (`MYCELIUM_DISTRESS_READER=1`); `RiskReader` pairs a 0 ms crisis
+  `/checkin keep`. `DistressReader` is opt-in (`MYCELIUM_DISTRESS_READER=1`). `WeightReader` is on by default
+  (`MYCELIUM_WEIGHT_READER=0` disables it): a heavy, non-distressed message (weight ≥ 5/9, grief or joy) closes the
+  question and gets a direct answer, with the weight and posture in the budget receipt
+  ([D-021](DECISIONS.md#d-021-read-a-messages-weight-and-answer-a-heavy-one-without-asking-for-more-2026-12-20-accepted));
+  [theatre.py](../mycelium/theatre.py) holds the P11 counters. `RiskReader` pairs a 0 ms crisis
   floor and 6-turn sliding window with a fixed non-LLM support line (`CRISIS_LINE`) and immediately closes and
   clears any active check-in.
 - **Fruiting Body Guards & Observability ([receipts.py](../mycelium/receipts.py), [doctor.py](../mycelium/doctor.py)):**

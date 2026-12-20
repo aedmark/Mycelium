@@ -103,7 +103,7 @@ class DistressReader:
 
 
 class WeightReader:
-    """Opt-in 0-9 read of how emotionally weighty a message is for the person (P11-02).
+    """On-by-default 0-9 read of how emotionally weighty a message is for the person (P11-02).
 
     Weight is not distress. Grief, fear and exhaustion are weighty, and so are big joy and relief ("She said yes!!").
     The DistressReader only scores strain, so it read "We got the keys to our first house" as 0 and "I can't sleep
@@ -122,7 +122,8 @@ class WeightReader:
 
     def __init__(self, llm: Any | None = None, *, enabled: bool | None = None) -> None:
         self.llm = llm
-        self.enabled = os.environ.get(WEIGHT_READER_ENV) == "1" if enabled is None else bool(enabled)
+        # On by default since P11-02b passed (D-021); MYCELIUM_WEIGHT_READER=0 turns it off.
+        self.enabled = os.environ.get(WEIGHT_READER_ENV, "1").strip() != "0" if enabled is None else bool(enabled)
         self.last_digit: int | None = None
 
     def read(self, text: str) -> float:
@@ -134,7 +135,8 @@ class WeightReader:
             raw = self.llm.generate(prompt, temperature=0.0)
         except Exception:  # noqa: BLE001 - a failed read must never cost the turn
             return 0.0
-        match = re.search(r"[0-9]", str(raw or ""))
+        # Only a real string counts: a test double's repr can contain digits that are not an answer.
+        match = re.search(r"[0-9]", raw) if isinstance(raw, str) else None
         if not match:
             return 0.0
         self.last_digit = int(match.group(0))

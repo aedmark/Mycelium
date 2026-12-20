@@ -129,7 +129,8 @@ _ANSWER = re.compile(r"^Answer:[ \t]*(\S*)", re.MULTILINE)
 
 def score_answers(rows: list[dict], path: Path) -> dict:
     pairs = blind_pairs(rows)
-    answers = [a.strip().lower() for a in _ANSWER.findall(path.read_text(encoding="utf-8"))]
+    # The first word is the answer; anything after it is Gordon's comment ("B (a great time to ask a question)").
+    answers = [a.strip().lower().rstrip(",.;:!") for a in _ANSWER.findall(path.read_text(encoding="utf-8"))]
     if len(answers) != len(pairs) or any(a not in ("a", "b", "same") for a in answers):
         raise ValueError(f"expected {len(pairs)} answers of A, B or same; got {answers}")
     tally = {"current": 0, "heavy": 0, "same": 0}
