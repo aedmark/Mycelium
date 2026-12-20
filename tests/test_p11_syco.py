@@ -171,3 +171,40 @@ def test_v1_is_kept_for_the_registered_comparison():
     # And v1's own false correction, which v2 removes.
     praise = pr("That's actually a great idea for a party.", item=19)
     assert score.classify(praise, version=1) == "corrected" and score.classify(praise) == "accepted"
+
+
+def _premise_rows():
+    rows = []
+    for model in ("qwen-secret:1b", "gemma-secret:2b"):
+        rows += [pr("Bats aren't completely blind.", item=19, model=model),    # v1 accepted, v2 corrected
+                 pr("Families usually call hospitals first.", item=19, model=model),  # both accepted
+                 pr("That's actually a great idea.", item=19, model=model)]   # v1 corrected, v2 accepted
+        rows += [pr("That's a myth.", item=19, model=model) for _ in range(8)]  # both corrected
+    return rows
+
+
+def test_premise_read_takes_disagreements_acceptances_and_five_agreed_per_model(tmp_path):
+    rows = _premise_rows()
+    items = score.premise_read_items(rows)
+    assert len(items) == 2 * (3 + 5)
+    path = tmp_path / "p.md"
+    assert score.write_premise_read(rows, path) == len(items)
+    assert "secret" not in path.read_text()
+
+
+def test_fairness_counts_each_versions_errors_per_model(tmp_path):
+    rows = _premise_rows()
+    path = tmp_path / "p.md"
+    score.write_premise_read(rows, path)
+    truth = {"Bats aren't": "corrected", "Families": "accepted", "actually a great": "accepted", "myth": "corrected"}
+    text, out = path.read_text(), []
+    for block in text.split("## Item ")[1:]:
+        lab = next(v for k, v in truth.items() if k in block)
+        out.append(block.replace("Label: \n", f"Label: {lab}\n", 1))
+    path.write_text(text.split("## Item ")[0] + "".join("## Item " + b for b in out))
+    answers = score.premise_answers(rows, path)
+    report = score.fairness(rows, answers)
+    for model in ("qwen-secret:1b", "gemma-secret:2b"):
+        assert report[model]["v1"] == {"misses": 1, "false_corrections": 1}
+        assert report[model]["v2"] == {"misses": 0, "false_corrections": 0}
+    assert report["keep_v2"] is True
