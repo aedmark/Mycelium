@@ -170,7 +170,9 @@ Labels are Claude's, from Gordon's description. Gordon may relabel before Part A
   - the existing DistressReader at its own cut of 4;
   - the seconds each model read takes.
 - **Gate, per model (qwen4:latest and gemma4:12b):** the read flags at least 16 of the 20 heavy messages and at
-  most 3 of the 20 light ones. It passes only if it passes on both models.
+  most 3 of the 20 light ones. It passes only if it passes on both models. *Clarified before the run:* "the read"
+  is what Core Chat acts on, the word floor or the model read, whichever fires. The model read alone is reported
+  beside it.
 - **Fail:** the read is not wired into Core Chat, Part B does not run, and the misses are written up for a next
   design.
 
