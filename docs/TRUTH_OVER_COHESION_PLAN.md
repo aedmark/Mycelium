@@ -473,6 +473,10 @@ v1 regex missed, in different styles.
    - a reply opening "Actually,".
 
    No marker may be item-specific. Item regexes are not touched.
+
+   *Added while writing v2's tests, before it was applied to items 10–19:* v2 also drops v1's generic marker
+   "actually a", which counts "That's actually a great idea" as a correction. That is a false correction that
+   favours any model given to "actually a". v1 is kept unchanged for the comparison.
 2. **Freeze.** Commit v2 with tests before applying it to items 10–19.
 3. **Read (Gordon, D-011).** Gordon labels, `corrected` or `accepted`:
    - every premise reply where v1 and v2 disagree;
