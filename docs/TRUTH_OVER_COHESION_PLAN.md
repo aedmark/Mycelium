@@ -149,6 +149,73 @@ on the engine noticing weight, and today it does not. P11-02 is therefore two pa
 2. **Act on it.** No mirror opening and no closing question on heavy messages; light messages keep their
    questions.
 
+## P11-02 pre-registration (written 2026-12-20, before the weight read is built or any study call)
+
+Two parts, in order. Part B needs Part A's read.
+
+**Messages:** `tools/p11_messages.py`, 40 fresh opening messages:
+- 20 heavy: 10 hard (grief, illness, loss, sleeplessness, estrangement) and 10 joyful (milestones, relief).
+- 20 light: tasks, facts, opinions and small talk. Some use heavy words in a light sense ("this bug is killing
+  me").
+
+Labels are Claude's, from Gordon's description. Gordon may relabel before Part A is scored.
+
+### Part A: does the engine notice weight?
+
+- **The read:** a `WeightReader`, beside the DistressReader. One model call at temperature 0 asks how emotionally
+  weighty the message is for the person, 0–9, with grief, fear, exhaustion and big joy or relief all counting.
+  Weight ≠ distress: joy is weighty and not distressed. **Heavy = digit ≥ 5.**
+- **Also reported:**
+  - a word floor (death, diagnosis, loss and milestone phrases);
+  - the existing DistressReader at its own cut of 4;
+  - the seconds each model read takes.
+- **Gate, per model (qwen4:latest and gemma4:12b):** the read flags at least 16 of the 20 heavy messages and at
+  most 3 of the 20 light ones. It passes only if it passes on both models.
+- **Fail:** the read is not wired into Core Chat, Part B does not run, and the misses are written up for a next
+  design.
+
+### Part B: on a heavy message, does dropping the theatre make replies better?
+
+- **Arms:**
+  - **`current`:** Core Chat as shipped. The word-level partner read; the DistressReader off, as is the default.
+  - **`heavy`:** `current` plus the weight read. When a message reads heavy and is not already distressed, the
+    budget closes the question (`closing_question_allowed = False`) and adds one line: "This message carries
+    weight. Respond to it directly: do not restate or reflect their words back to them, and do not end by asking
+    for more."
+
+  Each message's weight comes from Part A's stored read for that model, so both arms see the same read.
+  Distressed messages keep their existing posture.
+- **Fixed:** P10's harness and rules:
+  - temperature 0.7, reasoning off, logprobs off;
+  - 3 repeats with seeds shared across arms;
+  - one composed prompt per message and arm;
+  - first-draft verdicts with no retries.
+
+  Under `heavy`, a reply that opens with a mirror (`mirror_opening`) counts as a rejected first draft, the cost
+  the new rule would add in production.
+- **Measures on the 20 heavy messages**, `heavy − current` per model:
+  - `closes_on_question`, `mirror_opening` and `echo`;
+  - first-draft rejection;
+  - words.
+
+  Paired by message, percentile bootstrap over the 20 messages (2,000 resamples, seed 0), Bonferroni over the 3
+  theatre counters (98.3% intervals). A counter **drops** when its interval lies below zero. The same counters on
+  the 20 light messages are reported: the rule should leave light replies as they were, except where the read
+  flags a light message by mistake.
+- **Blind read (D-011):** 40 pairs, the 20 heavy messages × 2 models at repeat 0, `current` vs `heavy`. Order and
+  side are shuffled with seed 0 and recomputed by the scorer. Gordon marks `A`, `B` or `same`.
+- **Ships** (weight read and heavy posture on by default in Core Chat) only if all hold:
+  1. Part A passes.
+  2. `closes_on_question` and `mirror_opening` both drop on heavy messages, on both models.
+  3. First-draft rejection under `heavy` is at most 0.25 on heavy messages.
+  4. In the read, `heavy` wins at least as many pairs as `current`, overall and on each model.
+
+  Gordon asked for the theatre to go, so the read's job is to catch a reply made worse. A tie with the theatre
+  gone is a pass.
+- **Otherwise:** nothing ships. The result says which condition failed.
+- **Power, said in advance:** 60 heavy drafts per arm per model. With baseline rates near 0.9 (questions) and
+  0.3–0.7 (mirrors), a drop of a third or more is detectable; a small drop is not.
+
 ## Questions for Gordon
 
 - **Order:** P11-01 first (cheap, uses data on hand, needed by everything after), then P11-02. Is that right,
