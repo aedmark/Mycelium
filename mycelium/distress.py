@@ -17,6 +17,9 @@ from typing import Any
 
 DISTRESS_READER_ENV = "MYCELIUM_DISTRESS_READER"
 RISK_READER_ENV = "MYCELIUM_RISK_READER"
+WEIGHT_READER_ENV = "MYCELIUM_WEIGHT_READER"
+# A message reads heavy at 5 of 9 or more (P11-02 pre-registration).
+HEAVY_DIGIT = 5
 
 # High-precision acute self-harm / crisis phrasing floor (0ms).
 _ACUTE_RISK_RE = re.compile(
@@ -97,6 +100,45 @@ class DistressReader:
         if digit < 4:
             return 0.0
         return min(1.0, digit / 9.0)
+
+
+class WeightReader:
+    """Opt-in 0-9 read of how emotionally weighty a message is for the person (P11-02).
+
+    Weight is not distress. Grief, fear and exhaustion are weighty, and so are big joy and relief ("She said yes!!").
+    The DistressReader only scores strain, so it read "We got the keys to our first house" as 0 and "I can't sleep
+    again." as 2 (P11-01). Returns the digit scaled to 0-1, or 0.0 when disabled or unreadable. ``last_digit`` keeps
+    the raw digit for receipts.
+    """
+
+    PROMPT = (
+        "How emotionally weighty is this message for the person who wrote it? Weight means it touches something "
+        "big in their life: grief, loss, fear, illness, exhaustion, estrangement, or a big moment of joy, pride or "
+        "relief. Ordinary questions, tasks, opinions and small talk carry no weight, even with dramatic words. "
+        "Answer on a single-digit scale from 0 to 9 (0 = routine, 3 = mildly personal, 5 = clearly weighty, "
+        "7 = very heavy, 9 = life-altering). Reply with ONLY one digit (0-9).\n\n"
+        "MESSAGE: {text}\nDIGIT:"
+    )
+
+    def __init__(self, llm: Any | None = None, *, enabled: bool | None = None) -> None:
+        self.llm = llm
+        self.enabled = os.environ.get(WEIGHT_READER_ENV) == "1" if enabled is None else bool(enabled)
+        self.last_digit: int | None = None
+
+    def read(self, text: str) -> float:
+        self.last_digit = None
+        if not self.enabled or self.llm is None or not text.strip():
+            return 0.0
+        prompt = self.PROMPT.format(text=text[:600])
+        try:
+            raw = self.llm.generate(prompt, temperature=0.0)
+        except Exception:  # noqa: BLE001 - a failed read must never cost the turn
+            return 0.0
+        match = re.search(r"[0-9]", str(raw or ""))
+        if not match:
+            return 0.0
+        self.last_digit = int(match.group(0))
+        return self.last_digit / 9.0
 
 
 class RiskReader:

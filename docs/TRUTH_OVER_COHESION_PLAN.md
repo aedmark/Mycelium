@@ -193,6 +193,10 @@ Labels are Claude's, from Gordon's description. Gordon may relabel before Part A
 
   Under `heavy`, a reply that opens with a mirror (`mirror_opening`) counts as a rejected first draft, the cost
   the new rule would add in production.
+- **Note written before any run, after reading the validator:** closing the question uses Core Chat's existing
+  machinery. `inline_repair` trims a tacked-on final question when one is not allowed. A question it cannot trim
+  makes the draft a `closing_question` violation. Both count in the first-draft measures exactly as production
+  would see them.
 - **Measures on the 20 heavy messages**, `heavy − current` per model:
   - `closes_on_question`, `mirror_opening` and `echo`;
   - first-draft rejection;

@@ -11,7 +11,8 @@ def isolate_mycelium_config(tmp_path, monkeypatch):
     monkeypatch.setenv("MYCELIUM_CONFIG_PATH", str(tmp_path / "mycelium-config.json"))
     monkeypatch.setenv("MYCELIUM_EMBED_OFFLINE", "1")
     # A model chosen in the developer's shell must not leak into tests that check the no-model state.
-    for var in ("MYCELIUM_DEFAULT_MODEL", "MYCELIUM_MODEL", "LICHEN_MODEL", "MUSCARIA_MODEL", "SPORE_MODEL"):
+    for var in ("MYCELIUM_DEFAULT_MODEL", "MYCELIUM_MODEL", "LICHEN_MODEL", "MUSCARIA_MODEL", "SPORE_MODEL",
+                "MYCELIUM_WEIGHT_READER", "MYCELIUM_DISTRESS_READER"):
         monkeypatch.delenv(var, raising=False)
     # Capability lookups go to Ollama's /api/show; tests that fake the network expect only their own calls.
     # "Unknown" sends the reasoning field as asked, exactly as before P10-07. Tests of detection override this.

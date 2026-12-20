@@ -48,6 +48,20 @@ DISTRESS_SIGNS = re.compile(
     re.I,
 )
 
+# Weight floor (P11-02): explicit life events, grief and joy both. Precision over recall: the model read covers
+# the rest ("Dad's chair is still in the living room"), and dramatic idioms ("this bug is killing me") stay out.
+WEIGHT_SIGNS = re.compile(
+    r"\b(?:passed away|(?:mom|mum|dad|father|mother|husband|wife|son|daughter|brother|sister|grand(?:ma|pa|mother|"
+    r"father)|best friend|partner) (?:died|passed)|funeral|miscarri(?:age|ed)|lost the baby|diagnos(?:ed|is)|"
+    r"(?:it['’]s|is) cancer|terminal|laid (?:me |us |my \w+ )?off|put (?:him|her|our \w+|my \w+) down|"
+    r"moved out|divorc(?:e|ed|ing)|years? sober|(?:was|were) born|she said yes|we['’]re (?:engaged|pregnant)|"
+    r"got the job|cancer[- ]free|scan came back clear|adoption (?:was )?final|defended my (?:phd|thesis)|"
+    r"can['’]t sleep|haven['’]t slept)\b",
+    re.I,
+)
+WEIGHT_FLOOR = 0.6
+HEAVY_WEIGHT = 5 / 9  # just above the heavy cut (5/9), so an explicit event reads heavy without a model call
+
 _FENCE_LINE = re.compile(r"^\s*(?:```|~~~)")
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
 
@@ -58,12 +72,14 @@ class PartnerState:
 
     exhaustion: float = 0.0
     distress: float = 0.0
+    # This message's emotional weight, 0-1 (P11-02). Per turn, not smoothed: a "thanks" after grief is not grief.
+    weight: float = 0.0
     effort: float = 100.0
     baseline_words: float | None = None
     turn_count: int = 0
     recent_normalized: list[str] = field(default_factory=list)
 
-    def observe(self, text: str, *, model_distress: float = 0.0) -> None:
+    def observe(self, text: str, *, model_distress: float = 0.0, model_weight: float = 0.0) -> None:
         clean = " ".join(text.split())
         words = clean.split()
         word_count = len(words)
@@ -102,6 +118,9 @@ class PartnerState:
         else:
             self.distress = max(0.0, self.distress - 0.10 * (self.distress - observed_distress))
 
+        word_weight = WEIGHT_FLOOR if WEIGHT_SIGNS.search(clean) else 0.0
+        self.weight = max(word_weight, max(0.0, min(1.0, float(model_weight))))
+
         # Partner effort drains slightly with long messages and recovers slowly.
         self.effort = max(0.0, min(100.0, self.effort - (word_count * 0.5) + 5.0))
 
@@ -114,6 +133,8 @@ class SomaticBudget:
     closing_question_allowed: bool = True
     forbid_body_narration: bool = True
     distressed: bool = False
+    # The message carries weight (grief or joy) without acute distress: answer it, don't mirror it or ask for more.
+    heavy: bool = False
     offer_to_carry_load: bool = False
     checkin_phase: str | None = None
     retry_allowance: int = 3
@@ -135,6 +156,7 @@ def compute_budget(
     temp_band: tuple[float, float] | None = None
     closing_q = True
     distressed = False
+    heavy = False
     carry_load = False
     retries = 3
 
@@ -158,6 +180,11 @@ def compute_budget(
 
         if partner.effort < 30.0:
             carry_load = True
+            closing_q = False
+
+        # Distress already has its own, stricter posture; weight without distress gets the lighter one.
+        if partner.weight >= HEAVY_WEIGHT and not distressed:
+            heavy = True
             closing_q = False
 
     # 2. Active bounded check-in forces the hold-space contract.
@@ -196,6 +223,7 @@ def compute_budget(
         closing_question_allowed=closing_q,
         forbid_body_narration=forbid_body,
         distressed=distressed,
+        heavy=heavy,
         offer_to_carry_load=carry_load,
         checkin_phase=checkin_phase,
         retry_allowance=retries,
@@ -290,6 +318,12 @@ def trim_to_sentence_cap(text: str, sentence_cap: int) -> str:
     return "\n\n".join(part.strip() for part in out if part.strip())
 
 
+HEAVY_GUIDANCE = (
+    "This message carries weight. Respond to it directly: do not restate or reflect their words back to them, "
+    "and do not end by asking for more."
+)
+
+
 def format_budget_guidance(budget: SomaticBudget) -> str:
     """Render plain-language prompt directives from a SomaticBudget (zero engine jargon)."""
     lines: list[str] = []
@@ -301,6 +335,8 @@ def format_budget_guidance(budget: SomaticBudget) -> str:
             "Do not give unsolicited advice, plans, or lectures, and do not end with a question."
         )
     else:
+        if budget.heavy:
+            lines.append(HEAVY_GUIDANCE)
         if budget.sentence_cap is not None:
             lines.append(f"Keep the reply concise (at most {budget.sentence_cap} sentences).")
         if budget.word_cap is not None:

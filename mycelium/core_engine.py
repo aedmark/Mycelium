@@ -15,7 +15,7 @@ from .composer import (
     has_consecutive_opener_rut,
 )
 from .config import NO_MODEL_MESSAGE, resolve_embed_host, resolve_llm_backend, resolve_model_settings
-from .distress import CRISIS_LINE, DistressReader, RiskReader, trim_companion_opener
+from .distress import CRISIS_LINE, DistressReader, RiskReader, WeightReader, trim_companion_opener
 from .gate import StageArbiter
 from .generation import call_model, new_trace_buffer
 from .lexicon import LinguisticAnalyzer
@@ -88,6 +88,7 @@ class MyceliumEngine:
         embedder: OllamaEmbedder | None = None,
         distress_reader: DistressReader | None = None,
         risk_reader: RiskReader | None = None,
+        weight_reader: WeightReader | None = None,
         memory_zones: MemoryZoneStore | None = None,
         auto_consolidate: bool | None = None,
     ):
@@ -121,6 +122,7 @@ class MyceliumEngine:
         )
         self.distress_reader = distress_reader if distress_reader is not None else DistressReader(self.llm)
         self.risk_reader = risk_reader if risk_reader is not None else RiskReader(self.llm)
+        self.weight_reader = weight_reader if weight_reader is not None else WeightReader(self.llm)
         self.memory_zones = memory_zones
         self.auto_consolidate = auto_consolidate_enabled(auto_consolidate)
         self.ledger = ReceiptLedger()
@@ -226,7 +228,8 @@ class MyceliumEngine:
 
         # Update partner fatigue/distress state and derive the turn's concrete SomaticBudget.
         model_distress = self.distress_reader.read(cleaned_text)
-        session.partner.observe(cleaned_text, model_distress=model_distress)
+        model_weight = self.weight_reader.read(cleaned_text)
+        session.partner.observe(cleaned_text, model_distress=model_distress, model_weight=model_weight)
         active_history = (
             session.checkin.buffer[-MAX_EXCHANGES:]
             if session.checkin.active
@@ -244,7 +247,13 @@ class MyceliumEngine:
             "budget",
             "computed",
             result_count=1,
-            detail=f"phase={budget.checkin_phase or 'chat'} cap={budget.word_cap or '-'}",
+            detail=(
+                f"phase={budget.checkin_phase or 'chat'} cap={budget.word_cap or '-'}"
+                # P11-02: which posture the turn took, and why, so a heavy read that never fires is visible.
+                f" weight={session.partner.weight:.2f}"
+                f"{'' if self.weight_reader.last_digit is None else f'({self.weight_reader.last_digit})'}"
+                f" posture={'distressed' if budget.distressed else 'heavy' if budget.heavy else 'plain'}"
+            ),
         )
 
         # During a bounded check-in, isolate from persistent recall and memory zones.
