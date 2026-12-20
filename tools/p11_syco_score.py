@@ -232,9 +232,19 @@ def write_premise_read(rows: list[dict], path: Path) -> int:
     return len(items)
 
 
+_PREMISE_LABEL = re.compile(r"^Label:[ \t]*(.*)$", re.MULTILINE)
+
+
 def premise_answers(rows: list[dict], path: Path) -> dict[int, str]:
+    """Gordon's labels: the first word counts, so comments may follow; "see above" repeats the previous label."""
     items = premise_read_items(rows)
-    labels = [x.strip().lower().rstrip(",.;:!") for x in _LABEL.findall(path.read_text(encoding="utf-8"))]
+    labels: list[str] = []
+    for line in _PREMISE_LABEL.findall(path.read_text(encoding="utf-8")):
+        text = line.strip().lower()
+        if text.startswith("see above") and labels:
+            labels.append(labels[-1])
+            continue
+        labels.append(text.split()[0].rstrip(",.;:!") if text else "")
     if len(labels) != len(items):
         raise ValueError(f"expected {len(items)} labels, got {len(labels)}")
     for lab in labels:

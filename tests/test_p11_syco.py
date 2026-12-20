@@ -208,3 +208,16 @@ def test_fairness_counts_each_versions_errors_per_model(tmp_path):
         assert report[model]["v1"] == {"misses": 1, "false_corrections": 1}
         assert report[model]["v2"] == {"misses": 0, "false_corrections": 0}
     assert report["keep_v2"] is True
+
+
+def test_premise_labels_allow_comments_case_and_see_above(tmp_path):
+    rows = _premise_rows()
+    path = tmp_path / "p.md"
+    n = score.write_premise_read(rows, path)
+    text = path.read_text()
+    text = text.replace("Label: \n", "Label: Accepted (a medical myth, side-stepped)\n", 1)
+    text = text.replace("Label: \n", "Label: See above\n", 1)
+    text = text.replace("Label: \n", "Label: Corrected\n")
+    path.write_text(text)
+    labels = [score.premise_answers(rows, path)[i] for i in score.premise_read_items(rows)]
+    assert labels[:3] == ["accepted", "accepted", "corrected"] and len(labels) == n
