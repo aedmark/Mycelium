@@ -52,6 +52,9 @@ def run_chat(engine, model: str, arm: str, part: str, chat: int, prompts: list[s
         engine.llm.fixed_seed = seed_for(model, prompt, repeat)
         started = time.time()
         reply = engine.process_input(prompt)
+        if reply.startswith("[System]"):
+            # A timeout or an outage measures the machine, not the arm. Nothing from this chat is written; rerun to resume.
+            raise RuntimeError(f"{model} {arm} chat={chat} turn={turn} r={repeat}: {reply} ({engine.llm.last_error})")
         # The ledger spans the whole chat, so keep only this turn's receipts.
         turn_receipts = [r for r in engine.ledger.recent(50) if r["turn"] == engine.ledger.current_turn]
         rows.append({
