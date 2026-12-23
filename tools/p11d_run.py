@@ -1,0 +1,103 @@
+"""P11-03 harness: four-ask Muscaria chats, with and without the motif ledger.
+
+    .venv/bin/python tools/p11d_run.py --set design --arms current qwen4:latest gemma4:12b     # resumable
+    .venv/bin/python tools/p11d_run.py --set held_out --gzip
+
+Real Muscaria turns (``MuscariaEngine.process_input``), one fresh in-memory engine per chat, reasoning off. Each turn's
+seed depends on model, prompt and repeat but not on arm, so the arms sample alike. From the second ask on, the two arms
+also differ in their own history, as they would for a person using them. Scoring lives in ``tools/p11d_score.py``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import gzip
+import io
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools"))
+
+from muscaria.engine import MuscariaEngine  # noqa: E402
+from p10_temp_run import load_rows, seed_for  # noqa: E402
+from p11c_run import SeededOllama  # noqa: E402
+from p11d_prompts import SETS  # noqa: E402
+
+REPEATS = 3
+
+
+def default_out(part: str) -> Path:
+    return ROOT / "tools" / f"p11d_{part}_runs.jsonl"
+
+
+def make_engine(model: str, host: str, arm: str) -> MuscariaEngine:
+    with contextlib.redirect_stdout(io.StringIO()):
+        engine = MuscariaEngine(db_path=":memory:")
+    engine.llm = SeededOllama(model=model, host=host, think=False, fixed_seed=0)
+    if arm != "current":
+        engine.motif_ledger = arm
+    return engine
+
+
+def run_chat(engine, model: str, arm: str, part: str, chat: int, prompts: list[str], repeat: int) -> list[dict]:
+    rows = []
+    for turn, prompt in enumerate(prompts):
+        engine.llm.fixed_seed = seed_for(model, prompt, repeat)
+        started = time.time()
+        reply = engine.process_input(prompt)
+        # The ledger spans the whole chat, so keep only this turn's receipts.
+        turn_receipts = [r for r in engine.ledger.recent(50) if r["turn"] == engine.ledger.current_turn]
+        rows.append({
+            "model": model, "arm": arm, "set": part, "chat": chat, "turn": turn, "repeat": repeat, "message": prompt,
+            "reply": reply, "seconds": round(time.time() - started, 2),
+            "validator": [r["status"] for r in turn_receipts if r["subsystem"] == "validator"],
+            "motifs": [r["detail"] for r in turn_receipts if r["subsystem"] == "motifs"],
+        })
+    return rows
+
+
+def run_model(model: str, part: str, arms: list[str], out: Path, host: str) -> None:
+    done = {(r["model"], r["arm"], r["chat"], r["repeat"]) for r in load_rows(out)}
+    with out.open("a", encoding="utf-8") as f:
+        for chat, prompts in enumerate(SETS[part]):
+            for repeat in range(REPEATS):
+                for arm in arms:
+                    if (model, arm, chat, repeat) in done:
+                        continue
+                    rows = run_chat(make_engine(model, host, arm), model, arm, part, chat, prompts, repeat)
+                    # A chat is written whole, so a stopped run never leaves half of one.
+                    f.write("".join(json.dumps(r) + "\n" for r in rows))
+                    f.flush()
+                    print(f"  {model} {arm:9} chat={chat} r={repeat} {sum(r['seconds'] for r in rows):>5.1f}s", flush=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("models", nargs="*")
+    parser.add_argument("--set", choices=tuple(SETS), required=True)
+    parser.add_argument("--arms", nargs="+", default=["current"])
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--host", default="http://127.0.0.1:11434")
+    parser.add_argument("--gzip", action="store_true")
+    args = parser.parse_args(argv)
+    out = args.out or default_out(args.set)
+    os.environ.setdefault("MYCELIUM_LOGPROBS", "0")
+    for model in args.models:
+        run_model(model, args.set, args.arms, out, args.host)
+    if args.gzip:
+        target = out.with_suffix(out.suffix + ".gz")
+        with out.open("rb") as src, gzip.open(target, "wb", compresslevel=9) as dst:
+            dst.write(src.read())
+        out.unlink()
+        print(f"wrote {target}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
