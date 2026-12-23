@@ -56,7 +56,7 @@ def run_chat(engine, model: str, arm: str, part: str, chat: int, prompts: list[s
         rows.append({
             "model": model, "arm": arm, "set": part, "chat": chat, "turn": turn, "repeat": repeat, "message": prompt,
             "reply": reply, "seconds": round(time.time() - started, 2),
-            "validator": [r["status"] for r in turn_receipts if r["subsystem"] == "validator"],
+            "validator": [r["effect"] for r in turn_receipts if r["subsystem"] == "validator"],
             "motifs": [r["detail"] for r in turn_receipts if r["subsystem"] == "motifs"],
         })
     return rows
