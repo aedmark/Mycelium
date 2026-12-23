@@ -1,6 +1,6 @@
 """P11-03 harness: four-ask Muscaria chats, with and without the motif ledger.
 
-    .venv/bin/python tools/p11d_run.py --set design --arms current qwen4:latest gemma4:12b     # resumable
+    .venv/bin/python tools/p11d_run.py --set design --arms current,ledger qwen4:latest gemma4:12b     # resumable
     .venv/bin/python tools/p11d_run.py --set held_out --gzip
 
 Real Muscaria turns (``MuscariaEngine.process_input``), one fresh in-memory engine per chat, reasoning off. Each turn's
@@ -30,6 +30,7 @@ from p11c_run import SeededOllama  # noqa: E402
 from p11d_prompts import SETS  # noqa: E402
 
 REPEATS = 3
+ARMS = ("current", "ledger")
 
 
 def default_out(part: str) -> Path:
@@ -81,11 +82,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("models", nargs="*")
     parser.add_argument("--set", choices=tuple(SETS), required=True)
-    parser.add_argument("--arms", nargs="+", default=["current"])
+    # One comma-separated value: a multi-value option swallowed the model names and the run "succeeded" on nothing.
+    parser.add_argument("--arms", type=lambda v: v.split(","), default=["current"])
     parser.add_argument("--out", type=Path)
     parser.add_argument("--host", default="http://127.0.0.1:11434")
     parser.add_argument("--gzip", action="store_true")
     args = parser.parse_args(argv)
+    if not args.models and not args.gzip:
+        parser.error("name at least one model")
+    if unknown := set(args.arms) - set(ARMS):
+        parser.error(f"unknown arms: {sorted(unknown)}")
     out = args.out or default_out(args.set)
     os.environ.setdefault("MYCELIUM_LOGPROBS", "0")
     for model in args.models:
