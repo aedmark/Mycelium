@@ -183,3 +183,16 @@ def test_one_model_losing_badly_fails_the_read_even_when_the_total_ties(tmp_path
 def test_a_blank_answer_is_refused(tmp_path):
     with pytest.raises(ValueError, match="expected 8 answers"):
         _answered(tmp_path, _gate_rows(), lambda p: "")
+
+
+@pytest.mark.parametrize("arm", run.PASSAGES)
+def test_a_passage_arm_adds_only_its_passage_and_makes_one_call(arm):
+    prompts = {}
+    for name in ("current", arm):
+        engine = run.make_engine("m", "", name)
+        engine.llm = FakeLLM("A quiet forest.")
+        seen = prompts[name] = []
+        engine.llm.generate = lambda prompt, temperature=0.8, seen=seen: seen.append(prompt) or "A quiet forest."
+        engine.process_input("Describe a hill.")
+    assert [len(p) for p in prompts.values()] == [1, 1]
+    assert prompts[arm][0].replace(run.PASSAGES[arm] + "\n", "") == prompts["current"][0]

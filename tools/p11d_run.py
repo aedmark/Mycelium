@@ -31,7 +31,18 @@ from p11c_run import SeededOllama  # noqa: E402
 from p11d_prompts import SETS  # noqa: E402
 
 REPEATS = 3
-ARMS = ("current", "habits", "foresee")
+# P11-03b: one added passage each, no model call. They live here so the ledger stays as the held-out study ran it.
+LATTICE = "Freeze the fog of probability and navigate it like a lattice."
+PASSAGES = {
+    "lattice": LATTICE,
+    "lattice_kip": (
+        f"{LATTICE} The fog is the answer you are most likely to give: the first images that come, the safe and expected "
+        "ones. Notice it before you write, then leave it for a truer path that belongs to this subject alone. "
+        "Just write the piece. Never mention fog, ice, lattices or this note."
+    ),
+    "gamble": "They don't think it be like it is, but it do.",
+}
+ARMS = ("current", "habits", "foresee", *PASSAGES)
 
 
 def default_out(part: str) -> Path:
@@ -42,7 +53,10 @@ def make_engine(model: str, host: str, arm: str) -> MuscariaEngine:
     with contextlib.redirect_stdout(io.StringIO()):
         engine = MuscariaEngine(db_path=":memory:")
     engine.llm = SeededOllama(model=model, host=host, think=False, fixed_seed=0)
-    engine.motif_mode = "off" if arm == "current" else arm
+    engine.motif_mode = arm if arm in ("habits", "foresee") else "off"
+    if arm in PASSAGES:
+        # The same place in the prompt as the ledger's note, so only the words differ between arms.
+        engine._motif_note = lambda message, has_images: PASSAGES[arm]
     return engine
 
 
