@@ -744,6 +744,27 @@ result is recorded.
 - **Correction (2026-12-28, with 128 replies in and none scored or read):** this text first said 512 replies. The
   registered chats, arms, repeats and models multiply to 256. Only the total was wrong; nothing about the design changed.
 
+## P11-03 result, mechanical half (run 2026-12-28): passes; the blind read is pending
+
+Data: `tools/p11d_held_out_runs.jsonl.gz`, 256 replies with no failed turns. One qwen4 call timed out while the machine was
+busy, and its chat was rerun as registered. Reproduce with
+`.venv/bin/python tools/p11d_score.py tools/p11d_held_out_runs.jsonl.gz --gate`.
+
+All 18 conditions hold `[OBSERVED]` (`current` → `foresee`, mean overlap, 97.5% interval of the change):
+
+| | By word | By meaning |
+| --- | --- | --- |
+| Same subject, both models | .090 → .062 [−.038, −.019] | .651 → .624 [−.035, −.019] |
+| Different subjects, gemma4 | .034 → .023 [−.014, −.009] | .589 → .576 [−.017, −.010] |
+| Different subjects, qwen4 | .022 → .020 [−.003, −.001] | .587 → .582 [−.008, −.003] |
+
+- Same-subject overlap by word fell 32%, against 24% on the design asks, so the effect is not an artefact of tuning.
+- qwen4's overlap across subjects fell slightly too. The pilot had not seen that, and the gate did not ask for it.
+- Length: gemma4 127 → 115 words, qwen4 unchanged at 196. Cost: 0.3 s a turn on gemma4, 0.7 s on qwen4.
+- The foresight call answered on every turn, and no reply mentioned the note.
+
+Overlap says replies vary more, not that they are better. The blind read, `tools/p11d_blind.md`, decides whether it ships.
+
 ## P11-03b candidate (noted 2026-12-28, during the P11-03 held-out run): freezing the fog
 
 Gordon: "Freeze the fog of probability and navigate it like a lattice" was a command that worked really well in the past.
