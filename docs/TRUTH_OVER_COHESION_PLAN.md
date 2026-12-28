@@ -763,13 +763,18 @@ It is VSL's own priming step, by James Taylor. Sources:
 - `lattice`: Gordon's sentence alone.
 - `lattice_kip`: his sentence, what it means (the fog is the most probable answer; notice it, then leave it) and the
   `_KIP` guard, in Mycelium's own words.
+- `gamble`: "They don't think it be like it is, but it do." (Oscar Gamble), alone. Gordon calls it a secret sauce in
+  certain scenarios. It gives no instruction about writing at all.
 
-Comparing the two shows whether the phrase carries the effect or its meaning does.
+`lattice` against `lattice_kip` shows whether the phrase carries the effect or its meaning does. `gamble` shows whether
+an instruction is needed: if it does as well as the others, what helps is an unusual sentence knocking the model off its
+default voice, whatever the sentence says.
 
 - **Where:** first on the 12 design asks, whose `current` and `foresee` replies already exist. If an arm earns a study,
   that needs fresh asks, because the 32 held-out ones will have been read by then.
 - **What to watch:** fog, ice, frost and lattices in the replies. `cross_ask` would catch them, since they would spread
-  across subjects.
+  across subjects. For `gamble`, the quote or its dialect turning up in the prose.
+- **Three arms on 12 asks is a screen, not a result:** the best of three will look a little better than it is.
 - **Evidence so far:** Gordon's experience. No measurement was found in BoneAmanita or the Hypervisor. The paper the
   article cites has not been read yet.
 - **License:** Bonepoke is CC BY-NC-SA 4.0 and Mycelium is MIT, so the protocol's text is not copied; the idea is used
