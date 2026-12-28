@@ -710,7 +710,7 @@ in the next. Vectors come from single words, so it is a coarse measure.
 - **Frozen:** `mycelium/motif_ledger.py` and Muscaria's wiring as committed with this text. Any change to either means
   new asks.
 - **Runs:** the 8 held-out chats of 4 asks, arms `current` and `foresee`, 2 repeats, qwen4:latest and gemma4:12b,
-  reasoning off, real `process_input` turns, seeds shared between arms: 512 replies. The pilot used 3 repeats; this has
+  reasoning off, real `process_input` turns, seeds shared between arms: 256 replies. The pilot used 3 repeats; this has
   32 asks instead of 12, and the ask is the unit of analysis.
 - **Outages:** a timeout stops the run and discards the unfinished chat, which is rerun with the same seeds. Reruns are
   counted and reported. Gordon uses this machine for other work, so a timeout measures the machine.
@@ -741,6 +741,8 @@ result is recorded.
 - Vaguer or clumsier prose is the expected failure: naming what to avoid can push a reply off the subject's best
   detail as well as its most worn one.
 - `habit_rate` is reported and not gated, because the ledger names those words.
+- **Correction (2026-12-28, with 128 replies in and none scored or read):** this text first said 512 replies. The
+  registered chats, arms, repeats and models multiply to 256. Only the total was wrong; nothing about the design changed.
 
 ## P11-03b candidate (noted 2026-12-28, during the P11-03 held-out run): freezing the fog
 
