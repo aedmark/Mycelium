@@ -742,6 +742,20 @@ result is recorded.
   detail as well as its most worn one.
 - `habit_rate` is reported and not gated, because the ledger names those words.
 
+## P11-03b candidate (noted 2026-12-28, during the P11-03 held-out run): the lattice line
+
+Gordon: "Freeze the fog of probability and navigate it like a lattice" was a command that worked really well in the past.
+The Hypervisor's V2 README describes CryoSomatics in the same terms ("VSL 'freezes' the fog of probability"). No
+measurement of the line was found in BoneAmanita or the Hypervisor, so this will be its first.
+
+- **What it would test:** a `lattice` arm that adds only that sentence to Muscaria's prompt, against `current` and
+  `foresee`. It costs no model call and names no word to avoid, so it can work by a different route.
+- **Where:** first on the 12 design asks, whose `current` and `foresee` replies already exist. If it earns a study, that
+  needs fresh asks, because the 32 held-out ones will have been read by then.
+- **What to watch:** fog, frost and lattices turning up in the replies. `cross_ask` would catch that, since they would
+  spread across subjects.
+- It is not part of P11-03. The held-out run was already frozen and under way.
+
 ## Questions for Gordon
 
 - **Order:** P11-01 first (cheap, uses data on hand, needed by everything after), then P11-02. Is that right,
