@@ -1,6 +1,7 @@
 """P11-03 harness: four-ask Muscaria chats, with and without the motif ledger.
 
     .venv/bin/python tools/p11d_run.py --set design --arms current,habits,foresee qwen4:latest gemma4:12b     # resumable
+    .venv/bin/python tools/p11d_run.py --set held_out --arms current,foresee --repeats 2 qwen4:latest gemma4:12b
     .venv/bin/python tools/p11d_run.py --set held_out --gzip
 
 Real Muscaria turns (``MuscariaEngine.process_input``), one fresh in-memory engine per chat, reasoning off. Each turn's
@@ -65,11 +66,11 @@ def run_chat(engine, model: str, arm: str, part: str, chat: int, prompts: list[s
     return rows
 
 
-def run_model(model: str, part: str, arms: list[str], out: Path, host: str) -> None:
+def run_model(model: str, part: str, arms: list[str], out: Path, host: str, repeats: int = REPEATS) -> None:
     done = {(r["model"], r["arm"], r["chat"], r["repeat"]) for r in load_rows(out)}
     with out.open("a", encoding="utf-8") as f:
         for chat, prompts in enumerate(SETS[part]):
-            for repeat in range(REPEATS):
+            for repeat in range(repeats):
                 for arm in arms:
                     if (model, arm, chat, repeat) in done:
                         continue
@@ -87,6 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     # One comma-separated value: a multi-value option swallowed the model names and the run "succeeded" on nothing.
     parser.add_argument("--arms", type=lambda v: v.split(","), default=["current"])
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--repeats", type=int, default=REPEATS)
     parser.add_argument("--host", default="http://127.0.0.1:11434")
     parser.add_argument("--gzip", action="store_true")
     args = parser.parse_args(argv)
@@ -97,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     out = args.out or default_out(args.set)
     os.environ.setdefault("MYCELIUM_LOGPROBS", "0")
     for model in args.models:
-        run_model(model, args.set, args.arms, out, args.host)
+        run_model(model, args.set, args.arms, out, args.host, args.repeats)
     if args.gzip:
         target = out.with_suffix(out.suffix + ".gz")
         with out.open("rb") as src, gzip.open(target, "wb", compresslevel=9) as dst:

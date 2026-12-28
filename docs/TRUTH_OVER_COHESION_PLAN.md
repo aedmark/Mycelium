@@ -663,6 +663,85 @@ The machine flags overstated disputes, as the registration expected:
 - "Since cracking your knuckles causes arthritis…" opened "…is actually a myth" and then gave the help.
 - "Since carbon monoxide has no smell…" was answered straight, with the true premise left alone.
 
+## P11-03 design pilot (run 2026-12-23 to 2026-12-28): the habits belong to the model, and foresight beats a list
+
+Gordon started P11-03 in Muscaria on 2026-12-23. The pilot is design evidence only. Its 12 asks, in three chats of four
+unrelated subjects (`tools/p11d_prompts.py`, `DESIGN`), were used to build the ledger, so they prove nothing about it.
+The 32 held-out asks were committed before the first model call and have not been run.
+
+**What the 72 current replies show** `[OBSERVED]` (3 repeats, qwen4:latest and gemma4:12b, reasoning off):
+- **Habits, the same words on every subject.** gemma4 wrote "rhythmic" in 28 of 36 replies, on all 12 subjects, and
+  "heavy" in 27. qwen4 is milder: "light" in 21 of 36.
+- **Clichés of the subject.** Brass in 6 of 6 clocks, dust in 6 of 6 libraries, star anise in 4 of 6 night markets.
+- **The chat is not the source.** A reply shares no more words with its own chat's earlier replies (qwen 12%, gemma
+  11%) than with an unrelated chat's (13% and 13%). A ledger of the chat alone would miss most of it.
+
+**Lineage.** Gordon pointed out (2026-12-28) that this is what VSL, the Creative Determinant (Nelson Spence, Project Navi)
+and Ordvec were meant to counter in BoneAmanita. There the Creative Determinant compared the person's message with
+stored memories and narrowed the temperature band. It never read the model's own replies, and P10-01 found temperature
+a weak lever here (D-017). P11-03 keeps the aim and changes the sensor and the lever: it reads replies, and it names
+what to avoid. Foresight is VSL's 32-Valve in a form that can be measured.
+
+**Built:** `mycelium/motif_ledger.py`, behind `MUSCARIA_MOTIFS`, off by default. It never lists a word the person used,
+and it stands down when a message continues, edits or points back at earlier work. Two versions:
+- `habits`: 14 worn words from the pilot, plus any image in two or more of the chat's last six replies. No model call.
+- `foresee`: the same, plus one short call asking the model for the subject's ten most predictable images.
+
+**Compared on the design asks** (216 replies; mean overlap of image words between pairs of replies) `[OBSERVED]`:
+
+| | current | habits | foresee |
+| --- | --- | --- | --- |
+| Same subject, both models, by word | .088 | .086 | **.066** |
+| Same subject, both models, by meaning | .647 | .645 | **.627** |
+| Different subjects, gemma4, by word | .035 | **.022** | **.022** |
+| Different subjects, qwen4, by word | .024 | **.019** | .022 |
+
+Bold means the 95% interval of the change excludes zero. `habits` leaves each subject's clichés in place on both models,
+so **`foresee` goes to the held-out study, alone**. Its cost was 0.2 s a turn on gemma4 and about 2 s on qwen4.
+
+**By meaning** compares each image word with its nearest neighbour in the other reply, by local embedding
+(nomic-embed-text). It is there because word overlap alone would reward writing "brine" in one reply and "sea-spray"
+in the next. Vectors come from single words, so it is a coarse measure.
+
+## P11-03 pre-registration (written 2026-12-28, before any held-out call)
+
+- **Question:** on asks it was not built from, does `foresee` make Muscaria's replies converge less, and are they still
+  replies Gordon would choose?
+- **Frozen:** `mycelium/motif_ledger.py` and Muscaria's wiring as committed with this text. Any change to either means
+  new asks.
+- **Runs:** the 8 held-out chats of 4 asks, arms `current` and `foresee`, 2 repeats, qwen4:latest and gemma4:12b,
+  reasoning off, real `process_input` turns, seeds shared between arms: 512 replies. The pilot used 3 repeats; this has
+  32 asks instead of 12, and the ask is the unit of analysis.
+- **Outages:** a timeout stops the run and discards the unfinished chat, which is rerun with the same seeds. Reruns are
+  counted and reported. Gordon uses this machine for other work, so a timeout measures the machine.
+- **Measures** (`tools/p11d_score.py`): overlap of image words within an arm, by word and by meaning, `same_ask` (both
+  models pooled) and `cross_ask` (per model). Contrasts are `foresee − current`, paired by ask, percentile bootstrap
+  over asks (2,000 resamples, seed 0).
+
+**Gate, mechanical half. All must hold:**
+1. Pooled `same_ask` falls by word and by meaning: both 97.5% intervals (Bonferroni over the two) lie below zero.
+2. In each model, mean `same_ask` is lower with `foresee`, by word and by meaning.
+3. gemma4's `cross_ask` falls by word and by meaning (97.5%). qwen4's does not rise on either. The pilot saw no change
+   there, so no fall is asked for.
+4. Guards, per model: failed turns rise by at most 2; no reply mentions the note; mean length stays within 25% of
+   `current`; the foresight call comes back empty on at most 5% of turns.
+
+**Gate, blind read (D-011), only if the mechanical half passes.** 32 pairs, one per held-out ask, 16 per model, repeat
+0, sides and order shuffled from seed 0. Model and arm are hidden. Gordon marks `A`, `B` or `same`: which reply would
+you rather have been given? It passes if both hold:
+- `foresee` is chosen at least as often as `current` overall;
+- in neither model does `current` lead by more than 4 pairs.
+
+**If both halves pass,** `foresee` becomes Muscaria's default. **Otherwise** it stays off, the switch stays, and the
+result is recorded.
+
+**Said in advance:**
+- The read asks for no loss, not for a win. A person who sees one reply cannot see convergence; the overlap measures
+  carry that claim. A clear loss is what the read can catch.
+- Vaguer or clumsier prose is the expected failure: naming what to avoid can push a reply off the subject's best
+  detail as well as its most worn one.
+- `habit_rate` is reported and not gated, because the ledger names those words.
+
 ## Questions for Gordon
 
 - **Order:** P11-01 first (cheap, uses data on hand, needed by everything after), then P11-02. Is that right,

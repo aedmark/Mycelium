@@ -1,7 +1,7 @@
 """P11-03 scorer: does the motif ledger make Muscaria's replies converge less, without making them worse?
 
     .venv/bin/python tools/p11d_score.py tools/p11d_design_runs.jsonl
-    .venv/bin/python tools/p11d_score.py tools/p11d_held_out_runs.jsonl.gz --arm foresee
+    .venv/bin/python tools/p11d_score.py tools/p11d_held_out_runs.jsonl.gz --gate [--blind FILE | --answers FILE]
 
 Two comparisons between pairs of replies from one arm:
 
@@ -24,6 +24,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
+import re
 import statistics
 import sys
 import urllib.request
@@ -39,7 +41,16 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from mycelium.motif_ledger import HABITS, _stem, image_words  # noqa: E402
 from mycelium.theatre import words  # noqa: E402
-from p10_temp_score import bootstrap, load_rows  # noqa: E402
+from p10_temp_score import _quote, bootstrap, load_rows  # noqa: E402
+
+# The registered gate (docs/TRUTH_OVER_COHESION_PLAN.md, "P11-03 pre-registration").
+GATE_ARM = "foresee"
+GATE_ALPHA = 0.05 / 2  # by word and by meaning
+HABITUAL_MODEL = "gemma4:12b"  # the one whose cross_ask fell in the pilot
+MAX_NEW_FAILURES = 2
+MAX_LENGTH_CHANGE = 0.25
+MAX_EMPTY_FORESIGHT = 0.05
+MAX_MODEL_DEFICIT = 4
 
 HABIT_STEMS = {_stem(w) for w in HABITS}
 
@@ -121,6 +132,7 @@ def guards(rows: list[dict], arm: str, model: str) -> dict:
         "failed": sum(r["reply"].startswith("[") for r in mine),
         "retried": sum(len(r["validator"]) > 1 or r["validator"] == ["salvaged"] for r in mine),
         "leaked": sum("worn-out" in r["reply"].lower() or "worn out image" in r["reply"].lower() for r in mine),
+        "empty_foresight": statistics.fmean(any(m.startswith("foreseen=0") for m in r["motifs"]) for r in mine),
         "words": statistics.fmean(len(words(r["reply"])) for r in mine),
         "seconds": statistics.median(r["seconds"] for r in mine),
         "habit_rate": statistics.fmean(bool(image_words(r["reply"]) & HABIT_STEMS) for r in mine),
@@ -142,6 +154,80 @@ def analyse(rows: list[dict], arms: list[str], alpha: float = 0.05, near=jaccard
     for m in models:
         report["guards"][m] = {arm: guards(rows, arm, m) for arm in ["current", *arms]}
     return report
+
+
+def mechanical(by_word: dict, by_meaning: dict) -> dict[str, bool]:
+    """The registered mechanical half, condition by condition."""
+    out: dict[str, bool] = {}
+    for name, report in (("word", by_word), ("meaning", by_meaning)):
+        out[f"same_ask falls, pooled, by {name}"] = report["same_ask"][GATE_ARM]["falls"]
+        for model, c in report["same_ask_by_model"][GATE_ARM].items():
+            out[f"same_ask lower, {model}, by {name}"] = c["diff"] < 0
+        for model, c in report["cross_ask"][GATE_ARM].items():
+            if model == HABITUAL_MODEL:
+                out[f"cross_ask falls, {model}, by {name}"] = c["falls"]
+            else:
+                out[f"cross_ask does not rise, {model}, by {name}"] = c["lo"] <= 0
+    for model, arms in by_word["guards"].items():
+        base, arm = arms["current"], arms[GATE_ARM]
+        out[f"failures, {model}"] = arm["failed"] - base["failed"] <= MAX_NEW_FAILURES
+        out[f"no leak, {model}"] = arm["leaked"] == 0
+        out[f"length, {model}"] = abs(arm["words"] / base["words"] - 1) <= MAX_LENGTH_CHANGE
+        out[f"foresight answered, {model}"] = arm["empty_foresight"] <= MAX_EMPTY_FORESIGHT
+    return out
+
+
+def blind_pairs(rows: list[dict]) -> list[dict]:
+    """One pair per ask at repeat 0, the asks split evenly between the models; recomputed from seed 0, so no key file."""
+    pick = {(r["model"], r["message"], r["arm"]): r["reply"] for r in rows if r["repeat"] == 0}
+    models, asks = sorted({r["model"] for r in rows}), sorted({r["message"] for r in rows})
+    rng = random.Random(0)
+    rng.shuffle(asks)
+    pairs = []
+    for i, ask in enumerate(asks):
+        model = models[i % len(models)]
+        first, second = ("current", GATE_ARM) if rng.random() < 0.5 else (GATE_ARM, "current")
+        pairs.append({"model": model, "message": ask, "a_arm": first, "b_arm": second,
+                      "a": pick[(model, ask, first)], "b": pick[(model, ask, second)]})
+    rng.shuffle(pairs)
+    return pairs
+
+
+def write_blind(rows: list[dict], path: Path) -> int:
+    pairs = blind_pairs(rows)
+    lines = ["# P11-03 blind read", "",
+             "Each ask below was given to Muscaria. For each pair, which reply would you rather have been given? Write `A`,",
+             "`B` or `same` after `Answer:`; a comment may follow it. Model and version are hidden; the scorer recomputes",
+             "them from seed 0.", ""]
+    for i, p in enumerate(pairs, 1):
+        lines += [f"## Pair {i}", "", f"**Ask:** {p['message']}", "", "**A:**", "", _quote(p["a"]), "", "**B:**", "",
+                  _quote(p["b"]), "", "Answer: ", ""]
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return len(pairs)
+
+
+def score_answers(rows: list[dict], path: Path) -> dict:
+    pairs = blind_pairs(rows)
+    found = re.findall(r"^Answer:[ \t]*(\S*)", path.read_text(encoding="utf-8"), re.MULTILINE)
+    answers = [a.lower().strip("`*.,;:!") for a in found]
+    if len(answers) != len(pairs) or set(answers) - {"a", "b", "same"}:
+        raise ValueError(f"expected {len(pairs)} answers of A, B or same; got {answers}")
+    tally = {m: Counter() for m in sorted({p["model"] for p in pairs})}
+    for p, answer in zip(pairs, answers):
+        tally[p["model"]]["same" if answer == "same" else p[f"{answer}_arm"]] += 1
+    total = sum(tally.values(), Counter())
+    passes = total[GATE_ARM] >= total["current"] and all(
+        t["current"] - t[GATE_ARM] <= MAX_MODEL_DEFICIT for t in tally.values())
+    return {"total": dict(total), "by_model": {m: dict(t) for m, t in tally.items()}, "passes": passes}
+
+
+def verdict(conditions: dict[str, bool], read: dict | None) -> str:
+    failed = [name for name, held in conditions.items() if not held]
+    if failed:
+        return "stays off: the mechanical half failed (" + "; ".join(failed) + ")"
+    if read is None:
+        return "mechanical half passed; pending the blind read"
+    return "ships: foresee on by default in Muscaria" if read["passes"] else "stays off: the blind read preferred current"
 
 
 def spreading(rows: list[dict], arm: str, model: str, top: int = 12) -> list[tuple[str, int]]:
@@ -183,9 +269,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--arm", action="append")
     parser.add_argument("--model", help="score one model only")
     parser.add_argument("--meaning", action="store_true", help="also compare by embedding (needs nomic-embed-text)")
+    parser.add_argument("--gate", action="store_true", help="apply the registered gate")
+    parser.add_argument("--blind", type=Path, help="write the blind read; needs the mechanical half to pass")
+    parser.add_argument("--answers", type=Path)
     args = parser.parse_args(argv)
     rows = [r for r in load_rows(args.runs) if args.model in (None, r["model"])]
     arms = args.arm or sorted({r["arm"] for r in rows} - {"current"})
+    if args.gate or args.blind or args.answers:
+        near = Meaning(set().union(*map(images, rows)))
+        by_word = analyse(rows, [GATE_ARM], GATE_ALPHA)
+        by_meaning = analyse(rows, [GATE_ARM], GATE_ALPHA, near)
+        conditions = mechanical(by_word, by_meaning)
+        for name, report in (("word", by_word), ("meaning", by_meaning)):
+            print(f"\n### by {name}")
+            print_contrasts(report)
+        print_guards(rows, by_word)
+        print("\n### gate")
+        for name, held in conditions.items():
+            print(f"  {'ok  ' if held else 'FAIL'} {name}")
+        read = score_answers(rows, args.answers) if args.answers else None
+        if read:
+            print(f"  read: {read}")
+        print(f"verdict: {verdict(conditions, read)}")
+        if args.blind and all(conditions.values()):
+            print(f"wrote {write_blind(rows, args.blind)} pairs to {args.blind}")
+        return 0
     report = analyse(rows, arms)
     print("### by word")
     print_contrasts(report)

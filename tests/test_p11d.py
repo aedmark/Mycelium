@@ -18,7 +18,7 @@ ASKS = ("Describe a kiln.", "Describe a fjord.")
 
 def _rows(arm, replies, model="m"):
     """``replies``: {ask: [reply, ...]}"""
-    return [{"model": model, "arm": arm, "message": ask, "reply": r, "validator": ["accepted"], "seconds": 1.0}
+    return [{"model": model, "arm": arm, "message": ask, "reply": r, "validator": ["accepted"], "motifs": [], "seconds": 1.0}
             for ask, group in replies.items() for r in group]
 
 
@@ -102,3 +102,84 @@ def test_an_incomplete_run_is_not_scored_as_whole():
 
 def test_words_of_the_ask_are_not_shared_images():
     assert score.images({"message": "Describe a kiln.", "reply": "The kiln glowed cobalt."}) == {"glowed", "cobalt"}
+
+
+def _gate_rows(foresee=("gorse", "umber")):
+    rows = []
+    for model in ("gemma4:12b", "qwen4:latest"):
+        for i in range(8):
+            ask = f"Describe place{'abcdefgh'[i]}."
+            for arm, replies in (("current", ("salt cobalt",) * 2), ("foresee", tuple(f"{w}{'klmnopqr'[i]}" for w in foresee))):
+                rows += [{"model": model, "arm": arm, "message": ask, "reply": r, "repeat": n, "seconds": 1.0,
+                          "validator": ["accepted"], "motifs": ["foreseen=9 worn=x"] if arm == "foresee" else []}
+                         for n, r in enumerate(replies)]
+    return rows
+
+
+def _conditions(rows):
+    report = score.analyse(rows, ["foresee"], score.GATE_ALPHA)
+    return score.mechanical(report, report)
+
+
+def _fails(rows):
+    return {name.split(",")[0] for name, held in _conditions(rows).items() if not held}
+
+
+def test_the_gate_passes_varied_replies_and_fails_unchanged_ones():
+    varied = [dict(r, reply=r["reply"] + " plinth") if r["arm"] == "foresee" else r for r in _gate_rows()]
+    assert _fails(varied) == set()
+    unchanged = [dict(r, reply="salt cobalt") for r in _gate_rows()]
+    assert {"same_ask falls", "same_ask lower", "cross_ask falls"} <= _fails(unchanged)
+
+
+@pytest.mark.parametrize(("change", "condition"), [
+    ({"reply": "[FIREWALL REJECTION]: no plinth"}, "failures"),
+    ({"reply": "Worn-out plinth"}, "no leak"),
+    ({"reply": "gorse umber plinth gantry tallow"}, "length"),
+    ({"motifs": ["foreseen=0 worn=x"]}, "foresight answered"),
+])
+def test_each_guard_can_fail_the_gate(change, condition):
+    rows = [dict(r, **change) if r["arm"] == "foresee" else r for r in _gate_rows()]
+    assert condition in _fails(rows)
+
+
+def test_a_model_that_starts_repeating_itself_across_asks_fails():
+    rows = [dict(r, reply=f"salt cobalt gantry {'x' * 4}{r['message'][-2]}") if r["arm"] == "foresee"
+            else dict(r, reply=f"zinc{r['message'][-2]} loam{r['message'][-2]}") for r in _gate_rows()]
+    assert "cross_ask does not rise" in _fails(rows)
+
+
+def _answered(tmp_path, rows, choose):
+    path = tmp_path / "read.md"
+    assert score.write_blind(rows, path) == 8
+    text = path.read_text()
+    assert "foresee" not in text and "gemma" not in text
+    for p in score.blind_pairs(rows):
+        text = text.replace("Answer: \n", f"Answer: {choose(p)}\n", 1)
+    path.write_text(text)
+    return score.score_answers(rows, path)
+
+
+def test_the_read_counts_arms_not_letters_and_splits_models_evenly(tmp_path):
+    rows = _gate_rows()
+    read = _answered(tmp_path, rows, lambda p: "A" if p["a_arm"] == "foresee" else "`B` (better)")
+    assert read["total"] == {"foresee": 8} and read["passes"]
+    assert [sum(t.values()) for t in read["by_model"].values()] == [4, 4]
+    assert score.verdict({"x": True}, read).startswith("ships")
+
+
+def test_the_read_fails_when_current_is_preferred(tmp_path):
+    read = _answered(tmp_path, _gate_rows(), lambda p: "A" if p["a_arm"] == "current" else "B")
+    assert not read["passes"] and score.verdict({"x": True}, read).startswith("stays off")
+
+
+def test_one_model_losing_badly_fails_the_read_even_when_the_total_ties(tmp_path, monkeypatch):
+    monkeypatch.setattr(score, "MAX_MODEL_DEFICIT", 3)
+    favourite = {"gemma4:12b": "foresee", "qwen4:latest": "current"}
+    read = _answered(tmp_path, _gate_rows(), lambda p: "A" if p["a_arm"] == favourite[p["model"]] else "B")
+    assert read["total"] == {"foresee": 4, "current": 4} and not read["passes"]
+
+
+def test_a_blank_answer_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="expected 8 answers"):
+        _answered(tmp_path, _gate_rows(), lambda p: "")
