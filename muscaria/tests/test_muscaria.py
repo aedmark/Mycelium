@@ -220,3 +220,62 @@ def test_muscaria_multimodal_images_pass_to_ollama_and_validate(tmp_path, monkey
     # Invalid base64 is rejected with 422 before touching the engine.
     bad_status, _ = post_chat(api.app, message="Look", images=["!!!not-base64!!!"])
     assert bad_status == 422
+
+
+def _motif_engine(mode, replies):
+    engine = MuscariaEngine(db_path=":memory:")
+    engine.motif_mode = mode
+    engine.llm = Mock()
+    engine.llm.generate.side_effect = replies
+    return engine
+
+
+def _motif_receipts(engine):
+    return [r for r in engine.ledger.recent(50) if r["subsystem"] == "motifs"]
+
+
+def test_motif_ledger_is_off_by_default(monkeypatch):
+    monkeypatch.delenv("MUSCARIA_MOTIFS", raising=False)
+    engine = MuscariaEngine(db_path=":memory:")
+    assert engine.motif_mode == "off"
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "A quiet forest."
+    engine.process_input("Describe a forest.")
+    assert "Worn-out" not in engine.llm.generate.call_args.args[0]
+    assert _motif_receipts(engine) == []
+
+
+@pytest.mark.parametrize(("value", "mode"), [("foresee", "foresee"), ("HABITS", "habits"), ("nonsense", "off")])
+def test_motif_mode_reads_the_environment(monkeypatch, value, mode):
+    monkeypatch.setenv("MUSCARIA_MOTIFS", value)
+    assert MuscariaEngine(db_path=":memory:").motif_mode == mode
+
+
+def test_habits_mode_adds_the_note_with_no_extra_call():
+    engine = _motif_engine("habits", ["A quiet forest."])
+    assert engine.process_input("Describe a forest. [!k]") == "A quiet forest."
+    prompt = engine.llm.generate.call_args.args[0]
+    assert "Worn-out images" in prompt and "rhythmic" in prompt and "keep it tight" in prompt
+    assert engine.llm.generate.call_count == 1
+    assert _motif_receipts(engine)[-1]["effect"] == "habits"
+
+
+def test_foresee_mode_names_the_subjects_images_first():
+    engine = _motif_engine("foresee", ["brass, gears", "She set the clock down."])
+    assert engine.process_input("Describe a clock.") == "She set the clock down."
+    assert "used too often already: brass, gears, rhythmic" in engine.llm.generate.call_args.args[0]
+    assert engine.exchanges == [("Describe a clock.", "She set the clock down.")]
+
+
+def test_a_failed_foresight_call_still_writes_the_reply_and_says_so():
+    engine = _motif_engine("foresee", [OSError("down"), "She set the clock down."])
+    assert engine.process_input("Describe a clock.") == "She set the clock down."
+    assert _motif_receipts(engine)[-1]["degraded"] is True
+
+
+def test_motif_ledger_stands_down_on_a_rewrite():
+    engine = _motif_engine("foresee", ["A cobalt kite."])
+    engine.exchanges = [("Describe a hill.", "A cobalt kite over gorse.")]
+    engine.process_input("Rewrite it in one line.")
+    assert "Worn-out" not in engine.llm.generate.call_args.args[0]
+    assert _motif_receipts(engine)[-1]["effect"] == "stood_down"

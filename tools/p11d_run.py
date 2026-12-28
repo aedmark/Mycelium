@@ -1,6 +1,6 @@
 """P11-03 harness: four-ask Muscaria chats, with and without the motif ledger.
 
-    .venv/bin/python tools/p11d_run.py --set design --arms current,ledger qwen4:latest gemma4:12b     # resumable
+    .venv/bin/python tools/p11d_run.py --set design --arms current,habits,foresee qwen4:latest gemma4:12b     # resumable
     .venv/bin/python tools/p11d_run.py --set held_out --gzip
 
 Real Muscaria turns (``MuscariaEngine.process_input``), one fresh in-memory engine per chat, reasoning off. Each turn's
@@ -30,7 +30,7 @@ from p11c_run import SeededOllama  # noqa: E402
 from p11d_prompts import SETS  # noqa: E402
 
 REPEATS = 3
-ARMS = ("current", "ledger")
+ARMS = ("current", "habits", "foresee")
 
 
 def default_out(part: str) -> Path:
@@ -41,8 +41,7 @@ def make_engine(model: str, host: str, arm: str) -> MuscariaEngine:
     with contextlib.redirect_stdout(io.StringIO()):
         engine = MuscariaEngine(db_path=":memory:")
     engine.llm = SeededOllama(model=model, host=host, think=False, fixed_seed=0)
-    if arm != "current":
-        engine.motif_ledger = arm
+    engine.motif_mode = "off" if arm == "current" else arm
     return engine
 
 

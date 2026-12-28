@@ -19,6 +19,7 @@ from mycelium.config import (
 )
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import create_llm, offline_reply
+from mycelium import motif_ledger
 from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
 from mycelium.generation import call_model, new_trace_buffer
@@ -37,6 +38,8 @@ from mycelium.vector_index import OllamaEmbedder
 LOW_STAMINA = 30.0
 RESTED_STAMINA = 45.0
 MAX_EXCHANGES = 6
+# P11-03, off until its study passes: "habits" or "foresee" (see mycelium/motif_ledger.py).
+MOTIFS_ENV = "MUSCARIA_MOTIFS"
 SESSION_KEY = "muscaria.session.v1"
 REST_COMMANDS = {"/rest", "/recharge"}
 LOW_STAMINA_HINT = (
@@ -128,6 +131,9 @@ class MuscariaEngine:
         self.ledger.expect("intake", "budget", "recall", "memory_zones", "validator")
         # Recent model calls, in memory only (P10-07 brings P10-00's receipts to Muscaria).
         self.generation_traces = new_trace_buffer()
+
+        mode = os.environ.get(MOTIFS_ENV, "off").strip().lower()
+        self.motif_mode = mode if mode in motif_ledger.MODES else "off"
 
         self._restore_session()
         print("[Muscaria] The Muse is Awake.\n")
@@ -260,7 +266,8 @@ class MuscariaEngine:
         else:
             recorded_input = stripped_text or text
 
-        steering_block = "\n".join(steering_hints) if steering_hints else None
+        motif_note = self._motif_note(effective_text, bool(image_list))
+        steering_block = "\n".join([*steering_hints, *([motif_note] if motif_note else [])]) or None
         max_retries = 3
         for attempt in range(max_retries):
             # Each rejection changes the stress and inspiration that shape the next draft.
@@ -328,3 +335,23 @@ class MuscariaEngine:
                     self.ledger.record("validator", "rejected", degraded=True)
                     return f"[FIREWALL REJECTION]: {e}", None, True
         return offline_reply(self.llm, "[System] LLM offline."), None, False
+
+    def _motif_note(self, message: str, has_images: bool) -> str:
+        """The worn-out images this reply should leave alone (P11-03), or "" when the ledger is off or stands down."""
+        if self.motif_mode == "off":
+            return ""
+        history = self.exchanges[-MAX_EXCHANGES:]
+        if motif_ledger.builds_on_earlier(message, history):
+            self.ledger.record("motifs", "stood_down", detail="builds on earlier work")
+            return ""
+        foreseen: list[str] = []
+        # The foresight call reads text only, so it cannot predict the clichés of an attached picture.
+        wants_foresight = self.motif_mode == "foresee" and not has_images
+        if wants_foresight:
+            foreseen = motif_ledger.foresee(self.llm, message, ledger=self.ledger, traces=self.generation_traces)
+        worn = motif_ledger.worn_images(message, history, foreseen)
+        self.ledger.record(
+            "motifs", self.motif_mode, result_count=len(worn), degraded=wants_foresight and not foreseen,
+            detail=f"foreseen={len(foreseen)} worn={','.join(worn)}",
+        )
+        return motif_ledger.guidance(worn)
