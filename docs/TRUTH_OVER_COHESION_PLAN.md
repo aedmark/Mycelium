@@ -742,18 +742,38 @@ result is recorded.
   detail as well as its most worn one.
 - `habit_rate` is reported and not gated, because the ledger names those words.
 
-## P11-03b candidate (noted 2026-12-28, during the P11-03 held-out run): the lattice line
+## P11-03b candidate (noted 2026-12-28, during the P11-03 held-out run): freezing the fog
 
 Gordon: "Freeze the fog of probability and navigate it like a lattice" was a command that worked really well in the past.
-The Hypervisor's V2 README describes CryoSomatics in the same terms ("VSL 'freezes' the fog of probability"). No
-measurement of the line was found in BoneAmanita or the Hypervisor, so this will be its first.
+It is VSL's own priming step, by James Taylor. Sources:
+[Freezing the Fog](https://github.com/utharian-code/Bonepoke/blob/main/Freezing%20the%20Fog%20Article.md) and the
+[VSL folder](https://github.com/utharian-code/Bonepoke/tree/main/VSL).
 
-- **What it would test:** a `lattice` arm that adds only that sentence to Muscaria's prompt, against `current` and
-  `foresee`. It costs no model call and names no word to avoid, so it can work by a different route.
-- **Where:** first on the 12 design asks, whose `current` and `foresee` replies already exist. If it earns a study, that
-  needs fresh asks, because the 32 held-out ones will have been read by then.
-- **What to watch:** fog, frost and lattices turning up in the replies. `cross_ask` would catch that, since they would
-  spread across subjects.
+**What the source adds to P11-03:**
+- **The fog is the default answer.** VSL calls it the path of least resistance: safe, generic, cohesive. That is what the
+  pilot measured as "rhythmic" and star anise.
+- **Motif Fatigue (E) has a plain definition there:** a count of lexical repetition that flags the Cohesion Trap. P11-03's
+  overlap measures are that idea, counted across replies.
+- **The order of steps matters.** The article's priming freezes the baseline response first, then navigates away from
+  it. `foresee` already has that shape: name the predictable images, then write without them.
+- **`_KIP`:** "Just answer, don't explain the lattice." It is VSL's own guard against the likeliest failure here, a
+  reply that starts talking about fog and ice.
+
+**Arms, each one added passage with no model call, against `current` and `foresee`:**
+- `lattice`: Gordon's sentence alone.
+- `lattice_kip`: his sentence, what it means (the fog is the most probable answer; notice it, then leave it) and the
+  `_KIP` guard, in Mycelium's own words.
+
+Comparing the two shows whether the phrase carries the effect or its meaning does.
+
+- **Where:** first on the 12 design asks, whose `current` and `foresee` replies already exist. If an arm earns a study,
+  that needs fresh asks, because the 32 held-out ones will have been read by then.
+- **What to watch:** fog, ice, frost and lattices in the replies. `cross_ask` would catch them, since they would spread
+  across subjects.
+- **Evidence so far:** Gordon's experience. No measurement was found in BoneAmanita or the Hypervisor. The paper the
+  article cites has not been read yet.
+- **License:** Bonepoke is CC BY-NC-SA 4.0 and Mycelium is MIT, so the protocol's text is not copied; the idea is used
+  and credited, as in the rest of Phase 11.
 - It is not part of P11-03. The held-out run was already frozen and under way.
 
 ## Questions for Gordon
