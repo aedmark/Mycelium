@@ -30,9 +30,10 @@ from mycelium.theatre import content_words
 
 MODES = ("off", "juggle")
 FORESEEN = 10
-MAX_WELLS = 10
+# All of them, in practice: about 36 were worn at a time in the first P11-05 run, and a cap of 10 let glaciers through.
+MAX_WELLS = 40
 # Room for two full forecasts, the wells and every habit, so a long forecast never pushes "rhythmic" back into the writing.
-MAX_WORN = 44
+MAX_WORN = 74
 FORECAST_TEMPERATURE = 0.3
 FORECASTS = {
     "foresee": f"Most writers reach for the same stock images. List the {FORESEEN} most predictable ones for this request, ",

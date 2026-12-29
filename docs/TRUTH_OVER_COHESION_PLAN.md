@@ -789,6 +789,27 @@ chats each; and 24 new mixed asks, 2 repeats. 176 replies.
 
 Quality is not judged (see D-023). A fail on 1 or 2 means the memory is not worth its complexity and comes out.
 
+## P11-05 result (run 2026-12-29): the first version does not ship; its list was too short
+
+Data: `tools/p11d_wells_litmus_runs.jsonl.gz` (80 replies) and `tools/p11d_wells_main_runs.jsonl.gz` (96), gemma4:12b,
+no failures. Three of ten conditions failed `[OBSERVED]`:
+
+| | Empty memory | Carried memory | |
+| --- | --- | --- | --- |
+| Time: overlap between replies | .122 | .072 | −41%, holds |
+| Grief: overlap between replies | .074 | .049 | −34%, holds |
+| Time: replies using geology | 15 of 15 | 13 of 15 | **fails** (needed half) |
+| Mixed asks: overlap across asks | .0218 | .0208 | **fails** (interval spans zero) |
+| Mixed asks: overlap within an ask | .121 | .139 | **fails** (it rose) |
+
+**Why `[OBSERVED]`, found after scoring.** gemma obeys the list: words on it were used 7.5% of the time in the litmus,
+against 20.3% for the same words without the memory, and 2.3% against 8.5% on mixed asks. From the sixth chat on, no time
+metaphor used a geology word that was barred at that moment. But about 36 words were worn at a time and only the 10
+deepest were listed, so "glacier" and "granite" were known and let through. The rise within an ask is unexplained.
+
+**P11-05b, a pilot on the same asks:** list every worn word, up to 40. These asks are used up, so a pilot can only decide
+whether a second registered run on new asks is worth it. If it is not, the memory comes out.
+
 ## Questions for Gordon
 
 - **Order:** P11-01 first (cheap, uses data on hand, needed by everything after), then P11-02. Is that right,
