@@ -96,7 +96,7 @@ is queued in `ROADMAP.md`.
    default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still
    end at the token cap, and a refusal repair at a nonzero temperature is untested.
    - Phase 12: saved facts and a model's notes are kept apart (D-025). To check on qwen4 when Gordon is away. Text in
-     any script now passes through as written (P12-03). Next is P12-02 (does a memory change the reply?).
+     any script now passes through as written. Next is P12-02 (does a memory change the reply?).
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
