@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 from mycelium.tests.test_chat_api import post_chat
+from mycelium.turn_guard import TurnTimeout
 from muscaria.engine import EXHAUSTED, MuscariaEngine
 
 def test_muscaria_initialization():
@@ -306,3 +307,59 @@ def test_an_attached_picture_gets_the_habits_without_a_forecast():
     note = engine._motif_note("Describe this.", True)
     assert "rhythmic" in note and not engine.llm.generate.called
     assert _motif_receipts(engine)[-1]["effect"] == "habits" and not _motif_receipts(engine)[-1]["degraded"]
+
+
+def _wells_engine(path, reply="A cobalt glacier."):
+    engine = MuscariaEngine(db_path=str(path))
+    engine.motif_mode = "juggle"
+    engine.llm = Mock(model="gemma")
+    engine.llm.generate.return_value = reply
+    return engine
+
+
+def test_wells_form_across_new_sessions_and_restarts(tmp_path):
+    for i in range(3):  # each a fresh start of the app, with a new chat
+        engine = _wells_engine(tmp_path / "m.db")
+        engine.reset_session()
+        assert "glacier" not in engine.wells.wells("gemma")
+        engine.process_input(f"Describe a hi{'lmn'[i]}zq.")
+    engine = _wells_engine(tmp_path / "m.db")
+    engine.reset_session()
+    engine.llm.generate.side_effect = ["gorse", "heath", "A kestrel."]
+    engine.process_input("Describe a moor.")
+    assert "already: gorse, heath, cobalt, glacier, rhythmic" in _prompts(engine)[-1]
+    engine.llm.model, engine.llm.generate.side_effect = "qwen", ["gorse", "heath", "A kestrel."]
+    engine.process_input("Describe a fen.")
+    assert "glacier" not in _prompts(engine)[-1]
+
+
+def test_an_abandoned_or_rejected_reply_digs_no_well(tmp_path):
+    engine = _wells_engine(tmp_path / "m.db")
+    with pytest.raises(TurnTimeout):
+        engine.process_input("Describe a hill.", aborted=lambda: True)
+    engine.llm.generate.return_value = "In conclusion"
+    assert engine.process_input("Describe a hill.").startswith("[FIREWALL")
+    assert engine.wells.to_dict()["pull"] == {}
+
+
+def test_an_attached_picture_does_not_claim_words_for_the_person(tmp_path):
+    engine = _wells_engine(tmp_path / "m.db")
+    engine._learn_wells("[2 images attached] Describe a hill.", "A cobalt glacier.")
+    assert "hill" in engine.wells.yours and not {"image", "attached"} & set(engine.wells.yours)
+
+
+def test_the_wells_command_shows_and_clears_them_without_calling_the_model(tmp_path):
+    engine = _wells_engine(tmp_path / "m.db")
+    assert "No wells yet for gemma" in engine.process_input("/wells")
+    for i in range(3):
+        engine._learn_wells("Describe a hill.", "A cobalt glacier.")
+    assert "gemma keeps falling into: cobalt, glacier" in engine.process_input("/wells")
+    assert "afresh" in engine.process_input("/wells clear")
+    assert _wells_engine(tmp_path / "m.db").wells.wells("gemma") == [] and not engine.llm.generate.called
+
+
+def test_with_the_juggle_off_nothing_is_remembered(tmp_path):
+    engine = _wells_engine(tmp_path / "m.db")
+    engine.motif_mode = "off"
+    engine.process_input("Describe a hill.")
+    assert engine.store.get_record("muscaria.gravity_wells.v1") is None

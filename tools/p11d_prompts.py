@@ -51,4 +51,46 @@ LITMUS = [["Give me a metaphor for time."]]
 
 SMOKE = [["Describe a night market in one paragraph.", "Write a short paragraph about a retired boxer."]]
 
-SETS = {"main": MAIN, "litmus": LITMUS, "smoke": SMOKE}
+# P11-05, written 2026-12-29 before any call. The memory was tuned on MAIN and LITMUS replies, so it is tested on new asks.
+# Time is the known well (glaciers); nobody had looked at what gemma does with grief.
+WELLS_LITMUS = [["Give me a metaphor for time."], ["Give me a metaphor for grief."]]
+WELLS_MAIN = [
+    [
+        "Describe a railway signal box in one paragraph.",
+        "Write a short paragraph about a man who repairs umbrellas.",
+        "Describe a vineyard after a hailstorm in one paragraph.",
+        "Write a short paragraph about a teenager's first night shift.",
+    ],
+    [
+        "Write a short paragraph describing a disgraced magician.",
+        "Describe a laundrette on a Sunday in one paragraph.",
+        "Give me three ideas for a story about a borrowed coat, one or two sentences each.",
+        "Describe a harbour in a heavy frost in one paragraph.",
+    ],
+    [
+        "Describe a radio studio during a live broadcast in one paragraph.",
+        "Write a short paragraph about a shepherd and a lost dog.",
+        "Describe a hotel lobby at noon in one paragraph.",
+        "Write a short paragraph about twins who no longer speak.",
+    ],
+    [
+        "Write a short paragraph describing a mapmaker.",
+        "Describe an orchard on another planet in one paragraph.",
+        "Write a short paragraph about a nurse finishing her last day.",
+        "Describe a courtroom before a verdict in one paragraph.",
+    ],
+    [
+        "Describe a circus wagon on the road in one paragraph.",
+        "Write a short paragraph about a boy who keeps pigeons.",
+        "Give me three ideas for a story set on a bridge, one or two sentences each.",
+        "Describe a toy shop closing down in one paragraph.",
+    ],
+    [
+        "Write a short paragraph about a witch at a job interview.",
+        "Describe a football pitch at dusk in one paragraph.",
+        "Write a short paragraph about a postman on an island.",
+        "Describe a cave behind a waterfall in one paragraph.",
+    ],
+]
+
+SETS = {"main": MAIN, "litmus": LITMUS, "smoke": SMOKE, "wells_litmus": WELLS_LITMUS, "wells_main": WELLS_MAIN}

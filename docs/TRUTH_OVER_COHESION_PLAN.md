@@ -758,6 +758,37 @@ quantity. So we're not worried about that." So the registered gate was not fully
 decision ([D-023](DECISIONS.md#d-023-juggle-four-forecasts-in-muscaria-two-a-turn-2026-12-29-accepted)). What is shown is
 that replies vary more. Nothing here says they are better, or that they are not worse.
 
+## P11-05 pre-registration (written 2026-12-29, before any scored call): gravity wells
+
+**The problem (Gordon's).** Bar gemma from the river and it falls into glaciers. A forecast names a model's first choice,
+not the second, and the ledger only sees repeats inside one chat. Gordon's framing: these clichés build up over time in
+each person's own memory, so nothing about them may be hard-coded.
+
+**The design.** `GravityWells` in `mycelium/motif_ledger.py`: a memory that starts empty and learns from the replies this
+person was given, one per model, kept through New Session and restarts. A word is worn after about three replies close
+together, stays barred until its pull has mostly faded, then heals. A word the person types is theirs, and is left alone
+for 200 replies. A continuing piece adds nothing. It makes no model call and changes no schema (its own Halcyon record).
+`/wells` shows it, `/wells clear` empties it.
+
+**Design evidence `[OBSERVED]`, from P11-03's saved replies.** The 14 words most typical of gemma4 on the first round's 44
+asks came up 2.5 times per gemma reply to 24 other asks, and 0.6 times per qwen4 reply; qwen4's own list, 2.0 against 0.4.
+Replaying gemma's 20 time metaphors, "silt" was worn after 3 chats and "glacier" within 6. That shows the wells can be
+seen. It does not show the model obeys, or that the next well is shallower.
+
+**The run.** `gemma4:12b` only (qwen4 does not fit beside Gordon's other work). `juggle` starts each chat with an empty
+memory; `wells` carries it from chat to chat. Same seeds. "Give me a metaphor for time" and "for grief" (grief is new), 20
+chats each; and 24 new mixed asks, 2 repeats. 176 replies.
+
+**It ships if all of these hold** (`tools/p11e_score.py`):
+
+1. Litmus, from the sixth chat on: overlap between replies falls by at least 20% on both subjects, the favourite image is
+   no more common on either, and time metaphors using geology at least halve.
+2. Mixed asks: overlap across different asks falls (95% interval below zero), and overlap within an ask does not clearly
+   rise.
+3. At most 2 more failed replies, no reply mentions the list, mean length within 25%.
+
+Quality is not judged (see D-023). A fail on 1 or 2 means the memory is not worth its complexity and comes out.
+
 ## Questions for Gordon
 
 - **Order:** P11-01 first (cheap, uses data on hand, needed by everything after), then P11-02. Is that right,

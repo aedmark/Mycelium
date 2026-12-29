@@ -224,3 +224,26 @@ def test_the_litmus_wants_fewer_rivers_and_no_new_favourite():
 
 def test_a_litmus_without_rivers_judges_nothing():
     assert _litmus(["A moth.", "A kiln.", "A debt.", "A driver."], ["A river."] * 4) == {}
+
+
+def test_the_wells_arm_carries_its_memory_and_a_resumed_run_rebuilds_it(tmp_path, monkeypatch):
+    monkeypatch.setitem(run.SETS, "main", [["Describe a hill."], ["Describe a pond."]])
+    real, met = run.make_engine, []
+
+    def fake(model, host, arm):
+        engine = real(model, host, arm)
+        engine.llm = FakeLLM("A cobalt glacier.")
+        engine.llm.model = model
+        note = engine._motif_note
+        engine._motif_note = lambda *a: met.append((arm, "glacier" in engine.wells.wells(model))) or note(*a)
+        return engine
+
+    monkeypatch.setattr(run, "make_engine", fake)
+    whole, halves = tmp_path / "whole.jsonl", tmp_path / "halves.jsonl"
+    run.run_model("m", "main", ["juggle", "wells"], whole, "", repeats=3)
+    assert [w for arm, w in met if arm == "wells"] == [False] * 3 + [True] * 3
+    assert not any(w for arm, w in met if arm == "juggle")
+    for repeats in (1, 3):
+        run.run_model("m", "main", ["juggle", "wells"], halves, "", repeats=repeats)
+    motifs = [[json.loads(line)["motifs"] for line in f.read_text().splitlines()] for f in (whole, halves)]
+    assert motifs[0] == motifs[1]

@@ -1,3 +1,4 @@
+import json
 import random
 from unittest.mock import Mock
 
@@ -127,3 +128,67 @@ def test_a_river_that_keeps_coming_back_wears_out():
 def test_two_full_forecasts_leave_room_for_every_habit():
     foreseen = [f"thing{chr(97 + i)}" for i in range(2 * ml.FORESEEN)]
     assert ml.worn_images("Describe a hill.", [], foreseen) == [*foreseen, *ml.HABITS]
+
+
+def _taught(*replies, model="gemma", message="Describe a hill."):
+    wells = ml.GravityWells()
+    for reply in replies:
+        wells.learn(model, message, reply)
+    return wells
+
+
+def test_a_well_starts_empty_forms_across_chats_and_belongs_to_one_model():
+    assert ml.GravityWells().wells("gemma") == []
+    assert _taught("A glacier.", "A glacier.").wells("gemma") == []
+    wells = _taught("A glacier.", "A cathedral.", "A glacier.", "A glacier.")
+    assert wells.wells("gemma") == ["glacier"] and wells.wells("qwen") == []
+
+
+def test_a_well_stays_barred_while_avoided_and_then_heals():
+    wells = _taught(*["A glacier."] * 3)
+    barred = 0
+    for _ in range(60):
+        wells.learn("gemma", "Describe a hill.", "It was so.")  # no image at all, so no new well forms
+        barred += bool(wells.wells("gemma"))
+    assert 15 < barred < 59
+    wells.learn("gemma", "Describe a hill.", "A glacier.")
+    assert wells.wells("gemma") == []  # one visit after healing is welcome
+
+
+def test_a_word_the_person_types_is_theirs_for_every_model():
+    wells = _taught(*["A lighthouse."] * 4)
+    for _ in range(4):
+        wells.learn("qwen", "Describe a hill.", "A lighthouse.")
+    assert wells.wells("gemma") == wells.wells("qwen") == ["lighthouse"]
+    wells.learn("gemma", "My novel is set in two lighthouses.", "A lighthouse.")
+    for _ in range(10):
+        wells.learn("gemma", "Write chapter three.", "A lighthouse.")
+    assert wells.wells("gemma") == wells.wells("qwen") == []
+
+
+def test_a_continuing_piece_and_plain_scenery_dig_no_wells():
+    wells = ml.GravityWells()
+    for _ in range(5):
+        wells.learn("gemma", "Continue.", "A glacier.", continues=True)
+        wells.learn("gemma", "Describe a hill.", "Dark water, slow air, rhythmic light. It doesn't.")
+    assert wells.wells("gemma") == []
+
+
+def test_the_memory_survives_a_save_keeps_no_sentences_and_shrugs_off_damage():
+    wells = _taught(*["A cobalt glacier swallowed him."] * 3, message="Please describe my cousin Bartholomew.")
+    saved = json.loads(json.dumps(wells.to_dict()))
+    assert ml.GravityWells(saved).wells("gemma") == wells.wells("gemma") != []
+    assert "cobalt glacier" not in json.dumps(saved) and "describe my" not in json.dumps(saved)
+    for broken in (None, "x", {"version": 1}, {"version": 1, "pull": [], "worn": {}, "yours": {}}, {"version": 9}):
+        assert ml.GravityWells(broken).wells("gemma") == []
+
+
+def test_wells_join_the_list_after_the_forecast_and_yield_to_the_ask():
+    assert ml.worn_images("Describe a hill.", [], ["gorse"], ["glacier"])[:3] == ["gorse", "glacier", ml.HABITS[0]]
+    assert "glacier" not in ml.worn_images("Describe a glacier.", [], [], ["glacier"])
+
+
+def test_the_list_has_room_for_everything():
+    foreseen, wells = ([f"{name}{chr(97 + i)}" for i in range(n)] for name, n in
+                       (("thing", 2 * ml.FORESEEN), ("well", ml.MAX_WELLS)))
+    assert ml.worn_images("Describe a hill.", [], foreseen, wells) == [*foreseen, *wells, *ml.HABITS]

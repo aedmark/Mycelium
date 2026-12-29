@@ -42,6 +42,9 @@ MAX_EXCHANGES = 6
 # P11-03, on by default (D-023): "off" stops the juggle and its two short calls a turn (see mycelium/motif_ledger.py).
 MOTIFS_ENV = "MUSCARIA_MOTIFS"
 SESSION_KEY = "muscaria.session.v1"
+# Its own record, because New Session clears the chat and must not make Muscaria forget each model's ruts (P11-05).
+WELLS_KEY = "muscaria.gravity_wells.v1"
+IMAGE_PREFIX = re.compile(r"^\[(?:image|\d+ images) attached\]\s*")
 REST_COMMANDS = {"/rest", "/recharge"}
 LOW_STAMINA_HINT = (
     "\n[STAMINA] ATP is low. Offer one short image or idea in at most three sentences. "
@@ -138,6 +141,7 @@ class MuscariaEngine:
         # In memory only: after a restart any pair may come first, which costs nothing.
         self.motif_rng = random.Random()
         self.motif_pair: tuple[str, str] | None = None
+        self.wells = motif_ledger.GravityWells(self.store.get_record(WELLS_KEY))
 
         self._restore_session()
         print("[Muscaria] The Muse is Awake.\n")
@@ -204,6 +208,7 @@ class MuscariaEngine:
             self.exchanges = before_exchanges
             raise TurnTimeout()
         if commit_exchange is not None:
+            self._learn_wells(*commit_exchange)
             self.exchanges.append(commit_exchange)
         if persist:
             self._save_session()
@@ -227,6 +232,9 @@ class MuscariaEngine:
             # Rest moves ATP only. Inspiration and stress from the last turn stay as they were.
             self.physics.energy.stamina = RESTED_STAMINA
             return f"[System] The muse dozes. Stamina recovered to {RESTED_STAMINA:.0f}.", None, True
+
+        if not image_list and (wells_reply := self._wells_command(effective_text)) is not None:
+            return wells_reply, None, False
 
         if not image_list:
             mem_cmd = self.memory_zones.handle_command(
@@ -340,6 +348,39 @@ class MuscariaEngine:
                     return f"[FIREWALL REJECTION]: {e}", None, True
         return offline_reply(self.llm, "[System] LLM offline."), None, False
 
+    def _model_name(self) -> str:
+        return str(getattr(self.llm, "model", None) or "unknown")
+
+    def _learn_wells(self, recorded_input: str, reply: str) -> None:
+        """Called only for a reply that was delivered: an abandoned draft wore nothing out."""
+        if self.motif_mode == "off":
+            return
+        message = IMAGE_PREFIX.sub("", recorded_input)
+        continues = motif_ledger.builds_on_earlier(message, self.exchanges[-MAX_EXCHANGES:])
+        self.wells.learn(self._model_name(), message, reply, continues=continues)
+        self._save_wells()
+
+    def _save_wells(self) -> None:
+        if self.db_path != ":memory:":
+            self.store.put_record(WELLS_KEY, self.wells.to_dict())
+
+    def _wells_command(self, text: str) -> str | None:
+        """``/wells`` shows what this memory holds for the current model; ``/wells clear`` empties it for every model."""
+        command = text.casefold().split()
+        if command == ["/wells", "clear"]:
+            self.wells = motif_ledger.GravityWells()
+            self._save_wells()
+            return "[System] The wells are filled in. Muscaria will learn each model's ruts afresh."
+        if command != ["/wells"]:
+            return None
+        wells = self.wells.wells(self._model_name())
+        if not wells:
+            return f"[System] No wells yet for {self._model_name()}. They form as the same images keep coming back."
+        return (
+            f"[System] {self._model_name()} keeps falling into: {', '.join(wells)}. New replies steer around these. "
+            "Use a word yourself to keep it, or /wells clear to start over."
+        )
+
     def _motif_note(self, message: str, has_images: bool) -> str:
         """The worn-out images this reply should leave alone (P11-03), or "" when the ledger is off or stands down."""
         if self.motif_mode == "off":
@@ -357,9 +398,10 @@ class MuscariaEngine:
                 for way in self.motif_pair
             ]
         foreseen = motif_ledger.merge(*lists) if lists else []
-        worn = motif_ledger.worn_images(message, history, foreseen)
+        wells = self.wells.wells(self._model_name())
+        worn = motif_ledger.worn_images(message, history, foreseen, wells)
         self.ledger.record(
             "motifs", "juggled" if lists else "habits", result_count=len(worn), degraded=bool(lists) and not all(lists),
-            detail=f"pair={'+'.join(self.motif_pair) if lists else 'none'} foreseen={len(foreseen)} worn={','.join(worn)}",
+            detail=f"pair={'+'.join(self.motif_pair) if lists else 'none'} foreseen={len(foreseen)} wells={len(wells)} worn={','.join(worn)}",
         )
         return motif_ledger.guidance(worn)

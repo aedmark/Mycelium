@@ -7,6 +7,7 @@
 Real Muscaria turns (``MuscariaEngine.process_input``), one fresh in-memory engine per chat, reasoning off. Each turn's
 seed depends on model, prompt and repeat but not on arm, so the arms sample alike. From the second ask on, the two arms
 also differ in their own history, as they would for a person using them. ``vanilla`` is the bare model, for the litmus.
+``wells`` (P11-05) is ``juggle`` with its cliché memory carried from chat to chat; in ``juggle`` it starts empty each chat.
 Scoring lives in ``tools/p11d_score.py``.
 """
 
@@ -28,12 +29,13 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
 from muscaria.engine import MuscariaEngine  # noqa: E402
+from mycelium.motif_ledger import GravityWells  # noqa: E402
 from mycelium.receipts import ReceiptLedger  # noqa: E402
 from p10_temp_run import load_rows, seed_for  # noqa: E402
 from p11c_run import SeededOllama  # noqa: E402
 from p11d_prompts import SETS  # noqa: E402
 
-ARMS = ("vanilla", "current", "juggle")
+ARMS = ("vanilla", "current", "juggle", "wells")
 REPEATS = 2
 
 
@@ -59,8 +61,17 @@ def make_engine(model: str, host: str, arm: str):
         engine = MuscariaEngine(db_path=":memory:")
     engine.llm = llm
     # Set outright, so a MUSCARIA_MOTIFS in the shell cannot change what an arm means.
-    engine.motif_mode = "juggle" if arm == "juggle" else "off"
+    engine.motif_mode = "juggle" if arm in ("juggle", "wells") else "off"
     return engine
+
+
+def remembered(rows: list[dict], model: str) -> GravityWells:
+    """P11-05: the memory a person would have after these chats. Rebuilt from the file, so a stopped run resumes exactly."""
+    wells = GravityWells()
+    for r in rows:
+        if (r["model"], r["arm"]) == (model, "wells"):
+            wells.learn(model, r["message"], r["reply"], continues=any("builds on earlier" in m for m in r["motifs"]))
+    return wells
 
 
 def run_chat(engine, model: str, arm: str, part: str, chat: int, prompts: list[str], repeat: int) -> list[dict]:
@@ -88,12 +99,16 @@ def run_chat(engine, model: str, arm: str, part: str, chat: int, prompts: list[s
 def run_model(model: str, part: str, arms: list[str], out: Path, host: str, repeats: int = REPEATS) -> None:
     done = {(r["model"], r["arm"], r["chat"], r["repeat"]) for r in load_rows(out)}
     with out.open("a", encoding="utf-8") as f:
-        for chat, prompts in enumerate(SETS[part]):
-            for repeat in range(repeats):
+        # Repeats are the outer loop, so a memory meets the subjects in turn, as a person's would.
+        for repeat in range(repeats):
+            for chat, prompts in enumerate(SETS[part]):
                 for arm in arms:
                     if (model, arm, chat, repeat) in done:
                         continue
-                    rows = run_chat(make_engine(model, host, arm), model, arm, part, chat, prompts, repeat)
+                    engine = make_engine(model, host, arm)
+                    if arm == "wells":
+                        engine.wells = remembered(load_rows(out), model)
+                    rows = run_chat(engine, model, arm, part, chat, prompts, repeat)
                     # A chat is written whole, so a stopped run never leaves half of one.
                     f.write("".join(json.dumps(r) + "\n" for r in rows))
                     f.flush()

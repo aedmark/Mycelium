@@ -30,8 +30,9 @@ from mycelium.theatre import content_words
 
 MODES = ("off", "juggle")
 FORESEEN = 10
-# Room for two full forecasts and every habit, so a long forecast never pushes "rhythmic" back into the writing.
-MAX_WORN = 34
+MAX_WELLS = 10
+# Room for two full forecasts, the wells and every habit, so a long forecast never pushes "rhythmic" back into the writing.
+MAX_WORN = 44
 FORECAST_TEMPERATURE = 0.3
 FORECASTS = {
     "foresee": f"Most writers reach for the same stock images. List the {FORESEEN} most predictable ones for this request, ",
@@ -127,11 +128,92 @@ def _stem(word: str) -> str:
 
 
 _PLAIN = frozenset(_stem(w) for w in _ORDINARY | _NARRATION)
+_HABIT_STEMS = frozenset(_stem(w) for w in HABITS)
 
 
 def image_words(text: str) -> set[str]:
     """Stems of the words that can carry an image: content words that are neither ordinary chat nor narration."""
     return {s for s in map(_stem, content_words(text)) if len(s) > 2 and s not in _PLAIN}
+
+
+# Scenery, bodies and filler that every writer needs. Repeating them is not a rut, and barring "water" would wreck a pond.
+_SCENERY = frozenset(_stem(w) for w in """
+    air along anyone arrive cannot ceiling cut dark decade deep dry earth edge ever eye face finger floor gray great grey
+    hang herself himself kept light line low morning movement name near pale particular present pressed read remain
+    remember skin sky slow slowly stopped sun surface thin thousand twice water wet white wind
+    """.split())
+
+
+class GravityWells:
+    """The images one model keeps falling back into for one person, remembered across chats (P11-05).
+
+    A forecast names a model's first choice, so it cannot see the second: bar the river and gemma pours out glaciers,
+    chat after chat, each too new to know about the last. This memory starts empty and holds no list of clichés. It
+    learns from the replies this person was actually given, a separate memory for each model, because wells differ:
+    in the P11-03 replies gemma4 used four times as many of its own favourites as qwen4 did.
+
+    - Each reply adds pull to its images, and every pull fades by ``DECAY`` a reply, so an old rut heals by itself.
+    - A word is worn from ``WORN_AT`` until it falls below ``HEALED_AT``. The gap matters: with a single line, a word
+      that was successfully avoided would dip under it and be back within a few replies.
+    - A word the person types is theirs. A novel set in a lighthouse must not have its lighthouse taken away, so it is
+      dropped from every model's memory and left alone for ``YOURS_FOR`` replies.
+
+    Only single words and numbers are kept, never a message or a reply.
+    """
+
+    DECAY = 0.96  # half gone after 17 replies
+    WORN_AT = 2.5  # three replies close together
+    HEALED_AT = 1.0
+    FORGET_AT = 0.5
+    YOURS_FOR = 200
+
+    def __init__(self, saved: Any = None):
+        self.pull: dict[str, dict[str, float]] = {}
+        self.worn: dict[str, set[str]] = {}
+        self.yours: dict[str, int] = {}
+        if not isinstance(saved, dict) or saved.get("version") != 1:
+            return
+        try:
+            self.pull = {str(m): {str(w): float(p) for w, p in words.items()} for m, words in saved["pull"].items()}
+            self.worn = {str(m): {str(w) for w in words} for m, words in saved["worn"].items()}
+            self.yours = {str(w): int(n) for w, n in saved["yours"].items()}
+        except (KeyError, TypeError, ValueError, AttributeError):
+            # A damaged memory is only a lost convenience; it must never stop the app from opening.
+            self.pull, self.worn, self.yours = {}, {}, {}
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "version": 1,
+            "pull": {m: {w: round(p, 3) for w, p in words.items()} for m, words in self.pull.items()},
+            "worn": {m: sorted(words) for m, words in self.worn.items()},
+            "yours": self.yours,
+        }
+
+    def learn(self, model: str, message: str, reply: str, *, continues: bool = False) -> None:
+        """Take in one delivered reply. In a continuing piece a returning image is continuity, so it adds no pull."""
+        self.yours = {w: n - 1 for w, n in self.yours.items() if n > 1}
+        for word in {_stem(w) for w in content_words(message)}:
+            self.yours[word] = self.YOURS_FOR
+            for words in self.pull.values():
+                words.pop(word, None)
+            for worn in self.worn.values():
+                worn.discard(word)
+        if continues:
+            return
+        pull = {w: p * self.DECAY for w, p in self.pull.get(model, {}).items()}
+        for word in image_words(reply) - _SCENERY - _HABIT_STEMS - set(self.yours):
+            if "'" not in word:
+                pull[word] = pull.get(word, 0.0) + 1.0
+        self.pull[model] = {w: p for w, p in pull.items() if p >= self.FORGET_AT}
+        before = self.worn.get(model, set())
+        self.worn[model] = {
+            w for w, p in self.pull[model].items() if p >= self.WORN_AT or (w in before and p >= self.HEALED_AT)
+        }
+
+    def wells(self, model: str) -> list[str]:
+        """This model's deepest wells, deepest first."""
+        pull = self.pull.get(model, {})
+        return sorted(self.worn.get(model, ()), key=lambda w: (-pull.get(w, 0.0), w))[:MAX_WELLS]
 
 
 def builds_on_earlier(message: str, history: Sequence[tuple[str, str]]) -> bool:
@@ -147,7 +229,9 @@ def builds_on_earlier(message: str, history: Sequence[tuple[str, str]]) -> bool:
     return bool(pointed_at & earlier)
 
 
-def worn_images(message: str, history: Sequence[tuple[str, str]], foreseen: Iterable[str] = ()) -> list[str]:
+def worn_images(
+    message: str, history: Sequence[tuple[str, str]], foreseen: Iterable[str] = (), wells: Iterable[str] = ()
+) -> list[str]:
     """Images the next reply should leave alone, foreseen first, never one the person has asked for."""
     if builds_on_earlier(message, history):
         return []
@@ -155,7 +239,7 @@ def worn_images(message: str, history: Sequence[tuple[str, str]], foreseen: Iter
     repeated = [w for w, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])) if n >= 2]
     seen = {_stem(w) for w in content_words(message)}
     worn: list[str] = []
-    for word in (*foreseen, *repeated, *HABITS):
+    for word in (*foreseen, *repeated, *wells, *HABITS):
         # A foreseen phrase ("salt spray") is the person's own image if any word of it is.
         stems = {_stem(w) for w in word.split()}
         if not stems & seen:
