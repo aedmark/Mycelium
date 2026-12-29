@@ -305,6 +305,24 @@ model can name its own when asked, and each way of asking catches some that the 
 **Limits:** gemma4:12b left the river for geology in all 20 of its replies, so one rut can replace another across fresh
 chats. Gordon waived the blind read, since "better" is a matter of taste, so nothing is claimed about quality.
 
+## D-024 Let each person's Muscaria learn its models' gravity wells (2026-12-29, accepted)
+
+The juggle (D-023) names a model's first choice, not the second. Barred from the river, gemma4:12b fell into glaciers, chat
+after chat. Muscaria now remembers which images keep returning, for each model apart, and bars them until they heal.
+
+- It starts empty and holds no list of clichés. Gordon: they "would build over time in a user's specific memory banks".
+- It outlives New Session and restarts, in its own Halcyon record (`muscaria.gravity_wells.v1`; no schema change).
+- An image wears out after about three replies close together, and returns once its pull has mostly faded.
+- A word the person types is theirs: it is never barred for the next 200 replies. Continuing a piece adds nothing.
+- It stores single words and numbers, never a message or reply. `/wells` shows it and `/wells clear` empties it.
+- It makes no model call. `MUSCARIA_MOTIFS=off` stops it along with the juggle.
+
+**Evidence** ([result](TRUTH_OVER_COHESION_PLAN.md#p11-05b-result-run-2026-12-29-ships-all-ten-conditions-hold-on-new-asks)), pre-registered, gemma4:12b, 176 replies on new asks: time metaphors
+using geology fell from 15 to 7 of 15, overlap between replies on time and on love fell by three quarters or more, and
+overlap across mixed asks fell 17%. The first version failed the same test because it listed only 10 words.
+
+**Limits:** qwen4 has not been run with it, long-term use is untested, and nothing is claimed about quality.
+
 ## Open questions
 
 None.

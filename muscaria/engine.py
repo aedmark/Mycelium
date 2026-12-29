@@ -44,6 +44,7 @@ MOTIFS_ENV = "MUSCARIA_MOTIFS"
 SESSION_KEY = "muscaria.session.v1"
 # Its own record, because New Session clears the chat and must not make Muscaria forget each model's ruts (P11-05).
 WELLS_KEY = "muscaria.gravity_wells.v1"
+WELLS_SHOWN = 15
 IMAGE_PREFIX = re.compile(r"^\[(?:image|\d+ images) attached\]\s*")
 REST_COMMANDS = {"/rest", "/recharge"}
 LOW_STAMINA_HINT = (
@@ -376,8 +377,9 @@ class MuscariaEngine:
         wells = self.wells.wells(self._model_name())
         if not wells:
             return f"[System] No wells yet for {self._model_name()}. They form as the same images keep coming back."
+        more = f", and {len(wells) - WELLS_SHOWN} more" if len(wells) > WELLS_SHOWN else ""
         return (
-            f"[System] {self._model_name()} keeps falling into: {', '.join(wells)}. New replies steer around these. "
+            f"[System] {self._model_name()} keeps falling into: {', '.join(wells[:WELLS_SHOWN])}{more}. New replies steer around these. "
             "Use a word yourself to keep it, or /wells clear to start over."
         )
 

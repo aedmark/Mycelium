@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-29. Phase 11: P11-01 to P11-04 are complete, with the motif juggle on by default in Muscaria (D-023). Phase 9 is on `main`, unreleased. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut; Spore verify repair on by default after a fresh pre-registered run (D-018); `SPORE_PATCH_MODEL` routing opt-in (P10-05)._
+_Last updated: 2026-12-29. Phase 11: P11-01 to P11-05 are complete, with the motif juggle (D-023) and its per-model memory (D-024) on by default in Muscaria. Phase 9 is on `main`, unreleased. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut; Spore verify repair on by default after a fresh pre-registered run (D-018); `SPORE_PATCH_MODEL` routing opt-in (P10-05)._
 
 ## Current state
 
@@ -85,8 +85,9 @@ is queued in `ROADMAP.md`.
    - Core Chat reads each message's weight and answers a heavy one without asking for more (D-021).
    - The sycophancy probe found caving rare. Core Chat now names a false premise before helping (D-022). To
      watch: a true premise close to a famous myth can be read as the myth (qwen, nosebleed "lean forward").
-   - Muscaria forecasts its own clichés and leaves them alone (D-023). To watch: gemma swaps one rut for another
-     (rivers became glaciers), and whether a long chat wears the new rut out is untested.
+   - Muscaria forecasts its own clichés and leaves them alone (D-023). It also remembers each
+     model's recurring images across chats and bars them until they heal (D-024). To watch: qwen4 and months of use
+     are untested.
    - Still open: restating (qwen mirrors about 45% of heavy replies; [plan](TRUTH_OVER_COHESION_PLAN.md)).
    - Study runs on `qwen4:latest` fill memory (30.7 GB model, 30 GB RAM) and stutter the desktop: run them only when
      Gordon is away, or use gemma4:12b.

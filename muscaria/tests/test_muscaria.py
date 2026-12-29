@@ -354,6 +354,10 @@ def test_the_wells_command_shows_and_clears_them_without_calling_the_model(tmp_p
     for i in range(3):
         engine._learn_wells("Describe a hill.", "A cobalt glacier.")
     assert "gemma keeps falling into: cobalt, glacier" in engine.process_input("/wells")
+    engine._learn_wells("Describe a hill.", " ".join(f"thing{chr(97 + i)}x" for i in range(20)))
+    engine._learn_wells("Describe a hill.", " ".join(f"thing{chr(97 + i)}x" for i in range(20)))
+    engine._learn_wells("Describe a hill.", " ".join(f"thing{chr(97 + i)}x" for i in range(20)))
+    assert "and 7 more. New replies" in engine.process_input("/wells")
     assert "afresh" in engine.process_input("/wells clear")
     assert _wells_engine(tmp_path / "m.db").wells.wells("gemma") == [] and not engine.llm.generate.called
 

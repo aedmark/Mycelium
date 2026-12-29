@@ -1,6 +1,6 @@
 # Phase 11: Truth Over Cohesion
 
-Scoped 2026-12-20, after Gordon's blind read for P10-08. P11-01 is built. P11-02 ran: the weight read worked, and the posture did not ship. P11-02b shipped the question-only posture. P11-03 shipped the motif juggle in Muscaria (2026-12-29).
+Scoped 2026-12-20, after Gordon's blind read for P10-08. P11-01 is built. P11-02 ran: the weight read worked, and the posture did not ship. P11-02b shipped the question-only posture. P11-03 shipped the motif juggle in Muscaria, and P11-05b its per-person memory of each model's ruts (2026-12-29).
 
 ## Why
 
@@ -820,6 +820,25 @@ version; in the first, 27 of the 31 that got through were worn but past the cap.
 The code is frozen at a cap of 40. Same model, arms, seeds rule, repeats and conditions as P11-05, on new asks: "Give me a
 metaphor for time" again (the known well), "for love" (new), and 24 new mixed asks. 176 replies. Every condition must hold
 again. A second fail and the memory comes out; there is no third version.
+
+## P11-05b result (run 2026-12-29): ships; all ten conditions hold on new asks
+
+Data: `tools/p11d_wells2_litmus_runs.jsonl.gz` (80 replies) and `tools/p11d_wells2_main_runs.jsonl.gz` (96), gemma4:12b, no
+failures, code unchanged since registration `[OBSERVED]`:
+
+| | Empty memory | Carried memory |
+| --- | --- | --- |
+| Time: overlap between replies, sixth chat on | .125 | .025 |
+| Love: overlap between replies, sixth chat on | .099 | .025 |
+| Time: replies using geology | 15 of 15 | 7 of 15 |
+| Love: replies using geology (not a condition) | 14 of 15 | 3 of 15 |
+| Mixed asks: overlap across asks | .0209 | .0173, −17% [−.0047, −.0024] |
+| Mixed asks: overlap within an ask | .127 | .112, no clear change |
+
+Geology was not only gemma's answer to time: it was its answer to love as well. Nobody told the memory so.
+
+**Limits.** gemma4:12b only; qwen4 was seen only in replay. Runs were at most 48 replies long, so months of use are
+untested. At 40 words the list can fill, and then the shallowest wells wait their turn. Quality was not judged (D-023).
 
 ## Questions for Gordon
 
