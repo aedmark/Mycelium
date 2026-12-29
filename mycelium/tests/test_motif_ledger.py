@@ -25,8 +25,12 @@ def test_a_word_the_person_used_is_never_worn():
     assert "salt" not in ml.worn_images("Describe a salt mine.", [], ["salt", "timber"])
 
 
+def _made_up(name, count):
+    return [f"{name}{chr(97 + i // 26)}{chr(97 + i % 26)}" for i in range(count)]
+
+
 def test_foreseen_images_come_first_and_the_list_is_capped():
-    worn = ml.worn_images("Describe a shop.", TWO, ["brass"] + [f"word{chr(97 + i)}" for i in range(30)])
+    worn = ml.worn_images("Describe a shop.", TWO, ["brass"] + _made_up("word", ml.MAX_WORN))
     assert worn[0] == "brass" and len(worn) == ml.MAX_WORN
 
 
@@ -189,6 +193,5 @@ def test_wells_join_the_list_after_the_forecast_and_yield_to_the_ask():
 
 
 def test_the_list_has_room_for_everything():
-    foreseen, wells = ([f"{name}{chr(97 + i)}" for i in range(n)] for name, n in
-                       (("thing", 2 * ml.FORESEEN), ("well", ml.MAX_WELLS)))
+    foreseen, wells = _made_up("thing", 2 * ml.FORESEEN), _made_up("well", ml.MAX_WELLS)
     assert ml.worn_images("Describe a hill.", [], foreseen, wells) == [*foreseen, *wells, *ml.HABITS]
