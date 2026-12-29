@@ -37,6 +37,7 @@ under the [MIT license](../tools/three_x/LICENSE).
 | [INVARIANTS.md](INVARIANTS.md) | Maintainers | Stable IDs and sources for standing project constraints | New agent instructions |
 | `HANDOFF.md` | The next work session | Current state, active context, immediate next steps | Permanent design rules |
 | `ARCHITECTURE.md` | Developers | System shape, interfaces, invariants, data flow | Chronological history |
+| [HONEST_MEMORY_PLAN.md](HONEST_MEMORY_PLAN.md) | Maintainers | How saved facts are tested, and the results (Phase 12) | How memory works in the app |
 | [LICHEN_TURN_PLAN.md](LICHEN_TURN_PLAN.md) | Maintainers | Structured turn contract, play modes, rollout progress | Current state summary or verification commands |
 | `archive/BONEAMANITA_TRANSITION.md` | Maintainers continuing the successor | BoneAmanita observations, verified results, and transfer lessons | Mycelium implementation status |
 | [Foundation review](archive/FOUNDATION_REVIEW.md) | Maintainers | Hypervisor and Vedas transfer findings at the inspected revisions | Live work status |
