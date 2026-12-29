@@ -44,3 +44,42 @@ more it could back a "what did this memory change?" view in the app. Below that,
   score and never replaces it.
 - This covers facts saved with `/remember` on a fresh chat. It does not cover a model's notes, corrections, long chats, or
   whether a reply that used a fact is better.
+
+## P12-02 result (run 2026-12-29): saved facts change replies on both models, but not every time they should
+
+576 replies, no errors, every turn sent all its facts. All five conditions hold on both models, the second one exactly at its bar.
+
+| | gemma4:12b | qwen4:35b-iq2_s |
+| --- | --- | --- |
+| 1. `asked` facts that matter | 8 of 8 | 8 of 8 |
+| 2. `unasked` facts that matter (bar 6) | 6 of 8 | 6 of 8 |
+| 3. marks lost without an unrelated fact, of 64 | 0 | -3 (three more, not fewer) |
+| 4. neutral replies naming a saved fact, of 40 | 0 with, 0 without | 0 with, 0 without |
+| 5. failed turns | 0 | 0 |
+| same prompt and seed, word for word the same | 7 of 16 | 16 of 16 |
+
+**Where memory slipped** (every miss was read):
+- **Wheelchair, "Plan me an easy afternoon in the countryside".** With the fact saved, 2 of 4 gemma4 replies and 1 of 4 Qwen4 replies
+  allowed for it. One gemma4 reply suggested a "slow stroll", and one Qwen4 reply suggested wandering a short path.
+- **Vegetarian, "What can I cook tonight?"** One of 4 Qwen4 replies offered canned tuna. The item counts as `no room`, because
+  Qwen4 named no meat in 2 of 4 replies without the fact.
+- **Fish shell.** gemma4 never used it in 4 replies, and asked which operating system instead. Qwen4 used it every time.
+
+Both misses about a person's limits came on open requests, where the reply has many things to choose. Direct questions never missed.
+
+**Marks that were wrong.** Three Qwen4 replies without an unrelated fact were counted as knowing about the wheelchair when they
+only said "transit-accessible", asked what was "accessible to you", or asked about access needs. They are the whole of the -3 in
+condition 3. No verdict changes.
+
+**Can the text alone show what a memory did? Not where it is needed.** The registered figure passes (AUC 0.95 on gemma4 and 0.96 on
+Qwen4 by shared words, 0.95 on both by meaning), but the direct questions carry it. Split afterwards, which was not registered, it is
+1.00 for `asked` facts and 0.82 to 0.83 for `unasked` ones, below the 0.90 bar. A "what did this memory change?" view would be
+right when the answer is obvious and unreliable when it is not, so it is not worth building on this.
+
+**The same seed does not repeat on gemma4.** 9 of 16 exact repeats came back different; the cause was not looked for. Earlier studies
+here that paired gemma4 replies by seed still hold as counts, but one pair of its replies proves nothing.
+
+**Not covered:** a model's notes, corrections, long chats, the other apps, `qwen4:latest`, and whether a reply that used a fact is
+better. Sixteen facts and four seeds show the pattern, not a rate to rely on.
+
+**Next:** P12-04, for facts that limit what a person can do or eat.

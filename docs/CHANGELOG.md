@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **The default port is now 42069**, because many other apps use 8000. Browsers keep Core Chat's saved-chat list per address, so chats started on port 8000 are not listed on the new one. They are still in the database: `mycelium --port 8000` shows them.
+- **Memory study (`P12-02`):** `tools/p12_items.py`, `tools/p12_run.py` and `tools/p12_score.py` replay a message with and without each saved fact. Facts changed replies on both models tested, with misses on open requests ([result](HONEST_MEMORY_PLAN.md)). No change to the app.
 
 ## 0.4.2 (2026-12-29)
 
