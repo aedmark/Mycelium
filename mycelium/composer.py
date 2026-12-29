@@ -3,6 +3,7 @@ import re
 import unicodedata
 from typing import Any, Dict, Iterable, Optional
 
+from .chat_intake import clean_invisible_and_homoglyphs
 from .somatic_budget import (
     CHECKIN_HOOK,
     DISTRESS_ADVICE,
@@ -17,13 +18,9 @@ _FENCE_LINE = re.compile(r"\s*(?:```|~~~)")
 _INLINE_CODE = re.compile(r"`[^`\n]+`")
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
 
-# CerebrospinalFluidFilter: strip invisible control/zero-width chars and common Cyrillic/Greek homoglyphs.
-_INVISIBLE_RE = re.compile(r"[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]")
-_HOMOGLYPHS = str.maketrans({
-    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0443": "y", "\u0445": "x",
-    "\u0410": "A", "\u0415": "E", "\u041e": "O", "\u0420": "P", "\u0421": "C", "\u0425": "X",
-    "\u03b1": "a", "\u03bf": "o", "\u03c1": "p", "\u03ba": "k", "\u03bd": "v",
-})
+# Carries no meaning in any script: zero-width spaces, and marks that reorder text on screen. The two joiners
+# (U+200C, U+200D) stay, because Persian spelling and family emoji are written with them.
+_INVISIBLE_RE = re.compile(r"[\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]")
 
 # Leading sycophantic throat-clearing stripped deterministically at 0ms without spending a retry.
 _LEADING_SYCOPHANCY = re.compile(
@@ -63,13 +60,17 @@ PAUSE_LINES: tuple[str, ...] = (
 )
 
 
-def clean_invisible_and_homoglyphs(text: str) -> str:
-    """Strip zero-width/control characters and normalize Cyrillic/Greek homoglyphs."""
+def clean_text(text: str) -> str:
+    """Drop invisible marks and otherwise pass on what was written, in any script (P12-03).
+
+    Checks that look for disguises read a ``clean_invisible_and_homoglyphs`` copy instead. Sending that copy on
+    turned Russian and Greek into a mix of alphabets, and 2³ into 23.
+    """
     if not text:
         return text
-    cleaned = _INVISIBLE_RE.sub("", text)
-    cleaned = unicodedata.normalize("NFKC", cleaned).translate(_HOMOGLYPHS)
-    return cleaned
+    cleaned = unicodedata.normalize("NFC", _INVISIBLE_RE.sub("", text))
+    # Japanese and Chinese keyboards type a full-width slash, which should still open a command.
+    return "/" + cleaned[1:] if cleaned.startswith("\uFF0F") else cleaned
 
 
 def prose_only(text: str) -> str:
@@ -134,7 +135,7 @@ class ResponseValidator:
 
     def inline_repair(self, response: str, *, budget: SomaticBudget | None = None) -> str:
         """Apply 0ms deterministic prefix/hedge repairs without discarding the draft."""
-        text = clean_invisible_and_homoglyphs(response).strip()
+        text = clean_text(response).strip()
         if not text:
             return text
         repaired = _LEADING_SYCOPHANCY.sub("", text, count=1).strip()
@@ -168,7 +169,7 @@ class ResponseValidator:
         """Return ``(kind, matched_text, is_hard)`` for the first detected violation, or ``(None, None, False)``."""
         if not response or not response.strip():
             return "empty", "", True
-        prose = prose_only(response)
+        prose = clean_invisible_and_homoglyphs(prose_only(response))
         if m := HARD_SCAFFOLD_LEAK.search(prose):
             return "scaffold_leak", m.group(0), True
         if self.banned_regex:

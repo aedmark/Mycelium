@@ -11,7 +11,7 @@ from .checkin import CheckInState
 from .composer import (
     PromptComposer,
     ResponseValidator,
-    clean_invisible_and_homoglyphs,
+    clean_text,
     has_consecutive_opener_rut,
 )
 from .config import NO_MODEL_MESSAGE, resolve_embed_host, resolve_llm_backend, resolve_model_settings
@@ -163,7 +163,7 @@ class MyceliumEngine:
 
     def process_input(self, text: str, session: ChatSession) -> str:
         self.ledger.begin_turn()
-        cleaned_text = clean_invisible_and_homoglyphs(text)
+        cleaned_text = clean_text(text)
 
         if has_credential(cleaned_text):
             self.ledger.record("intake", "withheld", degraded=True, detail="credential_withheld")

@@ -10,7 +10,7 @@ import yaml
 from mycelium.composer import (
     PromptComposer,
     ResponseValidator,
-    clean_invisible_and_homoglyphs,
+    clean_text,
 )
 from mycelium.config import (
     resolve_db_path,
@@ -222,7 +222,7 @@ class MuscariaEngine:
         # A prompt is paid for by the reply it receives, so an empty tank is refused first.
         stamina_before = self.physics.energy.stamina
         image_list = [img for img in (images or ()) if img]
-        cleaned_raw = clean_invisible_and_homoglyphs(text)
+        cleaned_raw = clean_text(text)
         stripped_text, steering_hints = extract_steering_tags(cleaned_raw)
         effective_text = stripped_text or (DEFAULT_IMAGE_PROMPT if image_list else "")
         self.ledger.record("intake", "ok", result_count=1, detail=f"tags={len(steering_hints)}")

@@ -11,7 +11,7 @@ import yaml
 from mycelium.composer import (
     PromptComposer,
     ResponseValidator,
-    clean_invisible_and_homoglyphs,
+    clean_text,
 )
 from mycelium.config import (
     resolve_db_path,
@@ -554,7 +554,7 @@ class SporeEngine:
         self.ledger.begin_turn()
         # A command is paid for by the reply it receives, so an empty tank is refused first.
         stamina_before = self.physics.energy.stamina
-        cleaned = clean_invisible_and_homoglyphs(text)
+        cleaned = clean_text(text)
         stripped = cleaned.strip()
         self.ledger.record("intake", "ok", result_count=1)
 

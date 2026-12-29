@@ -9,6 +9,7 @@ from .composer import (
     PromptComposer,
     ResponseValidator,
     clean_invisible_and_homoglyphs,
+    clean_text,
     has_consecutive_opener_rut,
 )
 from .distress import CRISIS_LINE, DistressReader, RiskReader, trim_companion_opener
@@ -59,6 +60,7 @@ __all__ = [
     "clamp_temperature",
     "create_llm",
     "clean_invisible_and_homoglyphs",
+    "clean_text",
     "compute_budget",
     "format_sutras",
     "has_consecutive_opener_rut",

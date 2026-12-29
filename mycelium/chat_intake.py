@@ -12,8 +12,17 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
 from collections import Counter
 from typing import Any
+
+# CerebrospinalFluidFilter: invisible characters, and Cyrillic and Greek letters that pass for Latin ones.
+_INVISIBLE_RE = re.compile(r"[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]")
+_HOMOGLYPHS = str.maketrans({
+    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0443": "y", "\u0445": "x",
+    "\u0410": "A", "\u0415": "E", "\u041e": "O", "\u0420": "P", "\u0421": "C", "\u0425": "X",
+    "\u03b1": "a", "\u03bf": "o", "\u03c1": "p", "\u03ba": "k", "\u03bd": "v",
+})
 
 _CREDENTIAL_SHAPE = re.compile(
     r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"
@@ -55,6 +64,16 @@ _KEY_ABOUT_ALLOWLIST = re.compile(
     r"(?:hint|manager|policy|length|strength|changed|reset|required|prompt|label|status|rule)$",
     re.I,
 )
+
+
+def clean_invisible_and_homoglyphs(text: str) -> str:
+    """A copy for checks to read, with invisible characters gone and look-alike letters made Latin.
+
+    Never send or store it: it garbles any text really written in Cyrillic or Greek.
+    """
+    if not text:
+        return text
+    return unicodedata.normalize("NFKC", _INVISIBLE_RE.sub("", text)).translate(_HOMOGLYPHS)
 
 
 def _luhn_valid(digits: str) -> bool:
@@ -108,6 +127,12 @@ def has_credential(text: str, *, in_story: bool = False) -> bool:
     """Detect credentials in text. Pass ``in_story=True`` in Adventure to allow puzzle passwords."""
     if not text:
         return False
+    # Read as written and undisguised, so callers can pass on the text they were given.
+    plain = clean_invisible_and_homoglyphs(text)
+    return _finds_credential(text, in_story) or (plain != text and _finds_credential(plain, in_story))
+
+
+def _finds_credential(text: str, in_story: bool) -> bool:
     if _CREDENTIAL_SHAPE.search(text):
         return True
     for match in _CARD_CANDIDATE.finditer(text):

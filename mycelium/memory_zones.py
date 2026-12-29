@@ -35,7 +35,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .chat_intake import has_credential, scrub_all
-from .composer import clean_invisible_and_homoglyphs
+from .composer import clean_text
 from .store import HalcyonStore
 from .vector_index import OllamaEmbedder, semantic_rank_texts
 
@@ -218,7 +218,7 @@ class MemoryZoneStore:
         Only the same words count as the same fact, with one exception: a model's note may replace its own
         earlier note on the same turn, so summarising a chat twice does not pile up rewordings.
         """
-        cleaned = " ".join(clean_invisible_and_homoglyphs(content).split()).strip()
+        cleaned = " ".join(clean_text(content).split()).strip()
         if not cleaned:
             raise ValueError("Memory content cannot be empty.")
         if has_credential(cleaned):

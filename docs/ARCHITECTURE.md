@@ -205,7 +205,7 @@ Phase 5 harvests BoneAmanita's proven single-pass guards into `mycelium/` while 
   word/sentence caps, temperature bands, closing-question bans, and body-narration bans. `trim_to_word_cap`
   and `trim_to_sentence_cap` split fenced code blocks out first so code is never truncated.
 - **Upgraded Firewall & Intake ([composer.py](../mycelium/composer.py), [chat_intake.py](../mycelium/chat_intake.py)):**
-  Strips zero-width characters and Cyrillic/Greek homoglyphs, repairs leading sycophancy at 0 ms, flags
+  Passes text on in any script, reads a copy with look-alike letters swapped for its checks, repairs leading sycophancy at 0 ms, flags
   `STOCK_EMPATHY`, `JUDGES_THE_OTHER_PERSON`, `STAGE_DIRECTION`, `DISTRESS_ADVICE`, `CHECKIN_HOOK`, and
   repeated 6+-word reply openers, and salvages soft-crime sentences (≤ 50% cut) on the final attempt while
   rejecting hard scaffold leaks and credentials. `chat_intake.py` adds Luhn card checks, SSN, mixed hex,
