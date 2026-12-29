@@ -2,7 +2,7 @@
   "$schema": "../tools/three_x/manual.schema.json",
   "project": {
     "name": "Mycelium",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "repository": "https://github.com/aedmark/Mycelium"
   },
   "manual": {

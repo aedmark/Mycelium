@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.4.2 (2026-12-29)
+
+**Security fix, please update:** in earlier versions, a website open in your browser could erase your Muscaria or Spore session. This release also adds Clear chat and a factory reset with backups, and Muscaria now answers a new picture from what it shows. Nothing breaks and saved data needs no change.
+
 - **Clear chat** in Core Chat, Muscaria and Spore empties the open conversation and its pictures, and can be undone until the next message. Saved facts and vitals stay. The undo is held in memory only, so clearing leaves no copy on disk and a restart ends it.
 - **Factory reset** in the Hub (**Reset**) erases everything saved in the apps you tick: chats, saved facts including global ones, pictures, learned clichés, adventures and their archives. Model settings, installed models and Spore workspace files stay. It lists what will go, needs `RESET` typed, refuses while a reply is running or if anything was saved since you looked, and erases only after a backup is made and checked. Backups can be restored or deleted from the same panel ([D-026](DECISIONS.md#d-026-prove-the-backup-before-a-factory-reset-2026-12-29-accepted)).
 - **Security fix:** any website open in your browser could post to Mycelium's local port and start a new session, which erases the chat. Requests that change something are now refused when they come from another site's page.
