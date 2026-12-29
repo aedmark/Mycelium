@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Fix:** Muscaria could answer a new picture with its description of an earlier one, because the saved chat labelled every past picture `[image attached]` as if it were still in hand. Earlier pictures are now marked as past, their descriptions are left out of the prompt when a new picture arrives, and the model is told which picture to look at. Asking about the last picture without attaching one still works.
+- **Muscaria keeps the pictures you send**, so they show inline after a reload instead of an `[image attached]` tag. They are stored in `muscaria.db`, are never sent to the model again, and are deleted by **New Session**. No schema change; pictures from older chats were never saved, so those keep the tag.
+
 ## 0.4.1 (2026-12-29)
 
 Fixes for saved facts and for text outside the Latin alphabet. A model's summary can no longer overwrite something you saved, corrections are kept, and Russian, Greek and other scripts arrive as you wrote them. Nothing breaks and saved data needs no change.

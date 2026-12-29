@@ -41,6 +41,9 @@ records (`spore.session.v1`, `muscaria.session.v1`), pass the six most recent ex
 `recalled_turns` to the composer, restore on `GET /api/state`, and reset deliberately via `POST /api/session/new`.
 Muscaria also accepts up to four validated base64 images per turn (upload or clipboard paste) and forwards
 them through `OllamaInterface.generate(..., images=...)` for vision-capable local models such as `gemma4:12b`.
+Pictures are kept with their turn (`muscaria.pictures.v1.<turn>`) and served by `GET /api/pictures/{turn}/{index}` so
+the page can show them again. Only the new picture is ever sent to the model, and `past_pictures` keeps descriptions of
+earlier ones out of that prompt, so an old description cannot stand in for the picture in hand.
 
 ## Proposed successor boundaries
 

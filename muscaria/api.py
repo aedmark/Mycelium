@@ -3,7 +3,7 @@ import os
 import re
 
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -14,6 +14,12 @@ from .engine import MuscariaEngine
 
 MAX_IMAGES_PER_TURN = 4
 MAX_IMAGE_B64_CHARS = 5_600_000  # ~4 MiB raw image
+_PICTURE_TYPES = (
+    (rb"\x89PNG\r\n\x1a\n", "image/png"),
+    (rb"\xff\xd8\xff", "image/jpeg"),
+    (rb"GIF8[79]a", "image/gif"),
+    (rb"RIFF.{4}WEBP", "image/webp"),
+)
 _DATA_URL_RE = re.compile(r"^data:image/(?:png|jpeg|jpg|webp|gif);base64,(.+)$", re.I | re.S)
 
 app = FastAPI(title="Muscaria Creative")
@@ -70,10 +76,22 @@ def state():
     return JSONResponse(
         {
             "exchanges": [list(pair) for pair in engine.exchanges],
+            "pictures": {turn: len(kept) for turn in range(len(engine.exchanges)) if (kept := engine.pictures(turn))},
             "vitals": _vitals_payload(),
         },
         headers={"Cache-Control": "no-store"},
     )
+
+
+@app.get("/api/pictures/{turn}/{index}")
+def picture(turn: int, index: int):
+    kept = engine.pictures(turn)
+    data = base64.b64decode(kept[index]) if 0 <= index < len(kept) else b""
+    # The type comes from the bytes, so nothing but a picture is ever served as one.
+    kind = next((kind for magic, kind in _PICTURE_TYPES if re.match(magic, data, re.S)), None)
+    if kind is None:
+        return JSONResponse({"error": "No such picture."}, status_code=404)
+    return Response(data, media_type=kind, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @app.post("/api/session/new")

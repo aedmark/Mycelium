@@ -82,6 +82,13 @@ class HalcyonStore:
                     return row["value"]
         return None
 
+    def delete_records(self, prefix: str) -> None:
+        """Remove every record whose key starts with ``prefix``."""
+        if not prefix:
+            raise ValueError("A prefix is required, so a slip cannot clear every record.")
+        with self.connect() as conn:
+            conn.execute("DELETE FROM records WHERE substr(key, 1, ?) = ?", (len(prefix), prefix))
+
     def learn_word(self, word: str, category: str) -> None:
         with self.connect() as db:
             db.execute(

@@ -117,7 +117,7 @@ Open **Muscaria** from the Hub (make sure `gemma4:12b` is selected in the Model 
    - **Expect:** Tags are stripped from saved history and steer the prose cleanly.
 3. **Multi-modal vision:**
    - Click **+ Image** (or copy an image and press `Ctrl+V` in the input box), add `What mood does this image evoke?`, and send.
-   - **Expect:** `gemma4:12b` describes the actual image; refresh the page to confirm the turn persists in `muscaria.db` (storing `[image attached]` instead of raw base64). Click **New Session** to verify clean reset.
+   - **Expect:** `gemma4:12b` describes the actual image; refresh the page to confirm the picture is still shown with its turn. Attach a different image and ask the same question; the reply should describe only the new one. Click **New Session** to verify clean reset.
 
 ---
 

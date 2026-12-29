@@ -45,6 +45,7 @@ SESSION_KEY = "muscaria.session.v1"
 # Its own record, because New Session clears the chat and must not make Muscaria forget each model's ruts (P11-05).
 WELLS_KEY = "muscaria.gravity_wells.v1"
 WELLS_SHOWN = 15
+PICTURE_KEY = "muscaria.pictures.v1."
 IMAGE_PREFIX = re.compile(r"^\[(?:image|\d+ images) attached\]\s*")
 REST_COMMANDS = {"/rest", "/recharge"}
 LOW_STAMINA_HINT = (
@@ -53,6 +54,25 @@ LOW_STAMINA_HINT = (
 )
 EXHAUSTED = "[System] The creative spark fades. You are exhausted. (ATP = 0) Type /rest to recover."
 DEFAULT_IMAGE_PROMPT = "Describe what you see and let it spark an idea."
+# The saved chat holds only words about past pictures. Left labelled "[image attached]", they read as the picture in
+# hand, and an old description can crowd out what the eye is seeing now.
+PAST_PICTURE = "[an earlier, different picture that you can no longer see]"
+PAST_DESCRIPTION = "(You described that earlier picture. The description is left out here because a new one is attached.)"
+NEW_PICTURE = (
+    "[PICTURE] The message below comes with a new picture, and it is the only one you can see. Look at it before "
+    "answering and say only what it shows. If it is small or unclear, say what you can make out."
+)
+
+
+def past_pictures(exchanges: Sequence[tuple[str, str]], *, new_picture: bool) -> list[tuple[str, str]]:
+    """The chat as the prompt should tell it: pictures from earlier turns are over, and never the one in hand."""
+    told = []
+    for user, reply in exchanges:
+        if IMAGE_PREFIX.match(user):
+            user = f"{PAST_PICTURE} {IMAGE_PREFIX.sub('', user)}".strip()
+            reply = PAST_DESCRIPTION if new_picture else reply
+        told.append((user, reply))
+    return told
 
 # Lightweight BoneAmanita-style steering micro-tags stripped cleanly before prompting.
 _MICRO_TAG_RE = re.compile(r"\[!([rkls])\]", re.I)
@@ -180,10 +200,25 @@ class MuscariaEngine:
             },
         )
 
+    def _save_pictures(self, images: Sequence[str] | None) -> None:
+        """Keep a turn's pictures for the page to show again. The model is only ever sent the new ones."""
+        kept = [img for img in (images or ()) if img]
+        if kept and self.db_path != ":memory:":
+            # One record a turn, so a long chat does not rewrite every picture on every message.
+            self.store.put_record(f"{PICTURE_KEY}{len(self.exchanges) - 1}", kept)
+
+    def pictures(self, turn: int) -> list[str]:
+        """The base64 pictures sent with a turn; empty for text turns and for chats saved before pictures were kept."""
+        if not 0 <= turn < len(self.exchanges) or not IMAGE_PREFIX.match(self.exchanges[turn][0]):
+            return []
+        saved = self.store.get_record(f"{PICTURE_KEY}{turn}")
+        return [img for img in saved if isinstance(img, str)] if isinstance(saved, list) else []
+
     def reset_session(self) -> None:
         """Start a fresh creative session and restore baseline vitals."""
         self.physics = _baseline_physics()
         self.exchanges = []
+        self.store.delete_records(PICTURE_KEY)
         self.memory_zones.purge_scope("muscaria")
         self._save_session()
 
@@ -211,6 +246,7 @@ class MuscariaEngine:
         if commit_exchange is not None:
             self._learn_wells(*commit_exchange)
             self.exchanges.append(commit_exchange)
+            self._save_pictures(images)
         if persist:
             self._save_session()
         return reply
@@ -260,8 +296,9 @@ class MuscariaEngine:
         flow = vector.get("flow", 0.0)
         self.physics.energy.dopamine = min(1.0, self.physics.energy.dopamine + (flow * 0.1))
 
+        told = past_pictures(self.exchanges, new_picture=bool(image_list))
         recalled = recalled_turns(
-            self.exchanges,
+            told,
             effective_text,
             MAX_EXCHANGES,
             embedder=self.embedder,
@@ -280,7 +317,8 @@ class MuscariaEngine:
             recorded_input = stripped_text or text
 
         motif_note = self._motif_note(effective_text, bool(image_list))
-        steering_block = "\n".join([*steering_hints, *([motif_note] if motif_note else [])]) or None
+        picture_note = [NEW_PICTURE] if image_list else []
+        steering_block = "\n".join([*steering_hints, *([motif_note] if motif_note else []), *picture_note]) or None
         max_retries = 3
         for attempt in range(max_retries):
             # Each rejection changes the stress and inspiration that shape the next draft.
@@ -296,7 +334,7 @@ class MuscariaEngine:
                 state["energy"],
                 state["space"],
                 "CREATIVE",
-                history=self.exchanges[-MAX_EXCHANGES:],
+                history=told[-MAX_EXCHANGES:],
                 recalled_context=recalled_text,
                 scene_context=steering_block,
                 budget=budget,

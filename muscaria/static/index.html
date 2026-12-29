@@ -178,7 +178,7 @@
             renderTray();
 
             const label = images.length
-                ? `> ${text.trim() || '[image attached]'}`
+                ? `> ${text.trim()}`
                 : `> ${text}`;
             appendLine(label, '#ff99ff', images, false);
             const thinking = document.createElement('div');
@@ -237,8 +237,12 @@
                 updateVitals(data.vitals);
                 if (data.exchanges && data.exchanges.length) {
                     out.textContent = '';
-                    for (const [u, r] of data.exchanges) {
-                        appendLine(`> ${u}`, '#ff99ff', [], false);
+                    for (const [turn, [u, r]] of data.exchanges.entries()) {
+                        // The picture says it better than its tag. Older chats kept only the tag, so it stays there.
+                        const kept = data.pictures?.[turn] ?? 0;
+                        const thumbs = Array.from({length: kept}, (_, i) => `api/pictures/${turn}/${i}`);
+                        const said = kept ? u.replace(/^\[(?:image|\d+ images) attached\]\s*/, '') : u;
+                        appendLine(`> ${said}`, '#ff99ff', thumbs, false);
                         appendLine(r, null, [], true);
                     }
                     out.scrollTop = out.scrollHeight;
