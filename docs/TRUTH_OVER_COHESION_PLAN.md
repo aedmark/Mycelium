@@ -828,6 +828,22 @@ measure.
 converge, on two local models, with one line in a long prompt. It did not measure whether a reply was better, bolder or
 more honest, nor a conversation, a larger model or the full VSL protocol. Gordon's experience may come from any of those.
 
+## P11-03c and P11-03d: better forecasts (stopped by Gordon, 2026-12-28)
+
+Gordon suggested other words for prediction, then a juggle: four wordings, two a turn, never the same pair twice running.
+
+- **Wordings, complete** (`tools/p11d_foresight.py`, 528 forecasts on 44 asks, checked against the `current` replies on
+  disk). Worn images caught per reply, exploratory `[OBSERVED]`:
+
+  | | predict (in `foresee`) | survey | foreshadow | divine | average pair | all four |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | qwen4 | 2.9 | 3.5 | 3.5 | 3.3 | 4.5 | 5.7 |
+  | gemma4 | 3.0 | 3.4 | 3.3 | 3.0 | 4.4 | 5.8 |
+
+  Choosing one wording by the kind of ask did not beat always using foreshadow (qwen4 only: .324 against .348).
+- **"Little do they know" after the forecast** (`foresee_little`): 60 of 72 replies, not scored.
+- **The juggle** (`juggle` in `tools/p11d_run.py`): built and tested offline. No model has written with it yet.
+
 ## Questions for Gordon
 
 - **Order:** P11-01 first (cheap, uses data on hand, needed by everything after), then P11-02. Is that right,
