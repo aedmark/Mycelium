@@ -24,6 +24,7 @@ def test_muscaria_initialization():
 )
 def test_turn_validates_each_draft_with_current_vitals(drafts, accepted, cost):
     engine = MuscariaEngine(db_path=":memory:")
+    engine.motif_mode = "off"  # the replies below are scripted; the juggle would spend two on its forecasts
     engine.lexicon.vectorize = Mock(return_value={"narrative_drag": 0.9})
     engine.physics.energy.dopamine = 0.65
     engine.llm = Mock()
@@ -238,8 +239,13 @@ def _prompts(engine):
     return [call.args[0] for call in engine.llm.generate.call_args_list]
 
 
-def test_motif_ledger_is_off_by_default(monkeypatch):
+def test_the_juggle_is_on_by_default(monkeypatch):
     monkeypatch.delenv("MUSCARIA_MOTIFS", raising=False)
+    assert MuscariaEngine(db_path=":memory:").motif_mode == "juggle"
+
+
+def test_the_switch_turns_the_juggle_off(monkeypatch):
+    monkeypatch.setenv("MUSCARIA_MOTIFS", "off")
     engine = MuscariaEngine(db_path=":memory:")
     assert engine.motif_mode == "off"
     engine.llm = Mock()

@@ -39,7 +39,7 @@ from mycelium.vector_index import OllamaEmbedder
 LOW_STAMINA = 30.0
 RESTED_STAMINA = 45.0
 MAX_EXCHANGES = 6
-# P11-03, off until its test passes: "juggle" (see mycelium/motif_ledger.py).
+# P11-03, on by default (D-023): "off" stops the juggle and its two short calls a turn (see mycelium/motif_ledger.py).
 MOTIFS_ENV = "MUSCARIA_MOTIFS"
 SESSION_KEY = "muscaria.session.v1"
 REST_COMMANDS = {"/rest", "/recharge"}
@@ -133,7 +133,7 @@ class MuscariaEngine:
         # Recent model calls, in memory only (P10-07 brings P10-00's receipts to Muscaria).
         self.generation_traces = new_trace_buffer()
 
-        mode = os.environ.get(MOTIFS_ENV, "off").strip().lower()
+        mode = os.environ.get(MOTIFS_ENV, "juggle").strip().lower()
         self.motif_mode = mode if mode in motif_ledger.MODES else "off"
         # In memory only: after a restart any pair may come first, which costs nothing.
         self.motif_rng = random.Random()

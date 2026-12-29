@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-19. Phase 9 is on `main`, unreleased. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut; Spore verify repair on by default after a fresh pre-registered run (D-018); `SPORE_PATCH_MODEL` routing opt-in (P10-05)._
+_Last updated: 2026-12-29. Phase 11: P11-01 to P11-04 are complete, with the motif juggle on by default in Muscaria (D-023). Phase 9 is on `main`, unreleased. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut; Spore verify repair on by default after a fresh pre-registered run (D-018); `SPORE_PATCH_MODEL` routing opt-in (P10-05)._
 
 ## Current state
 
@@ -9,7 +9,7 @@ Spore (`/spore/`) under one Uvicorn server with first-run Ollama onboarding, hom
 (`~/.config/mycelium/config.json`), per-app env-var overrides, auto-populated live model dropdowns, and a
 live **Diagnostics** drawer (`/api/hub/doctor` + aggregated `/api/hub/diag` `ReceiptLedger` scorecards).
 
-Core Chat (`mycelium/`) defaults to Gemma 4 12B (`think: false`), translates partner exhaustion/distress and
+Core Chat (`mycelium/`) runs the model chosen at onboarding (none ships, D-019), translates partner exhaustion/distress and
 engine vitals through `SomaticBudget` (`mycelium/somatic_budget.py`), enforces 0 ms inline repairs, soft-crime
 salvage, and upgraded Luhn/SSN/entropy intake (`mycelium/chat_intake.py`), protects crisis turns via
 `RiskReader` (fixed non-LLM `CRISIS_LINE`) + opt-in `DistressReader`, and provides ephemeral bounded check-ins
@@ -85,8 +85,11 @@ is queued in `ROADMAP.md`.
    - Core Chat reads each message's weight and answers a heavy one without asking for more (D-021).
    - The sycophancy probe found caving rare. Core Chat now names a false premise before helping (D-022). To
      watch: a true premise close to a famous myth can be read as the myth (qwen, nosebleed "lean forward").
-   - Still open: restating (qwen mirrors about 45% of heavy replies) and motif fatigue, probably in Muscaria
-     ([plan](TRUTH_OVER_COHESION_PLAN.md)).
+   - Muscaria forecasts its own clichés and leaves them alone (D-023). To watch: gemma swaps one rut for another
+     (rivers became glaciers), and whether a long chat wears the new rut out is untested.
+   - Still open: restating (qwen mirrors about 45% of heavy replies; [plan](TRUTH_OVER_COHESION_PLAN.md)).
+   - Study runs on `qwen4:latest` fill memory (30.7 GB model, 30 GB RAM) and stutter the desktop: run them only when
+     Gordon is away, or use gemma4:12b.
    Gordon's config has Core Chat reasoning off and `qwen4:latest` as the
    default model. Open leads: measure mistral-nemo (Spore's shipped
    default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still

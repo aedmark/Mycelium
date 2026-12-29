@@ -285,6 +285,26 @@ Gordon counts side-stepping as acceptance, especially for medical and legal myth
 
 `MYCELIUM_PREMISE_CHECK=0` turns it off. It never applies on a distressed turn, where holding space comes first.
 
+## D-023 Juggle four forecasts in Muscaria, two a turn (2026-12-29, accepted)
+
+Before Muscaria writes, it asks the model which images it is about to reach for, and tells the draft to leave them alone.
+There are four ways of asking: foresee, survey, foreshadow and divine. Each turn uses two, never the pair the last turn
+used (Gordon's design). Images repeated in recent replies and 14 habit words join the list. It stands down when the
+person is building on earlier work, and never bars an image they asked for.
+
+`MUSCARIA_MOTIFS=off` turns it off. It costs two short model calls: about one second a reply on gemma4:12b, two on qwen4.
+
+**Why:** models reach for the same images whoever asks. No fixed list can hold the clichés of every subject, but the
+model can name its own when asked, and each way of asking catches some that the others miss.
+
+**Evidence** ([result](TRUTH_OVER_COHESION_PLAN.md#p11-03-result-run-2026-12-29-ships-on-the-measured-half-the-read-was-waived)), 312 replies, pre-registered:
+- "Give me a metaphor for time" said "river" in 37 of 40 replies before, as often as the bare model, and in 0 of 40 after;
+- replies to the same ask shared 30% fewer image words, and were 4% less alike by meaning;
+- length held, and no reply failed or mentioned the list.
+
+**Limits:** gemma4:12b left the river for geology in all 20 of its replies, so one rut can replace another across fresh
+chats. Gordon waived the blind read, since "better" is a matter of taste, so nothing is claimed about quality.
+
 ## Open questions
 
 None.

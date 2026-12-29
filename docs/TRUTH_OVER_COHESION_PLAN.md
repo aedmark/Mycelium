@@ -1,6 +1,6 @@
 # Phase 11: Truth Over Cohesion
 
-Scoped 2026-12-20, after Gordon's blind read for P10-08. P11-01 is built. P11-02 ran: the weight read worked, and the posture did not ship. P11-02b shipped the question-only posture.
+Scoped 2026-12-20, after Gordon's blind read for P10-08. P11-01 is built. P11-02 ran: the weight read worked, and the posture did not ship. P11-02b shipped the question-only posture. P11-03 shipped the motif juggle in Muscaria (2026-12-29).
 
 ## Why
 
@@ -721,7 +721,7 @@ round were scored with the old list and cannot be set beside the new ones.
 
 A read of 12 pairs can catch writing that got clearly worse. It cannot show that the juggle writes better.
 
-## P11-03 result, mechanical half (run 2026-12-29): passes; the blind read is pending
+## P11-03 result (run 2026-12-29): ships on the measured half; the read was waived
 
 Data: `tools/p11d_main_runs.jsonl.gz` (192 replies) and `tools/p11d_litmus_runs.jsonl.gz` (120). No failed replies, no
 leaks, a forecast on every turn that wanted one, one mistaken stand-down in 96 juggled turns. All 21 conditions held
@@ -752,6 +752,11 @@ Both "river" and "thief" were forecast in all 40 juggled chats, so the forecast 
   litmus replies still fell, from .162 to .120.
 - `[HYPOTHESIS]` The forecast names what the model would write unsteered, not what it writes once steered. Each litmus
   chat was fresh; within one chat, the ledger also counts repeats, and glaciers would wear out by the third reply.
+
+**Verdict.** The read (condition 5) was not done. Gordon waived it: "Better is qualia, not an objective, measurable
+quantity. So we're not worried about that." So the registered gate was not fully scored, and the juggle ships on his
+decision ([D-023](DECISIONS.md#d-023-juggle-four-forecasts-in-muscaria-two-a-turn-2026-12-29-accepted)). What is shown is
+that replies vary more. Nothing here says they are better, or that they are not worse.
 
 ## Questions for Gordon
 

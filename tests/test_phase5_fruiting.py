@@ -106,6 +106,7 @@ def test_muscaria_micro_tags_salvage_and_diag(tmp_path):
     assert len(hints) == 2
 
     engine = MuscariaEngine(db_path=str(tmp_path / "muscaria.db"))
+    engine.motif_mode = "off"  # the replies below are scripted; the juggle would spend two on its forecasts
     engine.llm = Mock()
     engine.llm.generate.return_value = "Three angles shimmer in cold glass."
     reply = engine.process_input("[!r] Sketch a glass greenhouse.")

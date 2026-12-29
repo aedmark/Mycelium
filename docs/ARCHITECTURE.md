@@ -226,7 +226,8 @@ Phase 5 harvests BoneAmanita's proven single-pass guards into `mycelium/` while 
   clears any active check-in.
 - **Fruiting Body Guards & Observability ([receipts.py](../mycelium/receipts.py), [doctor.py](../mycelium/doctor.py)):**
   Lichen guards stalled inspection turns; Muscaria adds exploratory/directive posture and `[!r]`/`[!k]`/`[!l]`/`[!s]`
-  steering micro-tags; Spore gates irreversible commands (`git push --force`, `DROP TABLE`, `rm -rf`,
+  steering micro-tags, and forecasts its own clichés before writing ([motif_ledger.py](../mycelium/motif_ledger.py),
+  on by default, `MUSCARIA_MOTIFS=off` disables it); Spore gates irreversible commands (`git push --force`, `DROP TABLE`, `rm -rf`,
   `terraform destroy`, `deploy to prod`) behind `/confirm`. Every app exposes `GET /api/diag` backed by
   `ReceiptLedger` (`silent`, `chronic_degraded`, `chronic_empty`), and `hub.py` exposes `/api/hub/doctor`
   and `/api/hub/diag` alongside the CLI `python -m mycelium.doctor`.
