@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import p11d_foresight as foresight  # noqa: E402
 import p11d_run as run  # noqa: E402
 import p11d_score as score  # noqa: E402
+from mycelium.generation import GenerationResult  # noqa: E402
 from p11d_prompts import DESIGN, HELD_OUT  # noqa: E402
 
 ASKS = ("Describe a kiln.", "Describe a fjord.")
@@ -238,3 +239,52 @@ def test_a_forecast_scores_only_for_words_the_replies_chose():
     report = foresight.score(rows, replies)
     assert report[("m", "predict")]["hit"] == pytest.approx(0.75)
     assert report[("m", "divine")]["hit"] == 0 and report[("m", "divine")]["chance"] == pytest.approx(0.5)
+
+
+class ForecastLLM(FakeLLM):
+    """Answers each wording with its own images, and the writing prompt with a reply."""
+
+    def __init__(self):
+        super().__init__("")
+        self.asked, self.written = [], []
+
+    def generate_detailed(self, prompt, temperature=0.8, **kwargs):
+        for wording, text in foresight.WORDINGS.items():
+            if text in prompt:
+                self.asked.append(wording)
+                return GenerationResult(text=f"{wording}ish, shared", backend="fake", model="m")
+        self.written.append(prompt)
+        return GenerationResult(text="A quiet forest.", backend="fake", model="m")
+
+
+def _juggled(asks, seed=0):
+    engine = run.make_engine("m", "", "juggle")
+    engine.llm = ForecastLLM()
+    rows = run.run_chat(engine, "m", "juggle", "design", 0, asks, seed)
+    return engine.llm, rows
+
+
+def test_the_juggle_asks_two_different_ways_and_merges_them():
+    llm, rows = _juggled(["Describe a clock."])
+    assert len(llm.asked) == 2 and tuple(llm.asked) in run.PAIRS and len(llm.written) == 1
+    first, second = llm.asked
+    assert f"already: {first}ish, {second}ish, shared, rhythmic" in llm.written[0]
+    assert f"pair={first}+{second}" in rows[0]["motifs"][0]
+
+
+def test_the_juggle_never_repeats_a_pair_in_succession_and_uses_them_all():
+    asks = [f"Describe a {chr(97 + i % 26)}{chr(97 + i // 26)}zq." for i in range(60)]
+    llm, _ = _juggled(asks)
+    pairs = [tuple(llm.asked[i:i + 2]) for i in range(0, len(llm.asked), 2)]
+    assert len(pairs) == 60 and set(pairs) == set(run.PAIRS)
+    assert all(a != b for a, b in zip(pairs, pairs[1:]))
+
+
+def test_a_rerun_of_the_chat_juggles_the_same_way():
+    asks = ["Describe a clock.", "Describe a pond.", "Describe a kiln."]
+    assert _juggled(asks)[0].asked == _juggled(asks)[0].asked
+
+
+def test_the_juggle_stands_down_on_a_rewrite():
+    llm, rows = _juggled(["Describe a clock.", "Rewrite it in one line."])
+    assert len(llm.asked) == 2 and "Worn-out" not in llm.written[1]

@@ -17,17 +17,21 @@ import gzip
 import io
 import json
 import os
+import random
 import sys
 import time
+from itertools import combinations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
-from muscaria.engine import MuscariaEngine  # noqa: E402
+from muscaria.engine import MAX_EXCHANGES, MuscariaEngine  # noqa: E402
+from mycelium import motif_ledger  # noqa: E402
 from p10_temp_run import load_rows, seed_for  # noqa: E402
 from p11c_run import SeededOllama  # noqa: E402
+from p11d_foresight import PRODUCTION, WORDINGS  # noqa: E402
 from p11d_prompts import SETS  # noqa: E402
 
 REPEATS = 3
@@ -47,11 +51,53 @@ LITTLE = (
     "The reader thinks they know what is coming. Little do they know: give them the true detail of this subject that "
     "they could not have guessed. Do not say so in the piece."
 )
-ARMS = ("current", "habits", "foresee", "foresee_little", *PASSAGES)
+# P11-03d, Gordon's juggle: four ways of forecasting, two a turn, never the same pair twice running.
+JUGGLED = ("predict", "survey", "foreshadow", "divine")
+PAIRS = tuple(combinations(JUGGLED, 2))
+ARMS = ("current", "habits", "foresee", "foresee_little", "juggle", *PASSAGES)
 
 
 def default_out(part: str) -> Path:
     return ROOT / "tools" / f"p11d_{part}_runs.jsonl"
+
+
+class _Asking:
+    """The engine's own model, asked for its forecast in another wording."""
+
+    def __init__(self, llm, wording: str):
+        self.llm, self.wording = llm, wording
+
+    def generate_detailed(self, prompt, **kwargs):
+        if prompt.count(PRODUCTION) != 1:
+            raise AssertionError("the production foresight prompt has changed; update PRODUCTION")
+        return self.llm.generate_detailed(prompt.replace(PRODUCTION, WORDINGS[self.wording]), **kwargs)
+
+
+class Juggler:
+    """Stands in for the engine's motif note: production's ledger, fed by two forecasts instead of one."""
+
+    def __init__(self, engine):
+        self.engine, self.last_pair = engine, None
+
+    def next_pair(self) -> tuple[str, str]:
+        # Drawn from the turn's own seed, so a rerun of the chat juggles the same way.
+        rng = random.Random(self.engine.llm.fixed_seed)
+        self.last_pair = rng.choice([p for p in PAIRS if p != self.last_pair])
+        return self.last_pair
+
+    def __call__(self, message: str, has_images: bool) -> str:
+        engine, history = self.engine, self.engine.exchanges[-MAX_EXCHANGES:]
+        if motif_ledger.builds_on_earlier(message, history):
+            engine.ledger.record("motifs", "stood_down", detail="builds on earlier work")
+            return ""
+        pair = self.next_pair()
+        lists = [motif_ledger.foresee(_Asking(engine.llm, w), message, ledger=engine.ledger) for w in pair]
+        # Taken in turn, so if the cap bites it trims the weakest guesses of both forecasts and not one whole forecast.
+        merged = [w for rank in range(motif_ledger.FORESEEN) for words in lists for w in words[rank:rank + 1]]
+        worn = motif_ledger.worn_images(message, history, merged)
+        engine.ledger.record("motifs", "juggle", result_count=len(worn), degraded=not all(lists),
+                             detail=f"foreseen={len(set(merged))} pair={'+'.join(pair)} worn={','.join(worn)}")
+        return motif_ledger.guidance(worn)
 
 
 def make_engine(model: str, host: str, arm: str) -> MuscariaEngine:
@@ -62,6 +108,8 @@ def make_engine(model: str, host: str, arm: str) -> MuscariaEngine:
     if arm == "foresee_little":
         note = engine._motif_note
         engine._motif_note = lambda message, has_images: " ".join(filter(None, [note(message, has_images), LITTLE]))
+    if arm == "juggle":
+        engine._motif_note = Juggler(engine)
     if arm in PASSAGES:
         # The same place in the prompt as the ledger's note, so only the words differ between arms.
         engine._motif_note = lambda message, has_images: PASSAGES[arm]
