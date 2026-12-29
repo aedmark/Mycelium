@@ -35,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="What to run (default: hub).",
     )
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1).")
-    parser.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000).")
+    parser.add_argument("--port", type=int, default=42069, help="Bind port (default: 42069).")
     parser.add_argument(
         "--workspace",
         default=None,

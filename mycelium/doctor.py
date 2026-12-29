@@ -119,7 +119,7 @@ def check_config() -> Check:
             "config",
             "INFO",
             f"No saved config yet at {path} (will onboard on first Hub launch)",
-            "uvicorn hub:app --host 127.0.0.1 --port 8000",
+            "uvicorn hub:app --host 127.0.0.1 --port 42069",
         )
     try:
         data = json.loads(path.read_text(encoding="utf-8"))

@@ -2,7 +2,7 @@
 
 Run with:
     mycelium
-    # or: uvicorn mycelium_hub.app:app --host 127.0.0.1 --port 8000
+    # or: uvicorn mycelium_hub.app:app --host 127.0.0.1 --port 42069
 """
 
 from __future__ import annotations

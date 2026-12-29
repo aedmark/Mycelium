@@ -49,5 +49,5 @@ The extracted biological core and its specialized fruiting bodies (Lichen, Musca
 
 ## Commands
 - Setup: `pip install -r requirements.txt`.
-- Run: `uvicorn lichen.api:app --host 127.0.0.1 --port 8000` (substitute `lichen` with `muscaria` or `spore`).
+- Run: `uvicorn lichen.api:app --host 127.0.0.1 --port 42069` (substitute `lichen` with `muscaria` or `spore`).
 - Fast checks: `pytest`

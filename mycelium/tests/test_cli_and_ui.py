@@ -47,7 +47,7 @@ def test_cli_routes_hub_standalone_workspace_and_doctor(tmp_path, monkeypatch):
 
     # Default launches Unified Hub via collision-free mycelium_hub package.
     assert cli_main([], run_server=fake_server) == 0
-    assert started[-1] == ("mycelium_hub.app:app", "127.0.0.1", 8000)
+    assert started[-1] == ("mycelium_hub.app:app", "127.0.0.1", 42069)
 
     # --workspace and --verify-cmd configure Spore env vars cleanly.
     assert cli_main(

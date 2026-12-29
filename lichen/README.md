@@ -8,10 +8,10 @@ checkpoint. Mycelium provides language analysis, biology, and model transport.
 From the repository root with the project environment active, run:
 
 ```sh
-uvicorn lichen.api:app --host 127.0.0.1 --port 8000
+uvicorn lichen.api:app --host 127.0.0.1 --port 42069
 ```
 
-Open [Lichen](http://127.0.0.1:8000) and choose a play mode. Shared biology is active in both modes.
+Open [Lichen](http://127.0.0.1:42069) and choose a play mode. Shared biology is active in both modes.
 
 ## Play and resume
 

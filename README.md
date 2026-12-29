@@ -46,9 +46,9 @@ mycelium doctor
 mycelium --workspace .
 ```
 
-*(You can also install with `pip install -r requirements.txt` and run `uvicorn hub:app --host 127.0.0.1 --port 8000` directly, or launch any single mode via `mycelium core`, `mycelium lichen`, `mycelium muscaria`, or `mycelium spore`.)*
+*(You can also install with `pip install -r requirements.txt` and run `uvicorn hub:app --host 127.0.0.1 --port 42069` directly, or launch any single mode via `mycelium core`, `mycelium lichen`, `mycelium muscaria`, or `mycelium spore`.)*
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). On first launch, the Hub checks Ollama, asks for a default model from the ones you have installed (with optional per-app choices and a Reasoning setting: On, Off or Model decides), and saves your choices to `~/.config/mycelium/config.json`. You can switch models live from any app's sidebar dropdown, override via env vars (`MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`), or inspect health anytime via **Diagnostics** in the Hub topbar.
+Open [http://127.0.0.1:42069](http://127.0.0.1:42069). On first launch, the Hub checks Ollama, asks for a default model from the ones you have installed (with optional per-app choices and a Reasoning setting: On, Off or Model decides), and saves your choices to `~/.config/mycelium/config.json`. You can switch models live from any app's sidebar dropdown, override via env vars (`MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`), or inspect health anytime via **Diagnostics** in the Hub topbar.
 
 ### Using a llama.cpp server (OpenAI-compatible)
 
@@ -74,10 +74,10 @@ Mycelium can also use an OpenAI-compatible chat server, such as `llama-server` f
 - Set `llm_backend` back to `ollama` (or unset `MYCELIUM_LLM_BACKEND`) to return to Ollama.
 
 You can also run any single app standalone:
-- Core Chat: `uvicorn mycelium.api:app --host 127.0.0.1 --port 8000`
-- Lichen: `uvicorn lichen.api:app --host 127.0.0.1 --port 8000`
-- Muscaria: `uvicorn muscaria.api:app --host 127.0.0.1 --port 8000`
-- Spore: `uvicorn spore.api:app --host 127.0.0.1 --port 8000`
+- Core Chat: `uvicorn mycelium.api:app --host 127.0.0.1 --port 42069`
+- Lichen: `uvicorn lichen.api:app --host 127.0.0.1 --port 42069`
+- Muscaria: `uvicorn muscaria.api:app --host 127.0.0.1 --port 42069`
+- Spore: `uvicorn spore.api:app --host 127.0.0.1 --port 42069`
 
 ## Mode Highlights
 

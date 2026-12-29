@@ -29,12 +29,12 @@
           "id": "run-locally",
           "title": "Run locally",
           "what": "Runs the unified Mycelium Hub or any individual fruiting body web interface on a local FastAPI server.",
-          "how": "Install requirements.txt and run Ollama on port 11434. Start the Hub with uvicorn hub:app --host 127.0.0.1 --port 8000 for first-run onboarding, home-directory model config (~/.config/mycelium/config.json), and mounted access to Core Chat, Lichen, Muscaria, and Spore—or start any single API directly and switch models live from the sidebar dropdown.",
+          "how": "Install requirements.txt and run Ollama on port 11434. Start the Hub with uvicorn hub:app --host 127.0.0.1 --port 42069 for first-run onboarding, home-directory model config (~/.config/mycelium/config.json), and mounted access to Core Chat, Lichen, Muscaria, and Spore—or start any single API directly and switch models live from the sidebar dropdown.",
           "why": "Each web entry point keeps its own interaction policy while the Hub and shared model routes let users try any installed local Ollama model without editing code or breaking INV-001.",
           "why_basis": "observed",
           "evidence": ["README.md", "AGENTS.md", "requirements.txt", "hub.py", "mycelium/config.py", "mycelium/llm.py", "mycelium/model_routes.py"],
           "related": ["core-chat", "fruiting-bodies"],
-          "synopsis": "uvicorn hub:app --host 127.0.0.1 --port 8000"
+          "synopsis": "uvicorn hub:app --host 127.0.0.1 --port 42069"
         },
         {
           "id": "core-chat",

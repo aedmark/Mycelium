@@ -37,9 +37,9 @@ Start all four apps behind one local Uvicorn server (with Spore's read-only/stag
 mycelium --workspace .
 ```
 
-*(Without editable install, run `SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 8000` with the env var **before** the binary.)*
+*(Without editable install, run `SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 42069` with the env var **before** the binary.)*
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
+Open [http://127.0.0.1:42069](http://127.0.0.1:42069) in your browser.
 
 1. On first run (or click **Setup / Models** in the top bar), choose `gemma4:12b` as the default model and set **Reasoning** to **Off** for fast, direct replies.
 2. Click **Save & Enter Hub**. Your choices save to `~/.config/mycelium/config.json`.
@@ -145,7 +145,7 @@ Open **Spore** from the Hub.
 
 ## 6. Inspect Live Diagnostics
 
-Return to the Hub ([http://127.0.0.1:8000](http://127.0.0.1:8000)) and click **Diagnostics** → **Refresh** (or visit `/chat/api/diag`, `/lichen/api/diag`, `/muscaria/api/diag`, `/spore/api/diag`).
+Return to the Hub ([http://127.0.0.1:42069](http://127.0.0.1:42069)) and click **Diagnostics** → **Refresh** (or visit `/chat/api/diag`, `/lichen/api/diag`, `/muscaria/api/diag`, `/spore/api/diag`).
 
 **What to verify:**
 - Each app you exercised reports `turns > 0`, `silent=none`, and `degraded=none` (unless you intentionally triggered a credential withhold, sandbox refusal, or final-attempt salvage).

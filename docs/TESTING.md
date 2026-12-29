@@ -44,7 +44,7 @@ the sidebar payload that lists what a carried container holds.
 For a complete step-by-step live Ollama walkthrough covering the Unified Hub, Core Chat (`/checkin`, SomaticBudget, recall), Lichen (custom Free Adventure premise, puzzle passwords, Journal), Muscaria (posture, micro-tags, vision), Spore (`POINT_OF_NO_RETURN` `/confirm` gate, fenced code), and Hub Diagnostics, see the [Live Trial Guide](LIVE_TRIAL_GUIDE.md).
 
 Quick standalone Spore smoke check:
-1. Boot Spore: `uvicorn spore.api:app --host 127.0.0.1 --port 8000`
+1. Boot Spore: `uvicorn spore.api:app --host 127.0.0.1 --port 42069`
 2. Input flowery language: "I hope this helps! Here is the architecture."
 3. Observe the rejection in the terminal and the clean output in the UI.
 4. Send a fenced sample containing a banned word, such as a `def delve():` line, and confirm it arrives with

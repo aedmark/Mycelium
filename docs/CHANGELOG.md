@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The default port is now 42069**, because many other apps use 8000. Browsers keep Core Chat's saved-chat list per address, so chats started on port 8000 are not listed on the new one. They are still in the database: `mycelium --port 8000` shows them.
+
 ## 0.4.2 (2026-12-29)
 
 **Security fix, please update:** in earlier versions, a website open in your browser could erase your Muscaria or Spore session. This release also adds Clear chat and a factory reset with backups, and Muscaria now answers a new picture from what it shows. Nothing breaks and saved data needs no change.
