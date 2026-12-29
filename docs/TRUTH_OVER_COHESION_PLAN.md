@@ -804,6 +804,30 @@ default voice, whatever the sentence says.
   and credited, as in the rest of Phase 11.
 - It is not part of P11-03. The held-out run was already frozen and under way.
 
+## P11-03b result (screen, run 2026-12-28): one line does not move convergence; no study follows
+
+Data: `tools/p11d_screen_runs.jsonl.gz`, 216 replies on the 12 design asks, 3 repeats, no failed turns, scored with
+`tools/p11d_score.py` against the `current` and `foresee` replies in `tools/p11d_design_runs.jsonl.gz` `[OBSERVED]`:
+
+| Change from `current`, by word | lattice | lattice_kip | gamble | foresee |
+| --- | --- | --- | --- | --- |
+| Same subject, both models (.088) | **+.007** | −.003 | +.001 | **−.021** |
+| Different subjects, gemma4 (.035) | −.000 | **−.002** | **−.004** | **−.014** |
+| Different subjects, qwen4 (.024) | −.001 | **−.002** | −.001 | −.002 |
+
+Bold means the 95% interval excludes zero. By meaning, `lattice` again rises slightly on the same subject, `gamble` falls
+slightly across subjects on gemma4 (−.004) and rises on qwen4 (+.003), and `lattice_kip` moves nothing on either pooled
+measure.
+
+- **No line came near `foresee`.** gemma4 still used a worn word in 97–100% of replies under all three, against 28%.
+- **Nothing leaked.** Fog, ice and lattices were no more common than in `current`, and the Gamble quote never appeared.
+- `[HYPOTHESIS]` Telling a model to leave its most probable answer does not tell it which answer that is. `foresee` runs
+  the same VSL step, but makes the model write the fog down first.
+
+**What this does not show:** that the lines do nothing. This screen measured only how far short descriptive paragraphs
+converge, on two local models, with one line in a long prompt. It did not measure whether a reply was better, bolder or
+more honest, nor a conversation, a larger model or the full VSL protocol. Gordon's experience may come from any of those.
+
 ## Questions for Gordon
 
 - **Order:** P11-01 first (cheap, uses data on hand, needed by everything after), then P11-02. Is that right,
