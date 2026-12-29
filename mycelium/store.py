@@ -144,7 +144,8 @@ class HalcyonStore:
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT(id) DO UPDATE SET "
                 "scope=excluded.scope, zone=excluded.zone, content=excluded.content, "
-                "source_turn=excluded.source_turn, pinned=excluded.pinned, salience=excluded.salience",
+                "source_turn=excluded.source_turn, pinned=excluded.pinned, salience=excluded.salience, "
+                "created_at=excluded.created_at",
                 (memory_id, scope, zone, content, source_turn, int(bool(pinned)), float(salience), now),
             )
 

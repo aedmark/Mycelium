@@ -7,6 +7,13 @@ Lifecycle:
   table, strictly scoped to `chat:<session_id>` (or app scope) by default, with explicit opt-in
   promotion to `user:global` via `/remember --global` or the Pin action.
 
+Provenance (P12-01, D-025):
+- ``pinned`` marks what the person said themselves (``/remember``, or the Pin button). Everything else is a
+  model's note from the chat, and is labelled as one in the prompt.
+- Nothing is overwritten for looking alike. Embeddings score a fact and its opposite as closer than most
+  rewordings, so likeness can point at a possible correction but cannot act on it.
+- A note must quote the person's own words, and is dated to the turn that quote came from.
+
 Privacy & safety invariants:
 - Never writes credentials (`has_credential` rejects; `scrub_all` defends).
 - Never persists `/checkin` turns unless explicitly kept first.
@@ -22,7 +29,7 @@ import re
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Collection, Sequence
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -39,6 +46,11 @@ MAX_BATCH_SUTRAS = 3
 AUTO_CONSOLIDATE_ENV = "MYCELIUM_AUTO_CONSOLIDATE"
 AUTO_CONSOLIDATE_EVERY = 12
 DEDUP_COSINE_THRESHOLD = 0.85
+# Corrections scored 0.72 to 0.96 on nomic-embed-text and separate facts 0.67 to 0.83. A miss hides a possible
+# correction and a false alarm costs one line of text, so the notice sits at the low end.
+NEAR_COSINE_THRESHOLD = 0.70
+NEAR_STEM_OVERLAP = 0.6
+MIN_QUOTE_CHARS = 8
 
 _REMEMBER_CMD = re.compile(r"^/remember(?:\s+(.*))?$", re.I | re.S)
 _MEMORIES_CMD = re.compile(r"^/memories(?:\s+.*)?$", re.I)
@@ -47,9 +59,15 @@ _CONSOLIDATE_CMD = re.compile(r"^/consolidate(?:\s+.*)?$", re.I)
 _WORD_RE = re.compile(r"[a-z0-9]{3,}")
 
 
+class SutraNote(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fact: str
+    quote: str
+
+
 class SutraBatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    sutras: list[str] = Field(default_factory=list, max_length=MAX_BATCH_SUTRAS)
+    sutras: list[SutraNote] = Field(default_factory=list, max_length=MAX_BATCH_SUTRAS)
 
 
 CONSOLIDATION_SCHEMA = SutraBatch.model_json_schema()
@@ -79,8 +97,27 @@ class MemoryCommandResult:
     entries: list[MemoryEntry] = field(default_factory=list)
 
 
-def _normalize_text(text: str) -> str:
-    return " ".join(re.findall(r"[a-z0-9]+", text.casefold()))
+def _fact_key(text: str) -> str:
+    """Same fact, same words: only case, spacing and the closing stop are ignored.
+
+    Dropping other marks made "C++" equal "C#", -5 equal 5, and every non-Latin fact equal every other.
+    """
+    return " ".join(text.casefold().split()).rstrip(" .!")
+
+
+def _quote_key(text: str) -> str:
+    straight = text.translate(str.maketrans("\u2018\u2019\u201c\u201d", "''\"\""))
+    return " ".join(straight.casefold().split())
+
+
+def _quoted_turn(quote: str, turns: Sequence[tuple[int, str]]) -> int | None:
+    """The newest turn in which the person said ``quote``, or None when they never did."""
+    needle = _quote_key(quote).strip(" \"'.,!?\u2026")
+    for turn, user in reversed(turns):
+        said = _quote_key(user)
+        if needle and needle in said and (len(needle) >= MIN_QUOTE_CHARS or needle == said.strip(" \"'.,!?\u2026")):
+            return turn
+    return None
 
 
 def _stem_overlap(query: str, candidate: str) -> float:
@@ -105,19 +142,30 @@ def _cosine(a: list[float], b: list[float]) -> float:
 
 
 def format_sutras(entries: Sequence[MemoryEntry]) -> str:
-    """Format recalled sūtras into a compact, plain-language prompt block."""
-    if not entries:
-        return ""
-    lines = ["Remembered facts (confirmed — use when relevant, do not repeat unprompted):"]
-    for entry in entries:
-        if entry.scope == GLOBAL_SCOPE:
-            tag = "global"
-        elif entry.source_turn is not None:
-            tag = f"turn {entry.source_turn}"
-        else:
-            tag = "pinned" if entry.pinned else "note"
-        lines.append(f"- [{tag}] {entry.content}")
-    return "\n".join(lines)
+    """Format recalled sūtras into a compact prompt block that keeps the person's facts and a model's notes apart."""
+    # Oldest first, so that "the lower one" is the correction.
+    ordered = sorted(entries, key=lambda entry: entry.created_at)
+    saved = [entry for entry in ordered if entry.pinned]
+    # A note can be rewritten long after the turn it came from, so notes run in the order things were said.
+    notes = sorted((entry for entry in ordered if not entry.pinned), key=lambda entry: entry.source_turn or 0)
+    blocks = []
+    if saved:
+        head = "Remembered facts (confirmed by the person; use when relevant, do not repeat unprompted):"
+        if len(saved) > 1:
+            head += "\nIf two disagree, go by the lower one: it is newer."
+        blocks.append("\n".join([head, *(
+            f"- [{'global' if entry.scope == GLOBAL_SCOPE else 'saved'}] {entry.content}" for entry in saved
+        )]))
+    if notes:
+        head = (
+            "Notes a model took from earlier chat (they may be wrong or out of date; "
+            "what the person confirmed, or says now, comes first):"
+        )
+        blocks.append("\n".join([head, *(
+            f"- [{f'turn {entry.source_turn}' if entry.source_turn is not None else 'note'}] {entry.content}"
+            for entry in notes
+        )]))
+    return "\n\n".join(blocks)
 
 
 class MemoryZoneStore:
@@ -163,8 +211,13 @@ class MemoryZoneStore:
         source_turn: int | None = None,
         pinned: bool = False,
         embedder: OllamaEmbedder | None = None,
+        keep_ids: Collection[str] = (),
     ) -> MemoryEntry:
-        """Screen, deduplicate, and store a single sūtra in ``scope``."""
+        """Screen and store one sūtra. ``pinned`` means the person said it; otherwise it is a model's note.
+
+        Only the same words count as the same fact, with one exception: a model's note may replace its own
+        earlier note on the same turn, so summarising a chat twice does not pile up rewordings.
+        """
         cleaned = " ".join(clean_invisible_and_homoglyphs(content).split()).strip()
         if not cleaned:
             raise ValueError("Memory content cannot be empty.")
@@ -175,88 +228,68 @@ class MemoryZoneStore:
             raise ValueError("Memory appears to contain a credential and was not saved.")
 
         existing = self.list_entries([scope], zone=zone, limit=100)
-        norm_new = _normalize_text(cleaned)
+        same = next((item for item in existing if _fact_key(item.content) == _fact_key(cleaned)), None)
+        if same is not None and same.pinned and not pinned:
+            return same
+        if same is None and not pinned:
+            own = [
+                item for item in existing
+                if not item.pinned and item.source_turn == source_turn and item.id not in keep_ids
+            ]
+            same = next(iter(self._near(cleaned, own, embedder, DEDUP_COSINE_THRESHOLD, 0.8)), None)
 
-        # 1. Exact/substring 0ms deduplication.
-        for item in existing:
-            norm_old = _normalize_text(item.content)
-            if norm_new == norm_old or (len(norm_new) >= 16 and (norm_new in norm_old or norm_old in norm_new)):
-                store = self._get_store()
-                merged_content = cleaned if len(cleaned) >= len(item.content) else item.content
-                store.put_memory_zone(
-                    item.id,
-                    scope,
-                    zone,
-                    merged_content,
-                    source_turn=source_turn if source_turn is not None else item.source_turn,
-                    pinned=pinned or item.pinned,
-                    salience=min(5.0, item.salience + 0.25),
-                    created_at=item.created_at,
-                )
-                return MemoryEntry(
-                    id=item.id,
-                    scope=scope,
-                    zone=zone,
-                    content=merged_content,
-                    source_turn=source_turn if source_turn is not None else item.source_turn,
-                    pinned=pinned or item.pinned,
-                    salience=min(5.0, item.salience + 0.25),
-                    created_at=item.created_at,
-                    last_recalled_at=item.last_recalled_at,
-                )
-
-        # 2. Optional semantic deduplication when local embeddings are online.
-        if existing and embedder is not None and hasattr(embedder, "embed_batch"):
-            vecs = embedder.embed_batch([cleaned, *[item.content for item in existing]])
-            if vecs and len(vecs) == len(existing) + 1:
-                new_vec = vecs[0]
-                for item, old_vec in zip(existing, vecs[1:]):
-                    if _cosine(new_vec, old_vec) >= DEDUP_COSINE_THRESHOLD:
-                        store = self._get_store()
-                        store.put_memory_zone(
-                            item.id,
-                            scope,
-                            zone,
-                            cleaned,
-                            source_turn=source_turn if source_turn is not None else item.source_turn,
-                            pinned=pinned or item.pinned,
-                            salience=min(5.0, item.salience + 0.25),
-                            created_at=item.created_at,
-                        )
-                        return MemoryEntry(
-                            id=item.id,
-                            scope=scope,
-                            zone=zone,
-                            content=cleaned,
-                            source_turn=source_turn if source_turn is not None else item.source_turn,
-                            pinned=pinned or item.pinned,
-                            salience=min(5.0, item.salience + 0.25),
-                            created_at=item.created_at,
-                            last_recalled_at=item.last_recalled_at,
-                        )
-
-        memory_id = str(uuid4())
-        now = time.time()
-        self._get_store().put_memory_zone(
-            memory_id,
-            scope,
-            zone,
-            cleaned,
-            source_turn=source_turn,
-            pinned=pinned,
-            salience=1.5 if pinned else 1.0,
-            created_at=now,
-        )
-        return MemoryEntry(
-            id=memory_id,
+        if same is not None:
+            salience = same.salience + 0.25
+        else:
+            salience = 1.5 if pinned else 1.0
+        if pinned:
+            # Recall warms what it uses, so an old fact can outrank its own correction. Start the newer one above it.
+            rivals = self._near(cleaned, [item for item in existing if item.pinned], embedder)
+            salience = max([1.5, salience, *(item.salience + 0.25 for item in rivals)])
+        entry = MemoryEntry(
+            id=same.id if same is not None else str(uuid4()),
             scope=scope,
             zone=zone,
             content=cleaned,
-            source_turn=source_turn,
+            source_turn=source_turn if source_turn is not None or same is None else same.source_turn,
             pinned=pinned,
-            salience=1.5 if pinned else 1.0,
-            created_at=now,
+            salience=min(5.0, salience),
+            # Saying a thing again makes it the newest: "Leeds, no, Bristol, no, Leeds" ends in Leeds.
+            created_at=time.time(),
+            last_recalled_at=same.last_recalled_at if same is not None else None,
         )
+        self._get_store().put_memory_zone(
+            entry.id,
+            entry.scope,
+            entry.zone,
+            entry.content,
+            source_turn=entry.source_turn,
+            pinned=entry.pinned,
+            salience=entry.salience,
+            created_at=entry.created_at,
+        )
+        return entry
+
+    @staticmethod
+    def _near(
+        text: str,
+        entries: Sequence[MemoryEntry],
+        embedder: OllamaEmbedder | None,
+        min_cosine: float = NEAR_COSINE_THRESHOLD,
+        min_overlap: float = NEAR_STEM_OVERLAP,
+    ) -> list[MemoryEntry]:
+        """Entries that sound like ``text``, closest first. A hint only: near can mean reworded or reversed."""
+        if not entries:
+            return []
+        if embedder is not None and hasattr(embedder, "embed_batch"):
+            vecs = embedder.embed_batch([text, *[entry.content for entry in entries]])
+            if vecs and len(vecs) == len(entries) + 1:
+                scored = [(_cosine(vecs[0], vec), entry) for vec, entry in zip(vecs[1:], entries)]
+                return [e for score, e in sorted(scored, key=lambda row: -row[0]) if score >= min_cosine]
+        scored = [
+            (min(_stem_overlap(text, entry.content), _stem_overlap(entry.content, text)), entry) for entry in entries
+        ]
+        return [e for score, e in sorted(scored, key=lambda row: -row[0]) if score >= min_overlap]
 
     def recall(
         self,
@@ -340,8 +373,12 @@ class MemoryZoneStore:
         since_turn: int = 0,
         end_turn: int | None = None,
         embedder: OllamaEmbedder | None = None,
+        unquoted: list[str] | None = None,
     ) -> list[MemoryEntry]:
-        """Distill a slice of exchanges into up to 3 concise one-sentence sūtras."""
+        """Distill a slice of exchanges into up to 3 concise one-sentence notes, each quoting the person.
+
+        A note whose quote the person never said is dropped, and added to ``unquoted`` when a list is given.
+        """
         stop = len(exchanges) if end_turn is None else min(len(exchanges), end_turn)
         start = max(0, since_turn)
         if stop <= start or llm is None:
@@ -354,7 +391,11 @@ class MemoryZoneStore:
         prompt = (
             "Distill at most 3 durable, concrete facts, decisions, or preferences from these exchanges. "
             "Each item must be one plain sentence under 180 characters. Never include passwords, tokens, "
-            "keys, or speculative inferences. Return JSON matching the schema.\n\n"
+            "keys, or speculative inferences.\n"
+            "Take facts only from what the user said, about themselves or anyone else; the assistant's words are "
+            "context. For each item, `quote` is "
+            "a short run of the user's own words that states it, copied exactly. Leave out anything you cannot "
+            "quote. Return JSON matching the schema.\n\n"
             f"Exchanges:\n{json.dumps(slice_items, ensure_ascii=False)}\n"
         )
         try:
@@ -381,16 +422,23 @@ class MemoryZoneStore:
             except ValidationError:
                 return []
 
+        said = [(idx + 1, exchanges[idx][0]) for idx in range(start, stop)]
         saved: list[MemoryEntry] = []
-        for sutra in batch.sutras[:MAX_BATCH_SUTRAS]:
+        for note in batch.sutras[:MAX_BATCH_SUTRAS]:
+            turn = _quoted_turn(note.quote, said)
+            if turn is None:
+                if unquoted is not None:
+                    unquoted.append(note.fact)
+                continue
             try:
                 entry = self.remember(
                     scope,
-                    sutra,
+                    note.fact,
                     zone="sutra",
-                    source_turn=stop,
+                    source_turn=turn,
                     pinned=False,
                     embedder=embedder,
+                    keep_ids=[item.id for item in saved],
                 )
                 saved.append(entry)
             except ValueError:
@@ -430,6 +478,8 @@ class MemoryZoneStore:
             elif arg.lower().startswith("-g "):
                 target_scope = GLOBAL_SCOPE
                 arg = arg[len("-g "):].strip()
+            known = [e for e in self.list_entries(allowed_scopes, zone="sutra", limit=100)
+                     if _fact_key(e.content) != _fact_key(arg)]
             try:
                 entry = self.remember(
                     target_scope,
@@ -441,12 +491,18 @@ class MemoryZoneStore:
                 )
             except ValueError as exc:
                 return MemoryCommandResult(handled=True, reply=f"[Memory] {exc}")
+            near = self._near(entry.content, known, embedder)[:1]
+            hint = "".join(
+                f"\nClose to an earlier memory: {e.content} Both are kept, and the newer one counts if they disagree. "
+                f"If this replaces it, use /forget {e.id[:8]}."
+                for e in near
+            )
             label = "global memory" if target_scope == GLOBAL_SCOPE else "this chat's memory"
             return MemoryCommandResult(
                 handled=True,
                 changed=True,
                 entries=[entry],
-                reply=f"Remembered in {label} ({entry.id[:8]}): {entry.content}",
+                reply=f"Remembered in {label} ({entry.id[:8]}): {entry.content}{hint}",
             )
 
         if _MEMORIES_CMD.match(stripped):
@@ -463,7 +519,7 @@ class MemoryZoneStore:
                 )
             lines = ["Saved memories:"]
             for e in entries:
-                tag = "global" if e.scope == GLOBAL_SCOPE else ("pinned" if e.pinned else f"turn {e.source_turn or '?'}")
+                tag = "global" if e.scope == GLOBAL_SCOPE else ("saved" if e.pinned else f"from chat, turn {e.source_turn or '?'}")
                 lines.append(f"- [{e.id[:8]}] ({tag}) {e.content}")
             return MemoryCommandResult(handled=True, entries=entries, reply="\n".join(lines))
 
@@ -504,22 +560,27 @@ class MemoryZoneStore:
                     handled=True,
                     reply="Nothing to consolidate yet—have a few exchanges first.",
                 )
+            unquoted: list[str] = []
             saved = self.consolidate_exchanges(
                 chat_scope,
                 exchanges,
                 llm,
                 since_turn=0,
                 embedder=embedder,
+                unquoted=unquoted,
+            )
+            left_out = (
+                f"\nLeft out {len(unquoted)} that your own words did not state." if unquoted else ""
             )
             if not saved:
                 return MemoryCommandResult(
                     handled=True,
-                    reply="No new durable memories were distilled from this conversation.",
+                    reply="No new durable memories were distilled from this conversation." + left_out,
                 )
             lines = [f"Consolidated {len(saved)} memory item(s) into this chat:"]
             for e in saved:
-                lines.append(f"- [{e.id[:8]}] {e.content}")
-            return MemoryCommandResult(handled=True, changed=True, entries=saved, reply="\n".join(lines))
+                lines.append(f"- [{e.id[:8]}] (turn {e.source_turn}) {e.content}")
+            return MemoryCommandResult(handled=True, changed=True, entries=saved, reply="\n".join(lines) + left_out)
 
         return MemoryCommandResult(handled=False)
 

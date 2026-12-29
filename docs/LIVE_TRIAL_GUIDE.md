@@ -75,6 +75,8 @@ Open **Core Chat** from the Hub dashboard.
 ### D. Memory Zones & Sūtra Consolidation
 1. Type `/remember I prefer concise bullet points over long essays.` (or click **Memories** → **Consolidate** after a few turns).
 2. Click **Memories** in the toolbar to inspect saved sūtras.
+   - Facts you saved read `[saved]`. Notes from **Consolidate** read `[from chat, turn N]` and come only from your own words.
+   - Correct yourself with a second `/remember`: both stay, the newer one counts, and the reply offers a `/forget` for the old one.
    - Click **Pin Global** on a memory to share it across new chats, or **Forget** to delete it immediately (`PRAGMA secure_delete = ON`).
    - Deleting a chat via **Delete** automatically purges all chat-scoped memories while keeping explicitly pinned global ones.
 

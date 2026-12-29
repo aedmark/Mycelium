@@ -346,7 +346,7 @@
                     const row = document.createElement('div');
                     row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:4px 0; border-top:1px solid #222;';
                     const text = document.createElement('span');
-                    const tag = item.scope === 'user:global' ? '[global]' : (item.pinned ? '[pinned]' : `[turn ${item.source_turn || '?'}]`);
+                    const tag = item.scope === 'user:global' ? '[global]' : (item.pinned ? '[saved]' : `[from chat, turn ${item.source_turn || '?'}]`);
                     text.textContent = `${tag} ${item.content}`;
                     const btns = document.createElement('span');
                     btns.style.cssText = 'display:flex; gap:4px; flex-shrink:0;';

@@ -87,8 +87,9 @@ Goal: carry VSL's working ideas into Mycelium where a measurement can show them 
 
 ## Phase 12: Honest Memory (In progress)
 Goal: a memory says where it came from, a correction is never lost, and a memory earns its place by changing a reply. Adapted from Magic Steve, with the lessons its maintainer recorded.
-- [ ] P12-01 Keep what the person said apart from what a model guessed. Today a `/consolidate` summary can overwrite a fact saved with `/remember` and still be labelled confirmed, a shorter correction can be dropped, and a summary is dated to the end of its batch. Evidence: offline tests that fail on the old code, and a live check on both models.
+- [x] P12-01 Keep what the person said apart from what a model guessed. **Built 2026-12-29** ([D-025](docs/DECISIONS.md#d-025-keep-what-the-person-said-apart-from-a-models-notes-2026-12-29-accepted)): a summary can no longer replace a fact saved with `/remember`, a correction is kept beside the old fact and read as the newer one, and a summary must quote the person and is dated to that turn. Evidence: 21 offline tests, 19 of which failed on the old code, and a live check on gemma4:12b. qwen4 is unchecked until Gordon is away from the PC.
 - [ ] P12-02 Does a memory change the reply? Replay the same message with and without each saved fact, same model and seed, and compare. No model judges whether a memory was "followed": Magic Steve built that and removed it as theatre. Evidence: a pre-registered run with facts that should matter and facts that should not.
+- [ ] P12-03 Leave Cyrillic and Greek text alone. The cleaner that swaps look-alike letters, so a disguised key cannot slip past intake, rewrites ordinary text as well: "Меня зовут Анна" reaches the model with Latin letters mixed in, in Core Chat, Muscaria and Spore. Use the swapped copy for the credential check and pass on what the person typed. Evidence: disguised credentials still refused, and real Russian and Greek messages arrive unchanged.
 
 ### Sources and what was left out
 Read on 2026-12-29 for ideas; no code or text was copied.

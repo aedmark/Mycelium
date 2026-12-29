@@ -382,6 +382,7 @@ class MyceliumEngine:
                 and len(session.exchanges) - session.consolidated_up_to >= AUTO_CONSOLIDATE_EVERY
             ):
                 cutoff = len(session.exchanges) - MAX_EXCHANGES
+                unquoted: list[str] = []
                 distilled = self.memory_zones.consolidate_exchanges(
                     chat_scope,
                     session.exchanges,
@@ -389,9 +390,11 @@ class MyceliumEngine:
                     since_turn=session.consolidated_up_to,
                     end_turn=cutoff,
                     embedder=self.embedder,
+                    unquoted=unquoted,
                 )
                 session.consolidated_up_to = cutoff
-                self.ledger.record("memory_zones", "auto_consolidated", result_count=len(distilled))
+                self.ledger.record("memory_zones", "auto_consolidated", result_count=len(distilled),
+                                   detail=f"unquoted={len(unquoted)}")
 
             return reply
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Honest memory (`P12-01`, D-025):** a `/consolidate` summary can no longer overwrite a fact saved with `/remember`. A correction is kept beside the old fact, read as the newer one, and the reply names the close memory and how to forget it. Summaries must quote the person's own words, carry the turn they came from, and are listed apart from confirmed facts in the prompt, `/memories` and the drawer. Applies to Core Chat, Muscaria and Spore. No schema change ([D-025](DECISIONS.md#d-025-keep-what-the-person-said-apart-from-a-models-notes-2026-12-29-accepted)).
+- **Fix:** facts in non-Latin scripts all counted as the same fact, as did "C++" and "C#", or -5 and 5, so saving one replaced another.
+
 ## 0.4.0 (2026-12-29)
 
 Phases 9 to 11. Spore can run your tests, patch several files at once and repair its own failed patch; Core Chat answers heavy messages without prying and names a false premise before helping; Muscaria learns and avoids its models' clichés. Mycelium no longer picks a model for you.

@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-29. Phase 11: P11-01 to P11-05 are complete, with the motif juggle (D-023) and its per-model memory (D-024) on by default in Muscaria. Phases 9 to 11 are released in `v0.4.0`. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut; Spore verify repair on by default after a fresh pre-registered run (D-018); `SPORE_PATCH_MODEL` routing opt-in (P10-05)._
+_Last updated: 2026-12-29. Phase 11: P11-01 to P11-05 are complete, with the motif juggle (D-023) and its per-model memory (D-024) on by default in Muscaria. Phases 9 to 11 are released in `v0.4.0`. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut; Spore verify repair on by default after a fresh pre-registered run (D-018); `SPORE_PATCH_MODEL` routing opt-in (P10-05). Phase 12 (honest memory) has begun: P12-01 is built and unreleased (D-025)._
 
 ## Current state
 
@@ -95,6 +95,8 @@ is queued in `ROADMAP.md`.
    default model. Open leads: measure mistral-nemo (Spore's shipped
    default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still
    end at the token cap, and a refusal repair at a nonzero temperature is untested.
+   - Phase 12: saved facts and a model's notes are kept apart (D-025). To check on qwen4 when Gordon is away. Next are
+     P12-02 (does a memory change the reply?) and P12-03 (Cyrillic and Greek text is rewritten at intake).
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).

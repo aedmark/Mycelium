@@ -244,7 +244,9 @@ Phase 5 harvests BoneAmanita's proven single-pass guards into `mycelium/` while 
   by default, promote to `user:global` only via explicit `/remember --global` or the Core Chat **Pin Global**
   button, reject credentials (`has_credential` + `scrub_all`), stay isolated from private `/checkin` sessions,
   consolidate on explicit `/consolidate` (or opt-in `MYCELIUM_AUTO_CONSOLIDATE=1` every 12 turns), and purge
-  atomically on chat deletion or session reset.
+  atomically on chat deletion or session reset. `pinned` marks what the person said; the rest are a model's notes,
+  which must quote the person, never change a saved fact, and are labelled apart in the prompt
+  ([D-025](DECISIONS.md#d-025-keep-what-the-person-said-apart-from-a-models-notes-2026-12-29-accepted)).
 
 ## Spore sandboxed workspace tooling & staged patches (Phase 6)
 

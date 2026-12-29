@@ -323,6 +323,36 @@ overlap across mixed asks fell 17%. The first version failed the same test becau
 
 **Limits:** qwen4 has not been run with it, long-term use is untested, and nothing is claimed about quality.
 
+## D-025 Keep what the person said apart from a model's notes (2026-12-29, accepted)
+
+Saved facts have two authors. `/remember` and the Pin button are the person speaking; `/consolidate` is a model's reading
+of the chat. Both went into one list labelled "confirmed", and anything that sounded alike was merged into one line.
+
+- **Only the same words are the same fact.** Likeness never overwrites. A close memory is named in the `/remember` reply,
+  with the `/forget` command that drops it.
+- **The newer fact counts.** Saved facts are listed oldest first, and the prompt says to go by the lower one. Saying an old
+  fact again makes it the newest.
+- **A model's note stays a note.** It never changes a saved fact, and the prompt lists it apart as possibly wrong. Saving or
+  pinning it confirms it.
+- **A note quotes the person.** One with no matching quote is dropped and counted in the reply or receipt. A suggestion the
+  assistant made is not a fact about the person. The note carries the turn its quote came from.
+
+There is no schema change: `pinned` already recorded who was speaking.
+
+**Why:** a scripted summary turned a saved "Dana is allergic to penicillin" into "not allergic", still marked confirmed. "Suggest
+fish recipes" was dropped in favour of the older "Never suggest fish recipes". On nomic-embed-text, corrections scored 0.72 to
+0.96 alike, separate facts 0.67 to 0.83 and rewordings 0.67 to 0.97, so no threshold can tell them apart.
+
+**Evidence:** 21 offline tests, 19 of which failed before; undoing any of eight rules fails one. Live on gemma4:12b, every note
+in three sample chats carried its own turn (before, all carried the last), and the assistant's sailing and birdwatching ideas
+stopped being saved. Answers after a correction were right 14 of 15 times before and after, so no gain is claimed there. The
+one miss was "nurse" then "teacher", where it asked which is current.
+
+**Limits:** qwen4 is unchecked. A quote shows the person said the words, not that the note reads them rightly. Rewordings of a
+fact are kept side by side, so a long list may need pruning by hand.
+
+The idea comes from Magic Steve, whose memories carry their source and whose corrections must quote the conversation.
+
 ## Open questions
 
 None.

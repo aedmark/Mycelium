@@ -153,7 +153,8 @@ def test_core_chat_remember_pin_forget_delete_and_checkin_isolation(tmp_path):
 def test_explicit_and_opt_in_auto_consolidation_filters_credentials(tmp_path):
     mz = MemoryZoneStore(tmp_path / "consolidate.db")
     llm = StubOllama(
-        '{"sutras": ["User prefers dark roast coffee.", "API key is sk-abcdefghijklmnopqrstuvwx"]}'
+        '{"sutras": [{"fact": "User prefers dark roast coffee.", "quote": "I love dark roast coffee"}, '
+        '{"fact": "API key is sk-abcdefghijklmnopqrstuvwx", "quote": "I love dark roast coffee"}]}'
     )
     engine = MyceliumEngine(llm, memory_zones=mz, auto_consolidate=False)
     session = ChatSession(session_scope="chat:c1")
@@ -166,12 +167,12 @@ def test_explicit_and_opt_in_auto_consolidation_filters_credentials(tmp_path):
 
     # Opt-in auto-consolidation triggers once exchanges pass AUTO_CONSOLIDATE_EVERY.
     auto_replies = [f"Reply {i}." for i in range(AUTO_CONSOLIDATE_EVERY)]
-    auto_replies.append('{"sutras": ["Project deadline is Friday."]}')
+    auto_replies.append('{"sutras": [{"fact": "Project deadline is Friday.", "quote": "deadline is Friday"}]}')
     auto_llm = StubOllama(*auto_replies)
     auto_engine = MyceliumEngine(auto_llm, memory_zones=mz, auto_consolidate=True)
     auto_session = ChatSession(session_scope="chat:auto")
     for i in range(AUTO_CONSOLIDATE_EVERY):
-        auto_engine.process_input(f"Update number {i}.", auto_session)
+        auto_engine.process_input(f"Update number {i}: the deadline is Friday.", auto_session)
     assert any("Project deadline is Friday." in e.content for e in mz.list_entries(["chat:auto"]))
 
 
