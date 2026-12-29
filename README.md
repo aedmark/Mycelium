@@ -48,7 +48,7 @@ mycelium --workspace .
 
 *(You can also install with `pip install -r requirements.txt` and run `uvicorn hub:app --host 127.0.0.1 --port 8000` directly, or launch any single mode via `mycelium core`, `mycelium lichen`, `mycelium muscaria`, or `mycelium spore`.)*
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). On first launch, the Hub checks Ollama, lets you assign installed models per app (check **Disable reasoning (`think: false`)** for Gemma 4), and saves your choices to `~/.config/mycelium/config.json`. You can switch models live from any app's sidebar dropdown, override via env vars (`MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`), or inspect health anytime via **Diagnostics** in the Hub topbar.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). On first launch, the Hub checks Ollama, asks for a default model from the ones you have installed (with optional per-app choices and a Reasoning setting: On, Off or Model decides), and saves your choices to `~/.config/mycelium/config.json`. You can switch models live from any app's sidebar dropdown, override via env vars (`MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`), or inspect health anytime via **Diagnostics** in the Hub topbar.
 
 ### Using a llama.cpp server (OpenAI-compatible)
 

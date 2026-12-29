@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-29)
 
-Phase 9 (Spore developer loop): a jailed `/test` runner and all-or-nothing multi-file patch sets.
+Phases 9 to 11. Spore can run your tests, patch several files at once and repair its own failed patch; Core Chat answers heavy messages without prying and names a false premise before helping; Muscaria learns and avoids its models' clichés. Mycelium no longer picks a model for you.
+
+**Before upgrading:** there are two breaking changes, both marked below. `SPORE_VERIFY_CMD` accepts only allowlisted test tools, and an app with no model chosen now says so instead of falling back to one.
 
 - **BREAKING (`SPORE_VERIFY_CMD`):** the verify command now runs through the `/test` policy, so `python`, `python3`, `npm`, and flags outside each tool's allowlist are refused; a refused command rolls the patch back and is announced at boot and in the sidebar ([D-014](DECISIONS.md#d-014-run-checks-only-through-a-typed-per-tool-allowlist-2026-12-09-accepted)).
 - **Jailed `/test [args]` runner (`P9-01`):** added `spore/runner.py` with a per-tool subcommand/flag policy (`pytest`, `ruff`, `mypy`, `node --test`, `cargo`, `go`), jailed path arguments, an allowlisted child environment, absolute-only `PATH`, its own process group killed on timeout (`SPORE_TEST_TIMEOUT`, clamped to 1–150 s) or turn abandonment, and a redacted 2,400-char tail fed to the next turn under one `test` context label. `/test` costs no ATP; bare `/test` runs `SPORE_TEST_CMD` or `pytest -q`. The sidebar shows the last run.

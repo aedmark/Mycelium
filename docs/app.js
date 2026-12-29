@@ -218,26 +218,26 @@ Pacing: Below 30 ATP — brevity instruction appended; 0 ATP refuses turn.`
     const fruitingBodies = {
         core: {
             app: 'Core Chat (mycelium/ · Hub /chat/)',
-            model: 'Any local Ollama model (default: gemma4:12b, reasoning off; live dropdown)',
+            model: 'Any local Ollama model (chosen at onboarding; live dropdown)',
             mechanics: 'SomaticBudget + PartnerState + closing-question cooldown, ephemeral bounded /checkin [2-12] (zero SQLite write until /checkin keep), 3-tier Memory Zones (/remember, /consolidate, opt-in Pin Global), StageArbiter & fixed-line crisis guard, Luhn/SSN/entropy intake, 0 ms inline repair + soft-crime salvage, word-stem + ordvec recall, Lichen snapshot import, and /api/diag.',
             launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or mycelium.api:app'
         },
         lichen: {
             app: 'Lichen — Adventure Mode (lichen/ · Hub /lichen/)',
-            model: 'Any local Ollama model (default: mistral-nemo:latest; live dropdown)',
+            model: 'Any local Ollama model (chosen at onboarding; live dropdown)',
             mechanics: 'Text & Free Adventure with shared Stamina/Cortisol/Dopamine pacing, single-custody containers, deterministic verbatim Journal + ordvec recall, hidden Core-6 inline tags, story-safe puzzle passwords (in_story=True), observation-stall guard, two-pass continuity + /review, Halcyon checkpoints, and /api/diag.',
             launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or lichen.api:app'
         },
         muscaria: {
             app: 'Muscaria — Creative Mode (muscaria/ · Hub /muscaria/)',
-            model: 'Any local Ollama model (default: mistral-nemo:latest; vision with gemma4:12b)',
-            mechanics: 'Exploratory vs. directive creative posture, inline steering micro-tags ([!r], [!k], [!l], [!s]), multi-modal vision (upload or Ctrl+V paste up to 4 images), SomaticBudget temperature banding, soft-crime salvage, Halcyon persistence (muscaria.db), and /api/diag.',
+            model: 'Any local Ollama model (chosen at onboarding; vision with gemma4:12b)',
+            mechanics: 'Exploratory vs. directive creative posture, inline steering micro-tags ([!r], [!k], [!l], [!s]), multi-modal vision (upload or Ctrl+V paste up to 4 images), cliché forecasting with a per-model memory (/wells), SomaticBudget temperature banding, soft-crime salvage, Halcyon persistence (muscaria.db), and /api/diag.',
             launch: 'uvicorn hub:app --host 127.0.0.1 --port 8000  # or muscaria.api:app'
         },
         spore: {
             app: 'Spore — Technical Mode (spore/ · Hub /spore/)',
-            model: 'Any local Ollama model (default: mistral-nemo:latest; live dropdown)',
-            mechanics: 'Strict technical kernel with POINT_OF_NO_RETURN /confirm gate, opt-in SPORE_WORKSPACE jailed inspection (/ls, /read, /grep, /git diff), staged /patch -> /confirm with auto-rollback, prose-only code firewall, code-fence-safe low-ATP trimming, Halcyon persistence + memory sutras, and /api/diag.',
+            model: 'Any local Ollama model (chosen at onboarding; live dropdown)',
+            mechanics: 'Strict technical kernel with POINT_OF_NO_RETURN /confirm gate, opt-in SPORE_WORKSPACE jailed inspection (/ls, /read, /grep, /git diff), allowlisted /test runner, staged multi-file /patch -> /confirm with auto-rollback and one repair pass, prose-only code firewall, code-fence-safe low-ATP trimming, Halcyon persistence + memory sutras, and /api/diag.',
             launch: 'SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 8000  # or spore.api:app'
         }
     };

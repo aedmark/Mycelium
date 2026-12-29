@@ -41,7 +41,7 @@ mycelium --workspace .
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
 
-1. On first run (or click **Setup / Models** in the top bar), assign `gemma4:12b` to all four apps and check **Disable reasoning (`think: false`)** for fast, direct replies.
+1. On first run (or click **Setup / Models** in the top bar), choose `gemma4:12b` as the default model and set **Reasoning** to **Off** for fast, direct replies.
 2. Click **Save & Enter Hub**. Your choices save to `~/.config/mycelium/config.json`.
 3. Click **Diagnostics** in the top bar to confirm `[DOCTOR]` and `[RECEIPT LEDGERS]` load cleanly.
 

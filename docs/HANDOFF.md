@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-29. Phase 11: P11-01 to P11-05 are complete, with the motif juggle (D-023) and its per-model memory (D-024) on by default in Muscaria. Phase 9 is on `main`, unreleased. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut; Spore verify repair on by default after a fresh pre-registered run (D-018); `SPORE_PATCH_MODEL` routing opt-in (P10-05)._
+_Last updated: 2026-12-29. Phase 11: P11-01 to P11-05 are complete, with the motif juggle (D-023) and its per-model memory (D-024) on by default in Muscaria. Phases 9 to 11 are released in `v0.4.0`. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut; Spore verify repair on by default after a fresh pre-registered run (D-018); `SPORE_PATCH_MODEL` routing opt-in (P10-05)._
 
 ## Current state
 
@@ -27,12 +27,12 @@ inside `SPORE_WORKSPACE` closes the inspect → patch → verify loop: `/test` r
 scrubbed environment (D-014), and `/patch` stages multi-file sets that land whole or not at all (D-015). All
 four apps expose `GET /api/diag`, and `python -m mycelium.doctor` checks local substrate readiness.
 
-GitHub's default branch is `main`, and it is the repository's only branch. Release `v0.3.1` is tagged for
-PyPI (`mycelium-network`) via `.github/workflows/release.yml`, shipping Phase 7 UX/packaging polish
+GitHub's default branch is `main`, and it is the repository's only branch. Release `v0.4.0` is the
+latest on PyPI (`mycelium-network`), published by `.github/workflows/release.yml` when a `v*` tag is pushed. It ships
+Phases 9 to 11. `v0.3.1` was the first PyPI release, with Phase 7 UX/packaging polish
 (`pyproject.toml`, MIT `LICENSE`, `mycelium_hub` wheel package, `~/.local/share/mycelium/` wheel DB paths,
 one-command `mycelium` CLI, and shared XSS-safe `safe_markdown.js` renderer with one-click code Copy + live
-waiting indicators across Core Chat, Muscaria, and Spore). Phase 9 (Spore `/test` runner & multi-file atomic
-patch sets) is complete on `main` under Unreleased in the changelog; Phase 8 (Lichen graduation & campaign slots)
+waiting indicators across Core Chat, Muscaria, and Spore). Phase 8 (Lichen graduation & campaign slots)
 is queued in `ROADMAP.md`.
 
 ## What works
