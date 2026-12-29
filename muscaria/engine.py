@@ -1,5 +1,6 @@
 import json
 import os
+import random
 import re
 from copy import deepcopy
 from typing import Sequence
@@ -38,7 +39,7 @@ from mycelium.vector_index import OllamaEmbedder
 LOW_STAMINA = 30.0
 RESTED_STAMINA = 45.0
 MAX_EXCHANGES = 6
-# P11-03, off until its study passes: "habits" or "foresee" (see mycelium/motif_ledger.py).
+# P11-03, off until its test passes: "juggle" (see mycelium/motif_ledger.py).
 MOTIFS_ENV = "MUSCARIA_MOTIFS"
 SESSION_KEY = "muscaria.session.v1"
 REST_COMMANDS = {"/rest", "/recharge"}
@@ -134,6 +135,9 @@ class MuscariaEngine:
 
         mode = os.environ.get(MOTIFS_ENV, "off").strip().lower()
         self.motif_mode = mode if mode in motif_ledger.MODES else "off"
+        # In memory only: after a restart any pair may come first, which costs nothing.
+        self.motif_rng = random.Random()
+        self.motif_pair: tuple[str, str] | None = None
 
         self._restore_session()
         print("[Muscaria] The Muse is Awake.\n")
@@ -344,14 +348,18 @@ class MuscariaEngine:
         if motif_ledger.builds_on_earlier(message, history):
             self.ledger.record("motifs", "stood_down", detail="builds on earlier work")
             return ""
-        foreseen: list[str] = []
-        # The foresight call reads text only, so it cannot predict the clichés of an attached picture.
-        wants_foresight = self.motif_mode == "foresee" and not has_images
-        if wants_foresight:
-            foreseen = motif_ledger.foresee(self.llm, message, ledger=self.ledger, traces=self.generation_traces)
+        lists: list[list[str]] = []
+        # A forecast reads text only, so it cannot predict the clichés of an attached picture.
+        if not has_images:
+            self.motif_pair = motif_ledger.next_pair(self.motif_rng, self.motif_pair)
+            lists = [
+                motif_ledger.forecast(self.llm, message, way, ledger=self.ledger, traces=self.generation_traces)
+                for way in self.motif_pair
+            ]
+        foreseen = motif_ledger.merge(*lists) if lists else []
         worn = motif_ledger.worn_images(message, history, foreseen)
         self.ledger.record(
-            "motifs", self.motif_mode, result_count=len(worn), degraded=wants_foresight and not foreseen,
-            detail=f"foreseen={len(foreseen)} worn={','.join(worn)}",
+            "motifs", "juggled" if lists else "habits", result_count=len(worn), degraded=bool(lists) and not all(lists),
+            detail=f"pair={'+'.join(self.motif_pair) if lists else 'none'} foreseen={len(foreseen)} worn={','.join(worn)}",
         )
         return motif_ledger.guidance(worn)

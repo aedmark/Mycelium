@@ -6,8 +6,12 @@ comes from the chat's own history (unrelated chats share as many words as one ch
 - **Habits:** the same words on every subject. gemma4:12b wrote "rhythmic" in 28 of 36 replies to 12 unrelated asks.
   ``HABITS`` lists the ones the pilot found, and any image in two or more of this chat's recent replies joins them, so
   a model nobody measured is covered once it starts repeating itself.
-- **Clichés of the subject:** brass for clocks, star anise for night markets. No fixed list can hold these, so
-  ``foresee`` asks the model to name them before it writes.
+- **Clichés of the subject:** brass for clocks, star anise for night markets. No fixed list can hold these, so the model
+  is asked to forecast them before it writes.
+
+The forecast is Gordon's juggle. There are four ways of asking (foresee, survey, foreshadow, divine), because each sees
+clichés the others miss. Two are used a turn, for a wide net at the price of two short calls. The same pair never runs
+twice in succession, so the net keeps changing shape and the writing cannot settle into a new rut around it.
 
 The ledger lives in memory and is recomputed from the chat each turn: nothing new is stored. It stands down when a
 message builds on earlier work, because there a returning image is continuity and not fatigue.
@@ -15,19 +19,31 @@ message builds on earlier work, because there a returning image is continuity an
 
 from __future__ import annotations
 
+import random
 import re
 from collections import Counter
+from itertools import combinations, zip_longest
 from typing import Any, Iterable, Sequence
 
 from mycelium.generation import call_model
 from mycelium.theatre import content_words
 
-MODES = ("off", "habits", "foresee")
-MAX_WORN = 24
+MODES = ("off", "juggle")
 FORESEEN = 10
-FORESEE_TEMPERATURE = 0.3
+# Room for two full forecasts and every habit, so a long forecast never pushes "rhythmic" back into the writing.
+MAX_WORN = 34
+FORECAST_TEMPERATURE = 0.3
+FORECASTS = {
+    "foresee": f"Most writers reach for the same stock images. List the {FORESEEN} most predictable ones for this request, ",
+    "survey": f"We asked 100 writers to answer this request. List the {FORESEEN} images that came up most often, ",
+    "foreshadow": (
+        f"The request already foreshadows what will be written. List the {FORESEEN} images it foreshadows most plainly, "
+    ),
+    "divine": f"You are an oracle. Before a word is written, divine the {FORESEEN} images that will appear in the piece, ",
+}
+PAIRS = tuple(combinations(FORECASTS, 2))
 
-# From the design pilot (tools/p11d_design_runs.jsonl.gz): words in five or more of the 12 unrelated subjects on one
+# From the P11-03 design pilot (72 replies, in git at d2809cf): words in five or more of the 12 unrelated subjects on one
 # model and in at most 3% of ordinary chat replies, kept by hand where they are an image or a mood. Plain nouns a
 # subject may simply need ("light", "water", "hands") are left out: the ledger should tire of a trope, not of a lamp.
 HABITS = (
@@ -38,51 +54,49 @@ HABITS = (
 # Words in 2% or more of Core Chat's ordinary study replies (P10-01, P10-08): vocabulary, not imagery.
 _ORDINARY = frozenset(
     """
-    abatement across act actual actually add addressing admitting against aggressive ago alligator alligators
-    almost already always american anchor another answer anymore anything apart apologies apologize apology
-    appended application applies approach approaches areas around array ask asking available avoid awake away back
-    bad based because become becomes behavior behind below best better between big bigger biology bit blame board
-    bootstrapped borrow both box break broad bucket build building bylaw bylaws cabbage cache call carry case
-    caused celsius chaining change changed changes check checker checks choice city clearly closed closes
-    clustering coastal code cold collection collision collisions color come comes comfort coming common community
-    complaint congratulations connection consider contact control conversation core cost critical crocodile
-    crocodiles curious current curve daily darker data date day dealing debug decide decision deeper default
-    degrades degrees depending depends desire determine difference differences different difficult direct directly
-    disagreement discomfort dishwasher document done double draft driving drops during dynamic each easier
-    ecosystem effort egg eggs ego either else email embedded empty end energy enforcement enough entries entry
-    environments especially estuaries etc every everything evidence exactly exists expect explain fact factor
-    factory familiar familiarity fast faster fault fear feel feeling feels few fight figure file find finding
-    finds fine first fix form formal found four fourth frame freshwater fried friend frustrating fry full fully
-    function funding future garbage garlic general generally generation genuinely gets getting give giving glands
-    goal goes going gone good gracefully ground grow growing growth habitable habitat half hand handle handles
-    handwriting happen happens hard harder harm hash hashing heat heating heavy hello help helps hesitate hey high
-    hit hold holds home honest hot house housing huge hurt identify identity index infrastructure instead
-    interested involves issue items itself jaw job jump keep keeping keeps kernel key keys kind know lakes
-    landlord landlords language lately later lazy lead learning lease leave leaving left legal less let letter
-    level life lighter likely linear linked linux list lists little live lived living load local location log
-    logic logistics long longer look looking looks lookup losing loss lot love lower ltb machine made main
-    maintain maintenance make makes making manage mangroves many map margins market marshes matter matters maybe
-    mean means memory method methods might milestone mind minimum minutes moment money months mostly mouth move
-    moving multiple municipal must naming narrower necessarily need needs never new next nobody non nostalgia
-    notes nothing notice noticed occurs offer often old olive once ones ontario onto open option options order
-    organize organizing output outside ownership pace pan paper part past people pepper performance period person
-    personal photo physical pick picking piece pieces place places plan planning plates point pointed pointer
-    position practical prefer pressure pride primary probably probe probing problem process production programming
-    project proper protect pull pulling purpose push put python quadratic question questions quick raise rather
-    reaction reading real reality realized reason reasonable record reduction regarding relationship rent repair
-    request require requires residential responsibility result rice right risk rivers round run running runway
-    rust safety sailed salt saltwater sauce saut say saying scattered scramble season second see seed seeing send
-    sense separate sequence set shape shaped shared shift ship showing side significant simple since sincere
-    single sit sitting situation size slot slots small snout snouts social softens solid someone something
-    sometimes somewhere sorry sounds soy space spec specific specifically spot standard standards start starting
-    starts state stating stay staying stays step stir stop store stored story strategies strategy stretch
-    structure struggle stuff sure swamps system systems table take takes taking tan tangled task teeth tell
-    temperature tenancies tenant tend tender tension text themselves thermometer thing things think thinking
-    though thoughts tied time times today together tolerate tool tools tooth toss tough toward town trail tree try
-    trying turns two typically underlying understand understanding unexpected unit untangle until upper use used
-    useful uses using usually value version visible vulnerability wait walk want wanting washing water way ways
-    web webassembly weigh weighing weight well whatever whether whole wide within without words work worked
-    working works world worth writing written wrong year years yet
+    abatement across act actual actually add addressing admitting against aggressive ago almost already always
+    american another answer anymore anything apart apologies apologize apology appended application applies
+    approach approaches areas around array ask asking available avoid awake away back bad based because become
+    becomes behavior behind below best better between big bigger biology bit blame board bootstrapped borrow
+    both box break broad bucket build building bylaw bylaws cache call carry case caused celsius chaining change
+    changed changes check checker checks choice city clearly closed closes clustering code cold collection
+    collision collisions color come comes comfort coming common community complaint congratulations connection
+    consider contact control conversation core cost critical curious current curve daily darker data date day
+    dealing debug decide decision deeper default degrades degrees depending depends desire determine difference
+    differences different difficult direct directly disagreement discomfort dishwasher document done double
+    draft driving drops during dynamic each easier ecosystem effort ego either else email embedded empty end
+    energy enforcement enough entries entry environments especially etc every everything evidence exactly exists
+    expect explain fact factor familiar familiarity fast faster fault fear feel feeling feels few fight figure
+    file find finding finds fine first fix form formal found four fourth frame fried friend frustrating fry full
+    fully function funding future general generally generation genuinely gets getting give giving goal goes
+    going gone good gracefully ground grow growing growth habitable habitat half hand handle handles handwriting
+    happen happens hard harder harm hash hashing heat heating hello help helps hesitate hey high hit hold holds
+    home honest hot house housing huge hurt identify identity index infrastructure instead interested involves
+    issue items itself jaw job jump keep keeping keeps kernel key keys kind know landlord landlords language
+    lately later lazy lead learning lease leave leaving left legal less let letter level life lighter likely
+    linear linked linux list lists little live lived living load local location log logic logistics long longer
+    look looking looks lookup losing loss lot love lower ltb made main maintain maintenance make makes making
+    manage many map margins market matter matters maybe mean means memory method methods might milestone mind
+    minimum minutes moment money months mostly mouth move moving multiple municipal must naming narrower
+    necessarily need needs never new next nobody non nostalgia notes nothing notice noticed occurs offer often
+    old once ones ontario onto open option options order organize organizing output outside ownership pace pan
+    paper part past people performance period person personal photo physical pick picking piece pieces place
+    places plan planning plates point pointed pointer position practical prefer pressure pride primary probably
+    probe probing problem process production programming project proper protect pull pulling purpose push put
+    python quadratic question questions quick raise rather reaction reading real reality realized reason
+    reasonable record reduction regarding relationship rent repair request require requires residential
+    responsibility result right risk round run running runway safety sailed saut say saying scattered scramble
+    season second see seeing send sense separate sequence set shape shaped shared shift ship showing side
+    significant simple since sincere single sit sitting situation size slot slots small social softens solid
+    someone something sometimes somewhere sorry sounds soy space spec specific specifically spot standard
+    standards start starting starts state stating stay staying stays step stir stop store stored story
+    strategies strategy stretch structure struggle stuff sure system systems table take takes taking tan tangled
+    task tell temperature tenancies tenant tend tender tension text themselves thing things think thinking
+    though thoughts tied time times today together tolerate tool tools toss tough toward try trying turns two
+    typically underlying understand understanding unexpected unit untangle until upper use used useful uses
+    using usually value version visible vulnerability wait walk want wanting washing way ways web webassembly
+    weigh weighing weight well whatever whether whole wide within without words work worked working works world
+    worth writing written wrong year years yet
     """.split()
 )
 # Narration's own machinery, which every story repeats without anyone tiring of it.
@@ -150,16 +164,23 @@ def worn_images(message: str, history: Sequence[tuple[str, str]], foreseen: Iter
     return worn[:MAX_WORN]
 
 
-def foresee(llm: Any, message: str, *, ledger: Any = None, traces: Any = None) -> list[str]:
-    """Ask the model which images it would reach for first. An outage returns none: the reply matters more."""
+def next_pair(rng: random.Random, last: tuple[str, str] | None) -> tuple[str, str]:
+    """Two of the four forecasts, never the pair the last turn used."""
+    return rng.choice([pair for pair in PAIRS if pair != last])
+
+
+def forecast(llm: Any, message: str, way: str, *, ledger: Any = None, traces: Any = None) -> list[str]:
+    """Ask the model, one of four ways, which images it would reach for first.
+
+    An outage returns none: the reply matters more than the forecast.
+    """
     prompt = (
-        f"A writer is given this request:\n{message}\n\n"
-        f"Most writers reach for the same stock images. List the {FORESEEN} most predictable ones for this request, "
+        f"A writer is given this request:\n{message}\n\n{FORECASTS[way]}"
         "each a single concrete word. Reply with the words only, separated by commas."
     )
     try:
         text = call_model(
-            llm, prompt, role="foresee", temperature=FORESEE_TEMPERATURE, base_temperature=FORESEE_TEMPERATURE,
+            llm, prompt, role=way, temperature=FORECAST_TEMPERATURE, base_temperature=FORECAST_TEMPERATURE,
             max_tokens=80, ledger=ledger, traces=traces,
         ).text
     except (OSError, ValueError, AttributeError):
@@ -167,6 +188,11 @@ def foresee(llm: Any, message: str, *, ledger: Any = None, traces: Any = None) -
     words = (re.sub(r"[^a-z' -]", "", part.lower()).strip(" -'") for part in re.split(r"[,\n]", text or ""))
     # A phrase or a sentence is not an image word; keeping it would paste the model's chatter into the next prompt.
     return [w for w in dict.fromkeys(words) if len(w) > 2 and len(w.split()) <= 2][:FORESEEN]
+
+
+def merge(first: Sequence[str], second: Sequence[str]) -> list[str]:
+    """Both forecasts, taken in turn: if the cap bites, it trims the weakest guesses of each, not one whole forecast."""
+    return list(dict.fromkeys(w for pair in zip_longest(first, second) for w in pair if w))
 
 
 def guidance(worn: Sequence[str]) -> str:

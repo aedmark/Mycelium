@@ -222,7 +222,7 @@ def test_muscaria_multimodal_images_pass_to_ollama_and_validate(tmp_path, monkey
     assert bad_status == 422
 
 
-def _motif_engine(mode, replies):
+def _motif_engine(replies, mode="juggle"):
     engine = MuscariaEngine(db_path=":memory:")
     engine.motif_mode = mode
     engine.llm = Mock()
@@ -231,7 +231,11 @@ def _motif_engine(mode, replies):
 
 
 def _motif_receipts(engine):
-    return [r for r in engine.ledger.recent(50) if r["subsystem"] == "motifs"]
+    return [r for r in engine.ledger.recent(1000) if r["subsystem"] == "motifs"]
+
+
+def _prompts(engine):
+    return [call.args[0] for call in engine.llm.generate.call_args_list]
 
 
 def test_motif_ledger_is_off_by_default(monkeypatch):
@@ -241,41 +245,58 @@ def test_motif_ledger_is_off_by_default(monkeypatch):
     engine.llm = Mock()
     engine.llm.generate.return_value = "A quiet forest."
     engine.process_input("Describe a forest.")
-    assert "Worn-out" not in engine.llm.generate.call_args.args[0]
+    assert len(_prompts(engine)) == 1 and "Worn-out" not in _prompts(engine)[0]
     assert _motif_receipts(engine) == []
 
 
-@pytest.mark.parametrize(("value", "mode"), [("foresee", "foresee"), ("HABITS", "habits"), ("nonsense", "off")])
+@pytest.mark.parametrize(("value", "mode"), [("juggle", "juggle"), ("JUGGLE", "juggle"), ("nonsense", "off")])
 def test_motif_mode_reads_the_environment(monkeypatch, value, mode):
     monkeypatch.setenv("MUSCARIA_MOTIFS", value)
     assert MuscariaEngine(db_path=":memory:").motif_mode == mode
 
 
-def test_habits_mode_adds_the_note_with_no_extra_call():
-    engine = _motif_engine("habits", ["A quiet forest."])
-    assert engine.process_input("Describe a forest. [!k]") == "A quiet forest."
-    prompt = engine.llm.generate.call_args.args[0]
-    assert "Worn-out images" in prompt and "rhythmic" in prompt and "keep it tight" in prompt
-    assert engine.llm.generate.call_count == 1
-    assert _motif_receipts(engine)[-1]["effect"] == "habits"
-
-
-def test_foresee_mode_names_the_subjects_images_first():
-    engine = _motif_engine("foresee", ["brass, gears", "She set the clock down."])
-    assert engine.process_input("Describe a clock.") == "She set the clock down."
-    assert "used too often already: brass, gears, rhythmic" in engine.llm.generate.call_args.args[0]
+def test_the_juggle_merges_two_forecasts_ahead_of_the_habits():
+    engine = _motif_engine(["brass, gears", "dust, brass", "She set the clock down."])
+    assert engine.process_input("Describe a clock. [!k]") == "She set the clock down."
+    first, second, writing = _prompts(engine)
+    assert first != second
+    assert "used too often already: brass, dust, gears, rhythmic" in writing and "keep it tight" in writing
     assert engine.exchanges == [("Describe a clock.", "She set the clock down.")]
+    receipt = _motif_receipts(engine)[-1]
+    assert receipt["effect"] == "juggled" and f"pair={'+'.join(engine.motif_pair)}" in receipt["detail"]
 
 
-def test_a_failed_foresight_call_still_writes_the_reply_and_says_so():
-    engine = _motif_engine("foresee", [OSError("down"), "She set the clock down."])
+def test_the_juggle_never_uses_the_same_pair_twice_running():
+    engine = _motif_engine(["brass", "dust", "A quiet forest."] * 30)
+    for i in range(30):
+        engine.process_input(f"Describe a {chr(97 + i % 26)}{chr(97 + i // 26)}zq.")
+    pairs = [r["detail"].split()[0] for r in _motif_receipts(engine)]
+    assert len(pairs) == 30 and all(a != b for a, b in zip(pairs, pairs[1:]))
+
+
+def test_one_failed_forecast_still_writes_with_the_other_and_says_so():
+    engine = _motif_engine([OSError("down"), "brass", "She set the clock down."])
     assert engine.process_input("Describe a clock.") == "She set the clock down."
+    assert "already: brass, rhythmic" in _prompts(engine)[-1]
     assert _motif_receipts(engine)[-1]["degraded"] is True
 
 
-def test_motif_ledger_stands_down_on_a_rewrite():
-    engine = _motif_engine("foresee", ["A cobalt kite."])
+def test_a_rejected_draft_is_rewritten_from_the_same_forecast():
+    engine = _motif_engine(["brass", "dust", "In conclusion", "She set the clock down."])
+    assert engine.process_input("Describe a clock.") == "She set the clock down."
+    assert len(_prompts(engine)) == 4 and all("already: brass, dust" in p for p in _prompts(engine)[2:])
+
+
+def test_the_juggle_stands_down_on_a_rewrite():
+    engine = _motif_engine(["A cobalt kite."])
     engine.exchanges = [("Describe a hill.", "A cobalt kite over gorse.")]
     engine.process_input("Rewrite it in one line.")
-    assert "Worn-out" not in engine.llm.generate.call_args.args[0]
+    assert len(_prompts(engine)) == 1 and "Worn-out" not in _prompts(engine)[0]
     assert _motif_receipts(engine)[-1]["effect"] == "stood_down"
+
+
+def test_an_attached_picture_gets_the_habits_without_a_forecast():
+    engine = _motif_engine([])
+    note = engine._motif_note("Describe this.", True)
+    assert "rhythmic" in note and not engine.llm.generate.called
+    assert _motif_receipts(engine)[-1]["effect"] == "habits" and not _motif_receipts(engine)[-1]["degraded"]

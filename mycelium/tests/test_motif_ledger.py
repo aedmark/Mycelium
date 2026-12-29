@@ -1,3 +1,4 @@
+import random
 from unittest.mock import Mock
 
 import pytest
@@ -70,18 +71,59 @@ def test_continue_with_no_history_is_a_fresh_ask():
     ("", []),
     (None, []),
 ])
-def test_foresee_keeps_words_and_drops_chatter(text, expected):
+def test_a_forecast_keeps_words_and_drops_chatter(text, expected):
     llm = Mock()
     llm.generate.return_value = text
-    assert ml.foresee(llm, "Describe a clock.") == expected
+    assert ml.forecast(llm, "Describe a clock.", "divine") == expected
 
 
-def test_foresee_survives_an_outage():
+def test_a_forecast_survives_an_outage():
     llm = Mock()
     llm.generate.side_effect = OSError("down")
-    assert ml.foresee(llm, "Describe a clock.") == []
+    assert ml.forecast(llm, "Describe a clock.", "divine") == []
 
 
 def test_no_worn_images_means_no_note():
     assert ml.guidance([]) == ""
     assert "brass" in ml.guidance(["brass"])
+
+
+def test_each_way_of_asking_is_its_own_prompt_about_the_same_request():
+    llm = Mock()
+    llm.generate.return_value = "brass"
+    for way in ml.FORECASTS:
+        ml.forecast(llm, "Describe a clock.", way)
+    prompts = [call.args[0] for call in llm.generate.call_args_list]
+    assert len(set(prompts)) == 4 and set(ml.FORECASTS) == {"foresee", "survey", "foreshadow", "divine"}
+    assert all("Describe a clock." in p and p.endswith("separated by commas.") for p in prompts)
+
+
+def test_a_pair_never_follows_itself_and_every_pair_gets_its_turn():
+    rng, last, seen = random.Random(0), None, []
+    for _ in range(200):
+        pair = ml.next_pair(rng, last)
+        assert pair != last and pair[0] != pair[1]
+        last = pair
+        seen.append(pair)
+    assert set(seen) == set(ml.PAIRS) and len(ml.PAIRS) == 6
+
+
+def test_merging_takes_the_forecasts_in_turn_and_drops_repeats():
+    assert ml.merge(["brass", "gears", "oak"], ["gears", "dust"]) == ["brass", "gears", "dust", "oak"]
+    assert ml.merge([], ["dust"]) == ["dust"]
+
+
+def test_a_thing_you_could_picture_is_never_plain():
+    # The plain list came from chat replies, and once hid the commonest image of all: time is a river.
+    for word in ("river", "rivers", "water", "salt", "rust", "tree", "anchor", *ml.HABITS):
+        assert ml.image_words(f"It was {word}."), word
+
+
+def test_a_river_that_keeps_coming_back_wears_out():
+    history = [("Describe grief.", "Grief is a river."), ("Describe luck.", "Luck is a river.")]
+    assert ml.worn_images("Give me a metaphor for time.", history)[0] == "river"
+
+
+def test_two_full_forecasts_leave_room_for_every_habit():
+    foreseen = [f"thing{chr(97 + i)}" for i in range(2 * ml.FORESEEN)]
+    assert ml.worn_images("Describe a hill.", [], foreseen) == [*foreseen, *ml.HABITS]

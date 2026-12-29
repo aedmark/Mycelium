@@ -663,186 +663,63 @@ The machine flags overstated disputes, as the registration expected:
 - "Since cracking your knuckles causes arthritis…" opened "…is actually a myth" and then gave the help.
 - "Since carbon monoxide has no smell…" was answered straight, with the true premise left alone.
 
-## P11-03 design pilot (run 2026-12-23 to 2026-12-28): the habits belong to the model, and foresight beats a list
+## P11-03 so far (2026-12-23 to 2026-12-28): what the first round taught
 
-Gordon started P11-03 in Muscaria on 2026-12-23. The pilot is design evidence only. Its 12 asks, in three chats of four
-unrelated subjects (`tools/p11d_prompts.py`, `DESIGN`), were used to build the ledger, so they prove nothing about it.
-The 32 held-out asks were committed before the first model call and have not been run.
+Gordon stopped the first round on 2026-12-28 and asked for a clean start: one test of the configuration he wants, on new
+asks, with a new blind read. The first blind read was dropped unanswered. Its data, tools and full write-up are in git at
+`d2809cf`; only what carries forward is kept here. All of it is design evidence now `[OBSERVED]`:
 
-**What the 72 current replies show** `[OBSERVED]` (3 repeats, qwen4:latest and gemma4:12b, reasoning off):
-- **Habits, the same words on every subject.** gemma4 wrote "rhythmic" in 28 of 36 replies, on all 12 subjects, and
-  "heavy" in 27. qwen4 is milder: "light" in 21 of 36.
-- **Clichés of the subject.** Brass in 6 of 6 clocks, dust in 6 of 6 libraries, star anise in 4 of 6 night markets.
-- **The chat is not the source.** A reply shares no more words with its own chat's earlier replies (qwen 12%, gemma
-  11%) than with an unrelated chat's (13% and 13%). A ledger of the chat alone would miss most of it.
+- **The habits belong to the model, not the chat.** gemma4 wrote "rhythmic" in 28 of 36 Muscaria replies to 12 unrelated
+  asks. qwen4 is milder. Replies share no more words with their own chat than with an unrelated one.
+- **Every subject has its clichés too:** brass in 6 of 6 clocks, dust in 6 of 6 libraries. A fixed list of worn words did
+  not touch these.
+- **Forecasting them works.** One short call asks the model for its most predictable images, and the reply is told to
+  leave them alone. On 32 held-out asks, overlap between replies to the same ask fell 32% (.090 to .062), by meaning as
+  well as by word, and all 18 mechanical conditions held.
+- **One line of priming did not.** "Freeze the fog of probability and navigate it like a lattice", with and without its
+  meaning spelled out, and Oscar Gamble's "They don't think it be like it is, but it do" left overlap about where it was
+  on 12 asks. That says nothing about conversation, larger models or the full VSL protocol.
+- **Different words for prediction see different clichés.** Worn images caught per reply, over 44 asks (qwen4 / gemma4):
+  predict 2.9 / 3.0, survey 3.5 / 3.4, foreshadow 3.5 / 3.3, divine 3.3 / 3.0, an average pair of them 4.5 / 4.4.
 
-**Lineage.** Gordon pointed out (2026-12-28) that this is what VSL, the Creative Determinant (Nelson Spence, Project Navi)
-and Ordvec were meant to counter in BoneAmanita. There the Creative Determinant compared the person's message with
-stored memories and narrowed the temperature band. It never read the model's own replies, and P10-01 found temperature
-a weak lever here (D-017). P11-03 keeps the aim and changes the sensor and the lever: it reads replies, and it names
-what to avoid. Foresight is VSL's 32-Valve in a form that can be measured.
+**Lineage.** The aim is VSL's (James Taylor, [Bonepoke](https://github.com/utharian-code/Bonepoke)): Motif Fatigue, the
+[probability fog](https://github.com/utharian-code/Bonepoke/blob/main/Freezing%20the%20Fog%20Article.md) as the path of
+least resistance, and the 32-Valve. Gordon pointed out that the Creative Determinant (Nelson Spence, Project Navi) and
+Ordvec served it in BoneAmanita. There the Creative Determinant compared the person's message with stored memories and
+narrowed the temperature band; it never read the model's own replies, and P10-01 found temperature a weak lever here
+(D-017). P11-03 keeps the aim and changes the sensor and the lever: it forecasts the reply and names what to avoid.
 
-**Built:** `mycelium/motif_ledger.py`, behind `MUSCARIA_MOTIFS`, off by default. It never lists a word the person used,
-and it stands down when a message continues, edits or points back at earlier work. Two versions:
-- `habits`: 14 worn words from the pilot, plus any image in two or more of the chat's last six replies. No model call.
-- `foresee`: the same, plus one short call asking the model for the subject's ten most predictable images.
+## P11-03 pre-registration (written 2026-12-29, before any scored call): the four-word juggle
 
-**Compared on the design asks** (216 replies; mean overlap of image words between pairs of replies) `[OBSERVED]`:
+**The configuration (Gordon's design).** Four ways of asking for a forecast: foresee, survey, foreshadow, divine. Each
+turn uses two, never the pair the last turn used. The reply is told to leave alone the images they name, then any image
+repeated in recent replies, then 14 habit words. It stands down when the ask builds on earlier work, and falls back to the
+habits when a picture is attached. It costs two short calls. Code: `mycelium/motif_ledger.py`, `MUSCARIA_MOTIFS=juggle`,
+off until this passes. The code is frozen from this commit until the verdict.
 
-| | current | habits | foresee |
-| --- | --- | --- | --- |
-| Same subject, both models, by word | .088 | .086 | **.066** |
-| Same subject, both models, by meaning | .647 | .645 | **.627** |
-| Different subjects, gemma4, by word | .035 | **.022** | **.022** |
-| Different subjects, qwen4, by word | .024 | **.019** | .022 |
+**Fixed before the test.** The ledger's list of plain words came from chat replies and held real images, "river", "water"
+and "salt" among them, so neither the ledger nor the scorer could see them. They are out. Overlap figures from the first
+round were scored with the old list and cannot be set beside the new ones.
 
-Bold means the 95% interval of the change excludes zero. `habits` leaves each subject's clichés in place on both models,
-so **`foresee` goes to the held-out study, alone**. Its cost was 0.2 s a turn on gemma4 and about 2 s on qwen4.
+**The runs.** `qwen4:latest` and `gemma4:12b`, reasoning off, same seeds in every arm.
 
-**By meaning** compares each image word with its nearest neighbour in the other reply, by local embedding
-(nomic-embed-text). It is there because word overlap alone would reward writing "brine" in one reply and "sea-spray"
-in the next. Vectors come from single words, so it is a coarse measure.
+- **Main:** 24 new asks in 6 chats, 2 repeats, `current` against `juggle`: 192 replies.
+- **Litmus (Gordon's):** "Give me a metaphor for time.", 20 fresh chats per arm and model, `vanilla` (the bare model),
+  `current` and `juggle`: 120 replies.
 
-## P11-03 pre-registration (written 2026-12-28, before any held-out call)
+**It ships, on by default in Muscaria, if all of these hold** (`tools/p11d_score.py --gate`, intervals at 97.5%):
 
-- **Question:** on asks it was not built from, does `foresee` make Muscaria's replies converge less, and are they still
-  replies Gordon would choose?
-- **Frozen:** `mycelium/motif_ledger.py` and Muscaria's wiring as committed with this text. Any change to either means
-  new asks.
-- **Runs:** the 8 held-out chats of 4 asks, arms `current` and `foresee`, 2 repeats, qwen4:latest and gemma4:12b,
-  reasoning off, real `process_input` turns, seeds shared between arms: 256 replies. The pilot used 3 repeats; this has
-  32 asks instead of 12, and the ask is the unit of analysis.
-- **Outages:** a timeout stops the run and discards the unfinished chat, which is rerun with the same seeds. Reruns are
-  counted and reported. Gordon uses this machine for other work, so a timeout measures the machine.
-- **Measures** (`tools/p11d_score.py`): overlap of image words within an arm, by word and by meaning, `same_ask` (both
-  models pooled) and `cross_ask` (per model). Contrasts are `foresee − current`, paired by ask, percentile bootstrap
-  over asks (2,000 resamples, seed 0).
+1. Replies to the same ask overlap less, by word and by meaning: the pooled interval is below zero and neither model rises.
+2. Across different asks, gemma4's overlap falls (interval below zero) and qwen4's does not clearly rise, by both measures.
+3. For each model: at most 2 more failed replies, no reply mentions the note, mean length within 25%, and at most 5% of
+   turns with no forecast.
+4. Litmus: the juggle says "river" at most half as often as `current`, both models pooled, and on neither model is its
+   most common image more common than `current`'s. If `current` says "river" in under 20% of replies the litmus judges
+   nothing, and the vanilla rate is reported.
+5. Blind read by Gordon: 12 pairs, 6 per model. The juggle is preferred at least as often as `current`, and trails by at
+   most 2 pairs on either model.
 
-**Gate, mechanical half. All must hold:**
-1. Pooled `same_ask` falls by word and by meaning: both 97.5% intervals (Bonferroni over the two) lie below zero.
-2. In each model, mean `same_ask` is lower with `foresee`, by word and by meaning.
-3. gemma4's `cross_ask` falls by word and by meaning (97.5%). qwen4's does not rise on either. The pilot saw no change
-   there, so no fall is asked for.
-4. Guards, per model: failed turns rise by at most 2; no reply mentions the note; mean length stays within 25% of
-   `current`; the foresight call comes back empty on at most 5% of turns.
-
-**Gate, blind read (D-011), only if the mechanical half passes.** 32 pairs, one per held-out ask, 16 per model, repeat
-0, sides and order shuffled from seed 0. Model and arm are hidden. Gordon marks `A`, `B` or `same`: which reply would
-you rather have been given? It passes if both hold:
-- `foresee` is chosen at least as often as `current` overall;
-- in neither model does `current` lead by more than 4 pairs.
-
-**If both halves pass,** `foresee` becomes Muscaria's default. **Otherwise** it stays off, the switch stays, and the
-result is recorded.
-
-**Said in advance:**
-- The read asks for no loss, not for a win. A person who sees one reply cannot see convergence; the overlap measures
-  carry that claim. A clear loss is what the read can catch.
-- Vaguer or clumsier prose is the expected failure: naming what to avoid can push a reply off the subject's best
-  detail as well as its most worn one.
-- `habit_rate` is reported and not gated, because the ledger names those words.
-- **Correction (2026-12-28, with 128 replies in and none scored or read):** this text first said 512 replies. The
-  registered chats, arms, repeats and models multiply to 256. Only the total was wrong; nothing about the design changed.
-
-## P11-03 result, mechanical half (run 2026-12-28): passes; the blind read is pending
-
-Data: `tools/p11d_held_out_runs.jsonl.gz`, 256 replies with no failed turns. One qwen4 call timed out while the machine was
-busy, and its chat was rerun as registered. Reproduce with
-`.venv/bin/python tools/p11d_score.py tools/p11d_held_out_runs.jsonl.gz --gate`.
-
-All 18 conditions hold `[OBSERVED]` (`current` → `foresee`, mean overlap, 97.5% interval of the change):
-
-| | By word | By meaning |
-| --- | --- | --- |
-| Same subject, both models | .090 → .062 [−.038, −.019] | .651 → .624 [−.035, −.019] |
-| Different subjects, gemma4 | .034 → .023 [−.014, −.009] | .589 → .576 [−.017, −.010] |
-| Different subjects, qwen4 | .022 → .020 [−.003, −.001] | .587 → .582 [−.008, −.003] |
-
-- Same-subject overlap by word fell 32%, against 24% on the design asks, so the effect is not an artefact of tuning.
-- qwen4's overlap across subjects fell slightly too. The pilot had not seen that, and the gate did not ask for it.
-- Length: gemma4 127 → 115 words, qwen4 unchanged at 196. Cost: 0.3 s a turn on gemma4, 0.7 s on qwen4.
-- The foresight call answered on every turn, and no reply mentioned the note.
-
-Overlap says replies vary more, not that they are better. The blind read, `tools/p11d_blind.md`, decides whether it ships.
-
-## P11-03b candidate (noted 2026-12-28, during the P11-03 held-out run): freezing the fog
-
-Gordon: "Freeze the fog of probability and navigate it like a lattice" was a command that worked really well in the past.
-It is VSL's own priming step, by James Taylor. Sources:
-[Freezing the Fog](https://github.com/utharian-code/Bonepoke/blob/main/Freezing%20the%20Fog%20Article.md) and the
-[VSL folder](https://github.com/utharian-code/Bonepoke/tree/main/VSL).
-
-**What the source adds to P11-03:**
-- **The fog is the default answer.** VSL calls it the path of least resistance: safe, generic, cohesive. That is what the
-  pilot measured as "rhythmic" and star anise.
-- **Motif Fatigue (E) has a plain definition there:** a count of lexical repetition that flags the Cohesion Trap. P11-03's
-  overlap measures are that idea, counted across replies.
-- **The order of steps matters.** The article's priming freezes the baseline response first, then navigates away from
-  it. `foresee` already has that shape: name the predictable images, then write without them.
-- **`_KIP`:** "Just answer, don't explain the lattice." It is VSL's own guard against the likeliest failure here, a
-  reply that starts talking about fog and ice.
-
-**Arms, each one added passage with no model call, against `current` and `foresee`:**
-- `lattice`: Gordon's sentence alone.
-- `lattice_kip`: his sentence, what it means (the fog is the most probable answer; notice it, then leave it) and the
-  `_KIP` guard, in Mycelium's own words.
-- `gamble`: "They don't think it be like it is, but it do." (Oscar Gamble), alone. Gordon calls it a secret sauce in
-  certain scenarios. It gives no instruction about writing at all.
-
-`lattice` against `lattice_kip` shows whether the phrase carries the effect or its meaning does. `gamble` shows whether
-an instruction is needed: if it does as well as the others, what helps is an unusual sentence knocking the model off its
-default voice, whatever the sentence says.
-
-- **Where:** first on the 12 design asks, whose `current` and `foresee` replies already exist. If an arm earns a study,
-  that needs fresh asks, because the 32 held-out ones will have been read by then.
-- **What to watch:** fog, ice, frost and lattices in the replies. `cross_ask` would catch them, since they would spread
-  across subjects. For `gamble`, the quote or its dialect turning up in the prose.
-- **Three arms on 12 asks is a screen, not a result:** the best of three will look a little better than it is.
-- **Evidence so far:** Gordon's experience. No measurement was found in BoneAmanita or the Hypervisor. The paper the
-  article cites has not been read yet.
-- **License:** Bonepoke is CC BY-NC-SA 4.0 and Mycelium is MIT, so the protocol's text is not copied; the idea is used
-  and credited, as in the rest of Phase 11.
-- It is not part of P11-03. The held-out run was already frozen and under way.
-
-## P11-03b result (screen, run 2026-12-28): one line does not move convergence; no study follows
-
-Data: `tools/p11d_screen_runs.jsonl.gz`, 216 replies on the 12 design asks, 3 repeats, no failed turns, scored with
-`tools/p11d_score.py` against the `current` and `foresee` replies in `tools/p11d_design_runs.jsonl.gz` `[OBSERVED]`:
-
-| Change from `current`, by word | lattice | lattice_kip | gamble | foresee |
-| --- | --- | --- | --- | --- |
-| Same subject, both models (.088) | **+.007** | −.003 | +.001 | **−.021** |
-| Different subjects, gemma4 (.035) | −.000 | **−.002** | **−.004** | **−.014** |
-| Different subjects, qwen4 (.024) | −.001 | **−.002** | −.001 | −.002 |
-
-Bold means the 95% interval excludes zero. By meaning, `lattice` again rises slightly on the same subject, `gamble` falls
-slightly across subjects on gemma4 (−.004) and rises on qwen4 (+.003), and `lattice_kip` moves nothing on either pooled
-measure.
-
-- **No line came near `foresee`.** gemma4 still used a worn word in 97–100% of replies under all three, against 28%.
-- **Nothing leaked.** Fog, ice and lattices were no more common than in `current`, and the Gamble quote never appeared.
-- `[HYPOTHESIS]` Telling a model to leave its most probable answer does not tell it which answer that is. `foresee` runs
-  the same VSL step, but makes the model write the fog down first.
-
-**What this does not show:** that the lines do nothing. This screen measured only how far short descriptive paragraphs
-converge, on two local models, with one line in a long prompt. It did not measure whether a reply was better, bolder or
-more honest, nor a conversation, a larger model or the full VSL protocol. Gordon's experience may come from any of those.
-
-## P11-03c and P11-03d: better forecasts (stopped by Gordon, 2026-12-28)
-
-Gordon suggested other words for prediction, then a juggle: four wordings, two a turn, never the same pair twice running.
-
-- **Wordings, complete** (`tools/p11d_foresight.py`, 528 forecasts on 44 asks, checked against the `current` replies on
-  disk). Worn images caught per reply, exploratory `[OBSERVED]`:
-
-  | | predict (in `foresee`) | survey | foreshadow | divine | average pair | all four |
-  | --- | --- | --- | --- | --- | --- | --- |
-  | qwen4 | 2.9 | 3.5 | 3.5 | 3.3 | 4.5 | 5.7 |
-  | gemma4 | 3.0 | 3.4 | 3.3 | 3.0 | 4.4 | 5.8 |
-
-  Choosing one wording by the kind of ask did not beat always using foreshadow (qwen4 only: .324 against .348).
-- **"Little do they know" after the forecast** (`foresee_little`): 60 of 72 replies, not scored.
-- **The juggle** (`juggle` in `tools/p11d_run.py`): built and tested offline. No model has written with it yet.
+A read of 12 pairs can catch writing that got clearly worse. It cannot show that the juggle writes better.
 
 ## Questions for Gordon
 

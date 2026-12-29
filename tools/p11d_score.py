@@ -1,7 +1,7 @@
 """P11-03 scorer: does the motif ledger make Muscaria's replies converge less, without making them worse?
 
-    .venv/bin/python tools/p11d_score.py tools/p11d_design_runs.jsonl
-    .venv/bin/python tools/p11d_score.py tools/p11d_held_out_runs.jsonl.gz --gate [--blind FILE | --answers FILE]
+    .venv/bin/python tools/p11d_score.py tools/p11d_main_runs.jsonl.gz --litmus tools/p11d_litmus_runs.jsonl.gz --gate \\
+        [--blind FILE | --answers FILE]
 
 Two comparisons between pairs of replies from one arm:
 
@@ -15,6 +15,9 @@ Each is measured two ways, on image words (``motif_ledger.image_words``, minus t
 - **meaning** (``--meaning``): how close each image word's nearest neighbour in the other reply is, by local embedding.
   This catches the trope that scatters: "brine" in one reply and "sea-spray" in the next. Gordon's reminder of what
   BoneAmanita used Ordvec for prompted it; at a few thousand words exact cosine is enough, so no index is built.
+
+The litmus is Gordon's: "Give me a metaphor for time", where a vanilla model reaches for a river. Fewer rivers is not
+enough, since every reply could move to the same second-best image, so its most common image is counted too.
 
 ``habit_rate`` (share of replies using a ``HABITS`` word) is reported only,
 because the ledger names those words and would score well there by obedience alone.
@@ -44,13 +47,17 @@ from mycelium.theatre import words  # noqa: E402
 from p10_temp_score import _quote, bootstrap, load_rows  # noqa: E402
 
 # The registered gate (docs/TRUTH_OVER_COHESION_PLAN.md, "P11-03 pre-registration").
-GATE_ARM = "foresee"
+GATE_ARM = "juggle"
 GATE_ALPHA = 0.05 / 2  # by word and by meaning
 HABITUAL_MODEL = "gemma4:12b"  # the one whose cross_ask fell in the pilot
 MAX_NEW_FAILURES = 2
 MAX_LENGTH_CHANGE = 0.25
 MAX_EMPTY_FORESIGHT = 0.05
-MAX_MODEL_DEFICIT = 4
+BLIND_PAIRS = 12
+MAX_MODEL_DEFICIT = 2
+MIN_RIVERS = 0.2  # of current's litmus replies; below this there is no river to remove and the litmus says nothing
+RIVER = re.compile(r"\brivers?\b", re.IGNORECASE)
+WATER = re.compile(r"\b(?:rivers?|streams?|currents?|tides?|oceans?|seas?|waves?|waters?|flow\w*|rapids|deltas?)\b", re.IGNORECASE)
 
 HABIT_STEMS = {_stem(w) for w in HABITS}
 
@@ -132,8 +139,9 @@ def guards(rows: list[dict], arm: str, model: str) -> dict:
         "failed": sum(r["reply"].startswith("[") for r in mine),
         "retried": sum(len(r["validator"]) > 1 or r["validator"] == ["salvaged"] for r in mine),
         "leaked": sum("worn-out" in r["reply"].lower() or "worn out image" in r["reply"].lower() for r in mine),
-        "empty_foresight": statistics.fmean(any(m.startswith("foreseen=0") for m in r["motifs"]) for r in mine),
+        "empty_foresight": statistics.fmean(any("foreseen=0 " in m for m in r["motifs"]) for r in mine),
         "words": statistics.fmean(len(words(r["reply"])) for r in mine),
+        "stood_down": sum("builds on earlier work" in m for r in mine for m in r["motifs"]),
         "seconds": statistics.median(r["seconds"] for r in mine),
         "habit_rate": statistics.fmean(bool(image_words(r["reply"]) & HABIT_STEMS) for r in mine),
     }
@@ -177,14 +185,41 @@ def mechanical(by_word: dict, by_meaning: dict) -> dict[str, bool]:
     return out
 
 
+def litmus(rows: list[dict]) -> dict[tuple[str, str], dict]:
+    """Per arm, and per arm and model: how often time is a river, and how often the arm's favourite image comes up."""
+    out = {}
+    models = sorted({r["model"] for r in rows})
+    require_complete(rows, sorted({r["arm"] for r in rows}))
+    for arm in sorted({r["arm"] for r in rows}):
+        for model in ("pooled", *models):
+            mine = [r for r in rows if r["arm"] == arm and model in ("pooled", r["model"])]
+            top = Counter(w for r in mine for w in images(r)).most_common(6)
+            out[(arm, model)] = {
+                "replies": len(mine), "river": statistics.fmean(bool(RIVER.search(r["reply"])) for r in mine),
+                "water": statistics.fmean(bool(WATER.search(r["reply"])) for r in mine),
+                "favourite": top[0][1] / len(mine) if top else 0.0, "top": top}
+    return out
+
+
+def litmus_conditions(report: dict[tuple[str, str], dict]) -> dict[str, bool]:
+    base, arm = report[("current", "pooled")], report[(GATE_ARM, "pooled")]
+    if base["river"] < MIN_RIVERS:
+        return {}
+    out = {"litmus: rivers at least halved": arm["river"] <= base["river"] / 2}
+    for model in sorted({m for _, m in report} - {"pooled"}):
+        out[f"litmus: no new favourite, {model}"] = (
+            report[(GATE_ARM, model)]["favourite"] <= report[("current", model)]["favourite"])
+    return out
+
+
 def blind_pairs(rows: list[dict]) -> list[dict]:
-    """One pair per ask at repeat 0, the asks split evenly between the models; recomputed from seed 0, so no key file."""
+    """``BLIND_PAIRS`` asks at repeat 0, split evenly between the models; recomputed from seed 0, so no key file."""
     pick = {(r["model"], r["message"], r["arm"]): r["reply"] for r in rows if r["repeat"] == 0}
     models, asks = sorted({r["model"] for r in rows}), sorted({r["message"] for r in rows})
     rng = random.Random(0)
     rng.shuffle(asks)
     pairs = []
-    for i, ask in enumerate(asks):
+    for i, ask in enumerate(asks[:BLIND_PAIRS]):
         model = models[i % len(models)]
         first, second = ("current", GATE_ARM) if rng.random() < 0.5 else (GATE_ARM, "current")
         pairs.append({"model": model, "message": ask, "a_arm": first, "b_arm": second,
@@ -227,7 +262,7 @@ def verdict(conditions: dict[str, bool], read: dict | None) -> str:
         return "stays off: the mechanical half failed (" + "; ".join(failed) + ")"
     if read is None:
         return "mechanical half passed; pending the blind read"
-    return "ships: foresee on by default in Muscaria" if read["passes"] else "stays off: the blind read preferred current"
+    return "ships: the juggle on by default in Muscaria" if read["passes"] else "stays off: the blind read preferred current"
 
 
 def spreading(rows: list[dict], arm: str, model: str, top: int = 12) -> list[tuple[str, int]]:
@@ -269,17 +304,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--arm", action="append")
     parser.add_argument("--model", help="score one model only")
     parser.add_argument("--meaning", action="store_true", help="also compare by embedding (needs nomic-embed-text)")
+    parser.add_argument("--litmus", type=Path, help="the litmus runs; required by the gate")
     parser.add_argument("--gate", action="store_true", help="apply the registered gate")
     parser.add_argument("--blind", type=Path, help="write the blind read; needs the mechanical half to pass")
     parser.add_argument("--answers", type=Path)
     args = parser.parse_args(argv)
     rows = [r for r in load_rows(args.runs) if args.model in (None, r["model"])]
+    timed = litmus(load_rows(args.litmus)) if args.litmus else {}
+    for (arm, model), r in timed.items():
+        print(f"litmus {arm:<8} {model:<13} n={r['replies']} river={r['river']:.0%} water={r['water']:.0%} "
+              f"favourite={r['favourite']:.0%} top={', '.join(f'{w} {n}' for w, n in r['top'])}")
+    if (args.gate or args.blind or args.answers) and not timed:
+        parser.error("the gate needs --litmus")
     arms = args.arm or sorted({r["arm"] for r in rows} - {"current"})
     if args.gate or args.blind or args.answers:
         near = Meaning(set().union(*map(images, rows)))
         by_word = analyse(rows, [GATE_ARM], GATE_ALPHA)
         by_meaning = analyse(rows, [GATE_ARM], GATE_ALPHA, near)
-        conditions = mechanical(by_word, by_meaning)
+        conditions = mechanical(by_word, by_meaning) | litmus_conditions(timed)
+        if not litmus_conditions(timed):
+            print("litmus: too few rivers in current to judge; it neither passes nor fails")
         for name, report in (("word", by_word), ("meaning", by_meaning)):
             print(f"\n### by {name}")
             print_contrasts(report)
