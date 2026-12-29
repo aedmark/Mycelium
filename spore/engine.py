@@ -228,6 +228,8 @@ class SporeEngine:
         # Recent model calls with logprobs, in memory only: P10-02 reads /patch confidence against /test.
         self.generation_traces = new_trace_buffer()
 
+        # The chat last cleared, for one undo. Held in memory only, so clearing leaves no copy on disk.
+        self._cleared: tuple[list[tuple[str, str]], dict[str, int]] | None = None
         self._restore_session()
         print("[Spore] Kernel Active. Ready for input.\n")
 
@@ -305,8 +307,43 @@ class SporeEngine:
             },
         )
 
+    def clear_chat(self) -> bool:
+        """Empty the conversation. Vitals, saved facts, staged patches and workspace files stay."""
+        # A dangerous step waiting for /confirm must not outlive the messages that explained it.
+        self.pending_confirmation = None
+        if not self.exchanges:
+            return False
+        exchanges, self.exchanges = self.exchanges, []
+        self._save_session()
+        self._cleared = (exchanges, self.memory_zones.detach_turns("spore"))
+        return True
+
+    def undo_clear(self) -> bool:
+        """Bring back the chat last cleared, as long as nothing has been said since."""
+        if self._cleared is None or self.exchanges:
+            return False
+        self.exchanges, turns = self._cleared
+        self._cleared = None
+        self.memory_zones.attach_turns(turns)
+        self._save_session()
+        return True
+
+    def reload(self) -> None:
+        """Forget what is held in memory and read the database again, after a factory reset or a restore."""
+        self.physics = _baseline_physics()
+        self.exchanges = []
+        self.pending_confirmation = None
+        self._cleared = None
+        if self.sandbox is not None:
+            self.sandbox.clear_context()
+        if self.stager is not None:
+            self.stager.discard()  # Files still waiting for /restore are kept: they are the only way back.
+        self.last_test = None
+        self._restore_session()
+
     def reset_session(self) -> None:
         """Start a fresh technical session and restore baseline vitals."""
+        self._cleared = None
         self.physics = _baseline_physics()
         self.exchanges = []
         self.pending_confirmation = None

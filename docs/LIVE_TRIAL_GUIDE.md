@@ -154,4 +154,4 @@ Return to the Hub ([http://127.0.0.1:8000](http://127.0.0.1:8000)) and click **D
 
 ## Clean Up After a Trial
 
-Local SQLite files (`mycelium-chat.db`, `lichen.db`, `muscaria.db`, `spore.db`) are untracked by Git (`INV-002`). To start completely fresh after a trial, stop Uvicorn and delete the `.db` files—or use **New chat** / **New adventure** / **New Session** inside each UI.
+Local SQLite files (`mycelium-chat.db`, `lichen.db`, `muscaria.db`, `spore.db`) are untracked by Git (`INV-002`). To start completely fresh after a trial, use **Reset** in the Hub: tick the apps, review the list, and type `RESET`. It keeps a backup you can restore or delete. To empty one conversation, use **Clear chat**.

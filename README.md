@@ -86,6 +86,12 @@ You can also run any single app standalone:
 - **Muscaria (`/muscaria/`):** Persists exchanges and vitals in `muscaria.db` (**New Session** resets cleanly). Prefix prompts with `[!r]` (riff), `[!k]` (tighten), `[!l]` (darker/stranger), or `[!s]` (sensory) to steer prose (set `MUSCARIA_MOTIFS=off` to skip the two short calls that spot clichés before each reply; `/wells` shows the images your model keeps falling back into), and click **+ Image** or press `Ctrl+V` to attach up to four PNG, JPEG, WebP, or GIF images on vision-capable models like `gemma4:12b`.
 - **Spore (`/spore/`):** Persists history and vitals in `spore.db`. Guards destructive operations (`git push --force`, `DROP TABLE`, `rm -rf`, `terraform destroy`, `deploy to prod`) behind `/confirm`. With `SPORE_WORKSPACE` set, inspects code strictly inside the jail (blocking traversal, symlink escapes, `.env*`, keys, `.db`, and credential dot-dirs), runs allowlisted checks with `/test [args]` (pytest, ruff, mypy, `node --test`, cargo, go; no shell, scrubbed environment, killed on timeout, redacted failure tail fed to the next turn), and stages surgical patch sets (up to 12 edits across 6 inspected files) in memory with `/patch` before applying them whole on `/confirm` (every file rolls back when `SPORE_VERIFY_CMD`, checked by the same policy, fails; `/restore` retries a rollback the disk refused). After a failed verification it stages one repaired patch for review, paid from ATP (`SPORE_REPAIR=0` turns this off), and `SPORE_PATCH_MODEL` can route patch proposals to their own model.
 
+## Clearing and resetting
+
+- **Clear chat** (Core Chat, Muscaria, Spore) empties the open conversation. Saved facts stay, and **Undo** works until your next message. In Lichen, **Clear conversation** hides earlier lines and keeps the adventure.
+- **New Session** (Muscaria, Spore) also erases that app's saved facts, except global ones. It has no undo.
+- **Reset** in the Hub is the factory reset. Tick the apps, review what will go, and type `RESET`. A checked backup is made first, in `mycelium-backups/` beside the databases, and can be restored from the same panel. Backups still hold your old chats, so delete them there if you want those gone for good.
+
 ## Quick Command Reference
 
 | App | Commands |

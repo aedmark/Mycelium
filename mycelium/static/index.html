@@ -49,6 +49,7 @@
             <select id="saved" aria-label="Saved chats"></select>
             <button id="open-chat" type="button">Open</button>
             <button id="delete-chat" type="button">Delete</button>
+            <button id="clear-chat" type="button" title="Empty the open chat. Its saved facts stay.">Clear chat</button>
         </div>
         <div class="snapshot-controls">
             <button id="attach-snapshot" type="button">Attach Lichen snapshot</button>
@@ -100,6 +101,7 @@
         const memoriesList = document.getElementById('memories-list');
         const consolidateBtn = document.getElementById('consolidate-btn');
         const closeMemoriesBtn = document.getElementById('close-memories-btn');
+        const clearChatBtn = document.getElementById('clear-chat');
         let checkinState = {active: false, phase: null, remaining: 0, can_keep: false};
         const activeKey = 'mycelium-chat-active';
         const savedPrefix = 'mycelium-chat-saved.';
@@ -137,6 +139,7 @@
             checkinBtn.disabled = send.disabled;
             checkinKeep.disabled = send.disabled;
             newChat.disabled = busy;
+            clearChatBtn.disabled = send.disabled || !exchangeCount;
             reconnect.hidden = !needsRestore || missing;
             reconnect.disabled = busy;
             openChat.disabled = deleteChat.disabled = busy || !saved.value;
@@ -461,6 +464,46 @@
             } finally {
                 busy = false;
                 controls();
+            }
+        });
+
+        // Clearing takes the messages only, and can be undone until the next one is sent.
+        clearChatBtn.addEventListener('click', async () => {
+            const id = sessionId;
+            if (clearChatBtn.disabled || !window.confirm('Clear this chat? Its saved facts stay. You can undo it until you send another message.')) return;
+            busy = true;
+            controls();
+            try {
+                const {ok, data} = await post('api/chat/clear', {session_id: id});
+                if (!ok) {
+                    status.textContent = data.error?.message || 'The chat could not be cleared.';
+                    return;
+                }
+                out.textContent = '';
+                exchangeCount = 0;
+                updateCheckin(null);
+                status.textContent = 'Chat cleared. ';
+                const undo = document.createElement('button');
+                undo.type = 'button';
+                undo.textContent = 'Undo';
+                undo.onclick = async () => {
+                    if (busy || id !== sessionId) return;
+                    const back = await post('api/chat/unclear', {session_id: id}).catch(() => null);
+                    if (!back?.ok) {
+                        status.textContent = back?.data.error?.message || 'The chat could not be brought back.';
+                        return;
+                    }
+                    switchChat(id);
+                };
+                status.append(undo);
+                void listSavedChats();
+            } catch {
+                needsRestore = true;
+                status.textContent = 'Could not verify whether the chat was cleared.';
+            } finally {
+                busy = false;
+                controls();
+                if (needsRestore) void restoreChat();
             }
         });
 

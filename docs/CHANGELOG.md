@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Clear chat** in Core Chat, Muscaria and Spore empties the open conversation and its pictures, and can be undone until the next message. Saved facts and vitals stay. The undo is held in memory only, so clearing leaves no copy on disk and a restart ends it.
+- **Factory reset** in the Hub (**Reset**) erases everything saved in the apps you tick: chats, saved facts including global ones, pictures, learned clichés, adventures and their archives. Model settings, installed models and Spore workspace files stay. It lists what will go, needs `RESET` typed, refuses while a reply is running or if anything was saved since you looked, and erases only after a backup is made and checked. Backups can be restored or deleted from the same panel ([D-026](DECISIONS.md#d-026-prove-the-backup-before-a-factory-reset-2026-12-29-accepted)).
+- **Security fix:** any website open in your browser could post to Mycelium's local port and start a new session, which erases the chat. Requests that change something are now refused when they come from another site's page.
+- **New Session** now says in its confirmation that it also erases saved facts.
+- Tests no longer open the databases in the project folder; each test gets its own.
 - **Fix:** Muscaria could answer a new picture with its description of an earlier one, because the saved chat labelled every past picture `[image attached]` as if it were still in hand. Earlier pictures are now marked as past, their descriptions are left out of the prompt when a new picture arrives, and the model is told which picture to look at. Asking about the last picture without attaching one still works.
 - **Muscaria keeps the pictures you send**, so they show inline after a reload instead of an `[image attached]` tag. They are stored in `muscaria.db`, are never sent to the model again, and are deleted by **New Session**. No schema change; pictures from older chats were never saved, so those keep the tag.
 

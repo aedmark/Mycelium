@@ -22,9 +22,11 @@ from lichen.engine import PAUSE_PLAY, LichenEngine, UnresolvedTurn
 from mycelium.chat_intake import has_credential
 from mycelium.model_routes import attach_model_routes
 from mycelium.receipts import attach_diag_route
+from mycelium.same_origin import SameOriginOnly
 from mycelium.turn_guard import TurnBusy, TurnGuard, TurnTimeout
 
 app = FastAPI(title="Lichen Adventure API")
+app.add_middleware(SameOriginOnly)
 
 # Initialize Engine globally for the session
 engine = LichenEngine()

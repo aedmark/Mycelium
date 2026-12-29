@@ -184,6 +184,12 @@ class LichenEngine:
         
         print("[Lichen] Booting MUD Mechanics...")
         
+        self.reload()
+
+        print("[Lichen] Stage Manager is Ready.\n")
+
+    def reload(self) -> None:
+        """Set the table again from the database: at boot, and after a factory reset or a restore."""
         self.reset_world()
         if saved := self.store.get_record(checkpoint.CHECKPOINT_KEY):
             checkpoint.restore(self, saved)
@@ -193,8 +199,6 @@ class LichenEngine:
             current = checkpoint.capture(self)
             if saved.get("mode") != self.mode or saved.get("story") != current["story"]:
                 self.store.put_record(checkpoint.CHECKPOINT_KEY, current)
-
-        print("[Lichen] Stage Manager is Ready.\n")
 
     def reset_world(self):
         self.mode: PlayMode | None = None

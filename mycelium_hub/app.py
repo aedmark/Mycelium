@@ -10,12 +10,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from lichen.api import app as lichen_app, engine as lichen_engine
-from muscaria.api import app as muscaria_app, engine as muscaria_engine
+from lichen.api import app as lichen_app, engine as lichen_engine, turns as lichen_turns
+from muscaria.api import app as muscaria_app, engine as muscaria_engine, turns as muscaria_turns
 from mycelium.api import app as core_app
 from mycelium.config import (
     DEFAULT_OLLAMA_HOST,
@@ -28,7 +28,9 @@ from mycelium.config import (
 )
 from mycelium.doctor import doctor_report
 from mycelium.llm import list_models, ollama_reasoning_supported
-from spore.api import app as spore_app, engine as spore_engine
+from mycelium.reset import FactoryReset, ResetRefused, ResetTarget
+from mycelium.same_origin import SameOriginOnly
+from spore.api import app as spore_app, engine as spore_engine, turns as spore_turns
 
 HUB_STATIC_DIR = Path(__file__).with_name("static")
 
@@ -64,6 +66,38 @@ APP_REGISTRY: dict[str, dict[str, Any]] = {
         "get_ledger": lambda: spore_engine.ledger,
     },
 }
+
+
+def _reset_targets() -> dict[str, ResetTarget]:
+    core = core_app.state
+    return {
+        "core": ResetTarget("Core Chat", core.database, core.exclusive, core.reload),
+        **{
+            key: ResetTarget(APP_REGISTRY[key]["title"], Path(engine.store.path), turns.exclusive, engine.reload)
+            for key, engine, turns in (
+                ("lichen", lichen_engine, lichen_turns),
+                ("muscaria", muscaria_engine, muscaria_turns),
+                ("spore", spore_engine, spore_turns),
+            )
+        },
+    }
+
+
+class ResetLook(BaseModel):
+    apps: list[str]
+
+
+class ResetConfirm(ResetLook):
+    token: str
+    word: str
+
+
+class BackupRestore(BaseModel):
+    backup_id: str
+
+
+class BackupDelete(BackupRestore):
+    word: str
 
 
 class AppModelChoice(BaseModel):
@@ -125,6 +159,7 @@ def _build_status() -> dict[str, Any]:
 
 def create_hub_app() -> FastAPI:
     hub = FastAPI(title="Mycelium Network Hub")
+    hub.add_middleware(SameOriginOnly)
 
     @hub.get("/api/hub/status")
     def hub_status():
@@ -183,6 +218,36 @@ def create_hub_app() -> FastAPI:
             llm.set_model(saved_entry["model"] or default_model, think=saved_entry["think"], host=host)
 
         return JSONResponse(_build_status(), headers={"Cache-Control": "no-store"})
+
+    targets = _reset_targets()
+    factory = FactoryReset(targets, targets["core"].path.parent / "mycelium-backups")
+
+    # These run on the event loop on purpose: Lichen starts, opens and clears adventures there, so nothing can
+    # save a new one while a reset is under way. Turns on worker threads are kept out by each app's guard.
+    @hub.exception_handler(ResetRefused)
+    async def reset_refused(_: Request, error: ResetRefused):
+        return JSONResponse({"error": str(error)}, status_code=error.status)
+
+    @hub.get("/api/hub/reset")
+    async def reset_overview():
+        return JSONResponse(factory.overview(), headers={"Cache-Control": "no-store"})
+
+    @hub.post("/api/hub/reset/look")
+    async def reset_look(request: ResetLook):
+        return JSONResponse(factory.look(request.apps), headers={"Cache-Control": "no-store"})
+
+    @hub.post("/api/hub/reset")
+    async def reset_confirm(request: ResetConfirm):
+        return JSONResponse(factory.reset(request.apps, request.token, request.word))
+
+    @hub.post("/api/hub/reset/restore")
+    async def reset_restore(request: BackupRestore):
+        return JSONResponse(factory.restore(request.backup_id))
+
+    @hub.post("/api/hub/reset/delete-backup")
+    async def reset_delete_backup(request: BackupDelete):
+        factory.delete_backup(request.backup_id, request.word)
+        return {"deleted": True}
 
     @hub.get("/")
     async def serve_hub():

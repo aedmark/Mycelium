@@ -47,7 +47,8 @@
             <div id="model-status" style="margin-top:6px; font-size:0.8em; color:#cc99ff;"></div>
         </div>
         <div style="margin-top:auto; padding-top:14px;">
-            <button id="new-session" class="btn" type="button" style="width:100%;">New Session</button>
+            <button id="clear-chat" class="btn" type="button" style="width:100%; margin-bottom:8px;" title="Empty the conversation. Saved facts stay.">Clear chat</button>
+            <button id="new-session" class="btn" type="button" style="width:100%;" title="Start over: erases this chat and its saved facts.">New Session</button>
         </div>
     </div>
     <div class="chat">
@@ -220,8 +221,31 @@
         });
         sendBtn.addEventListener('click', () => void sendTurn());
 
+        // Clearing takes the conversation only, and can be undone until the next message.
+        const clearChatBtn = document.getElementById('clear-chat');
+        clearChatBtn.addEventListener('click', async () => {
+            if (busy || !window.confirm('Clear this chat? Saved facts and settings stay. You can undo it until you send another message.')) return;
+            const res = await fetch('api/chat/clear', {method: 'POST'});
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) return void appendLine(data.error ?? 'The chat could not be cleared.', '#ff9999');
+            out.textContent = 'The Muse awaits your prompt...';
+            if (!data.cleared) return;
+            const note = appendLine('Chat cleared. ', null);
+            const undo = document.createElement('button');
+            undo.className = 'btn';
+            undo.type = 'button';
+            undo.textContent = 'Undo';
+            undo.onclick = async () => {
+                const back = await fetch('api/chat/unclear', {method: 'POST'});
+                if (back.ok) return void restoreState();
+                const problem = await back.json().catch(() => ({}));
+                note.textContent = problem.error ?? 'The chat could not be brought back.';
+            };
+            note.append(undo);
+        });
+
         newSessionBtn.addEventListener('click', async () => {
-            if (busy || !window.confirm('Start a new Muscaria session?')) return;
+            if (busy || !window.confirm('Start a new session? This erases the chat, its pictures and its saved facts, and cannot be undone. To keep the facts, use Clear chat.')) return;
             const res = await fetch('api/session/new', {method: 'POST'});
             if (!res.ok) return;
             const data = await res.json();

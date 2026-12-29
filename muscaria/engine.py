@@ -164,6 +164,8 @@ class MuscariaEngine:
         self.motif_pair: tuple[str, str] | None = None
         self.wells = motif_ledger.GravityWells(self.store.get_record(WELLS_KEY))
 
+        # The chat last cleared, for one undo. Held in memory only, so clearing leaves no copy on disk.
+        self._cleared: tuple[list[tuple[str, str]], dict[int, list[str]], dict[str, int]] | None = None
         self._restore_session()
         print("[Muscaria] The Muse is Awake.\n")
 
@@ -214,8 +216,40 @@ class MuscariaEngine:
         saved = self.store.get_record(f"{PICTURE_KEY}{turn}")
         return [img for img in saved if isinstance(img, str)] if isinstance(saved, list) else []
 
+    def clear_chat(self) -> bool:
+        """Empty the conversation and its pictures. Vitals, saved facts and learned clichés stay."""
+        if not self.exchanges:
+            return False
+        pictures = {turn: kept for turn in range(len(self.exchanges)) if (kept := self.pictures(turn))}
+        exchanges, self.exchanges = self.exchanges, []
+        self._save_session()
+        self.store.delete_records(PICTURE_KEY)
+        self._cleared = (exchanges, pictures, self.memory_zones.detach_turns("muscaria"))
+        return True
+
+    def undo_clear(self) -> bool:
+        """Bring back the chat last cleared, as long as nothing has been said since."""
+        if self._cleared is None or self.exchanges:
+            return False
+        self.exchanges, pictures, turns = self._cleared
+        self._cleared = None
+        for turn, kept in pictures.items():
+            self.store.put_record(f"{PICTURE_KEY}{turn}", kept)
+        self.memory_zones.attach_turns(turns)
+        self._save_session()
+        return True
+
+    def reload(self) -> None:
+        """Forget what is held in memory and read the database again, after a factory reset or a restore."""
+        self.physics = _baseline_physics()
+        self.exchanges = []
+        self._cleared = None
+        self.wells = motif_ledger.GravityWells(self.store.get_record(WELLS_KEY))
+        self._restore_session()
+
     def reset_session(self) -> None:
         """Start a fresh creative session and restore baseline vitals."""
+        self._cleared = None
         self.physics = _baseline_physics()
         self.exchanges = []
         self.store.delete_records(PICTURE_KEY)
@@ -246,6 +280,7 @@ class MuscariaEngine:
         if commit_exchange is not None:
             self._learn_wells(*commit_exchange)
             self.exchanges.append(commit_exchange)
+            self._cleared = None
             self._save_pictures(images)
         if persist:
             self._save_session()

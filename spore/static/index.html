@@ -49,7 +49,8 @@
             <div style="margin-top:6px; color:#66bbbb; line-height:1.4;">/ls · /read · /grep · /git diff<br>/test · /patch · /confirm · /discard · /restore</div>
         </div>
         <div style="margin-top:auto; padding-top:14px;">
-            <button id="new-session" class="btn" type="button" style="width:100%;">New Session</button>
+            <button id="clear-chat" class="btn" type="button" style="width:100%; margin-bottom:8px;" title="Empty the conversation. Saved facts stay.">Clear chat</button>
+            <button id="new-session" class="btn" type="button" style="width:100%;" title="Start over: erases this chat and its saved facts.">New Session</button>
         </div>
     </div>
     <div class="chat">
@@ -161,8 +162,31 @@
             }
         });
 
+        // Clearing takes the conversation only, and can be undone until the next message.
+        const clearChatBtn = document.getElementById('clear-chat');
+        clearChatBtn.addEventListener('click', async () => {
+            if (!window.confirm('Clear this chat? Saved facts and settings stay. You can undo it until you send another message.')) return;
+            const res = await fetch('api/chat/clear', {method: 'POST'});
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) return void appendLine(data.error ?? 'The chat could not be cleared.', '#ff9999');
+            out.textContent = 'Spore kernel initialized. Awaiting commands...';
+            if (!data.cleared) return;
+            const note = appendLine('Chat cleared. ', null);
+            const undo = document.createElement('button');
+            undo.className = 'btn';
+            undo.type = 'button';
+            undo.textContent = 'Undo';
+            undo.onclick = async () => {
+                const back = await fetch('api/chat/unclear', {method: 'POST'});
+                if (back.ok) return void restoreState();
+                const problem = await back.json().catch(() => ({}));
+                note.textContent = problem.error ?? 'The chat could not be brought back.';
+            };
+            note.append(undo);
+        });
+
         newSessionBtn.addEventListener('click', async () => {
-            if (!window.confirm('Reset the Spore kernel session?')) return;
+            if (!window.confirm('Start a new session? This erases the chat, its saved facts and any staged patch, and cannot be undone. To keep the facts, use Clear chat.')) return;
             const res = await fetch('api/session/new', {method: 'POST'});
             if (!res.ok) return;
             const data = await res.json();

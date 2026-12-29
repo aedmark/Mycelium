@@ -364,3 +364,23 @@ None.
   instead of being carried: live attribution of its recurring question tags (a property of its own data),
   comparative Conversation quality across models (answered here by P4-04, P4-07, and P4-08), and the FractalOS
   same-name take (Mycelium resolves same-name objects by stable ID in its own tests).
+
+## D-026 Prove the backup before a factory reset (2026-12-29, accepted)
+
+A person needs two ways to let go: empty one conversation, and start the whole colony over. The second is the one act it
+cannot regrow from, so it is made hard to do by accident and possible to take back.
+
+- **Clear chat is small and undoable.** It takes the messages and pictures and leaves saved facts and vitals. The undo lives
+  in memory until the next message, so a cleared chat is not quietly kept on disk.
+- **A reset is confirmed against what was shown.** The Hub lists what will go and issues a one-use token for exactly that.
+  The server, not only the page, checks the typed word, the token, and that nothing was saved since.
+- **No backup, no reset.** Each database is copied with SQLite's own backup, checked for damage and matching row counts, and
+  only then erased. If any erase fails, every app is put back.
+- **A restore is backed up too**, so it can be undone.
+- **Settings and files are out of reach.** Model choices, installed models and Spore's workspace are never touched, and files
+  waiting for `/restore` stay waiting.
+
+There is no schema change. The backup keeps private text by design, so the panel says so and can delete it.
+
+**Evidence:** offline tests cover each refusal, a copy that lost rows, a failure half way, a damaged backup and a restore. On a
+copy of a real set of databases, a reset and restore through the Hub returned every row unchanged.

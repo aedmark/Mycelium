@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from mycelium.model_routes import attach_model_routes
 from mycelium.receipts import attach_diag_route
+from mycelium.same_origin import SameOriginOnly
 from mycelium.turn_guard import TurnBusy, TurnGuard, TurnTimeout
 from .engine import MuscariaEngine
 
@@ -23,6 +24,7 @@ _PICTURE_TYPES = (
 _DATA_URL_RE = re.compile(r"^data:image/(?:png|jpeg|jpg|webp|gif);base64,(.+)$", re.I | re.S)
 
 app = FastAPI(title="Muscaria Creative")
+app.add_middleware(SameOriginOnly)
 engine = MuscariaEngine()
 turns = TurnGuard()
 
@@ -96,13 +98,37 @@ def picture(turn: int, index: int):
 
 @app.post("/api/session/new")
 def new_session():
-    if turns.is_busy:
+    try:
+        with turns.exclusive():
+            engine.reset_session()
+    except TurnBusy:
         return JSONResponse({"error": "A turn is currently in progress."}, status_code=409)
-    engine.reset_session()
     return JSONResponse(
         {"exchanges": [], "vitals": _vitals_payload()},
         headers={"Cache-Control": "no-store"},
     )
+
+
+@app.post("/api/chat/clear")
+def clear_chat():
+    try:
+        with turns.exclusive():
+            cleared = engine.clear_chat()
+    except TurnBusy:
+        return JSONResponse({"error": "A reply is still being written. Nothing was cleared."}, status_code=409)
+    return JSONResponse({"cleared": cleared}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/chat/unclear")
+def undo_clear():
+    try:
+        with turns.exclusive():
+            restored = engine.undo_clear()
+    except TurnBusy:
+        return JSONResponse({"error": "A reply is still being written."}, status_code=409)
+    if not restored:
+        return JSONResponse({"error": "There is no cleared chat to bring back."}, status_code=409)
+    return JSONResponse({"restored": True}, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/chat")

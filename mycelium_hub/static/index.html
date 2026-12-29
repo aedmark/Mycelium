@@ -206,6 +206,7 @@
                 <span id="ollama-badge" class="badge">Checking Ollama...</span>
                 <button id="toggle-diag" class="btn" type="button">Diagnostics</button>
                 <button id="toggle-setup" class="btn" type="button">Setup / Models</button>
+                <button id="toggle-reset" class="btn" type="button">Reset</button>
             </div>
         </div>
 
@@ -249,6 +250,31 @@
             <section id="dashboard-view" hidden>
                 <div id="app-cards" class="grid"></div>
                 <p id="config-note" class="dim" style="margin-top: 16px;"></p>
+            </section>
+
+            <section id="reset-view" class="panel" hidden style="margin-top: 16px;">
+                <div class="row" style="margin-bottom: 10px;">
+                    <h2 style="margin: 0;">Factory Reset</h2>
+                    <button id="close-reset-btn" class="btn" type="button">Close</button>
+                </div>
+                <p style="margin: 0 0 10px;">Erases everything saved in the apps you tick: chats, saved facts, pictures and adventures. Your model settings, installed models and Spore workspace files stay. A backup is made and checked first.</p>
+                <div id="reset-apps"></div>
+                <div class="actions"><button id="review-reset-btn" class="btn" type="button" disabled>Review</button></div>
+                <div id="reset-confirm" class="field" hidden style="margin-top: 12px; border-color: var(--warn);">
+                    <strong class="err">This will erase:</strong>
+                    <ul id="reset-losses" style="margin: 8px 0;"></ul>
+                    <label for="reset-word">Type RESET to confirm</label>
+                    <input id="reset-word" type="text" autocomplete="off" spellcheck="false">
+                    <div class="actions">
+                        <button id="do-reset-btn" class="btn" type="button" disabled>Back up and erase</button>
+                        <button id="cancel-reset-btn" class="btn" type="button">Cancel</button>
+                    </div>
+                </div>
+                <p id="reset-msg" role="status" style="margin: 12px 0;"></p>
+                <h2>Backups</h2>
+                <p class="dim" style="margin: 0 0 8px;">A backup still holds what was erased. Delete it if you want that gone for good.</p>
+                <div id="backup-list"></div>
+                <p id="backup-dir" class="dim"></p>
             </section>
 
             <section id="diag-view" class="panel" hidden style="margin-top: 16px;">
@@ -500,6 +526,157 @@
             renderDashboard(data);
             showView(false);
         });
+
+        // Factory reset: tick, review exactly what goes, type the word. The server checks every step again.
+        const $ = (id) => document.getElementById(id);
+        const resetView = $('reset-view'), resetMsg = $('reset-msg'), resetWord = $('reset-word');
+        const reviewBtn = $('review-reset-btn'), doResetBtn = $('do-reset-btn'), resetConfirm = $('reset-confirm');
+        let review = null, resetBusy = false;
+
+        const describe = (held) => Object.entries(held).map(([label, count]) => `${label} (${count})`).join(', ') || 'nothing saved';
+        const ticked = () => [...document.querySelectorAll('#reset-apps input:checked')].map((box) => box.value);
+
+        async function resetCall(path, body) {
+            const res = await fetch(`api/hub/reset${path}`, body && {
+                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error ?? 'The request failed. Reload the page to see where things stand.');
+            return data;
+        }
+
+        function resetControls() {
+            reviewBtn.disabled = resetBusy || !ticked().length;
+            resetConfirm.hidden = !review;
+            doResetBtn.disabled = resetBusy || !review || resetWord.value !== 'RESET';
+            for (const box of document.querySelectorAll('#reset-view button.backup, #reset-apps input')) box.disabled = resetBusy || box.dataset.empty === '1';
+        }
+
+        function dropReview() {
+            review = null;
+            resetWord.value = '';
+            resetControls();
+        }
+
+        async function resetAct(work) {
+            if (resetBusy) return;
+            resetBusy = true;
+            resetMsg.className = '';
+            resetControls();
+            try {
+                resetMsg.textContent = (await work()) ?? '';
+            } catch (error) {
+                resetMsg.className = 'err';
+                resetMsg.textContent = error.message;
+                dropReview();
+            } finally {
+                resetBusy = false;
+                resetControls();
+            }
+        }
+
+        async function loadReset() {
+            const {apps, backups, backup_dir: dir} = await resetCall('');
+            $('reset-apps').replaceChildren(...APP_ORDER.map((key) => {
+                const row = document.createElement('label');
+                row.className = 'check';
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.value = key;
+                box.dataset.empty = Object.keys(apps[key].contents).length ? '0' : '1';
+                box.addEventListener('change', dropReview);
+                row.append(box, `${apps[key].title}: ${describe(apps[key].contents)}`);
+                return row;
+            }));
+            $('backup-list').replaceChildren(...backups.map((backup) => {
+                const row = document.createElement('div');
+                row.className = 'row field';
+                row.style.marginBottom = '8px';
+                const about = document.createElement('div');
+                const names = Object.values(backup.apps).map((app) => `${app.title}: ${describe(app.contents)}`).join(' · ');
+                about.textContent = `${new Date(backup.created_at * 1000).toLocaleString()} (${backup.reason}) · ${names}`;
+                const buttons = document.createElement('div');
+                buttons.className = 'actions';
+                buttons.style.marginTop = '0';
+                for (const [text, act] of [['Restore', () => restoreBackup(backup)], ['Delete', () => deleteBackup(backup, buttons)]]) {
+                    const button = document.createElement('button');
+                    button.className = 'btn backup';
+                    button.type = 'button';
+                    button.textContent = text;
+                    button.onclick = act;
+                    buttons.append(button);
+                }
+                row.append(about, buttons);
+                return row;
+            }));
+            if (!backups.length) $('backup-list').textContent = 'No backups yet.';
+            $('backup-dir').textContent = `Kept in ${dir}`;
+            dropReview();
+        }
+
+        function restoreBackup(backup) {
+            const names = Object.values(backup.apps).map((app) => app.title).join(', ');
+            if (!window.confirm(`Return ${names} to this backup? What is there now is backed up first.`)) return;
+            void resetAct(async () => {
+                await resetCall('/restore', {backup_id: backup.id});
+                await loadReset();
+                return `Restored ${names}. Reload any open app pages.`;
+            });
+        }
+
+        // Typed on the page, because some embedded browsers have no prompt().
+        function deleteBackup(backup, buttons) {
+            const label = document.createElement('label');
+            label.textContent = 'Delete for good? Type DELETE';
+            const word = document.createElement('input');
+            word.type = 'text';
+            word.autocomplete = 'off';
+            word.style.width = '110px';
+            label.append(' ', word);
+            const go = document.createElement('button');
+            go.className = 'btn';
+            go.type = 'button';
+            go.textContent = 'Delete backup';
+            go.disabled = true;
+            word.addEventListener('input', () => { go.disabled = word.value !== 'DELETE'; });
+            go.onclick = () => void resetAct(async () => {
+                await resetCall('/delete-backup', {backup_id: backup.id, word: word.value});
+                await loadReset();
+                return 'Backup deleted.';
+            });
+            const stop = document.createElement('button');
+            stop.className = 'btn';
+            stop.type = 'button';
+            stop.textContent = 'Keep it';
+            stop.onclick = () => void resetAct(loadReset);
+            buttons.replaceChildren(label, go, stop);
+            word.focus();
+        }
+
+        reviewBtn.addEventListener('click', () => void resetAct(async () => {
+            review = await resetCall('/look', {apps: ticked()});
+            $('reset-losses').replaceChildren(...Object.values(review.apps).map((app) => {
+                const item = document.createElement('li');
+                item.textContent = `${app.title}: ${describe(app.contents)}`;
+                return item;
+            }));
+            resetWord.value = '';
+            resetConfirm.hidden = false;
+            resetWord.focus();
+        }));
+        resetWord.addEventListener('input', resetControls);
+        $('cancel-reset-btn').addEventListener('click', dropReview);
+        doResetBtn.addEventListener('click', () => void resetAct(async () => {
+            const names = Object.values(review.apps).map((app) => app.title).join(', ');
+            await resetCall('', {apps: Object.keys(review.apps), token: review.token, word: resetWord.value});
+            await loadReset();
+            return `Erased ${names}. The backup is listed below. Reload any open app pages.`;
+        }));
+        $('toggle-reset').addEventListener('click', () => {
+            resetView.hidden = !resetView.hidden;
+            if (!resetView.hidden) void resetAct(loadReset);
+        });
+        $('close-reset-btn').addEventListener('click', () => { dropReview(); resetView.hidden = true; });
 
         void loadStatus(false);
     </script>

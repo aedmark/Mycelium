@@ -8,7 +8,8 @@ and a late failure releases the lease without landing on the next reply.
 from __future__ import annotations
 
 import threading
-from typing import Callable, Generic, TypeVar
+from contextlib import contextmanager
+from typing import Callable, Iterator, Generic, TypeVar
 
 T = TypeVar("T")
 
@@ -58,6 +59,16 @@ class TurnGuard(Generic[T]):
         if failure:
             raise failure[0]
         return outcome[0]
+
+    @contextmanager
+    def exclusive(self) -> Iterator[None]:
+        """Hold the engine still for work that is not a turn, such as clearing it. Refuses while a turn runs."""
+        if not self._owner.acquire(blocking=False):
+            raise TurnBusy()
+        try:
+            yield
+        finally:
+            self._owner.release()
 
     @property
     def is_busy(self) -> bool:

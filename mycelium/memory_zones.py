@@ -359,6 +359,23 @@ class MemoryZoneStore:
             return False
         return self._get_store().delete_memory_zone(matches[0].id, allowed_scopes=allowed_scopes)
 
+    def detach_turns(self, scope: str) -> dict[str, int]:
+        """Unhook a scope's memories from the turns of a chat being cleared, and return the turns for an undo.
+
+        Turn numbers start again in the emptied chat. Left alone, a new note from turn 3 could be taken for a
+        rewording of the old turn 3's note and overwrite it.
+        """
+        if not self._has_backing():
+            return {}
+        store = self._get_store()
+        turns = store.memory_turns(scope)
+        store.set_memory_turns(dict.fromkeys(turns))
+        return turns
+
+    def attach_turns(self, turns: dict[str, int]) -> None:
+        if turns and self._has_backing():
+            self._get_store().set_memory_turns(dict(turns))
+
     def purge_scope(self, scope: str) -> int:
         if not self._has_backing():
             return 0

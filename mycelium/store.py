@@ -246,6 +246,18 @@ class HalcyonStore:
             res = db.execute(f"DELETE FROM memory_zones WHERE {where}", params)
             return res.rowcount > 0
 
+    def memory_turns(self, scope: str) -> Dict[str, int]:
+        with self.connect() as db:
+            rows = db.execute(
+                "SELECT id, source_turn FROM memory_zones WHERE scope = ? AND source_turn IS NOT NULL", (scope,)
+            ).fetchall()
+        return {row["id"]: row["source_turn"] for row in rows}
+
+    def set_memory_turns(self, turns: Dict[str, Optional[int]]) -> None:
+        with self.connect() as db:
+            db.executemany("UPDATE memory_zones SET source_turn = ? WHERE id = ?",
+                           [(turn, memory_id) for memory_id, turn in turns.items()])
+
     def delete_memory_scope(self, scope: str) -> int:
         with self.connect() as db:
             res = db.execute("DELETE FROM memory_zones WHERE scope = ?", (scope,))

@@ -21,7 +21,9 @@ from .gate import StageArbiter
 from .memory_zones import GLOBAL_SCOPE, MemoryZoneStore
 from .model_routes import attach_model_routes
 from .receipts import attach_diag_route
+from .same_origin import SameOriginOnly
 from .somatic_budget import PartnerState
+from .turn_guard import TurnBusy
 
 
 STATIC_DIR = Path(__file__).with_name("static")
@@ -67,6 +69,7 @@ def create_app(
     engine: MyceliumEngine | None = None, *, database: Path = CHAT_DATABASE
 ) -> FastAPI:
     app = FastAPI(title="Mycelium Core")
+    app.add_middleware(SameOriginOnly)
     engine = engine if engine is not None else MyceliumEngine()
     resolved_db = database.resolve()
     if engine.memory_zones is None:
@@ -79,6 +82,32 @@ def create_app(
     # so bounded /checkin transcripts stay strictly ephemeral unless explicitly kept.
     ephemeral_state: dict[UUID, dict[str, object]] = {}
     ephemeral_lock = Lock()
+    # The last clear of each chat, for one undo. Held in memory only, so clearing leaves no copy on disk.
+    cleared: dict[UUID, tuple[list[tuple[str, str]], dict[str, int], int]] = {}
+    held_still = False
+
+    @contextmanager
+    def exclusive():
+        """Keep every chat still for a factory reset or a restore."""
+        nonlocal held_still
+        with active_turns_lock:
+            if held_still or active_turns:
+                raise TurnBusy()
+            held_still = True
+        try:
+            yield
+        finally:
+            with active_turns_lock:
+                held_still = False
+
+    def forget_open_chats() -> None:
+        with ephemeral_lock:
+            ephemeral_state.clear()
+            cleared.clear()
+
+    app.state.database = resolved_db
+    app.state.exclusive = exclusive
+    app.state.reload = forget_open_chats
 
     def attach_ephemeral(session_id: UUID, session: ChatSession) -> None:
         session.session_scope = f"chat:{session_id}"
@@ -115,7 +144,7 @@ def create_app(
     @contextmanager
     def open_session(session_id: UUID):
         with active_turns_lock:
-            if session_id in active_turns:
+            if held_still or session_id in active_turns:
                 raise ChatTurnError("turn_in_progress", "The current turn is still in progress.", 409)
             active_turns.add(session_id)
         try:
@@ -198,7 +227,46 @@ def create_app(
                 engine.memory_zones.purge_scope(f"chat:{request.session_id}")
             with ephemeral_lock:
                 ephemeral_state.pop(request.session_id, None)
+                cleared.pop(request.session_id, None)
             return {"deleted": True}
+        except ChatTurnError as error:
+            return chat_error(error.code, str(error), error.status)
+
+    @app.post("/api/chat/clear")
+    def clear_chat(request: ResumeRequest):
+        """Empty a chat's messages. Its vitals, saved facts and Lichen snapshot stay."""
+        try:
+            with open_session(request.session_id) as (session, revision):
+                exchanges, consolidated = session.exchanges, session.consolidated_up_to
+                session.exchanges, session.consolidated_up_to = [], 0
+                if not store.save(request.session_id, session, revision):
+                    return chat_error("transcript_changed", "This chat changed. Nothing was cleared.", 409)
+                turns = engine.memory_zones.detach_turns(f"chat:{request.session_id}") if engine.memory_zones else {}
+                with ephemeral_lock:
+                    # A private check-in is part of what was said, so it goes too, and an undo cannot return it.
+                    ephemeral_state.pop(request.session_id, None)
+                    if exchanges:
+                        cleared[request.session_id] = (exchanges, turns, consolidated)
+            return JSONResponse({"cleared": bool(exchanges)}, headers={"Cache-Control": "no-store"})
+        except ChatTurnError as error:
+            return chat_error(error.code, str(error), error.status)
+
+    @app.post("/api/chat/unclear")
+    def undo_clear(request: ResumeRequest):
+        try:
+            with open_session(request.session_id) as (session, revision):
+                with ephemeral_lock:
+                    kept = cleared.get(request.session_id)
+                if kept is None or session.exchanges:
+                    return chat_error("nothing_to_undo", "There is no cleared chat to bring back.", 409)
+                session.exchanges, turns, session.consolidated_up_to = kept
+                if not store.save(request.session_id, session, revision):
+                    return chat_error("transcript_changed", "This chat changed. Try again.", 409)
+                if engine.memory_zones is not None:
+                    engine.memory_zones.attach_turns(turns)
+                with ephemeral_lock:
+                    cleared.pop(request.session_id, None)
+            return JSONResponse({"restored": True}, headers={"Cache-Control": "no-store"})
         except ChatTurnError as error:
             return chat_error(error.code, str(error), error.status)
 
@@ -258,11 +326,18 @@ def create_app(
         if session_id is None:
             prospective_id = uuid4()
             session = ChatSession(session_scope=f"chat:{prospective_id}")
+            with active_turns_lock:
+                if held_still:
+                    return chat_error("turn_in_progress", "Mycelium is being reset. Try again in a moment.", 409)
+                active_turns.add(prospective_id)
             try:
                 response = engine.process_input(text, session)
+                store.create(prospective_id, session)
             except ChatTurnError as error:
                 return chat_error(error.code, str(error), error.status, session)
-            store.create(prospective_id, session)
+            finally:
+                with active_turns_lock:
+                    active_turns.discard(prospective_id)
             attach_ephemeral(prospective_id, session)
             return {
                 "response": response,
@@ -284,6 +359,9 @@ def create_app(
                     return chat_error(error.code, str(error), error.status, session)
                 if not store.save(session_id, session, revision):
                     return chat_error("transcript_changed", "This chat changed. Reconnecting…", 409)
+                if session.exchanges:
+                    with ephemeral_lock:
+                        cleared.pop(session_id, None)
         except ChatTurnError as error:
             return chat_error(error.code, str(error), error.status)
 

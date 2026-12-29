@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 *.db
+mycelium-backups/
 mycelium-chat.db-*
 .venv/
 *.egg-info/

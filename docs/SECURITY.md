@@ -4,6 +4,14 @@ Core Chat runs on a loopback address in the documented setup. It uses opaque cha
 
 The Core Chat database stores completed messages and vitals as local SQLite data. It is excluded from Git. Core Chat screens common credential formats before passing input to Ollama. Detection is heuristic. The Core Chat transcript renderer uses text nodes for model and user content. [Architecture](ARCHITECTURE.md) · [Intake](../mycelium/chat_intake.py) · [Browser UI](../mycelium/static/index.html)
 
+Mycelium has no login, so being on this computer is the whole key. Requests that change something are refused
+when the browser says they came from another website's page. This does not stop other programs on the computer.
+[Guard](../mycelium/same_origin.py)
+
+A factory reset overwrites the erased rows, but its backup in `mycelium-backups/` still holds them, unencrypted and
+readable only by your user account, until you delete it in the Hub. Deleting a backup unlinks its files and does not
+overwrite the disk. [Reset](ARCHITECTURE.md#clearing-and-factory-reset)
+
 The fruiting bodies have their own entry points and turn handling. The Core Chat intake and recovery checks cover the Core Chat path. [Verification](TESTING.md)
 
 Lichen stores its active Adventure world and up to six recent exchanges in its local database. Its

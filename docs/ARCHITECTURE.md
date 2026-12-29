@@ -198,6 +198,17 @@ built-in default. [model_routes.py](../mycelium/model_routes.py) attaches `GET /
 `list_ollama_models()` via `GET /api/tags`) and `POST /api/model` to all four apps so each sidebar dropdown
 auto-populates installed Ollama models and switches live when no turn is in progress.
 
+## Clearing and factory reset
+
+`POST /api/chat/clear` in Core Chat, Muscaria and Spore empties one conversation, and `/api/chat/unclear` brings it back until
+the next message. Notes from a cleared chat lose their turn number, because turns start again at one and a new note could
+otherwise overwrite an old one.
+
+The Hub's reset lives in [reset.py](../mycelium/reset.py). The Hub hands it each app's database path, a way to hold the app
+still, and a way to reload it, so the core still imports no fruiting body. The order is fixed: look, confirm, hold every chosen
+app, back up and verify, erase, reload. Backups sit in `mycelium-backups/` beside the Core Chat database, each named only once
+complete ([D-026](DECISIONS.md#d-026-prove-the-backup-before-a-factory-reset-2026-12-29-accepted)).
+
 ## SomaticBudget, safety gates, and diagnostics (Phase 5)
 
 Phase 5 harvests BoneAmanita's proven single-pass guards into `mycelium/` while keeping `PhysicsPacket` and
