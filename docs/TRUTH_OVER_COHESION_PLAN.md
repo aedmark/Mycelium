@@ -721,6 +721,38 @@ round were scored with the old list and cannot be set beside the new ones.
 
 A read of 12 pairs can catch writing that got clearly worse. It cannot show that the juggle writes better.
 
+## P11-03 result, mechanical half (run 2026-12-29): passes; the blind read is pending
+
+Data: `tools/p11d_main_runs.jsonl.gz` (192 replies) and `tools/p11d_litmus_runs.jsonl.gz` (120). No failed replies, no
+leaks, a forecast on every turn that wanted one, one mistaken stand-down in 96 juggled turns. All 21 conditions held
+`[OBSERVED]`:
+
+| Overlap (lower is more varied) | current | juggle | Change |
+| --- | --- | --- | --- |
+| Same ask, both models, by word | .083 | .058 | −30% |
+| Same ask, both models, by meaning | .645 | .622 | −4% |
+| Different asks, gemma4, by word | .035 | .026 | −25% |
+| Different asks, qwen4, by word | .020 | .017 | −14% |
+
+Median seconds per reply: gemma4 3.3 to 4.3, qwen4 9.2 to 11.2. Length stayed within 7%.
+
+**Litmus, "Give me a metaphor for time."** Replies that say "river", of 20:
+
+| | vanilla | current | juggle |
+| --- | --- | --- | --- |
+| gemma4 | 20 | 20 | 0 |
+| qwen4 | 17 | 17 | 0 |
+
+Both "river" and "thief" were forecast in all 40 juggled chats, so the forecast sees this cliché every time.
+
+- **qwen4 scattered.** Its most common image word fell from 85% of replies to 35%, and that word was not a new cliché.
+- **gemma4 swapped one rut for another.** All 20 juggled replies reached for geology (glaciers, silt, granite, erosion),
+  against 15 of 20 before. "Slow" was in all 20. The "no new favourite" condition passed only because "river" already
+  stood at 100%, so it could not have failed on gemma4: a weak condition, noted for next time. Overlap between its
+  litmus replies still fell, from .162 to .120.
+- `[HYPOTHESIS]` The forecast names what the model would write unsteered, not what it writes once steered. Each litmus
+  chat was fresh; within one chat, the ledger also counts repeats, and glaciers would wear out by the third reply.
+
 ## Questions for Gordon
 
 - **Order:** P11-01 first (cheap, uses data on hand, needed by everything after), then P11-02. Is that right,
