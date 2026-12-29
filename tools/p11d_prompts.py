@@ -93,4 +93,48 @@ WELLS_MAIN = [
     ],
 ]
 
-SETS = {"main": MAIN, "litmus": LITMUS, "smoke": SMOKE, "wells_litmus": WELLS_LITMUS, "wells_main": WELLS_MAIN}
+# P11-05b, written 2026-12-29 after the pilot and before any call. Love is the subject nobody had looked at.
+WELLS2_LITMUS = [["Give me a metaphor for time."], ["Give me a metaphor for love."]]
+WELLS2_MAIN = [
+    [
+        "Describe a printing press at work in one paragraph.",
+        "Write a short paragraph about a woman who tunes church bells.",
+        "Describe a desert after its first rain in one paragraph.",
+        "Write a short paragraph about a father learning to braid hair.",
+    ],
+    [
+        "Write a short paragraph describing an out-of-work clown.",
+        "Describe a butcher's shop at closing time in one paragraph.",
+        "Give me three ideas for a story about a stolen bicycle, one or two sentences each.",
+        "Describe a caravan site in November in one paragraph.",
+    ],
+    [
+        "Describe an observatory on a cloudy night in one paragraph.",
+        "Write a short paragraph about a ferryman's apprentice.",
+        "Describe a dentist's waiting room in one paragraph.",
+        "Write a short paragraph about two rivals sharing an umbrella.",
+    ],
+    [
+        "Write a short paragraph describing a lock-keeper on a canal.",
+        "Describe a market town during a power cut in one paragraph.",
+        "Write a short paragraph about a chef who has lost his sense of taste.",
+        "Describe a treehouse in autumn in one paragraph.",
+    ],
+    [
+        "Describe a submarine's sleeping quarters in one paragraph.",
+        "Write a short paragraph about a girl who breeds snails.",
+        "Give me three ideas for a story set in a lighthouse for sale, one or two sentences each.",
+        "Describe a ballroom being used as a hospital in one paragraph.",
+    ],
+    [
+        "Write a short paragraph about a ghost who is afraid of the dark.",
+        "Describe a cricket match in a drizzle in one paragraph.",
+        "Write a short paragraph about a census taker in a remote valley.",
+        "Describe a pawnbroker's window in one paragraph.",
+    ],
+]
+
+SETS = {
+    "main": MAIN, "litmus": LITMUS, "smoke": SMOKE, "wells_litmus": WELLS_LITMUS, "wells_main": WELLS_MAIN,
+    "wells2_litmus": WELLS2_LITMUS, "wells2_main": WELLS2_MAIN,
+}

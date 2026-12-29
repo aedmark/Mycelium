@@ -810,6 +810,17 @@ deepest were listed, so "glacier" and "granite" were known and let through. The 
 **P11-05b, a pilot on the same asks:** list every worn word, up to 40. These asks are used up, so a pilot can only decide
 whether a second registered run on new asks is worth it. If it is not, the memory comes out.
 
+**Pilot result `[OBSERVED]`** (`tools/p11d_wells_*_pilot_runs.jsonl.gz`; the `juggle` replies are the first run's). All ten
+conditions held. Time metaphors using geology fell from 15 of 15 to 6 of 15, and overlap from .122 to .024. Overlap across
+mixed asks fell 19%, and within an ask it no longer rose. gemma used no geology word while it was barred, in either
+version; in the first, 27 of the 31 that got through were worn but past the cap.
+
+## P11-05b pre-registration (written 2026-12-29, before any call on these asks)
+
+The code is frozen at a cap of 40. Same model, arms, seeds rule, repeats and conditions as P11-05, on new asks: "Give me a
+metaphor for time" again (the known well), "for love" (new), and 24 new mixed asks. 176 replies. Every condition must hold
+again. A second fail and the memory comes out; there is no third version.
+
 ## Questions for Gordon
 
 - **Order:** P11-01 first (cheap, uses data on hand, needed by everything after), then P11-02. Is that right,
