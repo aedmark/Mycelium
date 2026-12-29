@@ -9,6 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
+import p11d_foresight as foresight  # noqa: E402
 import p11d_run as run  # noqa: E402
 import p11d_score as score  # noqa: E402
 from p11d_prompts import DESIGN, HELD_OUT  # noqa: E402
@@ -196,3 +197,44 @@ def test_a_passage_arm_adds_only_its_passage_and_makes_one_call(arm):
         engine.process_input("Describe a hill.")
     assert [len(p) for p in prompts.values()] == [1, 1]
     assert prompts[arm][0].replace(run.PASSAGES[arm] + "\n", "") == prompts["current"][0]
+
+
+def test_foresee_little_keeps_the_forecast_and_adds_one_sentence():
+    prompts = {}
+    for arm in ("foresee", "foresee_little"):
+        engine = run.make_engine("m", "", arm)
+        engine.llm = FakeLLM("")
+        seen = prompts[arm] = []
+        engine.llm.generate = lambda prompt, temperature=0.8, seen=seen: seen.append(prompt) or "brass, gears"
+        engine.process_input("Describe a clock.")
+    assert prompts["foresee"][0] == prompts["foresee_little"][0]
+    assert "brass, gears, rhythmic" in prompts["foresee_little"][1]
+    assert prompts["foresee_little"][1].replace(f" {run.LITTLE}", "") == prompts["foresee"][1]
+
+
+def test_each_wording_replaces_only_the_production_sentence(monkeypatch):
+    seen = []
+    monkeypatch.setattr(foresight.SeededOllama, "generate_detailed",
+                        lambda self, prompt, temperature=0.7, **kw: seen.append(prompt))
+    llm = foresight.Reworded(model="m", host="h", think=False, fixed_seed=0)
+    for llm.wording in foresight.WORDINGS:
+        try:
+            foresight.foresee(llm, "Describe a clock.")
+        except AssertionError:
+            raise
+        except Exception:
+            pass
+    first = {w: next(p for p in seen if text in p) for w, text in foresight.WORDINGS.items()}
+    for wording, prompt in first.items():
+        assert prompt.replace(foresight.WORDINGS[wording], foresight.PRODUCTION) == first["predict"]
+
+
+def test_a_forecast_scores_only_for_words_the_replies_chose():
+    replies = [{"message": "Describe a clock.", "arm": "current", "reply": "The clock had brass gears."},
+               {"message": "Describe a clock.", "arm": "current", "reply": "A brass clock."},
+               {"message": "Describe a pond.", "arm": "current", "reply": "Green water."}]
+    rows = [{"model": "m", "wording": w, "message": "Describe a clock.", "words": words}
+            for w, words in (("predict", ["brass", "gear"]), ("divine", ["clock", "water"]))]
+    report = foresight.score(rows, replies)
+    assert report[("m", "predict")]["hit"] == pytest.approx(0.75)
+    assert report[("m", "divine")]["hit"] == 0 and report[("m", "divine")]["chance"] == pytest.approx(0.5)

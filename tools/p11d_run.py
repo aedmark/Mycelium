@@ -42,7 +42,12 @@ PASSAGES = {
     ),
     "gamble": "They don't think it be like it is, but it do.",
 }
-ARMS = ("current", "habits", "foresee", *PASSAGES)
+# P11-03c: foresee's own note, then the half it lacks. It says what to avoid; this says where to go.
+LITTLE = (
+    "The reader thinks they know what is coming. Little do they know: give them the true detail of this subject that "
+    "they could not have guessed. Do not say so in the piece."
+)
+ARMS = ("current", "habits", "foresee", "foresee_little", *PASSAGES)
 
 
 def default_out(part: str) -> Path:
@@ -53,7 +58,10 @@ def make_engine(model: str, host: str, arm: str) -> MuscariaEngine:
     with contextlib.redirect_stdout(io.StringIO()):
         engine = MuscariaEngine(db_path=":memory:")
     engine.llm = SeededOllama(model=model, host=host, think=False, fixed_seed=0)
-    engine.motif_mode = arm if arm in ("habits", "foresee") else "off"
+    engine.motif_mode = {"habits": "habits", "foresee": "foresee", "foresee_little": "foresee"}.get(arm, "off")
+    if arm == "foresee_little":
+        note = engine._motif_note
+        engine._motif_note = lambda message, has_images: " ".join(filter(None, [note(message, has_images), LITTLE]))
     if arm in PASSAGES:
         # The same place in the prompt as the ledger's note, so only the words differ between arms.
         engine._motif_note = lambda message, has_images: PASSAGES[arm]
