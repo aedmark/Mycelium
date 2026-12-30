@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mycelium Works 98 (mockup)</title>
+<style>
+/* ---------- Shell: everything here would be shared by all four apps ---------- */
+:root {
+    --face: #cdc8ba; --lite: #f7f4ea; --mid: #a39d8c; --dark: #6f6a5c; --ink: #1b1a17; --paper: #fffef9;
+    --hub1: #20452b; --hub2: #6f9a4f;
+    --app1: var(--hub1); --app2: var(--hub2);
+    --ui: Tahoma, "DejaVu Sans Condensed", Verdana, "Liberation Sans", sans-serif;
+    --prose: "Palatino Linotype", Palatino, "Book Antiqua", "P052", "Liberation Serif", Georgia, serif;
+    --mono: "Courier New", "Liberation Mono", "DejaVu Sans Mono", monospace;
+    --out: inset -1px -1px 0 var(--ink), inset 1px 1px 0 var(--lite), inset -2px -2px 0 var(--mid);
+    --in: inset 1px 1px 0 var(--dark), inset -1px -1px 0 var(--lite), inset 2px 2px 0 var(--ink);
+    --well: inset 1px 1px 0 var(--dark), inset -1px -1px 0 var(--lite);
+}
+[data-view="muscaria"] { --app1: #7d1710; --app2: #d4583a; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; height: 100dvh; color: var(--ink); font: 14px/1.4 var(--ui); background-color: #2f5a4b; overflow: hidden; }
+button, select, input, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.px { display: block; image-rendering: pixelated; shape-rendering: crispEdges; flex: none; }
+
+.btn { background: var(--face); border: 0; box-shadow: var(--out); padding: 6px 14px; min-height: 32px; cursor: pointer; }
+.btn:active:not(:disabled), .btn[aria-pressed="true"], .btn[aria-expanded="true"] { box-shadow: var(--in); }
+.btn[aria-pressed="true"] { background: repeating-conic-gradient(var(--face) 0 25%, var(--lite) 0 50%) 0 0 / 2px 2px; }
+.btn.default { outline: 1px solid var(--ink); font-weight: bold; }
+.btn:disabled { color: var(--dark); text-shadow: 1px 1px 0 var(--lite); cursor: default; }
+:focus-visible { outline: 1px dotted var(--ink); outline-offset: -5px; }
+.title :focus-visible, .field:focus-visible { outline-offset: 1px; }
+.field { background: var(--paper); border: 0; box-shadow: var(--in); padding: 7px 8px; min-height: 32px; min-width: 0; }
+.window { background: var(--face); box-shadow: var(--out); padding: 3px; display: flex; flex-direction: column; min-width: 0; }
+.title { display: flex; align-items: center; gap: 7px; padding: 4px 5px; min-height: 28px; color: #fff; font-weight: bold; background: linear-gradient(90deg, var(--app1), var(--app2)); }
+.title span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title button { width: 24px; height: 22px; padding: 0; background: var(--face); border: 0; box-shadow: var(--out); color: var(--ink); font-weight: bold; line-height: 1; cursor: pointer; }
+.title button:active { box-shadow: var(--in); }
+
+.menubar { display: flex; flex-wrap: wrap; padding: 2px; }
+.menu { position: relative; }
+.menu > button { background: none; border: 0; padding: 5px 9px; cursor: pointer; }
+.menu > button:hover, .menu > button[aria-expanded="true"] { box-shadow: inset 1px 1px 0 var(--lite), inset -1px -1px 0 var(--dark); }
+.menu > button::first-letter, .sheet button b { text-decoration: underline; font-weight: inherit; }
+.sheet { position: absolute; z-index: 30; left: 0; top: 100%; min-width: 236px; margin: 0; padding: 3px; list-style: none; background: var(--face); box-shadow: var(--out), 3px 3px 0 rgba(0,0,0,.35); }
+.sheet button { display: flex; width: 100%; gap: 24px; justify-content: space-between; background: none; border: 0; padding: 6px 12px 6px 26px; text-align: left; cursor: pointer; position: relative; }
+.sheet button:hover, .sheet button:focus { background: var(--app1); color: #fff; outline: 0; }
+.sheet button[aria-checked="true"]::before { content: "✓"; position: absolute; left: 9px; }
+.sheet hr { border: 0; height: 2px; margin: 4px 2px; box-shadow: inset 0 1px 0 var(--dark), inset 0 -1px 0 var(--lite); }
+.sheet kbd { font: inherit; opacity: .75; }
+
+#taskbar { flex: none; display: flex; gap: 5px; align-items: center; padding: 4px; background: var(--face); box-shadow: inset 0 1px 0 var(--lite); position: relative; z-index: 40; }
+#start { display: flex; align-items: center; gap: 6px; font-weight: bold; padding: 4px 10px 4px 6px; }
+#tasks { flex: 1; display: flex; gap: 4px; min-width: 0; }
+#tasks .btn { display: flex; align-items: center; gap: 6px; flex: 0 1 180px; min-width: 0; padding: 4px 8px; text-align: left; }
+#tasks .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tasks .btn[aria-pressed="true"] { font-weight: bold; }
+.tray { display: flex; align-items: center; gap: 8px; box-shadow: var(--well); padding: 6px 9px; white-space: nowrap; }
+.lamp { width: 10px; height: 10px; border-radius: 50%; background: #39a845; box-shadow: inset -1px -1px 0 #1a5a22, inset 1px 1px 0 #b7f0b4; }
+#startmenu { position: absolute; left: 4px; bottom: 100%; display: flex; background: var(--face); box-shadow: var(--out), 3px 0 0 rgba(0,0,0,.25); padding: 3px; }
+#startmenu .spine { writing-mode: vertical-rl; transform: rotate(180deg); background: linear-gradient(0deg, var(--hub2), var(--hub1)); color: #fff; padding: 10px 5px; font-size: 17px; letter-spacing: .5px; }
+#startmenu .spine b { color: #e7d58b; }
+#startmenu ul { list-style: none; margin: 0; padding: 0; min-width: 214px; }
+#startmenu li button { display: flex; align-items: center; gap: 11px; width: 100%; background: none; border: 0; padding: 6px 14px 6px 9px; text-align: left; cursor: pointer; }
+#startmenu li button:hover, #startmenu li button:focus { background: var(--hub1); color: #fff; outline: 0; }
+#startmenu hr { border: 0; height: 2px; margin: 4px 2px; box-shadow: inset 0 1px 0 var(--dark), inset 0 -1px 0 var(--lite); }
+
+dialog { border: 0; padding: 3px; width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 60px); color: var(--ink); background: var(--face); box-shadow: var(--out), 5px 5px 0 rgba(0,0,0,.35); overflow: auto; }
+dialog::backdrop { background: repeating-conic-gradient(rgba(0,0,0,.45) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
+.dbody { padding: 14px; }
+.dbody p { margin: 0 0 12px; }
+.dfoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 4px 14px 14px; }
+.dfoot .btn { min-width: 88px; }
+
+/* ---------- Hub ---------- */
+main { flex: 1; min-height: 0; }
+#hub { position: relative; height: 100%; overflow: auto; padding: 22px; display: flex; gap: 26px; align-items: flex-start; }
+#threads { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.icons { display: grid; gap: 14px; width: 92px; flex: none; }
+.icons button { background: none; border: 0; color: #fff; cursor: pointer; display: grid; justify-items: center; gap: 5px; padding: 6px 2px; text-align: center; line-height: 1.2; }
+.icons button span { padding: 1px 4px; }
+.icons button:hover span, .icons button:focus-visible span { background: var(--hub1); }
+.icons button:focus-visible { outline: 1px dotted #fff; outline-offset: 0; }
+#launcher { width: min(760px, 100%); margin: 0 auto; }
+.masthead { display: flex; align-items: center; gap: 16px; background: var(--paper); box-shadow: var(--in); margin: 3px; padding: 14px 18px; overflow: hidden; }
+.masthead h1 { margin: 0; font: 400 34px/1 var(--prose); letter-spacing: -.5px; }
+.masthead h1 b { font-weight: 700; color: var(--hub1); }
+.masthead h1 i { font-style: normal; color: #a5281b; }
+.masthead p { margin: 6px 0 0; }
+.tabs { display: flex; margin: 10px 8px 0; position: relative; z-index: 1; }
+.tabs button { background: var(--face); border: 0; border-radius: 3px 3px 0 0; box-shadow: inset 1px 1px 0 var(--lite), inset -1px 0 0 var(--ink), inset -2px 0 0 var(--mid); padding: 6px 13px; margin-right: 1px; cursor: pointer; }
+.tabs button[aria-selected="true"] { padding: 8px 15px 9px; margin: -3px -1px -2px -2px; z-index: 2; position: relative; font-weight: bold; }
+.tabpanel { margin: 0 8px 8px; padding: 12px; box-shadow: var(--out); }
+.prog { display: grid; grid-template-columns: 48px 1fr auto; gap: 4px 14px; align-items: center; padding: 10px 6px; }
+.prog + .prog { box-shadow: inset 0 1px 0 var(--mid), inset 0 2px 0 var(--lite); }
+.prog h2 { font-size: 15px; margin: 0; }
+.prog p { margin: 2px 0 0; max-width: 56ch; }
+.prog small { font-size: 13px; color: #4e4a3f; }
+.list { background: var(--paper); box-shadow: var(--in); padding: 3px; }
+.list button { display: flex; width: 100%; align-items: center; gap: 10px; background: none; border: 0; padding: 7px 8px; text-align: left; cursor: pointer; }
+.list button span { flex: 1; min-width: 0; }
+.list button small { font-size: 13px; opacity: .8; }
+.list button:hover, .list button:focus-visible { background: var(--hub1); color: #fff; }
+.tabpanel > p { margin: 0 0 9px; }
+.models { display: grid; grid-template-columns: auto 1fr; gap: 9px 14px; align-items: center; }
+.check { display: flex; gap: 9px; align-items: center; margin: 6px 0; min-height: 26px; }
+.check input { width: 17px; height: 17px; accent-color: var(--hub1); margin: 0; }
+.split { display: grid; grid-template-columns: 128px 1fr; gap: 16px; }
+.split .art { background: linear-gradient(170deg, #20452b, #0f241a); box-shadow: var(--in); display: grid; place-items: center; min-height: 220px; }
+.warnbox { background: #fff3c4; box-shadow: var(--well); padding: 9px 11px; margin: 0 0 12px; }
+table.mon { border-collapse: collapse; width: 100%; background: var(--paper); box-shadow: var(--in); }
+table.mon th, table.mon td { text-align: left; padding: 7px 9px; }
+table.mon th { background: var(--face); box-shadow: var(--out); font-weight: normal; }
+
+/* ---------- Muscaria ---------- */
+.toolbar { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 4px 5px 6px; box-shadow: inset 0 1px 0 var(--lite), inset 0 -1px 0 var(--dark); }
+.tools { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.tools + .tools { padding-left: 11px; box-shadow: inset 1px 0 0 var(--dark), inset 2px 0 0 var(--lite); }
+.tools .btn { display: flex; align-items: center; gap: 6px; padding: 5px 9px; }
+.tools .btn:not(:hover):not([aria-pressed="true"]):not(:active) { box-shadow: none; }
+.tools label { margin-right: 3px; }
+.ruler { height: 21px; margin: 3px 0 0; background: var(--mid); display: flex; justify-content: center; overflow: hidden; }
+.ruler svg { width: 720px; flex: none; height: 21px; background: var(--paper); }
+#desk { flex: 1; min-height: 90px; overflow-y: auto; background: #918b7b; box-shadow: var(--in); padding: 20px 14px; position: relative; }
+#page { width: min(720px, 100%); min-height: 100%; margin: 0 auto; background: var(--paper); box-shadow: 0 0 0 1px var(--ink), 4px 4px 0 rgba(0,0,0,.35); padding: 44px 60px 40px; font: 18px/1.62 var(--prose); overflow-wrap: anywhere; }
+.ask { font: 14px/1.45 var(--ui); color: #17406f; margin: 26px 0 10px -34px; padding-left: 34px; position: relative; }
+.ask:first-child { margin-top: 0; }
+.ask::before { content: "¶"; position: absolute; left: 6px; top: -3px; font: 20px/1.2 var(--prose); color: #6a8fb8; }
+.ask em { font-style: normal; background: #e4ecf5; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
+.ask svg { display: block; margin-top: 8px; box-shadow: 0 0 0 1px var(--ink); max-width: 100%; height: auto; }
+.reply p { margin: 0 0 .7em; }
+.reply .again { display: flex; flex-wrap: wrap; gap: 4px; font: 13px var(--ui); }
+.reply .again button { background: none; border: 0; color: #7d1710; padding: 5px 8px 5px 0; margin-right: 6px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.well { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline wavy #c22a1a 1.5px; text-underline-offset: 4px; }
+.nocheck .well { text-decoration: none; cursor: text; }
+#tip { position: absolute; z-index: 20; width: 272px; font: 14px/1.4 var(--ui); background: #fff9d6; box-shadow: 0 0 0 1px var(--ink), 3px 3px 0 rgba(0,0,0,.35); padding: 10px 12px; }
+#tip p { margin: 0 0 9px; }
+#tip div { display: flex; flex-wrap: wrap; gap: 6px; }
+.cursor::after { content: ""; display: inline-block; width: 2px; height: 1em; vertical-align: -2px; background: var(--ink); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+#codes { flex: none; height: 34%; min-height: 120px; display: flex; flex-direction: column; background: #10107e; color: #f3f3ff; }
+#codes header { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--face); color: var(--ink); padding: 3px 4px 3px 9px; box-shadow: var(--out); }
+#codes pre { margin: 0; padding: 10px 13px; overflow: auto; flex: 1; white-space: pre-wrap; font: 14px/1.6 var(--mono); }
+#codes b { color: #10107e; background: #ffd977; padding: 0 5px; }
+#codes i { font-style: normal; color: #b9bdf5; }
+
+.composer { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; padding: 7px 5px; align-items: end; position: relative; }
+.composer textarea { resize: none; height: 56px; font: 16px/1.4 var(--prose); }
+.composer > .btn { height: 56px; }
+#send { font-weight: bold; min-width: 84px; }
+#chip { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+.status { display: flex; gap: 3px; padding-top: 1px; }
+.status > div { box-shadow: var(--well); padding: 4px 9px; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.status .msg { flex: 1; min-width: 0; overflow: hidden; }
+.battery { width: 34px; height: 13px; border: 1px solid var(--ink); padding: 1px; position: relative; margin-right: 3px; background: var(--paper); }
+.battery::after { content: ""; position: absolute; right: -4px; top: 2px; width: 3px; height: 7px; background: var(--ink); }
+.battery i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #2e8b3a 0 4px, transparent 4px 5px); transition: width .6s; }
+.meter { width: 40px; height: 11px; box-shadow: var(--well); background: var(--paper); }
+.meter i { display: block; height: 100%; transition: width .6s; }
+
+#morrie { position: absolute; right: 22px; bottom: calc(100% + 10px); z-index: 15; display: flex; align-items: flex-end; gap: 13px; }
+#bubble { width: 262px; background: #fff9d6; box-shadow: 0 0 0 1px var(--ink); border-radius: 7px; padding: 11px 13px; position: relative; }
+#bubble::after { content: ""; position: absolute; right: -8px; bottom: 22px; width: 14px; height: 14px; background: #fff9d6; transform: rotate(45deg); box-shadow: 1px -1px 0 var(--ink); }
+#bubble p { margin: 0 0 10px; }
+#bubble div { display: flex; flex-wrap: wrap; gap: 6px; }
+#bubble .btn, #tip .btn { padding: 4px 10px; min-height: 28px; }
+
+@media (max-width: 760px) {
+    #hub { padding: 8px; }
+    .icons { display: none; }
+    .masthead { padding: 12px; gap: 12px; }
+    .masthead h1 { font-size: 27px; }
+    .prog { grid-template-columns: 40px 1fr; }
+    .prog .btn { grid-column: 2; justify-self: start; }
+    .tabs button { padding-inline: 9px; }
+    .tabpanel { margin-inline: 2px; padding: 9px; }
+    .split { grid-template-columns: 1fr; }
+    .split .art { display: none; }
+    .models { grid-template-columns: 1fr; gap: 3px; }
+    .models select { margin-bottom: 8px; }
+    #tasks .btn { flex: 0 1 auto; }
+    .tray .model { display: none; }
+    .ruler, .wide { display: none !important; }
+    .tools + .tools { padding-left: 0; box-shadow: none; }
+    .tools .btn { padding: 5px 7px; }
+    #desk { padding: 6px; }
+    #page { padding: 22px 18px 20px; font-size: 17px; }
+    .ask { margin-left: -8px; padding-left: 26px; }
+    .ask::before { left: 4px; }
+    #morrie { right: 8px; left: 8px; }
+    #bubble { flex: 1; width: auto; }
+    .menu:nth-child(n+4) .sheet { left: auto; right: 0; }
+    .status > div { padding: 4px 6px; gap: 5px; }
+    .meter { width: 24px; }
+}
+
+/* ---------- Shared by the app windows ---------- */
+[data-view="core"] { --app1: #1b3f77; --app2: #5b93cf; }
+[data-view="lichen"] { --app1: #77500f; --app2: #cf9a35; }
+[data-view="spore"] { --app1: #3c2f6e; --app2: #8d78c4; }
+.app, .app > .window { height: 100%; }
+.composer.two { grid-template-columns: 1fr auto; }
+.composer .send { font-weight: bold; min-width: 84px; }
+.link { background: none; border: 0; padding: 0; cursor: pointer; color: var(--app1); text-decoration: underline; text-underline-offset: 3px; }
+.narrow { display: none !important; }
+.pane { background: var(--paper); box-shadow: var(--in); padding: 3px; overflow: auto; min-width: 0; }
+.cap { padding: 5px 8px; font-weight: bold; }
+.tree { list-style: none; margin: 0; padding: 0; }
+.tree button { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 6px 8px; text-align: left; cursor: pointer; }
+.tree button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree button[aria-current="true"] { background: var(--app1); color: #fff; }
+
+/* ---------- Core Chat ---------- */
+.cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px 1fr auto; gap: 4px; padding-top: 4px; position: relative; }
+#c-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#c-log { flex: 1; min-height: 0; padding: 18px 24px; font-size: 15px; line-height: 1.55; }
+.turn { max-width: 68ch; margin: 0 0 18px; }
+.turn h3 { margin: 0 0 2px; font-size: 14px; color: #1b3f77; }
+.turn.me h3 { color: #7d1710; }
+.turn h3 time { font-weight: normal; color: #5d584b; margin-left: 7px; }
+.turn p { margin: 0 0 .5em; overflow-wrap: anywhere; }
+.turn .link { font-size: 13px; }
+#c-banner { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 9px; background: #fff3c4; box-shadow: var(--well); margin-bottom: 4px; }
+#c-banner span { flex: 1; min-width: 180px; }
+#c-banner .btn { min-height: 28px; padding: 3px 11px; }
+.private #c-log { background: linear-gradient(#fffbe3 0 30px, #b5c8dd 30px 31px) 0 6px / 100% 31px local; line-height: 31px; font: 18px/31px var(--prose); padding-top: 6px; }
+.private .turn, .private .turn p { margin-bottom: 0; }
+.private .turn h3 { line-height: 31px; }
+#cards { width: 288px; display: flex; flex-direction: column; background: var(--face); box-shadow: var(--out); padding: 3px; min-height: 0; }
+#cards .stack { flex: 1; overflow: auto; background: #7c6a4b; box-shadow: var(--in); padding: 12px; }
+.card { background: linear-gradient(transparent 27px, #d98b83 27px 28px, transparent 28px), repeating-linear-gradient(transparent 0 23px, #cfdce8 23px 24px) 0 5px, var(--paper); box-shadow: 0 0 0 1px var(--ink), 2px 2px 0 rgba(0,0,0,.35); padding: 4px 10px 8px; margin-bottom: 12px; }
+.card header { display: flex; justify-content: space-between; height: 24px; font-size: 13px; }
+.card p { margin: 4px 0 8px; font: 17px/24px var(--prose); }
+.card div { display: flex; gap: 5px; }
+.card .btn { min-height: 26px; padding: 2px 9px; }
+#c-add { display: grid; grid-template-columns: 1fr auto; gap: 5px; padding: 6px 3px; }
+
+/* ---------- Lichen ---------- */
+.lbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 292px; gap: 6px; padding: 5px 2px 0; }
+.lmain { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#scene { display: block; width: 100%; height: min(290px, 36vh); background: #000; border: 3px solid var(--ink); shape-rendering: crispEdges; flex: none; }
+#scene [role=button] { cursor: pointer; }
+#scene [role=button]:hover .hot, #scene [role=button]:focus .hot { stroke: #fff; stroke-width: .7; }
+#scene [role=button]:focus { outline: none; }
+#l-log { flex: 1; min-height: 90px; margin-top: 5px; padding: 14px 20px; font: 17px/1.55 var(--prose); }
+#l-log p { margin: 0 0 .6em; max-width: 70ch; }
+#l-log .cmd { font: 14px/1.4 var(--mono); color: #77500f; margin-top: 1em; }
+#l-log .place { font: bold 14px var(--ui); }
+.lside { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: auto; }
+.lside .window { flex: none; }
+.lside .window:last-child { flex: 1; min-height: 170px; }
+.lside .title { min-height: 24px; padding: 2px 6px; }
+#map { display: block; width: 100%; background: #f0e4c2; box-shadow: var(--in); }
+#map text { font: 11px var(--ui); fill: var(--ink); }
+#map g[role=button] { cursor: pointer; }
+.bag { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 4px; }
+.slot { aspect-ratio: 1; background: #b9b3a2; box-shadow: var(--well); display: grid; place-items: center; border: 0; padding: 0; }
+button.slot { cursor: pointer; }
+#journal { flex: 1; font-size: 14px; }
+#journal article { padding: 6px 7px; border-bottom: 1px dashed #a39d8c; }
+#journal article b { display: block; font-size: 13px; color: #77500f; }
+.filters { display: flex; padding: 3px 0; }
+.filters .btn { flex: 1; padding: 2px 0; min-height: 26px; font-size: 13px; }
+.compass { display: flex; gap: 2px; }
+
+/* ---------- Spore ---------- */
+.sbody { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) minmax(130px, 34%) / 214px 1fr; gap: 5px; padding-top: 5px; }
+.sside { grid-row: 1 / 3; display: flex; flex-direction: column; gap: 5px; min-height: 0; }
+.sside .window { flex: 1; min-height: 0; }
+.sside .window:last-child { flex: none; }
+.sside .title, .scode .title, .sout .title { min-height: 24px; padding: 2px 6px; }
+.scode, .sout { min-height: 0; }
+.sside .pane, #code, #s-log { flex: 1; min-height: 0; }
+#code { font: 14px/1.6 var(--mono); white-space: pre; padding: 6px 0; }
+#code div { display: flex; min-width: max-content; }
+#code div::before { content: attr(data-n); width: 44px; flex: none; text-align: right; padding-right: 10px; margin-right: 10px; color: #5d584b; background: #ece7d9; box-shadow: inset -1px 0 0 #a39d8c; }
+#code .kw { color: #1a2fa8; } #code .str { color: #2b6b34; }
+#code .add { background: #d6efcf; } #code .del { background: #f7d5cf; } #code .bad { background: #fff3c4; }
+#s-log { font: 14px/1.55 var(--mono); padding: 8px 12px; }
+#s-log p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#s-log .cmd { color: #3c2f6e; font-weight: bold; margin-top: 7px; }
+#s-log .ok { color: #22692e; } #s-log .no { color: #a5281b; }
+#waiting { padding: 8px; font-size: 13px; }
+#waiting p { margin: 0 0 7px; }
+#waiting div { display: flex; gap: 5px; }
+#waiting .btn { min-height: 28px; padding: 3px 10px; }
+#s-form { padding-top: 6px; }
+#s-form input { font: 14px var(--mono); }
+#s-form .btn { height: 34px; }
+
+@media (max-width: 760px) {
+    .narrow { display: flex !important; }
+    #tasks .btn:not([aria-pressed="true"]) span { display: none; }
+    .cbody { grid-template-columns: 1fr; }
+    .cbody > .side { display: none; }
+    .showside .cbody > .side { display: block; position: absolute; inset: 4px 0 0; z-index: 5; }
+    #cards { position: absolute; inset: 4px 0 0; width: auto; z-index: 6; }
+    #c-log { padding: 12px 13px; }
+    .lbody { grid-template-columns: 1fr; overflow-y: auto; align-content: start; }
+    .lmain { min-height: auto; }
+    #scene { height: 190px; }
+    #l-log { height: 230px; flex: none; padding: 10px 13px; }
+    .lside { overflow: visible; }
+    .bag { grid-template-columns: repeat(10, 1fr); }
+    .sbody { grid-template: minmax(0, 1fr) minmax(150px, 40%) / 1fr; position: relative; }
+    .sside { display: none; grid-row: auto; }
+    .showside .sside { display: flex; position: absolute; inset: 5px 0 0; z-index: 5; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-view="hub">
+
+<main>
+<!-- ================= HUB ================= -->
+<section id="hub">
+    <svg id="threads" aria-hidden="true"></svg>
+    <nav class="icons" aria-label="Desktop">
+        <button type="button" data-open="core"><i data-icon="core" data-size="40"></i><span>Core Chat</span></button>
+        <button type="button" data-open="lichen"><i data-icon="lichen" data-size="40"></i><span>Lichen</span></button>
+        <button type="button" data-open="muscaria"><i data-icon="muscaria" data-size="40"></i><span>Muscaria</span></button>
+        <button type="button" data-open="spore"><i data-icon="spore" data-size="40"></i><span>Spore</span></button>
+        <button type="button" data-open="panel"><i data-icon="panel" data-size="40"></i><span>Control Panel</span></button>
+        <button type="button" data-open="backup"><i data-icon="floppy" data-size="40"></i><span>Backup &amp; Reset</span></button>
+    </nav>
+
+    <div class="window" id="launcher">
+        <div class="title"><i data-icon="works" data-size="16"></i><span>Mycelium Works</span></div>
+        <div class="masthead">
+            <i data-icon="works" data-size="56"></i>
+            <div>
+                <h1><b>Mycelium</b> Works <i>98</i></h1>
+                <p>Four programs, grown from one root. Everything stays on this computer.</p>
+            </div>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Launcher">
+            <button role="tab" type="button" id="t-programs" aria-controls="p-programs" aria-selected="true">Programs</button>
+            <button role="tab" type="button" id="t-tasks" aria-controls="p-tasks" aria-selected="false" tabindex="-1">What would you like to do?</button>
+            <button role="tab" type="button" id="t-recent" aria-controls="p-recent" aria-selected="false" tabindex="-1">Recent</button>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="p-programs" aria-labelledby="t-programs">
+            <div class="prog"><i data-icon="core" data-size="48"></i><div><h2>Core Chat</h2><p>Talk things over. Remembers the facts you ask it to keep.</p><small>ministral-3:14b-16k</small></div><button class="btn" type="button" data-open="core">Open</button></div>
+            <div class="prog"><i data-icon="lichen" data-size="48"></i><div><h2>Lichen</h2><p>Play a text adventure, with a map, an inventory and a journal.</p><small>ministral-3:14b-16k</small></div><button class="btn" type="button" data-open="lichen">Open</button></div>
+            <div class="prog"><i data-icon="muscaria" data-size="48"></i><div><h2>Muscaria</h2><p>Write with the Muse. Steer the style, and add pictures.</p><small>ministral-3:14b-16k</small></div><button class="btn default" type="button" data-open="muscaria">Open</button></div>
+            <div class="prog"><i data-icon="spore" data-size="48"></i><div><h2>Spore</h2><p>Work on code in one folder. Nothing changes until you confirm.</p><small>ministral-3:14b-16k</small></div><button class="btn" type="button" data-open="spore">Open</button></div>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="p-tasks" aria-labelledby="t-tasks" hidden>
+            <p>Pick a job and the right program opens, ready to go.</p>
+            <div class="list">
+                <button type="button" data-open="muscaria" data-fill="Give me three opening lines for a story set in "><i data-icon="muscaria" data-size="24"></i><span>Start a story</span></button>
+                <button type="button" data-open="muscaria" data-picture><i data-icon="muscaria" data-size="24"></i><span>Write about a picture</span></button>
+                <button type="button" data-open="core" data-do="checkin"><i data-icon="core" data-size="24"></i><span>Have a short, private check-in</span></button>
+                <button type="button" data-open="lichen" data-do="newgame"><i data-icon="lichen" data-size="24"></i><span>Begin a new adventure</span></button>
+                <button type="button" data-open="spore" data-do="test"><i data-icon="spore" data-size="24"></i><span>Run a project's tests</span></button>
+            </div>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="p-recent" aria-labelledby="t-recent" hidden>
+            <p>Where you left off.</p>
+            <div class="list">
+                <button type="button" data-open="muscaria"><i data-icon="muscaria" data-size="24"></i><span>A metaphor for time</span><small>Today</small></button>
+                <button type="button" data-open="lichen"><i data-icon="lichen" data-size="24"></i><span>The Lower Platform</span><small>17 December</small></button>
+                <button type="button" data-open="core"><i data-icon="core" data-size="24"></i><span>Weekend plans</span><small>14 December</small></button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= MUSCARIA ================= -->
+<section id="muscaria" class="app" hidden>
+  <div class="window">
+    <div class="title"><i data-icon="muscaria" data-size="16"></i><span>Muscaria - A metaphor for time</span><button type="button" data-closeapp aria-label="Close Muscaria and return to Works">×</button></div>
+    <div class="menubar" role="menubar" aria-label="Muscaria">
+        <div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">File</button>
+            <ul class="sheet" role="menu" hidden>
+                <li><button role="menuitem" data-act="clear">Clear chat</button></li>
+                <li><button role="menuitem" data-act="new">New session...</button></li><hr>
+                <li><button role="menuitem" data-act="exit">Exit to Works</button></li></ul></div>
+        <div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Edit</button>
+            <ul class="sheet" role="menu" hidden>
+                <li><button role="menuitem" data-act="undo">Undo clear</button></li>
+                <li><button role="menuitem" data-act="copy">Copy last reply</button></li></ul></div>
+        <div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Insert</button>
+            <ul class="sheet" role="menu" hidden>
+                <li><button role="menuitem" data-act="picture">Picture...</button></li></ul></div>
+        <div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Style</button>
+            <ul class="sheet" role="menu" hidden>
+                <li><button role="menuitemradio" data-style="Riff">Riff</button></li>
+                <li><button role="menuitemradio" data-style="Tighten">Tighten</button></li>
+                <li><button role="menuitemradio" data-style="Darker">Darker</button></li>
+                <li><button role="menuitemradio" data-style="Sensory">Sensory</button></li></ul></div>
+        <div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Tools</button>
+            <ul class="sheet" role="menu" hidden>
+                <li><button role="menuitemcheckbox" data-act="cliche" aria-checked="true">Underline clichés</button></li>
+                <li><button role="menuitem" data-act="wells">The Muse's habits...</button></li>
+                <li><button role="menuitemcheckbox" data-act="codes" aria-checked="false">Reveal Codes <kbd>F8</kbd></button></li><hr>
+                <li><button role="menuitem" data-act="panel">Control Panel...</button></li></ul></div>
+        <div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Help</button>
+            <ul class="sheet" role="menu" hidden>
+                <li><button role="menuitemcheckbox" data-act="morrie" aria-checked="true">Morrie the Morel</button></li>
+                <li><button role="menuitem" data-act="about">About Muscaria</button></li></ul></div>
+    </div>
+    <div class="toolbar" role="toolbar" aria-label="Writing tools">
+        <div class="tools"><button class="btn" type="button" data-act="picture"><i data-glyph="picture"></i>Picture</button><button class="btn" type="button" data-act="clear"><i data-glyph="page"></i>Clear</button></div>
+        <div class="tools"><span class="wide">Next reply:&nbsp;</span>
+            <button class="btn" type="button" aria-pressed="false" data-style="Riff" title="Run with the idea"><i data-glyph="riff"></i>Riff</button>
+            <button class="btn" type="button" aria-pressed="false" data-style="Tighten" title="Say it in fewer words"><i data-glyph="tighten"></i>Tighten</button>
+            <button class="btn" type="button" aria-pressed="false" data-style="Darker" title="Darker and stranger"><i data-glyph="darker"></i>Darker</button>
+            <button class="btn" type="button" aria-pressed="false" data-style="Sensory" title="More sound, smell and touch"><i data-glyph="sensory"></i>Sensory</button></div>
+        <div class="tools"><button class="btn" type="button" aria-pressed="false" data-act="codes" title="Show what is sent to the model (F8)"><i data-glyph="codes"></i>Reveal Codes</button></div>
+    </div>
+    <div class="ruler" aria-hidden="true"><svg id="rule"></svg></div>
+    <div id="desk" tabindex="0" aria-label="Document"><article id="page" aria-live="polite"></article><div id="tip" role="dialog" aria-label="Cliché" hidden></div></div>
+    <section id="codes" aria-label="Reveal Codes" hidden><header><span>Reveal Codes: what the model will be sent next</span><button class="btn" type="button" data-act="codes" style="min-height:26px;padding:2px 10px">Hide</button></header><pre></pre></section>
+    <form class="composer" id="composer">
+        <div id="morrie" hidden><div id="bubble" role="status"><p></p><div></div></div><svg id="morel" class="px" width="72" height="88" viewBox="0 0 18 22" role="img" aria-label="Morrie the Morel"></svg></div>
+        <div id="chip" hidden></div>
+        <button class="btn" type="button" data-act="picture" aria-label="Add a picture"><i data-glyph="picture"></i></button>
+        <textarea class="field" id="inp" aria-label="Ask the Muse" placeholder="Ask the Muse. Try typing “dinner”."></textarea>
+        <button class="btn default" id="send" type="submit">Write</button>
+    </form>
+    <div class="status">
+        <div class="msg" id="msg" role="status">Ready</div>
+        <div title="Stamina: how much writing the Muse has left"><span>Stamina</span><span class="battery"><i id="s-stam" style="width:90%"></i></span><span class="wide" id="n-stam">90</span></div>
+        <div class="wide" title="Dopamine: how adventurous the Muse feels">Dopamine<span class="meter"><i id="s-dopa" style="width:80%;background:#c79a1c"></i></span></div>
+        <div class="wide" title="Cortisol: how strained the Muse is">Cortisol<span class="meter"><i id="s-cort" style="width:8%;background:#b3301f"></i></span></div>
+        <div class="wide">ministral-3:14b-16k</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CORE CHAT ================= -->
+<section id="core" class="app" hidden>
+  <div class="window">
+    <div class="title"><i data-icon="core" data-size="16"></i><span id="core-title">Core Chat - Weekend plans</span><button type="button" data-closeapp aria-label="Close Core Chat and return to Works">×</button></div>
+<div class="menubar" role="menubar" aria-label="Core Chat"><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">File</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="new">New chat</button></li><li><button role="menuitem" data-act="attach">Attach Lichen scene</button></li><hr><li><button role="menuitem" data-act="clear">Clear chat</button></li><li><button role="menuitem" data-act="delete">Delete chat...</button></li><hr><li><button role="menuitem" data-act="exit">Exit to Works</button></li></ul></div><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Edit</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="undo">Undo clear</button></li><li><button role="menuitem" data-act="copy">Copy last reply</button></li></ul></div><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">View</button><ul class="sheet" role="menu" hidden><li><button role="menuitemcheckbox" data-act="cards" aria-checked="false">Card File</button></li></ul></div><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Tools</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="checkin">Private check-in...</button></li><li><button role="menuitem" data-act="distill">Make cards from this chat</button></li><hr><li><button role="menuitem" data-act="panel">Control Panel...</button></li></ul></div><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Help</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="about">About Core Chat</button></li></ul></div></div><div class="toolbar" role="toolbar" aria-label="Chat tools"><div class="tools"><button class="btn narrow" type="button" data-act="side" data-side><i data-glyph="page"></i>Chats</button><button class="btn" type="button" data-act="new" ><i data-glyph="page"></i>New</button><button class="btn" type="button" data-act="clear" ><i data-glyph="clear"></i>Clear</button></div><div class="tools"><button class="btn" type="button" data-act="checkin" ><i data-glyph="clock"></i>Check-in</button><button class="btn" type="button" data-act="cards" aria-pressed="false"><i data-glyph="card"></i>Card File</button></div></div>
+    <div class="cbody">
+        <nav class="side pane" aria-label="Saved chats"><div class="cap">Saved chats</div><ul class="tree" id="c-tree"></ul></nav>
+        <div id="c-main"><div id="c-banner" hidden></div><div id="c-log" class="pane" role="log" tabindex="0" aria-label="Conversation"></div></div>
+        <aside id="cards" aria-label="Card File" hidden><div class="title"><i data-icon="card" data-size="16"></i><span>Card File</span><button type="button" data-act="cards" aria-label="Close Card File">×</button></div>
+            <form id="c-add"><input class="field" id="c-fact" aria-label="A fact to remember" placeholder="A fact to remember"><button class="btn" type="submit">Add</button></form><div class="stack" id="c-stack"></div></aside>
+    </div>
+    <form class="composer two" id="c-form"><div id="c-chip" style="grid-column:1/-1" hidden></div><textarea class="field" id="c-inp" aria-label="Message" placeholder="Type a message. Try asking about breakfast."></textarea><button class="btn default send" type="submit">Send</button></form>
+    <div class="status"><div class="msg" id="core-msg" role="status">Ready</div><i data-vitals="82,45,10"></i><div class="wide">ministral-3:14b-16k</div></div>
+  </div>
+</section>
+
+<!-- ================= LICHEN ================= -->
+<section id="lichen" class="app" hidden>
+  <div class="window">
+    <div class="title"><i data-icon="lichen" data-size="16"></i><span id="lichen-title">Lichen - The Lantern Station</span><button type="button" data-closeapp aria-label="Close Lichen and return to Works">×</button></div>
+<div class="menubar" role="menubar" aria-label="Lichen"><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Game</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="newgame">New adventure...</button></li><li><button role="menuitem" data-act="save">Save adventure</button></li><li><button role="menuitem" data-act="history">Play history...</button></li><hr><li><button role="menuitem" data-act="pause">Pause</button></li><li><button role="menuitem" data-act="exit">Exit to Works</button></li></ul></div><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Actions</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="look">Look around</button></li><li><button role="menuitem" data-act="take">Take</button></li><li><button role="menuitem" data-act="talk">Talk</button></li><li><button role="menuitem" data-act="bag">Check my pockets</button></li></ul></div><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Tools</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="send">Send this scene to Core Chat</button></li><hr><li><button role="menuitem" data-act="panel">Control Panel...</button></li></ul></div><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Help</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="how">How to play</button></li><li><button role="menuitem" data-act="about">About Lichen</button></li></ul></div></div><div class="toolbar" role="toolbar" aria-label="Adventure actions"><div class="tools"><button class="btn" type="button" data-act="look" ><i data-glyph="sensory"></i>Look</button><button class="btn" type="button" data-act="take" ><i data-glyph="hand"></i>Take</button><button class="btn" type="button" data-act="talk" ><i data-glyph="talk"></i>Talk</button></div><div class="tools compass" id="compass"><span class="wide">Go:&nbsp;</span><button class="btn" type="button" data-go="north">North</button><button class="btn" type="button" data-go="east">East</button><button class="btn" type="button" data-go="south">South</button><button class="btn" type="button" data-go="west">West</button></div></div>
+    <div class="lbody">
+        <div class="lmain"><svg id="scene" viewBox="0 0 160 56" preserveAspectRatio="xMidYMid slice"></svg><div id="l-log" class="pane" role="log" tabindex="0" aria-label="Story"></div>
+            <form class="composer two" id="l-form"><input class="field" id="l-inp" aria-label="What do you do?" placeholder="What do you do?" autocomplete="off" style="font:17px var(--prose)"><button class="btn default send" type="submit" style="height:38px">Do it</button></form></div>
+        <div class="lside">
+            <div class="window"><div class="title"><span>Map</span></div><svg id="map" viewBox="0 0 230 104" aria-label="Map"></svg></div>
+            <div class="window"><div class="title"><span id="bag-title">Pockets</span></div><div class="bag" id="bag"></div></div>
+            <div class="window"><div class="title"><span>Journal</span></div><div class="filters" id="filters" role="group" aria-label="Filter the journal"></div><div class="pane" id="journal"></div></div>
+        </div>
+    </div>
+    <div class="status"><div class="msg" id="lichen-msg" role="status">Ready</div><i data-vitals="74,60,22"></i><div class="wide">ministral-3:14b-16k</div></div>
+  </div>
+</section>
+
+<!-- ================= SPORE ================= -->
+<section id="spore" class="app" hidden>
+  <div class="window">
+    <div class="title"><i data-icon="spore" data-size="16"></i><span id="spore-title">Spore - stamina project</span><button type="button" data-closeapp aria-label="Close Spore and return to Works">×</button></div>
+<div class="menubar" role="menubar" aria-label="Spore"><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">File</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="new">New session...</button></li><li><button role="menuitem" data-act="clear">Clear output</button></li><hr><li><button role="menuitem" data-act="exit">Exit to Works</button></li></ul></div><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Project</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="test">Run tests</button></li><li><button role="menuitem" data-act="find">Find in files...</button></li><li><button role="menuitem" data-act="diff">Show unsaved git changes</button></li></ul></div><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Changes</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="patch">Suggest a fix</button></li><li><button role="menuitem" data-act="confirm">Review and apply...</button></li><li><button role="menuitem" data-act="discard">Throw away</button></li></ul></div><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Tools</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="panel">Control Panel...</button></li></ul></div><div class="menu"><button type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">Help</button><ul class="sheet" role="menu" hidden><li><button role="menuitem" data-act="about">About Spore</button></li></ul></div></div><div class="toolbar" role="toolbar" aria-label="Project tools"><div class="tools"><button class="btn narrow" type="button" data-act="side" data-side><i data-glyph="page"></i>Files</button><button class="btn" type="button" data-act="test" ><i data-glyph="run"></i>Run tests</button><button class="btn" type="button" data-act="find" ><i data-glyph="find"></i>Find</button></div><div class="tools"><button class="btn" type="button" data-act="patch" ><i data-glyph="wrench"></i>Suggest a fix</button><button class="btn" type="button" data-act="confirm" data-need disabled><i data-glyph="tick"></i>Apply</button><button class="btn" type="button" data-act="discard" data-need disabled><i data-glyph="cross"></i>Throw away</button></div></div>
+    <div class="sbody">
+        <div class="sside">
+            <div class="window"><div class="title"><span>Project</span></div><div class="pane"><div class="cap">stamina/</div><ul class="tree" id="s-tree"></ul></div></div>
+            <div class="window"><div class="title"><span>Waiting changes</span></div><div id="waiting"></div></div>
+        </div>
+        <div class="window scode"><div class="title"><span id="s-file"></span></div><div class="pane" id="code" tabindex="0" aria-label="Code"></div></div>
+        <div class="window sout"><div class="title"><span>Output</span></div><div class="pane" id="s-log" role="log" tabindex="0" aria-label="Output"></div>
+            <form class="composer two" id="s-form"><input class="field" id="s-inp" aria-label="Ask Spore" placeholder="Ask about the code, or type a command" autocomplete="off" spellcheck="false"><button class="btn default send" type="submit">Ask</button></form></div>
+    </div>
+    <div class="status"><div class="msg" id="spore-msg" role="status">Ready</div><i data-vitals="91,30,14"></i><div class="wide">ministral-3:14b-16k</div></div>
+  </div>
+</section>
+</main>
+
+<!-- ================= TASKBAR ================= -->
+<footer id="taskbar">
+    <button class="btn" id="start" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="startmenu"><i data-icon="works" data-size="20"></i>Start</button>
+    <div id="startmenu" hidden><div class="spine" aria-hidden="true"><b>Mycelium</b> Works 98</div>
+        <ul>
+            <li><button type="button" data-open="core"><i data-icon="core" data-size="24"></i>Core Chat</button></li>
+            <li><button type="button" data-open="lichen"><i data-icon="lichen" data-size="24"></i>Lichen</button></li>
+            <li><button type="button" data-open="muscaria"><i data-icon="muscaria" data-size="24"></i>Muscaria</button></li>
+            <li><button type="button" data-open="spore"><i data-icon="spore" data-size="24"></i>Spore</button></li><hr>
+            <li><button type="button" data-open="panel"><i data-icon="panel" data-size="24"></i>Control Panel</button></li>
+            <li><button type="button" data-open="monitor"><i data-icon="monitor" data-size="24"></i>System Monitor</button></li>
+            <li><button type="button" data-open="backup"><i data-icon="floppy" data-size="24"></i>Backup &amp; Reset</button></li>
+        </ul></div>
+    <div id="tasks"></div>
+    <div class="tray" title="Ollama is running"><span class="lamp"></span><span class="model">Ollama ready</span><time id="clock"></time></div>
+</footer>
+
+<!-- ================= DIALOGS ================= -->
+<dialog id="d-panel" aria-labelledby="h-panel"><div class="title"><i data-icon="panel" data-size="16"></i><span id="h-panel">Control Panel: Models</span><button type="button" data-close aria-label="Close">×</button></div>
+    <div class="dbody"><label class="check"><input type="checkbox" id="same" checked> Use one model for every program</label>
+        <div class="models" id="models"></div>
+        <label class="check" style="margin-top:12px"><input type="checkbox" disabled> Let the model think first <span style="color:#4e4a3f">(Ministral can't)</span></label></div>
+    <div class="dfoot"><button class="btn default" type="button" data-close>OK</button><button class="btn" type="button" data-close>Cancel</button></div></dialog>
+
+<dialog id="d-monitor" aria-labelledby="h-monitor"><div class="title"><i data-icon="monitor" data-size="16"></i><span id="h-monitor">System Monitor</span><button type="button" data-close aria-label="Close">×</button></div>
+    <div class="dbody"><p>Everything is healthy.</p><table class="mon"><thead><tr><th>Program</th><th>Replies</th><th>Problems</th></tr></thead><tbody><tr><td>Core Chat</td><td>12</td><td>None</td></tr><tr><td>Lichen</td><td>0</td><td>None</td></tr><tr><td>Muscaria</td><td>8</td><td>None</td></tr><tr><td>Spore</td><td>3</td><td>None</td></tr></tbody></table></div>
+    <div class="dfoot"><button class="btn default" type="button" data-close>OK</button></div></dialog>
+
+<dialog id="d-backup" aria-labelledby="h-backup"><div class="title"><i data-icon="floppy" data-size="16"></i><span id="h-backup">Backup &amp; Reset Wizard</span><button type="button" data-close aria-label="Close">×</button></div>
+    <div class="dbody split"><div class="art"><i data-icon="floppy" data-size="80"></i></div><div id="wiz"></div></div>
+    <div class="dfoot"><button class="btn" type="button" id="w-back">Back</button><button class="btn default" type="button" id="w-next">Next</button><button class="btn" type="button" data-close>Cancel</button></div></dialog>
+
+<dialog id="d-newgame" aria-labelledby="h-newgame"><div class="title"><i data-icon="lichen" data-size="16"></i><span id="h-newgame">New Adventure</span><button type="button" data-close aria-label="Close">×</button></div>
+    <div class="dbody"><p>Your current adventure is saved in Play history first.</p>
+        <label class="check"><input type="radio" name="game" checked> <span><b>Text Adventure: The Lantern Station</b><br>Explore a mapped world and use what you find.</span></label>
+        <label class="check"><input type="radio" name="game" disabled> <span><b>Free Adventure: The Last Table</b> (not in this mockup)<br>Play a character and build a story with the GM.</span></label></div>
+    <div class="dfoot"><button class="btn default" type="button" id="g-start">Start</button><button class="btn" type="button" data-close>Cancel</button></div></dialog>
+
+<dialog id="d-checkin" aria-labelledby="h-checkin" style="width:min(430px, calc(100vw - 20px))"><div class="title"><i data-icon="core" data-size="16"></i><span id="h-checkin">Private Check-in</span><button type="button" data-close aria-label="Close">×</button></div>
+    <div class="dbody"><p>A short talk with an end. Nothing is saved unless you choose to keep it.</p><label for="ci-n">How many replies?</label> <input class="field" id="ci-n" type="number" min="2" max="12" value="6" style="width:76px;margin-left:8px"></div>
+    <div class="dfoot"><button class="btn default" type="button" id="ci-go">Begin</button><button class="btn" type="button" data-close>Cancel</button></div></dialog>
+
+<dialog id="d-msg" aria-labelledby="h-msg" style="width:min(420px, calc(100vw - 20px))"><div class="title"><span id="h-msg"></span><button type="button" data-close aria-label="Close">×</button></div>
+    <div class="dbody" style="display:flex;gap:16px;align-items:flex-start"><i id="m-icon"></i><div id="m-text"></div></div>
+    <div class="dfoot"><button class="btn" type="button" id="m-yes" hidden></button><button class="btn default" type="button" data-close id="m-ok">OK</button></div></dialog>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* ---------- Pixel icons, drawn here so nothing is borrowed ---------- */
+const INK = {k:'#1b1a17',r:'#cf3a26',R:'#8f1f14',w:'#fffef9',c:'#efe3c4',C:'#cbb88c',g:'#6fa455',G:'#2f6138',y:'#edc94c',b:'#4f86c6',B:'#1f3f78',s:'#cdc8ba',S:'#857f70',o:'#dd8a35',n:'#7a5230',N:'#4f331c',p:'#7f6bb3',P:'#473a78'};
+const ICONS = {
+muscaria:['................','.....kkkkkk.....','...kkrrrrrrkk...','..krrwwrrrrrrk..','.krrrwwrrrwwrrk.','.krrrrrrrrwwrrk.','krwwrrrrrrrrrrrk','krwwrrrwwrrrwwrk','krrrrrrwwrrrwwrk','kRRRRRRRRRRRRRRk','.kkkkccccccckkk.','....kcccccCk....','....kcccccCk....','....kcccccCk....','...kccccccCCk...','...kkkkkkkkkk...'],
+core:['................','.kkkkkkkkkkk....','kwwwwwwwwwwwk...','kwGGGwGGwGGwk...','kwwwwwwwwwwwk...','kwGGwGGGGwwwkkk.','kwwwwwwwwwwwkggk','kwGGGGwwwwwwkggk','.kkwwkkkkkkkgggk','..kwkggggggggggk','..kkgggwgwgwgggk','...kggggggggggk.','....kkkkkkkggk..','..........kgk...','..........kk....','................'],
+lichen:['................','kkkk.kkkkk.kkkkk','kccckcccccksccck','kcgccccCcccccrck','kcggcccCccccrrrk','kcgggccCcccccrck','kccggccCccCCccck','kcccccCCCCCcccck','kccoccCccccggcck','kcoooCCcccgggcck','kccocCccccccggck','kcccCCccBBcccgck','kccCccccBbBcccck','kcCckkcccBckkcck','kkkk..kkkkk..kkk','................'],
+spore:['................','.kkkkkkkkkkkkkk.','.kSSSSSSSSSSSSk.','.kSkkkkkkkkkkSk.','.kSkgkkkkkkkkSk.','.kSkkgkkkkkkkSk.','.kSkgkkgggkkkSk.','.kSkkkkkkkkkkSk.','.kSkkpkkkkpkkSk.','.kSkkkkpkkkkkSk.','.kSSSSSSSSSSSSk.','.kkkkkkkkkkkkkk.','.....kssssk.....','..kkkksssskkkk..','..ksssssssssgk..','..kkkkkkkkkkkk..'],
+panel:['................','.kkkkkkkkkkkkkk.','.kssssssssssssk.','.ksSssskssSsssk.','.ksSssskssSsssk.','.kkkkssksskkkkk.','.krrkssksskyyyk.','.kkkkskkkskkkkk.','.ksSsskbksSsssk.','.ksSsskkksSsssk.','.ksSssskssSsssk.','.ksSssskssSsssk.','.kssssssssssssk.','.kkkkkkkkkkkkkk.','................','................'],
+floppy:['................','.kkkkkkkkkkkkk..','.kBkssssssskBBk.','.kBksssskkskBBk.','.kBksssskkskBBk.','.kBksssskkskBBk.','.kBkkkkkkkkkBBk.','.kBBBBBBBBBBBBk.','.kBkkkkkkkkkkBk.','.kBkwwwwwwwwkBk.','.kBkwrrrrrrwkBk.','.kBkwwwwwwwwkBk.','.kBkwSSSSSwwkBk.','.kBkwwwwwwwwkBk.','.kkkkkkkkkkkkkk.','................'],
+monitor:['................','.kkkkkkkkkkkkkk.','.kwwwwwwwwwwwwk.','.kwwwwwrwwwwwwk.','.kwwwwwrwwwwwwk.','.kwwwwrwrwwwwwk.','.krrwwrwrwwrrrk.','.kwwrwrwwrwrwwk.','.kwwwrwwwwrwwwk.','.kwwwwwwwwwwwwk.','.kkkkkkkkkkkkkk.','......kssk......','....kksssskk....','....kkkkkkkk....','................','................'],
+card:['................','................','..kkkkkkkkkkkk..','..kwwwwwwwwwwk..','.kkkkkkkkkkkkkk.','.kwwwwwwwwwwwwk.','.krrrrrrrrrrrrk.','.kwwwwwwwwwwwwk.','.kwbbbbbbbbwwwk.','.kwwwwwwwwwwwwk.','.kwbbbbbbwwwwwk.','.kwwwwwwwwwwwwk.','.kkkkkkkkkkkkkk.','................','................','................'],
+warn:['................','.......kk.......','......kyyk......','......kyyk......','.....kyyyyk.....','.....kykkyk.....','....kyykkyyk....','....kyykkyyk....','...kyyykkyyyk...','...kyyykkyyyk...','..kyyyyyyyyyyk..','..kyyyykkyyyyk..','.kyyyyykkyyyyyk.','.kyyyyyyyyyyyyk.','.kkkkkkkkkkkkkk.','................'],
+works:['................','.......kk.......','.....kkrrkk.....','....krwrrwrk....','...krrrrrrrrk...','...kRRwRRwRRk...','....kkkcckkk....','......kcCk......','......kcCk......','..GG..kcCk..GG..','.GggGGkcCkGGggG.','..GG.GGccGG.GG..','....GG.GG.GG....','..GGG.GG.GG.GG..','.GG...G...G..GG.','................']};
+function icon(name, size) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('width', size); svg.setAttribute('height', size);
+    svg.setAttribute('class', 'px'); svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = paint(ICONS[name]);
+    return svg;
+}
+function paint(rows) {
+    return rows.map((row, y) => row.replace(/([^.])\1*/g, (run, ch, x) => `<rect x="${x}" y="${y}" width="${run.length}" height="1" fill="${INK[ch]}"/>`).replace(/\./g, '')).join('');
+}
+const GLYPHS = {
+    clear: '<path d="M3 1h7l3 3v11H3z" fill="#1b1a17"/><path d="M4 2h5v3h3v9H4z" fill="#fffef9"/><path d="M5 7l6 6M11 7l-6 6" stroke="#cf3a26" stroke-width="2"/>',
+    clock: '<circle cx="8" cy="8" r="7" fill="#fffef9" stroke="#1b1a17"/><path d="M8 4v4h4" fill="none" stroke="#1f3f78" stroke-width="2"/>',
+    card: '<rect x="1" y="3" width="14" height="10" fill="#1b1a17"/><rect x="2" y="4" width="12" height="8" fill="#fffef9"/><rect x="2" y="6" width="12" height="1" fill="#cf3a26"/><path d="M4 9h7M4 11h5" stroke="#4f86c6"/>',
+    hand: '<path d="M4 15V9L2 7l1-1 2 1V2h2v4h1V1h2v5h1V2h2v9l-2 4z" fill="#efe3c4" stroke="#1b1a17"/>',
+    talk: '<path d="M1 2h14v9H8l-4 4v-4H1z" fill="#fffef9" stroke="#1b1a17"/><path d="M4 5h8M4 8h5" stroke="#2f6138"/>',
+    run: '<path d="M4 1l10 7-10 7z" fill="#2e8b3a" stroke="#1b1a17"/>',
+    find: '<circle cx="6" cy="6" r="4.5" fill="#bcd8ec" stroke="#1b1a17" stroke-width="2"/><path d="M10 10l5 5" stroke="#7a5230" stroke-width="3"/>',
+    wrench: '<path d="M14 4l-3 3-2-2 3-3a4 4 0 0 0-5 5l-6 6 2 2 6-6a4 4 0 0 0 5-5z" fill="#857f70" stroke="#1b1a17"/>',
+    tick: '<path d="M2 8l4 5 8-10" fill="none" stroke="#2e8b3a" stroke-width="3"/>',
+    cross: '<path d="M3 3l10 10M13 3L3 13" stroke="#cf3a26" stroke-width="3"/>',
+    picture: '<rect x="1" y="2" width="14" height="12" fill="#1b1a17"/><rect x="2" y="3" width="12" height="10" fill="#bcd8ec"/><rect x="10" y="4" width="2" height="2" fill="#edc94c"/><path d="M2 13V10l3-3 3 3 2-2 4 4v1z" fill="#2f6138"/>',
+    page: '<path d="M3 1h7l3 3v11H3z" fill="#1b1a17"/><path d="M4 2h5v3h3v9H4z" fill="#fffef9"/>',
+    riff: '<path d="M9 1 3 9h4l-1 6 7-9H8z" fill="#edc94c" stroke="#1b1a17"/>',
+    tighten: '<path d="M1 7h4V4l4 4-4 4V9H1z" fill="#2f6138"/><path d="M15 7h-3V5L9 8l3 3V9h3z" fill="#2f6138"/>',
+    darker: '<path d="M10 1a7 7 0 1 0 5 10A6 6 0 0 1 10 1z" fill="#473a78" stroke="#1b1a17"/>',
+    sensory: '<path d="M1 8c4-6 10-6 14 0-4 6-10 6-14 0z" fill="#fffef9" stroke="#1b1a17"/><rect x="6" y="6" width="4" height="4" fill="#cf3a26"/>',
+    codes: '<path d="M5 2H2v12h3M11 2h3v12h-3" fill="none" stroke="#1f3f78" stroke-width="2"/><rect x="6" y="7" width="4" height="2" fill="#cf3a26"/>'};
+$$('[data-icon]').forEach(n => n.replaceWith(icon(n.dataset.icon, n.dataset.size)));
+$$('[data-glyph]').forEach(n => { n.outerHTML = `<svg class="px" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${GLYPHS[n.dataset.glyph]}</svg>`; });
+$('#morel').innerHTML = paint(['.......kkkk.......','.....kknNnnkk.....','....knNNnnNNnk....','...knnNnnnNNnnk...','...kNnnnNNnnnNk...','..knNNnnNNnnNNnk..','..knNnnnnnnnnNnk..','..kNnnNNnnNNnnNk..','..knnnNNnnNNnnnk..','..knNnnnNnnnnNnk..','...kNNnnNNnnNNk...','...kkkkkkkkkkkk...','....kcwwccwwck....','....kcwkcckwck....','....kccccccccCk...','....kccckkcccCk...','....kccccccccCk...','...kcccccccccCk...','...kcccccccccCCk..','..kkCCCCCCCCCCkk..','..kkkk......kkkk..','..................']);
+
+/* ---------- Desktop wallpaper: threads that branch from the corner ---------- */
+(() => {
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const paths = [];
+    (function grow(x, y, angle, depth) {
+        if (depth > 7) return;
+        const len = 170 - depth * 14, nx = x + Math.cos(angle) * len, ny = y + Math.sin(angle) * len;
+        paths.push(`<path d="M${x} ${y}Q${x + Math.cos(angle + .5) * len / 2} ${y + Math.sin(angle + .5) * len / 2} ${nx} ${ny}" stroke-width="${Math.max(1, 5 - depth * .7)}"/>`);
+        grow(nx, ny, angle + .22 + rnd() * .35, depth + 1);
+        grow(nx, ny, angle - .22 - rnd() * .35, depth + 1);
+    })(1440, 920, Math.PI * 1.19, 0);
+    const s = $('#threads'); s.setAttribute('viewBox', '0 0 1440 900'); s.setAttribute('preserveAspectRatio', 'xMaxYMax slice');
+    s.innerHTML = `<g fill="none" stroke="#4d7d69" stroke-linecap="round">${paths.join('')}</g>`;
+})();
+$('#rule').innerHTML = Array.from({length: 57}, (_, i) => i % 8 ? `<rect x="${60 + i * 10.7}" y="${i % 4 ? 13 : 9}" width="1" height="${i % 4 ? 4 : 8}" fill="#6f6a5c"/>` : `<text x="${60 + i * 10.7}" y="15" font-size="11" text-anchor="middle" fill="#1b1a17">${i / 8 || ''}</text>`).join('') + '<path d="M56 21v-7l4-4 4 4v7z" fill="#cdc8ba" stroke="#1b1a17"/>';
+
+/* ---------- Windows, taskbar, dialogs ---------- */
+const VIEWS = {hub: ['Works', 'works'], core: ['Core Chat', 'core'], lichen: ['Lichen', 'lichen'], muscaria: ['Muscaria', 'muscaria'], spore: ['Spore', 'spore']};
+const openApps = new Set();
+$$('[data-vitals]').forEach(n => {
+    const [st, dop, cor] = n.dataset.vitals.split(',');
+    n.outerHTML = `<div title="Stamina: how much the model has left before it needs a rest">Stamina<span class="battery"><i style="width:${st}%"></i></span></div><div class="wide">Dopamine<span class="meter"><i style="width:${dop}%;background:#c79a1c"></i></span></div><div class="wide">Cortisol<span class="meter"><i style="width:${cor}%;background:#b3301f"></i></span></div>`;
+});
+function show(view, focus = true) {
+    if (!VIEWS[view]) view = 'hub';
+    document.body.dataset.view = view;
+    for (const id of Object.keys(VIEWS)) $('#' + id).hidden = id !== view;
+    if (view !== 'hub') openApps.add(view);
+    document.title = (view === 'hub' ? 'Mycelium Works 98' : VIEWS[view][0]) + ' (mockup)';
+    if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
+    const tasks = $('#tasks'); tasks.replaceChildren();
+    for (const id of ['hub', ...openApps]) {
+        const [name, pic] = VIEWS[id], b = document.createElement('button'); b.className = 'btn'; b.type = 'button';
+        b.setAttribute('aria-pressed', id === view); b.setAttribute('aria-label', name); b.append(icon(pic, 16), Object.assign(document.createElement('span'), {textContent: name}));
+        b.onclick = () => show(id); tasks.append(b);
+    }
+    if (view === 'muscaria') { codes(); $('#desk').scrollTop = $('#desk').scrollHeight; }
+    const box = {muscaria: '#inp', core: '#c-inp', lichen: '#l-inp', spore: '#s-inp'}[view];
+    if (box && focus) $(box).focus();
+}
+function message(title, html, pic = 'works', yes, act) {
+    $('#h-msg').textContent = title; $('#m-text').innerHTML = html; $('#m-icon').replaceChildren(icon(pic, 40));
+    $('#m-yes').hidden = !yes; $('#m-yes').textContent = yes || ''; $('#m-ok').textContent = yes ? 'Cancel' : 'OK';
+    $('#m-yes').onclick = () => { $('#d-msg').close(); act(); };
+    $('#d-msg').showModal();
+}
+function open_(what, from) {
+    startMenu(false);
+    if (what === 'muscaria') {
+        show('muscaria');
+        if (from?.dataset.fill) $('#inp').value = from.dataset.fill;
+        if (from && 'picture' in from.dataset) addPicture();
+    } else if (VIEWS[what]) { show(what); if (from?.dataset.do) APPS[what][from.dataset.do](); }
+    else { if (what === 'backup') { step = 0; wizard(); } $('#d-' + what).showModal(); }
+}
+document.addEventListener('click', e => {
+    const o = e.target.closest('[data-open]'); if (o) open_(o.dataset.open, o);
+    if (e.target.closest('[data-closeapp]')) { openApps.delete(document.body.dataset.view); show('hub'); }
+    if (e.target.closest('[data-close]')) e.target.closest('dialog').close();
+    if (!e.target.closest('#start, #startmenu')) startMenu(false);
+    if (!e.target.closest('.menu')) closeMenus();
+    if (!e.target.closest('#tip, .well')) $('#tip').hidden = true;
+});
+function startMenu(on) { $('#startmenu').hidden = !on; $('#start').setAttribute('aria-expanded', on); if (on) $('#startmenu button').focus(); }
+$('#start').onclick = () => startMenu($('#startmenu').hidden);
+$('#startmenu').onkeydown = e => walk(e, $$('#startmenu button'), () => { startMenu(false); $('#start').focus(); });
+function walk(e, items, esc) {
+    const at = items.indexOf(document.activeElement), to = {ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1}[e.key];
+    if (to !== undefined) { e.preventDefault(); items[(to + items.length) % items.length].focus(); }
+    if (e.key === 'Escape') { e.preventDefault(); esc(); }
+}
+const tick = () => { $('#clock').textContent = new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); }; tick(); setInterval(tick, 10000);
+
+$$('[role=tab]').forEach((t, i, all) => {
+    t.onclick = () => all.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; $('#' + x.getAttribute('aria-controls')).hidden = !on; });
+    t.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) { const n = all[(i + d + all.length) % all.length]; n.click(); n.focus(); } };
+});
+function modelRows() {
+    const rows = $('#same').checked ? ['Every program'] : ['Core Chat', 'Lichen', 'Muscaria', 'Spore'];
+    $('#models').innerHTML = rows.map((r, i) => `<label for="m${i}">${r}</label><select class="field" id="m${i}"><option>ministral-3:14b-16k</option><option>gemma4:12b</option><option>mistral-nemo:latest</option></select>`).join('');
+}
+$('#same').onchange = modelRows; modelRows();
+
+let step = 0, picked = [];
+const HELD = {Core: '2 chats', Lichen: '1 adventure, 8 past ones', Muscaria: '8 messages', Spore: '3 messages'};
+function wizard() {
+    const w = $('#wiz'), next = $('#w-next'); $('#w-back').disabled = step !== 1; next.disabled = false; next.textContent = ['Next', 'Back up and erase', 'Finish'][step];
+    if (step === 0) {
+        w.innerHTML = '<p><b>What should be erased?</b></p>' + Object.entries(HELD).map(([k, v]) => `<label class="check"><input type="checkbox" value="${k}"> ${k === 'Core' ? 'Core Chat' : k}: ${v}</label>`).join('') + '<p style="margin-top:12px">Your models, settings and project files are never touched.</p>';
+        next.disabled = true; w.onchange = () => { picked = $$('input:checked', w).map(x => x.value); next.disabled = !picked.length; };
+    } else if (step === 1) {
+        w.innerHTML = `<p><b>This will erase:</b></p><ul style="margin:0 0 12px;padding-left:20px">${picked.map(k => `<li>${k === 'Core' ? 'Core Chat' : k}: ${HELD[k]}</li>`).join('')}</ul><div class="warnbox">A backup is made and checked first. You can restore it from here.</div><label for="word">Type RESET to go ahead</label><br><input class="field" id="word" autocomplete="off" style="margin-top:5px;width:100%">`;
+        next.disabled = true; $('#word').oninput = e => { next.disabled = e.target.value !== 'RESET'; }; $('#word').focus();
+    } else w.innerHTML = '<p><b>All done.</b></p><p>Erased and backed up. In this mockup, nothing really happened.</p>';
+}
+$('#w-next').onclick = () => { if (step === 2) return $('#d-backup').close(); step++; wizard(); };
+$('#w-back').onclick = () => { step = 0; wizard(); };
+
+/* ---------- Menus ---------- */
+const heads = $$('.menu > button');
+function closeMenus() { heads.forEach(h => { h.setAttribute('aria-expanded', false); h.nextElementSibling.hidden = true; }); }
+function openMenu(h, focus) { closeMenus(); h.setAttribute('aria-expanded', true); h.nextElementSibling.hidden = false; if (focus) $('button', h.nextElementSibling).focus(); }
+heads.forEach((h, i) => {
+    h.onclick = () => h.getAttribute('aria-expanded') === 'true' ? closeMenus() : openMenu(h);
+    h.onmouseenter = () => { if (heads.some(x => x.getAttribute('aria-expanded') === 'true')) openMenu(h); };
+    h.parentElement.onkeydown = e => {
+        const d = {ArrowRight: 1, ArrowLeft: -1}[e.key], bar = $$('.menu > button', h.closest('.menubar')), n = d && bar[(bar.indexOf(h) + d + bar.length) % bar.length];
+        if (n) { const was = !h.nextElementSibling.hidden; n.focus(); if (was) openMenu(n, true); }
+        else if (h.nextElementSibling.hidden) { if (e.key === 'ArrowDown') { e.preventDefault(); openMenu(h, true); } }
+        else walk(e, $$('button', h.nextElementSibling), () => { closeMenus(); h.focus(); });
+    };
+});
+
+/* ---------- Muscaria ---------- */
+const PICTURE = '<svg width="260" height="150" viewBox="0 0 260 150" role="img" aria-label="A lit window in a dark house on a hill"><rect width="260" height="150" fill="#26355c"/><rect y="70" width="260" height="30" fill="#4c4a77"/><circle cx="208" cy="34" r="13" fill="#efe3c4"/><path d="M0 150V118Q80 82 150 104T260 96V150z" fill="#16201d"/><path d="M96 100V72l20-14 20 14v28z" fill="#0c1110"/><rect x="110" y="78" width="11" height="11" fill="#edc94c"/></svg>';
+const STYLE_TAG = {Riff: '[!r]', Tighten: '[!k]', Darker: '[!l]', Sensory: '[!s]'};
+const START = [
+    {ask: 'Give me a metaphor for time. Not a river.', reply: ['Time is the kitchen drawer nobody admits to owning. Everything ends up there: the spare key to a house you sold, a birthday candle burned down to the six, batteries that might be dead. You open it looking for scissors and lose an afternoon.', 'It has the hush of <button type="button" class="well" data-n="4">a cathedral</button>, if cathedrals rattled.']},
+    {ask: 'Write one line about this.', pic: true, reply: ['Somebody left the light on for a person who has already come home.']}];
+const REPLIES = {
+    none: ['The town had one traffic light, and it took its job personally.', 'Every night at two it held the empty road on red for a full minute, in case manners still mattered.'],
+    Riff: ['So the drawer has a drawer. Inside that one, last Tuesday, folded small. Below it a smaller drawer, humming, where next week is kept from spoiling.', 'My aunt opened that one once. She came back knowing everyone\'s coffee order and would not say why.'],
+    Tighten: ['Time is a junk drawer. You go in for scissors and come out older.'],
+    Darker: ['The drawer has started closing by itself. In the morning there is always one thing fewer inside, and always one more in your pockets.', 'Today it was a key. It is still warm.'],
+    Sensory: ['It sticks, then gives with a wooden cough. Pennies and pencil dust. Something at the back has gone soft and smells of oranges, and your fingers find it before you do.']};
+let style = null, pic = false, doc = structuredClone(START), cleared = null, checking = true, morrie = true, fact = 'ask', stamina = 90, busy = false;
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function render() {
+    const page = $('#page');
+    page.className = checking ? '' : 'nocheck';
+    page.innerHTML = doc.map((t, i) => `<div class="ask">${esc(t.ask)}${t.style ? ` <em>${t.style}</em>` : ''}${t.pic ? PICTURE : ''}</div><div class="reply">${t.reply.map(p => `<p>${p}</p>`).join('')}${i === doc.length - 1 && !busy ? `<div class="again">${Object.keys(STYLE_TAG).map(s => `<button type="button" data-again="${s}">${s === 'Riff' ? 'Riff on this' : s === 'Sensory' ? 'More sensory' : s}</button>`).join('')}</div>` : ''}</div>`).join('') || '<p style="opacity:.65">A blank page. Ask the Muse for something below.</p>';
+    codes();
+}
+function codes() {
+    const text = $('#inp').value.trim(), c = (n) => `<b>${n}</b>`;
+    const lines = [`${c('Voice')} The Muse  ${c('Stamina')} ${stamina}  ${c('Style')} ${style ? `${style} ${STYLE_TAG[style]}` : '<i>none</i>'}`,
+        `${c('Saved fact')} I don't eat pork. <i>${fact === 'skip' ? '(left out: you said this is fiction)' : fact === 'keep' ? '(sent)' : '(held back until food comes up)'}</i>`,
+        `${c('Avoid')} cathedral, glacier, tapestry <i>(images this model overuses)</i>`,
+        ...doc.slice(-3).map(t => `${c('You')} ${esc(t.ask)}${t.pic ? ` ${c('Past picture')} <i>(not sent again)</i>` : ''}\n${c('Muse')} ${t.reply.join(' ').replace(/<[^>]+>/g, '')}`),
+        `${c('You')} ${pic ? c('Picture') + ' ' : ''}${esc(text) || '<i>(nothing typed yet)</i>'}`];
+    $('#codes pre').innerHTML = lines.join('\n');
+}
+function setStyle(s) {
+    style = s;
+    $$('[data-style]').forEach(b => b.setAttribute(b.getAttribute('role') ? 'aria-checked' : 'aria-pressed', b.dataset.style === s));
+    codes();
+}
+function setPic(on) {
+    pic = on; const chip = $('#chip'); chip.hidden = !on;
+    chip.innerHTML = on ? 'Picture attached: house.png <button class="btn" type="button" style="min-height:26px;padding:2px 9px">Remove</button>' : '';
+    if (on) $('button', chip).onclick = () => setPic(false);
+    codes();
+}
+function addPicture() { setPic(true); $('#inp').placeholder = 'What should the Muse write about it?'; $('#inp').focus(); }
+function say(html, buttons) {
+    if (!morrie) return;
+    $('#bubble p').innerHTML = html;
+    $('#bubble div').replaceChildren(...buttons.map(([label, act]) => { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = label; b.onclick = () => { $('#morrie').hidden = true; act?.(); $('#inp').focus(); }; return b; }));
+    $('#morrie').hidden = false;
+}
+function setMorrie(on) { morrie = on; $('[data-act=morrie]').setAttribute('aria-checked', on); if (!on) $('#morrie').hidden = true; else say('Hello again. I only speak up when a saved fact might matter.', [['Good']]); }
+const FOOD = /\b(dinner|breakfast|lunch|supper|recipe|menu|cook|feast|picnic)\b/i;
+$('#inp').oninput = e => {
+    codes();
+    if (fact === 'ask' && FOOD.test(e.target.value) && $('#morrie').hidden) say("Food, is it? You told me you <b>don't eat pork</b>. Does that go for this piece too?",
+        [['Yes, keep it in mind', () => { fact = 'keep'; codes(); }], ["No, it's fiction", () => { fact = 'skip'; codes(); }], ['Hide Morrie', () => setMorrie(false)]]);
+};
+$('#inp').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#composer').requestSubmit(); } };
+$('#composer').onsubmit = e => { e.preventDefault(); const t = $('#inp').value.trim(); if (t || pic) send(t || 'What do you see?'); };
+function send(ask) {
+    if (busy) return;
+    busy = true; cleared = null; $('#morrie').hidden = true; $('#send').disabled = true; $('#msg').textContent = 'The Muse is writing...';
+    const used = style, withPic = pic, full = withPic ? START[1].reply : REPLIES[used || 'none'];
+    doc.push({ask, style: used, pic: withPic, reply: ['<span class="cursor"></span>']}); $('#inp').value = ''; setPic(false); setStyle(null); render();
+    const desk = $('#desk'); desk.scrollTop = desk.scrollHeight;
+    const words = full.join('\n').split(/(?<=\s)/); let n = 0;
+    const timer = setInterval(() => {
+        n += 2; const last = doc.at(-1), text = words.slice(0, n).join('').split('\n'), done = n >= words.length;
+        last.reply = done ? full : text.map((p, i) => i === text.length - 1 ? `${p}<span class="cursor"></span>` : p);
+        if (done) {
+            clearInterval(timer); busy = false; stamina = Math.max(5, stamina - 6); $('#s-stam').style.width = stamina + '%'; $('#n-stam').textContent = stamina;
+            $('#send').disabled = false; $('#msg').textContent = 'Ready';
+        }
+        render(); desk.scrollTop = desk.scrollHeight;
+    }, 90);
+}
+$('#page').onclick = e => {
+    const again = e.target.closest('[data-again]');
+    if (again) { setStyle(again.dataset.again); send({Riff: 'Riff on that.', Tighten: 'Tighten that.', Darker: 'Take that somewhere darker.', Sensory: 'More of the senses.'}[again.dataset.again]); }
+    const w = e.target.closest('.well');
+    if (w && checking) {
+        const tip = $('#tip'), a = w.getBoundingClientRect(), d = $('#desk').getBoundingClientRect(); tip.hidden = false;
+        tip.innerHTML = `<p>This model reaches for <b>${w.textContent.replace(/^an? /, '')}</b> a lot: ${w.dataset.n} times lately.</p><div><button class="btn" type="button">Avoid it next time</button><button class="btn" type="button">It's fine here</button></div>`;
+        tip.style.left = Math.max(6, Math.min(a.left - d.left, d.width - 292)) + 'px'; tip.style.top = a.bottom - d.top + $('#desk').scrollTop + 8 + 'px';
+        const [avoid, fine] = $$('button', tip); avoid.onclick = () => { tip.hidden = true; $('#msg').textContent = 'The Muse will steer clear of it.'; }; fine.onclick = () => { w.replaceWith(w.textContent); doc[0].reply[1] = doc[0].reply[1].replace(/<[^>]+>/g, ''); tip.hidden = true; };
+        tip.scrollIntoView({block: 'nearest'}); avoid.focus({preventScroll: true});
+    }
+};
+function toggleCodes() { const on = $('#codes').hidden; $('#codes').hidden = !on; $$('[data-act=codes]').forEach(b => { if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', on); if (b.hasAttribute('aria-checked')) b.setAttribute('aria-checked', on); }); codes(); }
+const ACTS = {
+    picture: addPicture, codes: toggleCodes, exit: () => show('hub'), panel: () => open_('panel'),
+    clear() { if (!doc.length || busy) return; cleared = doc; doc = []; render(); const m = $('#msg'); m.innerHTML = 'Chat cleared. <button class="btn" type="button" style="min-height:22px;padding:0 9px">Undo</button>'; $('button', m).onclick = ACTS.undo; },
+    undo() { if (cleared) { doc = cleared; cleared = null; render(); $('#msg').textContent = 'Chat brought back'; } else $('#msg').textContent = 'Nothing to undo'; },
+    new() { message('New session', "<p>This erases the chat, its pictures and its saved facts. It can't be undone.</p><p>To keep the facts, use Clear chat.</p>", 'muscaria', 'Erase and start over', () => { doc = []; cleared = null; stamina = 100; $('#s-stam').style.width = '100%'; $('#n-stam').textContent = 100; render(); $('#msg').textContent = 'New session'; }); },
+    async copy() { const t = doc.at(-1)?.reply.join('\n\n').replace(/<[^>]+>/g, ''); try { await navigator.clipboard.writeText(t); $('#msg').textContent = 'Copied'; } catch { $('#msg').textContent = 'Your browser blocked copying'; } },
+    cliche() { checking = !checking; $('[data-act=cliche]').setAttribute('aria-checked', checking); render(); },
+    wells: () => message("The Muse's habits", '<p>Images this model keeps falling back on. It is asked to avoid the top ones.</p><table class="mon"><thead><tr><th>Image</th><th>Seen</th></tr></thead><tbody><tr><td>cathedral</td><td>4</td></tr><tr><td>glacier</td><td>3</td></tr><tr><td>tapestry</td><td>2</td></tr></tbody></table>', 'muscaria'),
+    morrie: () => setMorrie(!morrie),
+    about: () => message('About Muscaria', '<p><b>Muscaria</b>, part of Mycelium Works 98.</p><p>The Muse runs on this computer. Nothing you write leaves it.</p>', 'muscaria')};
+$('#muscaria').addEventListener('click', e => {
+    const a = e.target.closest('[data-act]'), s = e.target.closest('[data-style]');
+    if (a) { closeMenus(); ACTS[a.dataset.act](); }
+    if (s) { closeMenus(); setStyle(style === s.dataset.style ? null : s.dataset.style); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'F8' && document.body.dataset.view === 'muscaria') { e.preventDefault(); toggleCodes(); } if (e.key === 'Escape') { $('#tip').hidden = true; startMenu(false); } });
+
+/* ---------- Pieces the other three share ---------- */
+const APPS = {};
+function note(id, text, undo) {
+    const m = $(`#${id}-msg`); m.textContent = text;
+    if (undo) { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = 'Undo'; b.style.cssText = 'min-height:22px;padding:0 9px'; b.onclick = undo; m.append(b); }
+}
+function wire(id, acts) {
+    APPS[id] = {exit: () => show('hub'), panel: () => open_('panel'), side: () => $('#' + id).classList.toggle('showside'), ...acts};
+    $('#' + id).addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) { closeMenus(); APPS[id][a.dataset.act](); } });
+}
+const now = () => new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+const press = (id, act, on) => $$(`#${id} [data-act=${act}]`).forEach(b => ['aria-pressed', 'aria-checked'].forEach(k => b.hasAttribute(k) && b.setAttribute(k, on)));
+
+/* ---------- Core Chat ---------- */
+const chats = [
+    {name: 'Weekend plans', log: [
+        {me: true, at: '6:12 PM', text: 'I have Saturday free and no plans. Ideas?'},
+        {at: '6:12 PM', text: 'Get out early while the town is quiet: a walk by the water, then a long breakfast somewhere with newspapers. Leave the afternoon empty on purpose.', cards: 1}]},
+    {name: 'Fixing the bike', log: [{me: true, at: 'Sunday', text: 'My chain keeps slipping under load.'}, {at: 'Sunday', text: 'Under load usually means wear. Check the chain first, since it is the cheap part, then the teeth it runs on.', cards: 0}]},
+    {name: 'Sourdough, attempt four', log: [{me: true, at: '14 Dec', text: 'It came out flat again.'}, {at: '14 Dec', text: 'Flat and dense, or flat and full of holes? Dense means it needed longer. Holes mean it had too long.', cards: 0}]}];
+let cards = [{text: "I don't eat pork.", all: true, pin: true}, {text: 'I like mornings better than nights.', all: true}, {text: 'My bike is a 1986 Trek.', all: false}];
+let cur = chats[0], checkin = null, wiped = null, chipText = '', turnNo = 0;
+function drawCore() {
+    $('#core-title').textContent = 'Core Chat - ' + (checkin ? 'Private check-in' : cur.name);
+    $('#core').classList.toggle('private', !!checkin);
+    $('#c-tree').replaceChildren(...chats.map(c => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-current', !checkin && c === cur); b.append(icon('core', 16), Object.assign(document.createElement('span'), {textContent: c.name})); b.onclick = () => { if (checkin) return note('core', 'End the check-in first'); cur = c; $('#core').classList.remove('showside'); drawCore(); }; li.append(b); return li; }));
+    const log = checkin ? checkin.log : cur.log;
+    $('#c-log').innerHTML = log.map(t => `<div class="turn${t.me ? ' me' : ''}"><h3>${t.me ? 'You' : 'Mycelium'}${checkin ? '' : `<time>${t.at}</time>`}</h3><p>${esc(t.text)}</p>${t.cards ? `<button type="button" class="link" data-act="cards">${t.cards} card${t.cards > 1 ? 's' : ''} from your Card File went with this</button>` : ''}</div>`).join('') || '<p style="opacity:.7">Nothing here yet. Say hello.</p>';
+    $('#c-log').scrollTop = 1e6;
+    const ban = $('#c-banner'); ban.hidden = !checkin;
+    if (checkin) {
+        const over = checkin.used >= checkin.max;
+        ban.innerHTML = `<span><b>Private check-in.</b> ${over ? 'That was the last reply.' : `Reply ${checkin.used} of ${checkin.max}.`} Nothing here is saved.</span><button class="btn" type="button">Keep it</button><button class="btn" type="button">End and forget</button>`;
+        const [keep, end] = $$('button', ban);
+        keep.onclick = () => { chats.unshift({name: 'Check-in, ' + now(), log: checkin.log}); cur = chats[0]; checkin = null; drawCore(); note('core', 'Check-in saved as a chat'); };
+        end.onclick = () => { checkin = null; drawCore(); note('core', 'Check-in ended. Nothing was saved.'); };
+    }
+    $('#c-inp').disabled = !!checkin && checkin.used >= checkin.max;
+}
+function drawCards() {
+    $('#c-stack').replaceChildren(...[...cards].sort((a, b) => !!b.pin - !!a.pin).map(c => {
+        const d = document.createElement('div'); d.className = 'card';
+        d.innerHTML = `<header><span>${c.all ? 'Every program' : 'This chat only'}</span><span>${c.pin ? 'Pinned' : ''}</span></header><p>${esc(c.text)}</p><div><button class="btn" type="button">${c.pin ? 'Unpin' : 'Pin'}</button><button class="btn" type="button">Forget</button></div>`;
+        const [pin, forget] = $$('button', d); pin.onclick = () => { c.pin = !c.pin; drawCards(); };
+        forget.onclick = () => message('Forget this card?', `<p>${esc(c.text)}</p>`, 'card', 'Forget', () => { cards = cards.filter(x => x !== c); drawCards(); note('core', 'Forgotten'); });
+        return d; }));
+    if (!cards.length) $('#c-stack').innerHTML = '<p style="color:#fff;margin:0">No cards yet.</p>';
+}
+function setChip(t) { chipText = t; const c = $('#c-chip'); c.hidden = !t; c.innerHTML = t ? `Attached from Lichen: ${esc(t)} <button class="btn" type="button" style="min-height:26px;padding:2px 9px">Remove</button>` : ''; if (t) $('button', c).onclick = () => setChip(''); }
+wire('core', {
+    new() { if (checkin) return note('core', 'End the check-in first'); cur = {name: 'New chat', log: []}; chats.unshift(cur); drawCore(); note('core', 'New chat'); $('#c-inp').focus(); },
+    clear() { if (checkin || !cur.log.length) return; const c = cur; wiped = [c, c.log]; c.log = []; drawCore(); note('core', 'Chat cleared. Your cards stay. ', APPS.core.undo); },
+    undo() { if (!wiped) return note('core', 'Nothing to undo'); wiped[0].log = wiped[1]; cur = wiped[0]; wiped = null; drawCore(); note('core', 'Chat brought back'); },
+    delete() { const c = cur; message('Delete chat', `<p>Delete <b>${esc(c.name)}</b>? This can't be undone.</p>`, 'warn', 'Delete', () => { chats.splice(chats.indexOf(c), 1); if (!chats.length) chats.push({name: 'New chat', log: []}); cur = chats[0]; drawCore(); note('core', 'Deleted'); }); },
+    async copy() { const t = [...cur.log].reverse().find(x => !x.me)?.text || ''; try { await navigator.clipboard.writeText(t); note('core', 'Copied'); } catch { note('core', 'Your browser blocked copying'); } },
+    cards() { const on = $('#cards').hidden; $('#cards').hidden = !on; press('core', 'cards', on); },
+    checkin() { if (checkin) return note('core', 'You are already in one'); $('#d-checkin').showModal(); },
+    distill() { cards.push({text: 'I have Saturday free.', all: false}); drawCards(); $('#cards').hidden = false; press('core', 'cards', true); note('core', '1 new card made from this chat'); },
+    attach() { setChip('Lower Platform'); $('#c-inp').focus(); },
+    about: () => message('About Core Chat', '<p><b>Core Chat</b>, part of Mycelium Works 98.</p><p>Chats are kept in a file on this computer.</p>', 'core')});
+$('#ci-go').onclick = () => { const max = Math.min(12, Math.max(2, +$('#ci-n').value || 6)); $('#d-checkin').close(); checkin = {max, used: 1, log: [{text: "I'm here. What's taking up the most room today?"}]}; $('#cards').hidden = true; press('core', 'cards', false); drawCore(); $('#c-inp').focus(); };
+$('#c-add').onsubmit = e => { e.preventDefault(); const t = $('#c-fact').value.trim(); if (t) { cards.unshift({text: t, all: false}); $('#c-fact').value = ''; drawCards(); note('core', 'Card added'); } };
+$('#c-inp').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#c-form').requestSubmit(); } };
+$('#c-form').onsubmit = e => {
+    e.preventDefault(); const t = $('#c-inp').value.trim(); if (!t) return;
+    if (/passw(or)?d\s*(is|:|=)|\bsk-\w{6,}|\bAKIA\w{8,}/i.test(t)) return message('That looks like a password', '<p>It was <b>not sent</b> and <b>not saved</b>.</p><p>Take it out of your message and send the rest.</p>', 'warn');
+    const log = checkin ? checkin.log : cur.log; wiped = null;
+    log.push({me: true, at: now(), text: t}); if (!checkin && cur.name === 'New chat') cur.name = t.slice(0, 28);
+    const pork = cards.some(c => /pork/i.test(c.text));
+    const say = checkin ? ['That sounds heavy to carry around all day. Which part of it is actually yours?', 'Then maybe that is the only part that needs you tonight.', 'What would make tomorrow morning ten percent easier?'][checkin.used % 3]
+        : chipText ? 'The stationmaster is the one I would watch. He answered a question you had not asked yet.'
+        : FOOD.test(t) ? 'Eggs baked in tomato and peppers, with good bread for the pan. It feeds two and forgives distraction.'
+        : ['Start with the part you would do even if nobody asked. The rest can wait its turn.', 'Two ways to go: the quick one you can finish tonight, or the proper one that takes the weekend. Which mood are you in?'][turnNo++ % 2];
+    log.push({at: now(), text: say, cards: checkin ? 0 : FOOD.test(t) && pork ? 1 : 0}); if (checkin) checkin.used++;
+    setChip(''); $('#c-inp').value = ''; drawCore(); note('core', 'Ready');
+};
+
+/* ---------- Lichen ---------- */
+const box = (x, y, w, h, c, k = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" ${k}/>`;
+const hot = (what, label, body) => `<g role="button" tabindex="0" data-do="${what}" aria-label="${label}"><title>${label}</title>${body}</g>`;
+const ITEM_ART = {
+    Lantern: box(6, 1, 4, 1, '#1b1a17') + box(5, 2, 1, 3, '#1b1a17') + box(10, 2, 1, 3, '#1b1a17') + box(4, 5, 8, 2, '#7a5230') + box(5, 7, 6, 6, '#edc94c') + box(7, 8, 2, 4, '#fffef9') + box(4, 13, 8, 2, '#7a5230'),
+    'Brass key': box(2, 5, 6, 6, '#c79a1c') + box(4, 7, 2, 2, '#b9b3a2') + box(8, 7, 6, 2, '#c79a1c') + box(11, 9, 1, 2, '#c79a1c') + box(13, 9, 1, 3, '#c79a1c'),
+    Timetable: box(3, 1, 10, 14, '#1b1a17') + box(4, 2, 8, 12, '#fffef9') + [4, 6, 8, 10, 12].map(y => box(5, y, 6, 1, '#857f70')).join(''),
+    Compass: box(4, 2, 8, 12, '#7a5230') + box(2, 4, 12, 8, '#7a5230') + box(4, 4, 8, 8, '#fffef9') + box(7, 4, 2, 4, '#cf3a26') + box(7, 8, 2, 4, '#1f3f78'),
+    Flask: box(6, 1, 4, 2, '#1b1a17') + box(5, 3, 6, 2, '#857f70') + box(3, 5, 10, 10, '#857f70') + box(5, 7, 2, 6, '#cdc8ba')};
+const ROOMS = {
+    hall: {name: 'Ticket Hall', at: [15, 62], exits: {east: 'platform', north: 'signal'}, text: 'Dust lies thick on the ticket counter, except for one clean handprint. A single lantern burns on its hook, though nobody has kept this station for years.'},
+    platform: {name: 'Lower Platform', at: [135, 62], exits: {west: 'hall'}, text: 'Fog fills the track bed to the brim. A stationmaster in a buttoned coat is watching for a train. Something brass shines at the platform edge.'},
+    signal: {name: 'Signal Room', at: [15, 10], exits: {south: 'hall'}, text: 'Twelve levers stand in a row. Eleven have rusted where they were left. The twelfth is warm. A timetable is pinned beneath the window.'}};
+let G;
+function newGame() {
+    G = {room: 'hall', bag: ['Compass', 'Flask'], items: {hall: ['Lantern'], platform: ['Brass key'], signal: ['Timetable']}, seen: new Set(['hall']), unlocked: false, journal: [], filter: 'All', log: [], talked: false, done: false};
+    enter();
+}
+const tell = (t, c = '') => G.log.push([t, c]);
+const jot = (kind, text) => { if (!G.journal.some(j => j[1] === text)) G.journal.unshift([kind, text]); };
+function enter() { const r = ROOMS[G.room]; tell(r.name, 'place'); tell(r.text); }
+function go(d) {
+    const to = ROOMS[G.room].exits[d]; if (!to) return tell('You can’t go that way.');
+    if (to === 'signal' && !G.unlocked) {
+        if (!G.bag.includes('Brass key')) { tell('The door marked SIGNALS is locked. The keyhole has a brass rim.'); return jot('Clue', 'The signal room lock has a brass rim.'); }
+        G.unlocked = true; tell('The brass key turns as if it had been oiled this morning.');
+    }
+    G.room = to; G.seen.add(to); enter();
+}
+function take(name) {
+    const here = G.items[G.room], it = here.find(i => !name || i.toLowerCase().includes(name.toLowerCase())); if (!it) return tell(name ? `You don’t see any ${name} here.` : 'There is nothing here to take.');
+    here.splice(here.indexOf(it), 1); G.bag.push(it);
+    tell({Lantern: 'You lift the lantern down. The hall gives up its corners to the dark.', 'Brass key': 'You pick up a brass key, cold and beaded with fog.', Timetable: 'You unpin the timetable. One train is listed. The time beside it is now.'}[it]);
+    if (it === 'Timetable') jot('Doc', 'LANTERN STATION. One service daily. Departs when asked for politely.');
+}
+function talk() {
+    if (G.room !== 'platform') return tell('There is nobody here to talk to.');
+    if (G.bag.includes('Timetable') && !G.done) { G.done = true; tell('You hold out the timetable. He reads it twice, folds it into his coat, and rings the bell. Far off, in the fog, something answers.'); G.bag.splice(G.bag.indexOf('Timetable'), 1); return jot('Pact', 'Kept: the stationmaster has his timetable.'); }
+    if (G.done) return tell('“Listen,” he says. The rails have started to hum.');
+    tell('“She’s late,” he says, “or I’m early. Bring me the timetable and I’ll know which.”'); jot('Pact', 'Bring the stationmaster his timetable.'); jot('Quote', '“She’s late, or I’m early.”');
+}
+function act(text) {
+    const t = text.trim().toLowerCase(); if (!t) return; tell('> ' + text.trim(), 'cmd');
+    const dir = {n: 'north', e: 'east', s: 'south', w: 'west'}, m = t.match(/^(?:go |walk |head )?(north|east|south|west|n|e|s|w)$/);
+    if (m) go(dir[m[1]] || m[1]);
+    else if (/^(look|l)\b/.test(t)) enter();
+    else if (/^(take|get|grab|pick up)\b/.test(t)) take(t.replace(/^(take|get|grab|pick up)\s*(the |a )?/, ''));
+    else if (/^(talk|ask|speak|give)\b/.test(t)) talk();
+    else if (/^(i|inventory|check my pockets)$/.test(t)) tell('You are carrying: ' + G.bag.join(', ') + '.');
+    else if (/lever|pull/.test(t) && G.room === 'signal') { tell('The warm lever moves an inch and stops. Down on the platform, a bell thinks about ringing.'); jot('Clue', 'The twelfth lever is waiting for something.'); }
+    else tell('In the real game, the story would answer that. This mockup only knows the buttons.');
+    drawLichen();
+}
+function sceneArt() {
+    const has = i => G.items[G.room].includes(i); let a = '';
+    if (G.room === 'hall') {
+        a = box(0, 0, 160, 42, '#33483f') + box(0, 34, 160, 8, '#22332c') + box(0, 42, 160, 14, '#5a4329') + [46, 51].map(y => box(0, y, 160, 1, '#463320')).join('');
+        for (const x of [22, 44]) a += box(x, 9, 14, 21, '#141d1a') + box(x + 2, 7, 10, 2, '#141d1a') + box(x + 1, 10, 5, 19, '#27406a') + box(x + 8, 10, 5, 19, '#27406a') + box(x + 9, 12, 2, 2, '#efe3c4');
+        a += box(68, 12, 18, 22, '#1a120a') + box(70, 14, 14, 20, '#5a3b1f') + box(81, 24, 1, 2, '#c79a1c') + box(69, 8, 16, 3, '#efe3c4') + [71, 74, 77, 80].map(x => box(x, 9, 2, 1, '#1b1a17')).join('');
+        a += box(28, 30, 34, 14, '#6e4a28') + box(26, 28, 38, 3, '#93683a') + box(40, 27, 5, 1, '#c9b27e');
+        a += box(120, 10, 24, 32, '#0f1716') + box(122, 8, 20, 2, '#0f1716') + box(122, 28, 20, 14, '#54626b') + box(122, 24, 20, 4, '#3d4a52');
+        a += box(104, 14, 1, 4, '#1b1a17') + box(101, 13, 4, 1, '#1b1a17');
+        if (has('Lantern')) a += [[92, 10, 25, 26], [96, 13, 17, 20]].map(g => box(...g, '#edc94c', 'opacity=".16"')).join('') + hot('take lantern', 'Take the lantern', box(101, 18, 7, 10, '#7a5230', 'class="hot"') + box(102, 20, 5, 6, '#edc94c') + box(104, 21, 1, 4, '#fffef9'));
+        else a += box(0, 0, 160, 56, '#000', 'opacity=".4"');
+    } else if (G.room === 'platform') {
+        a = box(0, 0, 160, 30, '#2b3650') + box(0, 14, 160, 8, '#3b4763') + box(0, 22, 160, 8, '#53607a') + box(0, 30, 160, 12, '#8793a3') + box(0, 34, 160, 4, '#9ba6b3');
+        for (const x of [20, 72, 124]) a += box(x, 4, 5, 38, '#1c2230') + box(x - 5, 4, 15, 3, '#1c2230');
+        a += box(0, 0, 160, 4, '#141926') + box(0, 42, 160, 14, '#5b5648') + box(0, 42, 160, 1, '#d9b94a') + [30, 60, 90, 120].map(x => box(x, 44, 1, 12, '#4a4639')).join('');
+        a += box(44, 8, 1, 6, '#0d111a') + box(42, 14, 5, 4, '#edc94c') + box(38, 12, 13, 12, '#edc94c', 'opacity=".18"');
+        a += hot('talk', 'Talk to the stationmaster', box(98, 18, 9, 3, '#0d111a', 'class="hot"') + box(96, 21, 13, 1, '#0d111a') + box(99, 22, 7, 6, '#d9b596') + box(100, 24, 1, 1, '#0d111a') + box(104, 24, 1, 1, '#0d111a') + box(96, 28, 13, 17, '#1f3358', 'class="hot"') + box(102, 30, 1, 1, '#edc94c') + box(102, 34, 1, 1, '#edc94c') + box(102, 38, 1, 1, '#edc94c') + box(97, 45, 5, 4, '#0d111a') + box(104, 45, 5, 4, '#0d111a'));
+        if (has('Brass key')) a += hot('take brass key', 'Take the brass key', box(58, 44, 14, 8, 'transparent') + box(60, 46, 4, 4, '#edc94c', 'class="hot"') + box(61, 47, 2, 2, '#5b5648') + box(64, 47, 6, 1, '#edc94c') + box(68, 48, 1, 1, '#edc94c'));
+        if (G.done) a += box(0, 32, 30, 8, '#fff6c9', 'opacity=".7"') + box(0, 34, 60, 4, '#fff6c9', 'opacity=".45"');
+    } else {
+        a = box(0, 0, 160, 40, '#3e3325') + box(0, 40, 160, 16, '#2b2219') + box(30, 5, 100, 17, '#120e0a') + box(32, 7, 96, 13, '#1b2747') + [38, 51, 60, 77, 92, 103, 117].map((x, i) => box(x, 8 + i * 5 % 9, 1, 1, '#fffef9')).join('') + box(79, 5, 2, 17, '#120e0a') + box(26, 40, 108, 6, '#5a4a35');
+        for (let i = 0; i < 12; i++) { const x = 32 + i * 8, warm = i === 11; a += (warm ? hot('pull the lever', 'Pull the warm lever', box(x - 1, 27, 5, 15, 'transparent') + box(x + 1, 30, 1, 11, '#cdc8ba') + box(x, 27, 3, 4, '#cf3a26', 'class="hot"')) : box(x + 1, 31, 1, 10, '#8a5a34') + box(x, 28, 3, 4, '#6d4526')); }
+        if (has('Timetable')) a += hot('take timetable', 'Take the timetable', box(75, 23, 10, 7, '#fffef9', 'class="hot"') + box(77, 25, 6, 1, '#857f70') + box(77, 27, 5, 1, '#857f70'));
+    }
+    return a;
+}
+function drawLichen() {
+    const r = ROOMS[G.room], sc = $('#scene'); sc.setAttribute('aria-label', r.name); sc.innerHTML = sceneArt();
+    $('#l-log').innerHTML = G.log.map(([t, c]) => `<p class="${c}">${esc(t)}</p>`).join(''); $('#l-log').scrollTop = 1e6;
+    $('#map').innerHTML = `<path d="M95 78h40M55 62V40" stroke="#77500f" stroke-width="3" stroke-dasharray="4 3"/>` + Object.entries(ROOMS).map(([id, m]) => {
+        const seen = G.seen.has(id), here = id === G.room, dir = Object.keys(r.exits).find(d => r.exits[d] === id);
+        return `<g ${dir ? `role="button" tabindex="0" data-do="go ${dir}" aria-label="Go ${dir}"` : ''}><rect x="${m.at[0]}" y="${m.at[1]}" width="80" height="30" fill="${here ? '#cf9a35' : seen ? '#fffef9' : '#e2d3a8'}" stroke="#1b1a17" ${seen ? '' : 'stroke-dasharray="3 3"'}/><text x="${m.at[0] + 40}" y="${m.at[1] + 19}" text-anchor="middle">${seen ? m.name : '?'}</text></g>`; }).join('');
+    $('#bag-title').textContent = `Pockets (${G.bag.length} of 10)`;
+    $('#bag').innerHTML = Array.from({length: 10}, (_, i) => G.bag[i] ? `<div class="slot" role="img" aria-label="${G.bag[i]}" title="${G.bag[i]}"><svg class="px" width="32" height="32" viewBox="0 0 16 16">${ITEM_ART[G.bag[i]]}</svg></div>` : '<div class="slot"></div>').join('');
+    $('#filters').innerHTML = ['All', 'Doc', 'Quote', 'Clue', 'Pact'].map(f => `<button class="btn" type="button" aria-pressed="${f === G.filter}" data-filter="${f}">${f === 'All' ? f : f + 's'}</button>`).join('');
+    const j = G.journal.filter(x => G.filter === 'All' || x[0] === G.filter); $('#journal').innerHTML = j.map(([k, t]) => `<article><b>${k}</b>${esc(t)}</article>`).join('') || '<article>Nothing written down yet.</article>';
+    $$('#compass [data-go]').forEach(b => { b.disabled = !r.exits[b.dataset.go]; });
+}
+wire('lichen', {
+    newgame: () => $('#d-newgame').showModal(), save: () => note('lichen', 'Adventure saved'), pause: () => note('lichen', 'Paused. Your place is kept.'),
+    look: () => act('look'), take: () => act('take ' + (G.items[G.room][0] || 'something').toLowerCase()), talk: () => act('talk'), bag: () => act('check my pockets'),
+    history: () => message('Play History', '<table class="mon"><thead><tr><th>Adventure</th><th>Turns</th></tr></thead><tbody><tr><td>The Lantern Station</td><td>14</td></tr><tr><td>The Last Table</td><td>31</td></tr></tbody></table>', 'lichen'),
+    send() { show('core'); setChip(ROOMS[G.room].name); note('core', 'Scene attached. Ask about it.'); },
+    how: () => message('How to Play', '<p>Click things in the picture, use the buttons, or type what you want to do.</p><p>The station has one locked door and one worried man.</p>', 'lichen'),
+    about: () => message('About Lichen', '<p><b>Lichen</b>, part of Mycelium Works 98.</p><p>Two adventures, one compass.</p>', 'lichen')});
+$('#g-start').onclick = () => { $('#d-newgame').close(); newGame(); drawLichen(); note('lichen', 'A new adventure begins'); $('#l-inp').focus(); };
+$('#lichen').addEventListener('click', e => {
+    const d = e.target.closest('[data-do]'), g = e.target.closest('[data-go]'), f = e.target.closest('[data-filter]');
+    if (d) act(d.dataset.do); if (g) act('go ' + g.dataset.go); if (f) { G.filter = f.dataset.filter; drawLichen(); }
+});
+$('#lichen').addEventListener('keydown', e => { const d = e.target.closest('g[data-do]'); if (d && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(d.dataset.do); } });
+$('#l-form').onsubmit = e => { e.preventDefault(); act($('#l-inp').value); $('#l-inp').value = ''; };
+
+/* ---------- Spore ---------- */
+const FIX = ['    return level + amount', '    return min(CAP, level + amount)'];
+const files = {
+    'refill.py': ['CAP = 100', '', '', 'def refill(level, amount):', '    """Top up stamina after a rest."""', FIX[0], '', '', 'def spend(level, cost):', '    return max(0, level - cost)'],
+    'test_refill.py': ['from refill import refill, spend', '', '', 'def test_refill_adds():', '    assert refill(40, 10) == 50', '', '', 'def test_refill_stops_at_cap():', '    assert refill(95, 10) == 100', '', '', 'def test_spend_never_goes_negative():', '    assert spend(5, 10) == 0'],
+    'README.md': ['# Stamina', '', 'Small helpers for spending and refilling stamina.']};
+let file = 'refill.py', staged = false, fixed = false, failing = false;
+const out = [];
+const print = (t, c = '') => out.push([t, c]);
+const paintCode = l => esc(l).replace(/("""[^]*?""")|\b(def|return|assert|from|import)\b/g, (m, str) => str ? `<span class="str">${m}</span>` : `<span class="kw">${m}</span>`);
+function drawSpore() {
+    $('#s-tree').replaceChildren(...Object.keys(files).map(f => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-current', f === file); b.append(icon('card', 16), Object.assign(document.createElement('span'), {textContent: f + (staged && f === 'refill.py' ? ' *' : '')})); b.onclick = () => { file = f; $('#spore').classList.remove('showside'); drawSpore(); }; li.append(b); return li; }));
+    $('#s-file').textContent = file + (staged && file === 'refill.py' ? ' (suggested change, not applied)' : '');
+    $('#code').innerHTML = files[file].map((l, i) => staged && l === FIX[0] ? `<div class="del" data-n="-"><span>${paintCode(l)}</span></div><div class="add" data-n="+"><span>${paintCode(FIX[1])}</span></div>` : `<div class="${failing && l.includes('refill(95') ? 'bad' : ''}" data-n="${i + 1}"><span>${file.endsWith('.py') ? paintCode(l) : esc(l)} </span></div>`).join('');
+    $('#waiting').innerHTML = staged ? '<p><b>refill.py</b>: 1 line. Your file has not changed yet.</p><div><button class="btn default" type="button" data-act="confirm">Review</button><button class="btn" type="button" data-act="discard">Throw away</button></div>' : `<p style="margin:0">None. ${fixed ? 'You applied 1 change to refill.py.' : 'Your files are as you left them.'}</p>`;
+    $$('#spore [data-need]').forEach(b => { b.disabled = !staged; });
+    $('#s-log').innerHTML = out.map(([t, c]) => `<p class="${c}">${esc(t)}</p>`).join(''); $('#s-log').scrollTop = 1e6;
+}
+function runTests() {
+    print('> Run tests', 'cmd'); failing = !fixed;
+    if (fixed) print('3 passed', 'ok'); else { print('1 failed, 2 passed', 'no'); print('test_refill_stops_at_cap: expected 100, got 105'); print('Suggest a fix can take it from here.'); file = 'test_refill.py'; }
+}
+wire('spore', {
+    test() { runTests(); drawSpore(); note('spore', fixed ? 'All tests pass' : '1 test fails'); },
+    find() { $('#s-inp').value = '/grep '; $('#s-inp').focus(); note('spore', 'Type what to find, then press Enter'); },
+    diff() { print('> Show unsaved git changes', 'cmd'); if (fixed) { print('refill.py'); print('-' + FIX[0], 'no'); print('+' + FIX[1], 'ok'); } else print('No changes.'); drawSpore(); },
+    patch() { print('> Suggest a fix', 'cmd'); if (fixed) print('Nothing to fix: the tests pass.'); else { staged = true; file = 'refill.py'; print('refill() never checks CAP, so 95 + 10 gives 105. One line fixes it.'); print('Waiting for you. Nothing has been written.'); note('spore', '1 change waiting'); } drawSpore(); },
+    confirm() { if (!staged) return note('spore', 'No change is waiting'); message('Apply this change?', `<p><b>refill.py</b>, 1 line:</p><p style="font:14px/1.6 var(--mono)"><span style="background:#f7d5cf">- ${FIX[0].trim()}</span><br><span style="background:#d6efcf">+ ${FIX[1].trim()}</span></p><p>The tests run right after. If they fail, your file is put back.</p>`, 'spore', 'Apply', () => { files['refill.py'][5] = FIX[1]; staged = false; fixed = true; print('> Apply', 'cmd'); print('refill.py saved', 'ok'); runTests(); drawSpore(); note('spore', 'Applied. All tests pass.'); }); },
+    discard() { if (!staged) return note('spore', 'No change is waiting'); staged = false; print('> Throw away', 'cmd'); print('Suggestion dropped. Your files were never touched.'); drawSpore(); note('spore', 'Thrown away'); },
+    clear() { out.length = 0; drawSpore(); note('spore', 'Output cleared'); },
+    new() { message('New session', "<p>This erases the chat and Spore's saved facts. It can't be undone.</p><p>Your project files aren't touched.</p>", 'warn', 'Erase and start over', () => { out.length = 0; staged = false; drawSpore(); note('spore', 'New session'); }); },
+    about: () => message('About Spore', '<p><b>Spore</b>, part of Mycelium Works 98.</p><p>It can only see one folder, and it asks before it writes.</p>', 'spore')});
+$('#s-form').onsubmit = e => {
+    e.preventDefault(); const t = $('#s-inp').value.trim(); if (!t) return; $('#s-inp').value = '';
+    const cmd = {'/test': 'test', '/confirm': 'confirm', '/discard': 'discard', '/git diff': 'diff'}[t] || (t.startsWith('/patch') && 'patch');
+    if (cmd) return APPS.spore[cmd]();
+    if (/rm -rf|push (--force|-f)|drop table|terraform destroy|deploy to prod/i.test(t)) return message('This one bites', `<p>You asked about:</p><p style="font:14px var(--mono)">${esc(t)}</p><p>It can destroy work that can't be brought back. Spore won't run it, and won't help with it until you say so.</p>`, 'warn', 'I mean it', () => { print('> ' + t, 'cmd'); print('Understood. First, make sure a copy exists somewhere this command cannot reach.'); drawSpore(); });
+    print('> ' + t, 'cmd'); const g = t.match(/^\/grep\s+(.+)/), r = t.match(/^\/read\s+(\S+)/);
+    if (g) { let n = 0; for (const [f, ls] of Object.entries(files)) ls.forEach((l, i) => { if (l.toLowerCase().includes(g[1].toLowerCase())) { n++; print(`${f}:${i + 1}  ${l.trim()}`); } }); if (!n) print('Not found.'); }
+    else if (r) { if (files[r[1]]) { file = r[1]; print('Opened ' + r[1]); } else print('No such file in this folder.', 'no'); }
+    else if (t === '/ls') Object.keys(files).forEach(f => print(f));
+    else print('refill() adds stamina and spend() takes it away. spend() stops at zero, ' + (fixed ? 'and refill() stops at 100.' : 'but refill() has no ceiling.'));
+    drawSpore();
+};
+print('Folder: stamina/ (3 files)'); print('Spore can read these files. It can only change them when you click Apply.');
+
+window.onhashchange = () => show(location.hash.slice(1));
+render(); drawCore(); drawCards(); newGame(); drawLichen(); drawSpore(); show(location.hash.slice(1), false);
+</script>
+</body>
+</html>
