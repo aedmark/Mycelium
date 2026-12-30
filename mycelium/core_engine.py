@@ -175,11 +175,12 @@ class MyceliumEngine:
                 temperature=0.0, base_temperature=0.0, response_schema=schema,
                 # A model that starts repeating itself must not hold up the reply.
                 max_tokens=40 * len(limits) + 40,
+                want_logprobs=True,
                 ledger=self.ledger, traces=self.generation_traces,
             )
         except Exception:  # noqa: BLE001 - the reply matters more than the note
             return [None] * len(limits)
-        return read_verdicts(result.text, names)
+        return read_verdicts(result.text, names, result.logprobs)
 
     def _sprinkle(self, scopes: list[str], message: str, session: ChatSession) -> tuple[str, SprinkleState]:
         """The note for this message, and the state to keep if the turn succeeds.

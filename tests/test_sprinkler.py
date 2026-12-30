@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import json
+import math
 
 import pytest
 
 from mycelium.core_engine import ChatSession, MyceliumEngine
+from mycelium.generation import TokenLogprob
 from mycelium.memory_zones import TAGS_KEY, MemoryZoneStore
 from mycelium.sprinkler import (
-    FEW_LIMITS, MAX_JUDGED, MAX_LIMITS, MAX_TASTES, TASTE_REST_TURNS, FactTags, SprinkleState, format_note, is_general,
+    MAX_JUDGED, MAX_LIMITS, MAX_TASTES, TASTE_REST_TURNS, FactTags, SprinkleState, format_note, is_general,
     judge_schema, parse_cues, pick, read_verdicts, tag_fact, topics_in, wants_ideas,
 )
 
@@ -24,7 +26,7 @@ class FakeLLM:
 
     model = "fake"
 
-    def __init__(self, table=None, broken=False, risky=()):
+    def __init__(self, table=None, broken=False, risky=("pork",)):
         self.table, self.broken, self.prompts, self.filed = table or {}, broken, [], []
         self.risky, self.judged = risky, []
 
@@ -93,19 +95,21 @@ def many_limits(count, topics=("food",)):
     return [(f"l{i}", f"I can't have thing {i}.", FactTags("limit", topics)) for i in range(count)]
 
 
-def test_a_few_limits_all_go_in_without_asking_the_model():
-    def never(_):
-        raise AssertionError("nothing to pick")
-
+def test_a_single_limit_is_asked_about_too():
+    """All of them used to go in for people with few, and turned up in sympathy cards."""
     state = SprinkleState()
-    few = many_limits(FEW_LIMITS)
-    assert pick([*few, SPICY], "Suggest a good book", state, 0, never) == [row[0] for row in few]
-    assert state.how == "all"
-    assert pick(few, "How are books printed?", state, 1, never) == []
+    assert pick([PORK], "Suggest a good book", state, 0, lambda texts: [False]) == []
+    assert state.how == "model"
+    assert pick([PORK], "What can I bring to a party?", state, 0, lambda texts: [True]) == ["p"]
+
+    def never(_):
+        raise AssertionError("nothing to ask about")
+
+    assert pick([SPICY, TOMAS], "Suggest a dinner", state, 1, never) == ["s"]
 
 
-def test_the_model_picks_when_there_are_many_and_someone_wants_ideas():
-    many, asked = many_limits(FEW_LIMITS + 2), []
+def test_the_model_picks_when_someone_wants_ideas():
+    many, asked = many_limits(6), []
 
     def judge(texts):
         asked.append(texts)
@@ -148,12 +152,32 @@ def test_each_limit_keeps_its_own_answer():
         assert read_verdicts(bad, names) == [None] * 3
 
 
+def tokens(*rows):
+    """Tokens as Ollama reports them: text, and how likely "true" was where the token is an answer."""
+    out = []
+    for text, chance in rows:
+        top = () if chance is None else ((" true", math.log(chance)), (" false", math.log(1 - chance)))
+        out.append(TokenLogprob(text, 0.0, top))
+    return out
+
+
+def test_only_a_sure_yes_counts():
+    names, _ = judge_schema(["Nuts", 'I can\'t stand "true" crime', "Wool"])
+    raw = json.dumps(dict.fromkeys(names, True))
+    said = [('{"N', None), ('uts"', None), (":", None), (" true", 0.99), (', "I can\'t stand \\"', None), ("true", 0.5),
+            ('\\" crime":', None), (" true", 0.6), (', "Wool":', None), (" false", 0.01), ("}", None)]
+    assert read_verdicts(raw, names, tokens(*said)) == [True, False, False]
+    assert read_verdicts(raw, names, tokens(*said[:6])) == [True] * 3  # answers that cannot be matched up: the plain yes stands
+    assert read_verdicts(raw, names, None) == [True] * 3
+    assert read_verdicts("cut off", names, tokens(*said)) == [None] * 3
+
+
 def test_limits_come_first_and_details_never():
     assert pick([TOMAS, SPICY, PORK], "Suggest a dinner", SprinkleState(), 0) == ["p", "s"]
 
 
 def test_nothing_is_placed_off_topic_or_for_a_general_question():
-    many = many_limits(FEW_LIMITS + 1)
+    many = many_limits(5)
     assert pick([*many, SPICY], "Suggest a good book", SprinkleState(), 0) == []
     assert pick([PORK, SPICY], "How is dinner served in Japan?", SprinkleState(), 0) == []
 
@@ -218,9 +242,10 @@ def test_cues_are_cleaned():
 
 
 def test_the_note_only_gives_an_order_for_a_limit():
-    assert "Suggest only what works" in format_note([("limit", "I don't eat pork")])
+    assert "choose something else" in format_note([("limit", "I don't eat pork")])
+    assert "matters here" not in format_note([("limit", "I don't eat pork")])
     assert "I don't eat pork." in format_note([("limit", "I don't eat pork")])
-    assert "Suggest only" not in format_note([("taste", "I like jazz.")])
+    assert "something else" not in format_note([("taste", "I like jazz.")])
     assert format_note([]) == ""
 
 
@@ -258,14 +283,14 @@ def test_a_full_shelf_asks_the_model_once_and_survives_its_failure(tmp_path):
         (tmp_path / name).mkdir()
         llm = FakeLLM(table, risky=("thing 2",))
         eng, session = engine(tmp_path / name, llm), ChatSession(session_scope=SCOPE)
-        for i in range(FEW_LIMITS + 1):
+        for i in range(5):
             eng.process_input(f"/remember I can't have thing {i}.", session)
         llm.broken = broken
         eng.process_input("The bus was late.", session)
         assert not llm.judged
         eng.process_input("Suggest a dinner", session)
         note = llm.prompts[-1].rpartition("USER: Suggest a dinner")[2]
-        assert [i for i in range(FEW_LIMITS + 1) if f"thing {i}." in note] == (list(range(FEW_LIMITS + 1)) if broken else [2])
+        assert [i for i in range(5) if f"thing {i}." in note] == (list(range(5)) if broken else [2])
         assert len(llm.judged) == 1
         assert any(f"by={'words' if broken else 'model'}" in (r["detail"] or "") for r in eng.ledger.recent(50)
                    if r["subsystem"] == "sprinkler")

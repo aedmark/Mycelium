@@ -168,15 +168,18 @@ def call_model(
     max_tokens: int | None = None,
     seed: int | None = None,
     images: Any = None,
+    want_logprobs: bool | None = None,
 ) -> GenerationResult:
     """Call ``llm`` and leave a ``generation`` receipt.
 
     Clients with ``generate_detailed`` report what they sent. Older clients and test doubles that only
     have ``generate`` still work; their result says ``backend="unknown"`` and lists ``detail`` as
     skipped, so a receipt never claims a ``sent`` value nobody observed.
+    ``want_logprobs`` overrides the setting, for a caller that needs to know how sure the model was.
     Exceptions from the client propagate unchanged, so callers keep their existing outage handling.
     """
-    want_logprobs = logprobs_enabled()
+    if want_logprobs is None:
+        want_logprobs = logprobs_enabled()
     # Look on the class, not the instance: a bare ``Mock()`` answers every attribute name.
     result: Any = None
     if callable(getattr(type(llm), "generate_detailed", None)):

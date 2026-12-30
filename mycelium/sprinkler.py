@@ -5,9 +5,9 @@ model sorts it once: is it a limit, a taste or a plain detail, and which everyda
 message touches one of those topics, the fact is dropped right after the message, where the model reads last.
 
 - It waits to be asked. "It rained all afternoon" is not a request for plans, so no fact is brought up.
-- When someone asks for ideas and has only a few limits, all of them go in. Nothing is picked, so nothing is missed.
-- With more, the model says yes or no to each limit first, which takes about two seconds. Word lists never learned that a
-  party has food; the model knows.
+- When someone asks for ideas, the model says yes or no to each limit first, which takes about a quarter of a second each.
+  Word lists never learned that a party has food; the model knows.
+- Only a yes the model is sure of counts. Small models like to agree, and a reluctant yes put allergies in birthday cards.
 - Everything else is matched by built-in words at no cost: tastes, plain questions, and any limit the model gave no answer for.
 - A detail ("my brother is called Tomas") is never sprinkled. Someone who wants it asks for it, and the list has it.
 - A taste rests for a few turns once used, so it does not become a tic. A limit never rests: repeating an allergy
@@ -18,6 +18,7 @@ message touches one of those topics, the fact is dropped right after the message
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Sequence
@@ -26,7 +27,7 @@ from .composer import clean_text
 
 SPRINKLE_ENV = "MYCELIUM_SPRINKLE"
 MAX_LIMITS = 10  # a ceiling for the prompt, not a ration: leaving out the limit that matters is worse than a long note
-FEW_LIMITS = 4  # up to this many all go in, with nothing to pick and no wait
+SURE = 0.95  # how likely "true" must have been for a yes to count
 MAX_JUDGED = 16  # each limit asked about adds roughly a quarter of a second; older ones past this go by the word lists
 MAX_TASTES = 2
 TASTE_REST_TURNS = 3
@@ -143,7 +144,7 @@ class SprinkleState:
 
     topics: frozenset[str] = frozenset()
     rested_until: dict[str, int] = field(default_factory=dict)
-    how: str = "words"  # how the last limits were chosen, for the receipt: words, all or model
+    how: str = "words"  # how the last limits were chosen, for the receipt: words or model
 
 
 def tag_prompt(fact: str) -> str:
@@ -235,15 +236,48 @@ def judge_prompt(message: str, limits: Sequence[str], before: str = "") -> str:
     )
 
 
-def read_verdicts(raw: str | None, names: Sequence[str]) -> list[bool | None]:
-    """The answer for each limit, or None where there is none to trust."""
+def _certainty(tokens: Sequence[Any], count: int) -> list[float] | None:
+    """How likely "true" was at each answer, in order, or None when the answers cannot be told apart.
+
+    Only words outside quotes are answers: "I can't stand true crime" is a limit's own name.
+    """
+    found: list[float] = []
+    quoted = escaped = False
+    for token in tokens:
+        word = token.token.strip(" \t\r\n:,{}")
+        if not quoted and word in ("true", "false"):
+            chance = {"true": 0.0, "false": 0.0}
+            for text, value in token.top or ((token.token, token.logprob),):
+                other = text.strip(" \t\r\n:,{}")
+                if other in chance:
+                    chance[other] += math.exp(value)
+            total = sum(chance.values())
+            found.append(chance["true"] / total if total else float(word == "true"))
+        for char in token.token:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = quoted
+            elif char == '"':
+                quoted = not quoted
+    return found if len(found) == count else None
+
+
+def read_verdicts(raw: str | None, names: Sequence[str], tokens: Sequence[Any] | None = None) -> list[bool | None]:
+    """The answer for each limit, or None where there is none to trust.
+
+    With ``tokens`` a yes counts only when the model was sure. A server that does not report them leaves the plain yes.
+    """
     try:
         said = json.loads(raw or "")
     except ValueError:
         said = None
     if not isinstance(said, Mapping):
         return [None] * len(names)
-    return [said[name] if isinstance(said.get(name), bool) else None for name in names]
+    answers = [said[name] if isinstance(said.get(name), bool) else None for name in names]
+    if tokens and None not in answers and (sure := _certainty(tokens, len(names))) is not None:
+        return [chance >= SURE for chance in sure]
+    return answers
 
 
 def _cued(cues: Sequence[str], message: str) -> bool:
@@ -261,7 +295,7 @@ def pick(
     """Choose the ids of the facts for this message, limits first. ``facts`` runs newest first.
 
     ``judge`` gets the texts of the limits to ask about and says yes, no or None (no answer) for each. It is called only
-    when someone wants ideas and has more than a few limits, so ordinary chat never waits for it. Without an answer the
+    when someone wants ideas and has limits, so ordinary chat never waits for it. Without an answer the
     word lists decide, and when no topic matches either, the limit goes in: silence is the costlier mistake.
     """
     topics = topics_in(message)
@@ -274,9 +308,7 @@ def pick(
     state.how = "words"
     if asked and ideas:
         known = [(fact_id, text) for fact_id, text, tags in facts if tags is not None and tags.kind == "limit"]
-        if len(known) <= FEW_LIMITS:
-            verdicts, state.how = {fact_id: True for fact_id, _ in known}, "all"
-        elif judge is not None:
+        if known and judge is not None:
             known = known[:MAX_JUDGED]
             verdicts = dict(zip((fact_id for fact_id, _ in known), judge([text for _, text in known])))
             if any(said is not None for said in verdicts.values()):
@@ -308,6 +340,8 @@ def format_note(facts: Sequence[tuple[str, str]]) -> str:
     if not facts:
         return ""
     said = " ".join(text if text.endswith((".", "!", "?")) else f"{text}." for _, text in facts)
-    rule = ("Suggest only what works with that." if any(kind == "limit" for kind, _ in facts)
-            else "Let that shape the answer where it fits.")
-    return f"(They told you earlier, and it matters here: {said} {rule})"
+    if any(kind == "limit" for kind, _ in facts):
+        # "It matters here" was believed even when it did not, so the note leaves the model a way to stay silent.
+        return (f"(They told you earlier: {said} If something you suggest could clash with that, choose something else. "
+                "If it has nothing to do with the question, don't bring it up.)")
+    return f"(They told you earlier, and it matters here: {said} Let that shape the answer where it fits.)"
