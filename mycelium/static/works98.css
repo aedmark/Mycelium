@@ -6,8 +6,12 @@
     --ui: Tahoma, "DejaVu Sans Condensed", Verdana, "Liberation Sans", sans-serif;
     --prose: "Palatino Linotype", Palatino, "Book Antiqua", "P052", "Liberation Serif", Georgia, serif;
     --mono: "Courier New", "Liberation Mono", "DejaVu Sans Mono", monospace;
-    --out: inset -1px -1px 0 var(--ink), inset 1px 1px 0 var(--lite), inset -2px -2px 0 var(--mid);
-    --in: inset 1px 1px 0 var(--dark), inset -1px -1px 0 var(--lite), inset 2px 2px 0 var(--ink);
+    --glow: #e4dfd2; --shade: #88826f;
+    /* Two lines on every side, as the real thing had. A button is brightest at its very edge, a window one line in. */
+    --out: inset -1px -1px 0 var(--ink), inset 1px 1px 0 var(--lite), inset -2px -2px 0 var(--shade), inset 2px 2px 0 var(--glow);
+    --frame: inset -1px -1px 0 var(--ink), inset 1px 1px 0 var(--glow), inset -2px -2px 0 var(--shade), inset 2px 2px 0 var(--lite);
+    --in: inset 1px 1px 0 var(--shade), inset -1px -1px 0 var(--lite), inset 2px 2px 0 var(--ink), inset -2px -2px 0 var(--glow);
+    --press: inset 1px 1px 0 var(--ink), inset -1px -1px 0 var(--lite), inset 2px 2px 0 var(--shade), inset -2px -2px 0 var(--glow);
     --well: inset 1px 1px 0 var(--dark), inset -1px -1px 0 var(--lite);
 }
 [data-view="core"] { --app1: #1b3f77; --app2: #5b93cf; }
@@ -39,11 +43,19 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .check input { width: 17px; height: 17px; accent-color: var(--app1); margin: 0; flex: none; }
 
 /* ---------- Windows ---------- */
-.window { background: var(--face); box-shadow: var(--out); padding: 3px; display: flex; flex-direction: column; min-width: 0; }
-.title { display: flex; align-items: center; gap: 7px; padding: 4px 5px; min-height: 28px; color: #fff; font-weight: bold; background: linear-gradient(90deg, var(--app1), var(--app2)); }
+.window { background: var(--face); box-shadow: var(--frame); padding: 4px; display: flex; flex-direction: column; min-width: 0; }
+.title { display: flex; align-items: center; gap: 5px; padding: 0 3px; height: 24px; color: #fff; font-weight: bold; background: linear-gradient(90deg, var(--app1), var(--app2)); }
 .title span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.title button { width: 24px; height: 22px; padding: 0; background: var(--face); border: 0; box-shadow: var(--out); color: var(--ink); font-weight: bold; line-height: 1; cursor: pointer; }
-.title button:active { box-shadow: var(--in); }
+/* Sizes are the 16 by 14 buttons of 1998, grown as much as our type has. Minimize and maximize touch; close stands apart. */
+.controls { display: flex; flex: none; }
+.controls button { position: relative; width: 20px; height: 18px; padding: 0; background: var(--face); border: 0; box-shadow: var(--out); cursor: default; }
+.controls .close { margin-left: 2px; }
+.controls button:active { box-shadow: var(--press); }
+.glyph { position: absolute; }
+.glyph.minimize { left: 4px; top: 12px; }
+.glyph.maximize, .glyph.restore { left: 4px; top: 3px; }
+.glyph.close { left: 5px; top: 4px; margin: 0; }
+.controls button:active .glyph { transform: translate(1px, 1px); }
 .pane { background: var(--paper); box-shadow: var(--in); padding: 3px; overflow: auto; min-width: 0; }
 .tabs { display: flex; margin: 10px 8px 0; position: relative; z-index: 1; }
 .tabs button { background: var(--face); border: 0; border-radius: 3px 3px 0 0; box-shadow: inset 1px 1px 0 var(--lite), inset -1px 0 0 var(--ink), inset -2px 0 0 var(--mid); padding: 6px 13px; margin-right: 1px; cursor: pointer; }
@@ -54,11 +66,10 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .win { position: absolute; left: 0; top: 0; }
 .win > .title { flex: none; background: linear-gradient(90deg, var(--dark), var(--mid)); user-select: none; -webkit-user-select: none; touch-action: none; cursor: default; }
 .win[data-active] > .title { background: linear-gradient(90deg, var(--app1), var(--app2)); }
-.win > .title button { flex: none; }
-.win > .title .sys { background: none; box-shadow: none; display: grid; place-items: center; width: 22px; }
+.win > .title .sys { background: none; border: 0; padding: 0; display: grid; place-items: center; flex: none; width: 18px; height: 18px; cursor: default; }
 .win > .title .sys:focus-visible, .win > .title .sys[aria-expanded="true"] { outline: 1px dotted #fff; }
 .win > .title + * { min-height: 0; }
-.win > .sheet { left: 3px; top: 32px; min-width: 190px; }
+.win > .sheet { left: 4px; top: 28px; min-width: 190px; }
 .win > iframe { flex: 1; width: 100%; border: 0; background: var(--paper); }
 .win.full { inset: 0; max-height: none; }
 .win.away { visibility: hidden; }
@@ -80,7 +91,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .menu { position: relative; }
 .menu > button { background: none; border: 0; padding: 5px 9px; cursor: pointer; }
 .menu > button:hover, .menu > button[aria-expanded="true"] { box-shadow: inset 1px 1px 0 var(--lite), inset -1px -1px 0 var(--dark); }
-.sheet { position: absolute; z-index: 30; left: 0; top: 100%; min-width: 236px; max-width: calc(100vw - 16px); margin: 0; padding: 3px; list-style: none; background: var(--face); box-shadow: var(--out), 3px 3px 0 rgba(0,0,0,.35); }
+.sheet { position: absolute; z-index: 30; left: 0; top: 100%; min-width: 236px; max-width: calc(100vw - 16px); margin: 0; padding: 3px; list-style: none; background: var(--face); box-shadow: var(--frame), 3px 3px 0 rgba(0,0,0,.35); }
 .sheet button { display: flex; width: 100%; gap: 24px; justify-content: space-between; background: none; border: 0; padding: 6px 12px 6px 26px; text-align: left; cursor: pointer; position: relative; }
 .sheet button:not(:disabled):hover, .sheet button:focus { background: var(--app1); color: #fff; outline: 0; }
 .sheet button:disabled { color: var(--dark); cursor: default; }
@@ -106,7 +117,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--mid); box-shadow: inset -1px -1px 0 rgba(0,0,0,.4), inset 1px 1px 0 rgba(255,255,255,.6); }
 .lamp.on { background: #39a845; }
 .lamp.off { background: #cf3a26; }
-#startmenu { position: absolute; left: 4px; bottom: 100%; display: flex; max-height: calc(100dvh - 48px); overflow: auto; background: var(--face); box-shadow: var(--out), 3px 0 0 rgba(0,0,0,.25); padding: 3px; }
+#startmenu { position: absolute; left: 4px; bottom: 100%; display: flex; max-height: calc(100dvh - 48px); overflow: auto; background: var(--face); box-shadow: var(--frame), 3px 0 0 rgba(0,0,0,.25); padding: 3px; }
 #startmenu .spine { writing-mode: vertical-rl; transform: rotate(180deg); background: linear-gradient(0deg, var(--hub2), var(--hub1)); color: #fff; padding: 10px 5px; font-size: 17px; letter-spacing: .5px; }
 #startmenu .spine b { color: #e7d58b; }
 #startmenu .items { min-width: 214px; }
@@ -114,7 +125,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 #startmenu .items > :is(a, button):hover, #startmenu .items > :is(a, button):focus { background: var(--hub1); color: #fff; outline: 0; }
 
 /* ---------- Dialogs ---------- */
-dialog { border: 0; padding: 3px; width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 60px); color: var(--ink); background: var(--face); box-shadow: var(--out), 5px 5px 0 rgba(0,0,0,.35); overflow: auto; }
+dialog { border: 0; padding: 4px; width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 60px); color: var(--ink); background: var(--face); box-shadow: var(--frame), 5px 5px 0 rgba(0,0,0,.35); overflow: auto; }
 dialog::backdrop { background: repeating-conic-gradient(rgba(0,0,0,.45) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
 .dbody { padding: 14px; overflow-wrap: anywhere; }
 .dbody p { margin: 0 0 12px; }
@@ -129,7 +140,15 @@ dialog::backdrop { background: repeating-conic-gradient(rgba(0,0,0,.45) 0 25%, t
 @media (max-width: 760px) {
     #tasks .btn span, .tray .words, .status .wide { display: none; }
     .btn, .field, .menu > button { min-height: 38px; }
-    .title button { width: 34px; height: 32px; }
-    .title .sized { display: none; }
+    /* Room for a thumb: the same drawings at twice the size. */
+    .title { height: 38px; }
+    .controls button { width: 36px; height: 32px; }
+    .controls .maximize { display: none; }
+    .glyph { width: auto; height: auto; transform-origin: 0 0; transform: scale(2); }
+    .controls button:active .glyph { transform: translate(1px, 1px) scale(2); }
+    .glyph.minimize { left: 8px; top: 21px; }
+    .glyph.close { left: 8px; top: 7px; }
+    .win > .title .sys { width: 30px; height: 32px; }
+    .win > .sheet { top: 42px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

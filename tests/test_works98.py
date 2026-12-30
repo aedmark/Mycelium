@@ -72,6 +72,16 @@ def test_every_program_and_tool_has_a_window():
         assert f'<section id="{tool}" hidden>' in HUB_PAGE
 
 
+def test_window_buttons_are_drawn_not_typed():
+    shell = (STATIC / "works98.js").read_text(encoding="utf-8")
+    glyphs = shell[shell.index("const GLYPHS = {"):shell.index("const glyph =")]
+    drawn = dict(re.findall(r"(\w+): `\n([^`]+)`", glyphs))
+    assert set(drawn) == {"minimize", "maximize", "restore", "close"}
+    for rows in (art.split() for art in drawn.values()):
+        assert len({len(row) for row in rows}) == 1 and set("".join(rows)) <= {"k", "."}
+    assert not re.search(r"[×□❐]", re.sub(r"//.*", "", shell) + HUB_PAGE)
+
+
 def test_raising_a_window_never_moves_its_frame():
     """Moving a frame in the document reloads it, which would lose a half-typed message or a running reply."""
     shell = (STATIC / "works98.js").read_text(encoding="utf-8")

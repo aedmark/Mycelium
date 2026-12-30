@@ -203,15 +203,60 @@
         return node;
     }
 
-    function icon(name, size = 16) {
-        const art = svg('svg', {viewBox: '0 0 16 16', width: size, height: size, class: 'px', 'aria-hidden': 'true'});
-        ICONS[name].trim().split(/\s+/).forEach((row, y) => {
+    function pixels(drawing, props) {
+        const rows = drawing.trim().split(/\s+/), wide = rows[0].length;
+        const art = svg('svg', {viewBox: `0 0 ${wide} ${rows.length}`, width: wide, height: rows.length, class: 'px', 'aria-hidden': 'true', ...props});
+        rows.forEach((row, y) => {
             for (const run of row.matchAll(/([^.])\1*/g)) {
                 art.append(svg('rect', {x: run.index, y, width: run[0].length, height: 1, fill: INK[run[1]]}));
             }
         });
         return art;
     }
+
+    const icon = (name, size = 16) => pixels(ICONS[name], {width: size, height: size});
+
+    // Drawn, not typed: a font's own × and □ never line up, and look different on every computer.
+    const GLYPHS = {
+        minimize: `
+            kkkkkkkk
+            kkkkkkkk`,
+        maximize: `
+            kkkkkkkkkkk
+            kkkkkkkkkkk
+            k.........k
+            k.........k
+            k.........k
+            k.........k
+            k.........k
+            k.........k
+            k.........k
+            k.........k
+            kkkkkkkkkkk`,
+        restore: `
+            ...kkkkkkkk
+            ...kkkkkkkk
+            ...k......k
+            kkkkkkkk..k
+            kkkkkkkk..k
+            k......k..k
+            k......kkkk
+            k......k...
+            k......k...
+            k......k...
+            kkkkkkkk...`,
+        close: `
+            kkk....kkk
+            .kkk..kkk.
+            ..kkkkkk..
+            ...kkkk...
+            ...kkkk...
+            ..kkkkkk..
+            .kkk..kkk.
+            kkk....kkk`,
+    };
+    const glyph = (name) => pixels(GLYPHS[name], {class: `px glyph ${name}`});
+    const control = (name, label, props) => el('button', {type: 'button', className: name, 'aria-label': label, title: label, ...props}, glyph(name));
 
     /** Swap every <i data-icon="name" data-size="16"> for its drawing. */
     function paintIcons(root = document) {
@@ -320,7 +365,7 @@
             const safe = el('button', {type: 'button', className: 'btn default', 'data-close': '', textContent: yes ? 'Cancel' : 'OK'});
             const foot = el('div', {className: 'dfoot'});
             const titleBar = el('div', {className: 'title'}, el('span', {id: 'w98-message-title', textContent: title}),
-                el('button', {type: 'button', 'data-close': '', 'aria-label': 'Close', textContent: '×'}));
+                el('div', {className: 'controls'}, control('close', 'Close', {'data-close': ''})));
             const box = el('dialog', {id: 'w98-message', 'aria-labelledby': 'w98-message-title'}, titleBar,
                 el('div', {className: 'dbody'}, icon(pic, 40), el('p', {textContent: text})), foot);
             if (yes) foot.append(el('button', {type: 'button', className: 'btn', textContent: yes, onclick: () => { agreed = true; box.close(); }}));
@@ -439,8 +484,9 @@
 
         function maximize(win, on) {
             win.max = on;
-            win.sized.textContent = on ? '❐' : '□';
-            win.sized.setAttribute('aria-label', on ? 'Restore' : 'Maximize');
+            win.sized.replaceChildren(glyph(on ? 'restore' : 'maximize'));
+            win.sized.title = on ? 'Restore' : 'Maximize';
+            win.sized.setAttribute('aria-label', win.sized.title);
             fit(win);
         }
 
@@ -532,10 +578,10 @@
             const win = {key, title, node, url, tool, onfocus, onclose, open: false, min: false, max: false, home: {w: width, h: tall}};
             win.words = el('span', {id: `win-${key}`, textContent: title});
             const opener = el('button', {type: 'button', className: 'sys', 'aria-label': `${title} window menu`, 'aria-haspopup': 'true', 'aria-expanded': 'false'}, icon(pic, 16));
-            win.sized = el('button', {type: 'button', className: 'sized', 'aria-label': 'Maximize', textContent: '□', onclick: () => toggleMax(win)});
+            win.sized = control('maximize', 'Maximize', {onclick: () => toggleMax(win)});
             const bar = el('div', {className: 'title'}, opener, win.words,
-                el('button', {type: 'button', 'aria-label': 'Minimize', textContent: '_', onclick: () => minimize(win)}), win.sized,
-                el('button', {type: 'button', 'aria-label': 'Close', textContent: '×', onclick: () => close(key)}));
+                el('div', {className: 'controls'}, control('minimize', 'Minimize', {onclick: () => minimize(win)}), win.sized,
+                    control('close', 'Close', {onclick: () => close(key)})));
             node.classList.add('window', 'win');
             for (const [name, value] of Object.entries({role: 'dialog', 'aria-labelledby': win.words.id, tabindex: '-1', ...(url ? {'data-view': key} : {})})) node.setAttribute(name, value);
             node.hidden = false;
