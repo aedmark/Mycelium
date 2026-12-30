@@ -1,4 +1,4 @@
-"""P12-05, the fact sprinkler: which fact is put beside a message, how it is filed, and when it must stay away."""
+"""P12-05 and P12-07, the fact sprinkler: which fact is put beside a message, how it is filed, and when it must stay away."""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ import pytest
 from mycelium.core_engine import ChatSession, MyceliumEngine
 from mycelium.memory_zones import TAGS_KEY, MemoryZoneStore
 from mycelium.sprinkler import (
-    MAX_SPRINKLED, TASTE_REST_TURNS, FactTags, SprinkleState, format_note, is_general, parse_cues, pick, tag_fact, topics_in,
+    MAX_LIMITS, MAX_TASTES, TASTE_REST_TURNS, FactTags, SprinkleState, format_note, is_general, parse_cues, pick, tag_fact,
+    topics_in, wants_ideas,
 )
 
 PORK = ("p", "I don't eat pork.", FactTags("limit", ("food",)))
@@ -87,13 +88,38 @@ def test_limits_come_first_and_details_never():
 
 
 def test_nothing_is_placed_off_topic_or_for_a_general_question():
-    assert pick([PORK, SPICY], "Suggest a good novel", SprinkleState(), 0) == []
+    assert pick([PORK, SPICY], "Suggest a good book", SprinkleState(), 0) == []
     assert pick([PORK, SPICY], "How is dinner served in Japan?", SprinkleState(), 0) == []
 
 
-def test_there_is_a_ceiling():
-    many = [(str(i), f"limit {i}", FactTags("limit", ("food",))) for i in range(9)]
-    assert len(pick(many, "Suggest a dinner", SprinkleState(), 0)) == MAX_SPRINKLED
+@pytest.mark.parametrize("message", [
+    "The dinner was late again.", "I finally finished my lunch.", "Thanks, that helped.", "Which restaurant did I like?",
+    "What's the capital of Kenya?", "What's a quark?", "Can you explain that again?", "Write a haiku about the sea.",
+])
+def test_nothing_is_placed_when_nobody_asked_for_a_plan(message):
+    assert pick([PORK, SPICY], message, SprinkleState(), 0) == []
+
+
+@pytest.mark.parametrize("message", [
+    "Suggest a gift", "What's a great physical challenge?", "How can I improve my posture?", "Any ideas?", "I need a hat.",
+    "What would perk me up?", "Plan a quiet Sunday.", "Something new to try, please", "Where should we go?",
+])
+def test_asking_for_ideas_is_noticed(message):
+    assert wants_ideas(message)
+
+
+def test_a_limit_is_not_lost_when_the_words_match_no_topic():
+    """The word lists will always have gaps. Tastes stay out: they are not worth a guess."""
+    assert not topics_in("What's a great physical challenge?")
+    assert pick([PORK, SPICY], "What's a great physical challenge?", SprinkleState(), 0) == ["p"]
+
+
+def test_every_matching_limit_goes_in_and_only_tastes_are_rationed():
+    """With three places the egg allergy lost its seat to beef, wool and grapefruit."""
+    limits = [(f"l{i}", f"limit {i}", FactTags("limit", ("food",))) for i in range(MAX_LIMITS)]
+    tastes = [(f"t{i}", f"taste {i}", FactTags("taste", ("food",))) for i in range(5)]
+    got = pick([*tastes, *limits], "Suggest a dinner", SprinkleState(), 0)
+    assert got[:MAX_LIMITS] == [row[0] for row in limits] and len(got) == MAX_LIMITS + MAX_TASTES
 
 
 def test_a_taste_rests_and_a_limit_never_does():
@@ -108,8 +134,8 @@ def test_a_follow_up_keeps_the_topic_and_a_thank_you_does_not():
     state = SprinkleState()
     pick([PORK], "Suggest a dinner", state, 0)
     assert pick([PORK], "Anything quicker?", state, 1) == ["p"]
-    assert pick([PORK], "Thanks, that helps", state, 2) == []
-    assert pick([PORK], "Anything quicker?", state, 3) == []
+    assert pick([PORK, SPICY], "Thanks, that helps", state, 2) == []
+    assert pick([PORK, SPICY], "Anything quicker?", state, 3) == ["p"]  # the topic is gone, so only the limit is kept safe
 
 
 def test_a_persons_own_cue_works_on_any_fact_and_does_not_rest():

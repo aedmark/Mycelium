@@ -1,10 +1,13 @@
-"""The fact sprinkler (P12-05): put the one fact that matters beside the message.
+"""The fact sprinkler (P12-05, P12-07): put the facts that matter beside the message.
 
 A saved fact in a long list is like a spore in a jar: alive, and nowhere near the soil. When a fact is saved, the
 model sorts it once: is it a limit, a taste or a plain detail, and which everyday topics does it bear on? When a
 message touches one of those topics, the fact is dropped right after the message, where the model reads last.
 
 - Matching is by built-in words, so a turn costs no extra model call, and anyone can see why a fact was placed.
+- It waits to be asked. "It rained all afternoon" is not a request for plans, so no fact is brought up.
+- Every limit that matches goes in. Sending every limit every time kept suggestions no safer in a trial, and made
+  replies bring up limits that had nothing to do with the question.
 - A detail ("my brother is called Tomas") is never sprinkled. Someone who wants it asks for it, and the list has it.
 - A taste rests for a few turns once used, so it does not become a tic. A limit never rests: repeating an allergy
   costs one line, and dropping it costs a wrong dinner.
@@ -21,7 +24,8 @@ from typing import Any, Mapping, Sequence
 from .composer import clean_text
 
 SPRINKLE_ENV = "MYCELIUM_SPRINKLE"
-MAX_SPRINKLED = 3
+MAX_LIMITS = 10  # a ceiling for the prompt, not a ration: leaving out the limit that matters is worse than a long note
+MAX_TASTES = 2
 TASTE_REST_TURNS = 3
 MAX_CUES = 12
 KINDS = ("limit", "taste", "detail")
@@ -84,6 +88,16 @@ _ABOUT_ME = re.compile(r"\b(?:i|i'm|me|my|we|us|our)\b", re.I)
 _FOLLOW_UP = re.compile(
     r"\b(?:another|anything|something|else|instead|other|different|more|\w+er one|what about|how about|or maybe)\b", re.I)
 _FOLLOW_UP_WORDS = 10
+# Asking for something to do, eat, buy or try. "What's a good snack?" is; "What's a quark?" and "What's the capital?" are not.
+_IDEAS = re.compile(
+    r"\b(?:suggest\w*|recommend\w*|ideas?|advice|advise|tips?|inspiration|help me (?:pick|choose|plan|find|decide)|"
+    r"(?:what|which) (?:\w+ )?(?:would|should)|(?:what|where|which|who|how) (?:\w+ ){0,3}?(?:should|can|could|shall|might) (?:i|we)|(?:should|shall|can|could) (?:i|we)|"
+    r"how (?:do|would) (?:i|we)|how about|what about|what(?:'s| is| are) (?:an? |some )(?:[\w-]+ ){1,}[\w-]+|"
+    r"(?:the|your) (?:best|nicest|easiest|favou?rite)|(?:any|some|something|anything|somewhere|anywhere|someone) "
+    r"(?:good|nice|fun|new|quick\w*|easy|else|\w+er|to)|looking for|in the mood for|(?:i|we) (?:need|want|fancy|feel like)|"
+    r"i'd (?:like|love)|give me|craving)\b|^(?:please )?(?:plan|pick|choose|find|design|make) (?:me |us )?an? ", re.I)
+# "Which level did I park on?" asks for something already told, not for a plan.
+_ASKS_BACK = re.compile(r"\b(?:is|are|was|were|do|did|does|have|has|am) (?:i|my|we|our)\b", re.I)
 
 
 def _stem(word: str) -> str:
@@ -169,6 +183,10 @@ def is_general(message: str) -> bool:
     return bool(_GENERAL.match(message.strip())) and not _ABOUT_ME.search(message.replace("\u2019", "'"))
 
 
+def wants_ideas(message: str) -> bool:
+    return bool(_IDEAS.search(message.replace("\u2019", "'")))
+
+
 def _cued(cues: Sequence[str], message: str) -> bool:
     said = f" {' '.join(_words(message))} "
     return any(f" {' '.join(_words(cue))} " in said for cue in cues if cue)
@@ -180,29 +198,35 @@ def pick(
     state: SprinkleState,
     turn: int,
 ) -> list[str]:
-    """Choose the ids of up to ``MAX_SPRINKLED`` facts for this message, limits first. ``facts`` runs newest first."""
-    if is_general(message):
-        return []
+    """Choose the ids of the facts for this message, limits first. ``facts`` runs newest first.
+
+    Every limit that matches goes in: three places were too few, and a note with other limits but not the egg allergy
+    read as if eggs were fine. When someone wants ideas and no topic matches, all their limits go in, because the word
+    lists will always have gaps and silence is the costlier mistake.
+    """
     topics = topics_in(message)
     if not topics and len(message.split()) <= _FOLLOW_UP_WORDS and _FOLLOW_UP.search(message):
         topics = state.topics
     state.topics = topics
-    ranked = []
+    ideas = wants_ideas(message)
+    asked = not is_general(message) and (ideas or ("?" in message and not _ASKS_BACK.search(message)))
+    limits, tastes = [], []
     for order, (fact_id, _text, tags) in enumerate(facts):
         if tags is None:
             continue
         cued = _cued(tags.cues, message)
-        shared = 0 if tags.kind == "detail" else len(topics & set(tags.topics))
-        if not cued and not shared:
-            continue
-        if tags.kind == "taste" and not cued and turn < state.rested_until.get(fact_id, 0):
-            continue
-        ranked.append((not cued, KINDS.index(tags.kind), -shared, order, fact_id))
-    chosen = [row[-1] for row in sorted(ranked)[:MAX_SPRINKLED]]
-    kinds = {fact_id: tags.kind for fact_id, _, tags in facts if tags is not None}
-    for fact_id in chosen:
-        if kinds[fact_id] == "taste":
-            state.rested_until[fact_id] = turn + 1 + TASTE_REST_TURNS
+        shared = len(topics & set(tags.topics)) if asked and tags.kind != "detail" else 0
+        row = (not cued, -shared, order, fact_id)
+        if tags.kind == "limit":
+            if cued or shared or (asked and ideas and not topics):
+                limits.append(row)
+        elif cued or (shared and turn >= state.rested_until.get(fact_id, 0)):
+            tastes.append((*row, tags.kind))
+    chosen = [row[3] for row in sorted(limits)[:MAX_LIMITS]]
+    for row in sorted(tastes)[:MAX_TASTES]:
+        chosen.append(row[3])
+        if row[4] == "taste":
+            state.rested_until[row[3]] = turn + 1 + TASTE_REST_TURNS
     return chosen
 
 

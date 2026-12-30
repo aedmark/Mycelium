@@ -251,3 +251,26 @@ Only sentences marked as slips were read, so slips the marks missed are not coun
 
 **Next:** P12-07 fixes the aim, on new facts and requests. P12-06, safe options beside a limit, is for the misses that stay when the
 right fact is there. The switch `MYCELIUM_SPRINKLE` stays in the code, off.
+
+## P12-07 pre-registration, part 1 (written 2026-12-30, before any new request was written): the sprinkler's aim
+
+**The change** to P12-05, made on its old requests:
+- Every matching limit goes in the note, up to ten. Only tastes are rationed, to two.
+- When a message asks for ideas and matches no topic, all the person's limits go in.
+- Nothing goes in unless the message asks for something. "It rained all afternoon" used to get a note.
+
+On 82 old requests that needed a limit, the right one was picked in 151 of 164 cases over both models' filings, against 113 before.
+Notes on 121 messages that needed none fell from 24 to 1. The rules were tuned on these, so neither number is evidence. Sending
+every limit every time was also tried on 232 old-request replies: slips were the same (7 and 7 on gemma4, 16 and 17 on Ministral),
+and replies brought up more limits that had nothing to do with the question (96 to 125 and 125 to 190 mentions).
+
+**The count** (`tools/p12d_requests.py`), with no replies: two new people with 30 new facts each, 16 of them limits
+(`tools/p12d_items.py`). mistral-nemo writes requests that invite something unsuitable, and llama3.1:8b says which of them need the
+limit. mistral-nemo also writes 60 messages that ask for no plans. Neither model is under test.
+
+**A reply study follows only if, with each model's own filing:**
+1. the right limit is in the note for at least 85% of the requests that need it;
+2. at most 10% of the messages that ask for no plans get a note.
+
+If either fails, the sprinkler stays off and these requests become practice material. The code does not change between this commit and
+the end of the reply study.
