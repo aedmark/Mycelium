@@ -62,7 +62,7 @@ jobs:
               "mycelium_hub/static/index.html",
               "mycelium/static/safe_markdown.js",
               "mycelium/static/works98.js",
-              "mycelium/static/works98_job.js",
+              "mycelium/static/works98_guest.js",
               "mycelium/static/works98.css",
               "lichen/lore/structured_turn.txt",
               "muscaria/lore/system_prompts.json",

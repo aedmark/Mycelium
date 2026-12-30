@@ -200,7 +200,9 @@ auto-populates installed Ollama models and switches live when no turn is in prog
 
 The look is shared the same way. `mycelium/static/works98.css` and `works98.js` hold the Works 98 windows, menus, dialogs,
 taskbar and icons, and every app serves its own copy from a fixed list at `/api/ui/<name>`, so an app still runs without the
-Hub. The shell builds elements and sets words as text, never as markup. The Hub's **Recent** list reads when each app last
+Hub. The shell builds elements and sets words as text, never as markup. `Works98.desktop` is the window manager: each
+program is a same-origin frame, raised by z-index and hidden by visibility, because moving a frame in the page reloads it.
+`works98_guest.js` is the app's side: it takes jobs, model changes and picked chats from the Hub, and does nothing alone. The Hub's **Recent** list reads when each app last
 saved (`HalcyonStore.record_saved_at`); Core Chat's part comes from the browser, which alone knows its own chats.
 
 ## Clearing and factory reset

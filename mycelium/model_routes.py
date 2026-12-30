@@ -18,7 +18,7 @@ _UI_FILES = {
     "safe_markdown.js": "application/javascript",
     "reasoning_switch.js": "application/javascript",
     "works98.js": "application/javascript",
-    "works98_job.js": "application/javascript",
+    "works98_guest.js": "application/javascript",
     "works98.css": "text/css",
 }
 

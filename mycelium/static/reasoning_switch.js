@@ -63,5 +63,6 @@
             if (modelStatus.textContent.startsWith('Active:')) void refresh();
         }).observe(modelStatus, {childList: true, characterData: true, subtree: true});
     }
+    window.addEventListener('works98-models', () => void refresh());
     void refresh();
 })();

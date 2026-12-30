@@ -183,7 +183,8 @@
         muscaria: {title: 'Muscaria', path: 'muscaria/'},
         spore: {title: 'Spore', path: 'spore/'},
     };
-    const OPEN_KEY = 'works98-open';
+    // Below this width a window fills the screen and the taskbar switches between them: nothing to drag with a thumb.
+    const SMALL = '(max-width: 760px)';
 
     /** Make an element: properties, then children. Strings become text, so nothing here can inject markup. */
     function el(tag, props = {}, ...children) {
@@ -318,43 +319,337 @@
             let agreed = false;
             const safe = el('button', {type: 'button', className: 'btn default', 'data-close': '', textContent: yes ? 'Cancel' : 'OK'});
             const foot = el('div', {className: 'dfoot'});
-            const box = el('dialog', {id: 'w98-message', 'aria-labelledby': 'w98-message-title'},
-                el('div', {className: 'title'}, el('span', {id: 'w98-message-title', textContent: title}),
-                    el('button', {type: 'button', 'data-close': '', 'aria-label': 'Close', textContent: '×'})),
+            const titleBar = el('div', {className: 'title'}, el('span', {id: 'w98-message-title', textContent: title}),
+                el('button', {type: 'button', 'data-close': '', 'aria-label': 'Close', textContent: '×'}));
+            const box = el('dialog', {id: 'w98-message', 'aria-labelledby': 'w98-message-title'}, titleBar,
                 el('div', {className: 'dbody'}, icon(pic, 40), el('p', {textContent: text})), foot);
             if (yes) foot.append(el('button', {type: 'button', className: 'btn', textContent: yes, onclick: () => { agreed = true; box.close(); }}));
             foot.append(safe);
             box.addEventListener('close', () => { box.remove(); resolve(agreed); });
             document.body.append(box);
             box.showModal();
+            drag(titleBar, {
+                start: () => box.getBoundingClientRect(),
+                move(from, dx, dy) {
+                    box.style.margin = '0';
+                    box.style.left = `${clamp(from.left + dx, 60 - from.width, innerWidth - 60)}px`;
+                    box.style.top = `${clamp(from.top + dy, 0, innerHeight - 40)}px`;
+                },
+            });
             safe.focus();
         });
     }
 
-    function openPrograms() {
-        try {
-            const kept = JSON.parse(sessionStorage.getItem(OPEN_KEY));
-            return Array.isArray(kept) ? kept.filter((key) => Object.hasOwn(PROGRAMS, key)) : [];
-        } catch {
-            return [];
-        }
+    const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+
+    /** Follow a pointer from press to release. `start` returns what `move` needs, or nothing to refuse. */
+    function drag(handle, {start, move, end}) {
+        handle.addEventListener('pointerdown', (press) => {
+            if (press.button || press.target.closest('button, .sheet')) return;
+            const from = start(press);
+            if (!from) return;
+            const follow = (event) => move(from, event.clientX - press.clientX, event.clientY - press.clientY);
+            handle.setPointerCapture(press.pointerId);
+            // Pages inside windows would swallow the pointer as it passes over them.
+            document.body.classList.add('dragging');
+            handle.addEventListener('pointermove', follow);
+            handle.addEventListener('lostpointercapture', () => {
+                handle.removeEventListener('pointermove', follow);
+                document.body.classList.remove('dragging');
+                end?.();
+            }, {once: true});
+        });
     }
-    const keepOpen = (keys) => { try { sessionStorage.setItem(OPEN_KEY, JSON.stringify(keys)); } catch { /* private browsing: the taskbar just forgets */ } };
-    const opened = (key) => keepOpen([...new Set([...openPrograms(), key])]);
-    const closed = (key) => keepOpen(openPrograms().filter((other) => other !== key));
 
     /**
-     * Fill <footer id="taskbar">. `root` is the way back to the Hub ('./' on the Hub, '../' in a mounted app);
-     * null means the app is running alone, so only `extras` go in its Start menu.
-     * `extras` are {title, icon, run}. Returns {status}, which sets the lamp and its words.
+     * The window manager (P13-12). `area` is the desktop and `tasks` the taskbar's list of windows.
+     *
+     * A window is raised with z-index and hidden with visibility, never moved in the document or taken off it:
+     * either would reload the program inside and lose a half-typed message or a running reply.
      */
-    function taskbar({here, root = null, extras = []}) {
+    function desktop(area, tasks) {
+        const PLACES = 'works98-places';
+        const GRIP = 160, BAR = 34, LEAST_WIDTH = 260, LEAST_HEIGHT = 150;
+        const small = matchMedia(SMALL);
+        const all = new Map();
+        let places = {}, height = 1, active = null;
+        try { places = JSON.parse(localStorage.getItem(PLACES)) || {}; } catch { /* start with the usual places */ }
+
+        const shown = (win) => win.open && !win.min;
+        const front = () => [...all.values()].filter(shown).sort((a, b) => b.node.style.zIndex - a.node.style.zIndex)[0] ?? null;
+
+        function remember(win) {
+            places[win.key] = {...win.at, max: win.max};
+            try { localStorage.setItem(PLACES, JSON.stringify(places)); } catch { /* it just forgets */ }
+        }
+
+        /** Draw a window where it was put, kept within reach. The wish is kept, so a bigger browser brings it back. */
+        function fit(win) {
+            const {node, at} = win, style = node.style, full = win.max || small.matches;
+            node.classList.toggle('full', full);
+            if (full) {
+                style.left = style.top = style.width = style.height = style.maxHeight = '';
+                return;
+            }
+            const wide = area.clientWidth, tall = area.clientHeight;
+            const width = clamp(at.w, Math.min(LEAST_WIDTH, wide), wide);
+            style.width = `${width}px`;
+            style.height = at.h ? `${clamp(at.h, Math.min(LEAST_HEIGHT, tall), tall)}px` : '';
+            style.maxHeight = `${tall}px`;
+            // Enough of the title bar stays on the desktop to take hold of it again.
+            style.left = `${clamp(at.x, Math.min(0, GRIP - width), Math.max(0, wide - GRIP))}px`;
+            style.top = `${clamp(at.y, 0, Math.max(0, tall - BAR))}px`;
+        }
+
+        function drawTask(win) {
+            win.task.hidden = !win.open;
+            win.task.setAttribute('aria-pressed', String(win === active));
+            win.node.toggleAttribute('data-active', win === active);
+            win.node.classList.toggle('away', !shown(win));
+            win.node.inert = !shown(win);
+        }
+
+        function raise(win) {
+            const before = active;
+            active = win;
+            if (win) {
+                win.min = false;
+                win.node.style.zIndex = ++height;
+            }
+            for (const other of all.values()) drawTask(other);
+            if (win && win !== before) win.onfocus?.();
+        }
+
+        /** Bring a window forward and put the keyboard in it, back where it was if it has been there before. */
+        function focus(win) {
+            raise(win);
+            if (!win) return;
+            if (win.frame) win.frame.focus();
+            else if (win.last?.isConnected && !win.last.disabled) win.last.focus();
+            else win.node.focus();
+        }
+
+        function hide(win) {
+            win.node.querySelector(':scope > .sheet').hidden = true;
+            if (win === active) focus(front());
+            else drawTask(win);
+        }
+
+        const minimize = (win) => { win.min = true; hide(win); };
+
+        function maximize(win, on) {
+            win.max = on;
+            win.sized.textContent = on ? '❐' : '□';
+            win.sized.setAttribute('aria-label', on ? 'Restore' : 'Maximize');
+            fit(win);
+        }
+
+        const toggleMax = (win) => { maximize(win, !win.max); remember(win); };
+
+        function close(key) {
+            const win = all.get(key);
+            if (!win?.open) return;
+            win.open = win.min = false;
+            win.last = null;
+            // Emptying the frame stops the program; its saved work is on the server.
+            if (win.frame) { win.frame.remove(); win.frame = null; }
+            hide(win);
+            win.onclose?.();
+            changed();
+        }
+
+        const listeners = [];
+        const changed = () => listeners.forEach((tell) => tell([...all.values()].filter((win) => win.open).map((win) => win.key)));
+
+        /** Move or size by keyboard, as the menu on the title bar's icon offers. Enter keeps it, Escape puts it back. */
+        function byKeys(win, act) {
+            const from = {...win.at, h: act === 'size' ? win.node.offsetHeight : win.at.h}, before = {...win.at};
+            win.at = {...from};
+            win.node.focus();
+            win.words.textContent = `Arrow keys ${act} it, then Enter`;
+            const finish = () => {
+                win.words.textContent = win.title;
+                win.node.removeEventListener('keydown', keys, true);
+                win.node.removeEventListener('focusout', finish);
+                remember(win);
+            };
+            function keys(event) {
+                const [x, y] = {ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16]}[event.key] ?? [];
+                if (x !== undefined) {
+                    // Start from what is on screen, so no press is spent on a place out of reach.
+                    const node = win.node;
+                    if (act === 'move') Object.assign(win.at, {x: node.offsetLeft + x, y: node.offsetTop + y});
+                    else Object.assign(win.at, {w: Math.max(LEAST_WIDTH, node.offsetWidth + x), h: Math.max(LEAST_HEIGHT, node.offsetHeight + y)});
+                    fit(win);
+                } else if (event.key === 'Escape') {
+                    win.at = before;
+                    fit(win);
+                    finish();
+                } else if (event.key === 'Enter') {
+                    finish();
+                } else return;
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            win.node.addEventListener('keydown', keys, true);
+            win.node.addEventListener('focusout', finish);
+        }
+
+        function windowMenu(win, opener) {
+            const menu = el('div', {className: 'sheet', role: 'menu', 'aria-label': `${win.title} window`, hidden: true});
+            const shut = (back) => { menu.hidden = true; opener.setAttribute('aria-expanded', 'false'); if (back) opener.focus(); };
+            const acts = {
+                Move: () => byKeys(win, 'move'), Size: () => byKeys(win, 'size'),
+                Minimize: () => minimize(win), 'Maximize or restore': () => toggleMax(win), Close: () => close(win.key),
+            };
+            for (const [name, act] of Object.entries(acts)) {
+                menu.append(el('button', {type: 'button', role: 'menuitem', tabIndex: -1, textContent: name, onclick: () => { shut(true); act(); }}));
+            }
+            opener.addEventListener('click', () => {
+                if (!menu.hidden) return shut();
+                const fixed = win.max || small.matches;
+                [...menu.children].forEach((item, i) => { item.disabled = i < 2 ? fixed : i === 3 && small.matches; });
+                menu.hidden = false;
+                opener.setAttribute('aria-expanded', 'true');
+                menu.querySelector('button:enabled').focus();
+            });
+            menu.addEventListener('keydown', (event) => {
+                event.stopPropagation();
+                walk(event, [...menu.querySelectorAll('button:enabled')], () => shut(true));
+                if (event.key === 'Tab') shut();
+            });
+            document.addEventListener('pointerdown', (event) => { if (!menu.contains(event.target) && !opener.contains(event.target)) shut(); });
+            return menu;
+        }
+
+        /**
+         * Tell the desktop about a window; `open` shows it. Give `node`, a <section> already on the page, or `url`, a
+         * program to load in a frame each time it is opened. Without `height` a window is as tall as what is in it.
+         * `tool` windows close on Escape.
+         */
+        function add({key, title, icon: pic, node, url, width = 560, height: tall = 0, tool = false, onfocus, onclose}) {
+            node ??= area.appendChild(el('section', {}));
+            const win = {key, title, node, url, tool, onfocus, onclose, open: false, min: false, max: false, home: {w: width, h: tall}};
+            win.words = el('span', {id: `win-${key}`, textContent: title});
+            const opener = el('button', {type: 'button', className: 'sys', 'aria-label': `${title} window menu`, 'aria-haspopup': 'true', 'aria-expanded': 'false'}, icon(pic, 16));
+            win.sized = el('button', {type: 'button', className: 'sized', 'aria-label': 'Maximize', textContent: '□', onclick: () => toggleMax(win)});
+            const bar = el('div', {className: 'title'}, opener, win.words,
+                el('button', {type: 'button', 'aria-label': 'Minimize', textContent: '_', onclick: () => minimize(win)}), win.sized,
+                el('button', {type: 'button', 'aria-label': 'Close', textContent: '×', onclick: () => close(key)}));
+            node.classList.add('window', 'win');
+            for (const [name, value] of Object.entries({role: 'dialog', 'aria-labelledby': win.words.id, tabindex: '-1', ...(url ? {'data-view': key} : {})})) node.setAttribute(name, value);
+            node.hidden = false;
+            node.prepend(bar);
+            node.append(windowMenu(win, opener));
+
+            win.task = el('button', {type: 'button', className: 'btn', hidden: true, title, 'aria-label': title, onclick: () => (win === active ? minimize(win) : focus(win))},
+                icon(pic, 16), el('span', {textContent: title}));
+            all.set(key, win);
+
+            const free = () => (win.max || small.matches ? null : {x: node.offsetLeft, y: node.offsetTop, w: node.offsetWidth, h: node.offsetHeight});
+            drag(bar, {
+                start: free,
+                move(from, dx, dy) { Object.assign(win.at, {x: from.x + dx, y: from.y + dy}); fit(win); },
+                end: () => remember(win),
+            });
+            bar.addEventListener('dblclick', (event) => { if (!event.target.closest('button') && !small.matches) toggleMax(win); });
+            for (const edge of ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw']) {
+                const handle = el('div', {className: `edge ${edge}`});
+                node.append(handle);
+                drag(handle, {
+                    start: free,
+                    move(from, dx, dy) {
+                        const at = {...win.at};
+                        if (edge.includes('e')) at.w = clamp(from.w + dx, LEAST_WIDTH, area.clientWidth - from.x);
+                        if (edge.includes('s')) at.h = clamp(from.h + dy, LEAST_HEIGHT, area.clientHeight - from.y);
+                        // From the left or top, the far side must stay where it is.
+                        if (edge.includes('w')) { at.w = clamp(from.w - dx, LEAST_WIDTH, from.x + from.w); at.x = from.x + from.w - at.w; }
+                        if (edge.includes('n')) { at.h = clamp(from.h - dy, LEAST_HEIGHT, from.y + from.h); at.y = from.y + from.h - at.h; }
+                        win.at = at;
+                        fit(win);
+                    },
+                    end: () => remember(win),
+                });
+            }
+            node.addEventListener('pointerdown', () => { if (win !== active) raise(win); }, true);
+            node.addEventListener('focusin', (event) => {
+                if (event.target !== node && event.target !== win.frame) win.last = event.target;
+                if (win !== active && shown(win)) raise(win);
+            });
+            node.addEventListener('keydown', (event) => {
+                if (tool && event.key === 'Escape' && !event.defaultPrevented) close(key);
+            });
+            node.addEventListener('click', (event) => { if (event.target.closest('[data-close]')) close(key); });
+            // A window that grows, as a wizard's pages do, moves up rather than hide its buttons below the desktop.
+            new ResizeObserver(() => {
+                if (!shown(win) || win.at?.h || node.classList.contains('full') || document.body.classList.contains('dragging')) return;
+                const over = node.offsetTop + node.offsetHeight - area.clientHeight;
+                if (over > 0) { win.at.y = Math.max(0, node.offsetTop - over); fit(win); }
+            }).observe(node);
+            drawTask(win);
+        }
+
+        function load(win, hash) {
+            const frame = el('iframe', {title: win.title, src: win.url + hash});
+            frame.addEventListener('load', () => {
+                // Presses inside a frame never reach this page, so the frame's own page reports them.
+                frame.contentWindow.addEventListener('pointerdown', () => { if (win !== active) raise(win); }, true);
+                frame.contentWindow.addEventListener('focus', () => { if (win !== active && shown(win)) raise(win); });
+            });
+            win.frame = frame;
+            win.node.querySelector(':scope > .title').after(frame);
+        }
+
+        function open(key, {hash = ''} = {}) {
+            const win = all.get(key);
+            if (!win.open) {
+                const others = [...all.values()].filter((other) => other.open).length;
+                const kept = places[key], number = (name, usual) => (Number.isFinite(kept?.[name]) ? kept[name] : usual);
+                win.open = true;
+                tasks.append(win.task);
+                if (win.url) load(win, hash);
+                win.at = {w: number('w', win.home.w), h: number('h', win.home.h), x: 0, y: 0};
+                maximize(win, kept?.max === true);
+                // The usual place: right of the desktop's icons, each new window a step down from the last.
+                const step = 28 * (others % 6), node = win.node;
+                win.at.x = number('x', clamp((area.clientWidth - node.offsetWidth) / 2 + step, 0, Math.max(0, area.clientWidth - node.offsetWidth)));
+                win.at.y = number('y', clamp(20 + step, 0, Math.max(0, area.clientHeight - node.offsetHeight)));
+                fit(win);
+                changed();
+            } else if (hash && win.frame) {
+                // Spelled out in full: a bare #hash would be read from this page and load the desktop inside itself.
+                const {location} = win.frame.contentWindow;
+                location.replace(new URL(hash, location.href));
+            }
+            focus(win);
+        }
+
+        const refit = () => all.forEach((win) => { if (win.open) fit(win); });
+        new ResizeObserver(refit).observe(area);
+        small.addEventListener('change', refit);
+
+        return {
+            add, open, close,
+            isOpen: (key) => Boolean(all.get(key)?.open),
+            /** The page inside an open program, or null. */
+            page: (key) => all.get(key)?.frame?.contentWindow ?? null,
+            /** Called with the open windows' keys whenever one opens or closes. */
+            onchange: (tell) => listeners.push(tell),
+        };
+    }
+
+    /**
+     * Fill <footer id="taskbar">. `items` are the Start menu's entries, {title, icon, run} or {title, icon, href, run},
+     * with null for a line between them. An entry with an href is a link, so it can also be opened in a new tab.
+     * Returns the list for `desktop` to keep, and `status`, which sets the lamp and its words.
+     */
+    function taskbar(entries) {
         const bar = document.getElementById('taskbar');
         const start = el('button', {id: 'start', type: 'button', className: 'btn', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-controls': 'startmenu'}, icon('works', 20), 'Start');
         const items = el('div', {className: 'items', role: 'menu', 'aria-label': 'Start'});
         const menu = el('div', {id: 'startmenu', hidden: true},
             el('div', {className: 'spine', 'aria-hidden': 'true'}, el('b', {textContent: 'Mycelium'}), ' Works 98'), items);
-        const tasks = el('nav', {id: 'tasks', 'aria-label': 'Open programs'});
+        const tasks = el('nav', {id: 'tasks', 'aria-label': 'Open windows'});
         const lamp = el('span', {className: 'lamp'});
         const words = el('span', {className: 'words'});
         const clock = el('time');
@@ -364,46 +659,26 @@
             start.setAttribute('aria-expanded', String(on));
             if (on) items.firstElementChild?.focus();
         };
-        const link = (key) => ({href: root + PROGRAMS[key].path, onclick: () => opened(key)});
-
-        if (root !== null) {
-            for (const [key, program] of Object.entries(PROGRAMS)) {
-                items.append(el('a', {role: 'menuitem', tabIndex: -1, 'data-program': key, ...link(key)}, icon(key, 24), program.title));
-            }
-            if (extras.length) items.append(el('hr'));
-        }
-        for (const extra of extras) {
-            items.append(el('button', {type: 'button', role: 'menuitem', tabIndex: -1, onclick: () => { toggle(false); extra.run(); }}, icon(extra.icon, 24), extra.title));
-        }
-
-        if (here !== 'hub') opened(here);
-        const button = (key, title, pic, props) => {
-            const task = el('a', {className: 'btn', title, 'aria-label': title, ...props}, icon(pic, 16), el('span', {textContent: title}));
-            if (key === here) task.setAttribute('aria-current', 'page');
-            return task;
-        };
-        const drawTasks = () => {
-            const shown = root === null ? [here] : openPrograms();
-            tasks.replaceChildren(
-                ...(root === null ? [] : [button('hub', 'Works', 'works', {href: root})]),
-                ...shown.map((key) => button(key, PROGRAMS[key].title, key, root === null ? {href: './'} : link(key))));
-        };
-        drawTasks();
-        // The browser may bring this page back from memory, after other programs were opened or closed.
-        window.addEventListener('pageshow', drawTasks);
+        items.append(...entries.map((entry) => entry === null ? el('hr') : el(entry.href ? 'a' : 'button', {
+            role: 'menuitem', tabIndex: -1, ...(entry.href ? {href: entry.href} : {type: 'button'}),
+            onclick: (event) => { toggle(false); entry.run(event); },
+        }, icon(entry.icon, 24), entry.title)));
 
         start.addEventListener('click', () => toggle(menu.hidden));
         menu.addEventListener('keydown', (event) => {
             walk(event, [...items.querySelectorAll('a, button')], () => { toggle(false); start.focus(); });
             if (event.key === 'Tab') toggle(false);
         });
-        document.addEventListener('click', (event) => { if (!event.target.closest('#start, #startmenu')) toggle(false); });
+        document.addEventListener('pointerdown', (event) => { if (!event.target.closest('#start, #startmenu')) toggle(false); });
+        // A press inside a program's frame is not seen here, but it takes the focus away.
+        window.addEventListener('blur', () => toggle(false));
 
         const tick = () => { clock.textContent = new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); };
         tick();
         setInterval(tick, 10_000);
         bar.replaceChildren(start, menu, tasks, tray);
         return {
+            tasks,
             status(ok, text) {
                 lamp.className = `lamp ${ok ? 'on' : 'off'}`;
                 words.textContent = text;
@@ -456,5 +731,5 @@
         canvas.append(group);
     }
 
-    window.Works98 = {PROGRAMS, el, icon, paintIcons, menus, tabs, message, taskbar, vitals, wallpaper, opened, closed};
+    window.Works98 = {PROGRAMS, el, icon, paintIcons, menus, tabs, message, desktop, taskbar, vitals, wallpaper};
 })();

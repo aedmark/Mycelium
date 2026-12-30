@@ -6,14 +6,14 @@
 <title>Mycelium Works 98</title>
 <link rel="stylesheet" href="api/ui/works98.css">
 <style>
-#hub { position: relative; height: 100%; overflow: auto; padding: 22px; display: flex; gap: 26px; align-items: flex-start; }
-#threads { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.icons { display: grid; gap: 14px; width: 92px; flex: none; }
-.icons > * { background: none; border: 0; color: #fff; cursor: pointer; display: grid; justify-items: center; gap: 5px; padding: 6px 2px; text-align: center; line-height: 1.2; text-decoration: none; }
+#hub { position: relative; overflow: hidden; isolation: isolate; }
+#threads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.icons { height: 100%; padding: 10px 12px; display: flex; flex-flow: column wrap; align-content: flex-start; gap: clamp(0px, calc((100dvh - 730px) / 8), 14px) 14px; }
+.icons > * { width: 92px; }
+.icons > * { background: none; border: 0; color: #fff; cursor: pointer; display: grid; justify-items: center; gap: 4px; padding: 5px 2px; text-align: center; line-height: 1.2; text-decoration: none; }
 .icons span { padding: 1px 4px; }
 .icons > :is(:hover, :focus-visible) span { background: var(--hub1); }
 .icons > :focus-visible { outline: 1px dotted #fff; outline-offset: 0; }
-#launcher { width: min(760px, 100%); margin: 0 auto; }
 .masthead { display: flex; align-items: center; gap: 16px; background: var(--paper); box-shadow: var(--in); margin: 3px; padding: 14px 18px; }
 .masthead h1 { margin: 0; font: 400 34px/1 var(--prose); letter-spacing: -.5px; }
 .masthead h1 b { font-weight: 700; color: var(--hub1); }
@@ -49,11 +49,7 @@ table.mon th, table.mon td { text-align: left; vertical-align: top; padding: 6px
 table.mon td:last-child { overflow-wrap: anywhere; }
 table.mon :is(th, td):not(:last-child) { overflow-wrap: normal; }
 table.mon th { background: var(--face); box-shadow: var(--out); font-weight: normal; }
-#d-monitor { width: min(680px, calc(100vw - 20px)); }
 @media (max-width: 760px) {
-    #hub { flex-direction: column; padding: 12px; gap: 14px; }
-    .icons { grid-template-columns: repeat(3, 1fr); width: 100%; gap: 6px; }
-    #launcher { flex: none; }
     .masthead { padding: 10px 12px; }
     .masthead h1 { font-size: 26px; }
     .tabs button, .tabs button[aria-selected="true"] { padding: 7px 8px; }
@@ -72,8 +68,7 @@ table.mon th { background: var(--face); box-shadow: var(--out); font-weight: nor
     <svg id="threads" aria-hidden="true"></svg>
     <nav class="icons" id="desktop" aria-label="Desktop"></nav>
 
-    <div class="window" id="launcher">
-        <div class="title"><i data-icon="works" data-size="16"></i><span>Mycelium Works</span></div>
+    <section id="launcher" hidden><div class="wbody">
         <div class="masthead">
             <i data-icon="works" data-size="56"></i>
             <div>
@@ -95,14 +90,10 @@ table.mon th { background: var(--face); box-shadow: var(--out); font-weight: nor
             <p>Where you left off.</p>
             <div class="list" id="recent"></div>
         </div>
-    </div>
-</main>
+    </div></section>
 
-<footer id="taskbar"></footer>
-
-<dialog id="d-panel" aria-labelledby="h-panel">
-    <div class="title"><i data-icon="panel" data-size="16"></i><span id="h-panel">Control Panel: Models</span><button type="button" data-close aria-label="Close">×</button></div>
-    <form id="panel-form">
+<section id="panel" hidden>
+    <form id="panel-form" class="wbody">
         <div class="dbody">
             <p id="panel-welcome" class="warnbox" hidden>Welcome. Mycelium comes without a model, so choose one of yours to begin.</p>
             <fieldset>
@@ -124,16 +115,14 @@ table.mon th { background: var(--face); box-shadow: var(--out); font-weight: nor
         </div>
         <div class="dfoot"><button class="btn default" type="submit" id="panel-save">OK</button><button class="btn" type="button" data-close>Cancel</button></div>
     </form>
-</dialog>
+</section>
 
-<dialog id="d-monitor" aria-labelledby="h-monitor">
-    <div class="title"><i data-icon="monitor" data-size="16"></i><span id="h-monitor">System Monitor</span><button type="button" data-close aria-label="Close">×</button></div>
+<section id="monitor" hidden><div class="wbody">
     <div class="dbody"><p id="monitor-summary" role="status"></p><div id="monitor-tables"></div></div>
-    <div class="dfoot"><button class="btn" type="button" id="monitor-refresh">Refresh</button><button class="btn default" type="button" data-close autofocus>OK</button></div>
-</dialog>
+    <div class="dfoot"><button class="btn" type="button" id="monitor-refresh">Refresh</button><button class="btn default" type="button" id="monitor-ok" data-close>OK</button></div>
+</div></section>
 
-<dialog id="d-backup" aria-labelledby="h-backup">
-    <div class="title"><i data-icon="floppy" data-size="16"></i><span id="h-backup">Backup &amp; Reset Wizard</span><button type="button" data-close aria-label="Close">×</button></div>
+<section id="backup" hidden><div class="wbody">
     <div class="dbody split">
         <div class="art"><i data-icon="floppy" data-size="80"></i></div>
         <div>
@@ -142,7 +131,10 @@ table.mon th { background: var(--face); box-shadow: var(--out); font-weight: nor
         </div>
     </div>
     <div class="dfoot"><button class="btn" type="button" id="w-back">Back</button><button class="btn default" type="button" id="w-next">Next</button><button class="btn" type="button" id="w-cancel" data-close>Cancel</button></div>
-</dialog>
+</div></section>
+</main>
+
+<footer id="taskbar"></footer>
 
 <script src="api/ui/works98.js"></script>
 <script>
@@ -150,6 +142,13 @@ const {PROGRAMS, el, icon, message} = Works98;
 const $ = (id) => document.getElementById(id);
 const KEYS = Object.keys(PROGRAMS);
 let status = null;
+
+/** Whether something differs from the last time it was asked about. Unchanged lists are not drawn again under a press. */
+const seen = {};
+function changed(name, value) {
+    const now = JSON.stringify(value);
+    return seen[name] !== now && (seen[name] = now, true);
+}
 
 async function call(path, body) {
     const response = await fetch(path, body && {
@@ -162,14 +161,12 @@ async function call(path, body) {
 
 /* ---------- Desktop and launcher ---------- */
 // A program with no model cannot answer, so its link leads to the Control Panel until it has one.
-function enter(event, key) {
-    if (status && !status.apps[key].model) {
-        event.preventDefault();
-        Works98.closed(key);
-        openPanel();
-    } else {
-        Works98.opened(key);
-    }
+// The links are real ones: a click with Ctrl or the middle button still opens a program in a tab of its own.
+function enter(event, key, hash) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
+    event.preventDefault();
+    if (status && !status.apps[key].model) openPanel();
+    else screen98.open(key, {hash});
 }
 const programLink = (key, props, ...inside) => el('a', {href: PROGRAMS[key].path, onclick: (event) => enter(event, key), ...props}, ...inside);
 
@@ -178,9 +175,11 @@ const TOOLS = [
     {title: 'System Monitor', icon: 'monitor', run: () => openMonitor()},
     {title: 'Backup & Reset', icon: 'floppy', run: () => openWizard()},
 ];
-$('desktop').append(
+const LAUNCHER = {title: 'Mycelium Works', icon: 'works', run: () => screen98.open('launcher')};
+const toolButton = (tool) => el('button', {type: 'button', onclick: tool.run}, icon(tool.icon, 40), el('span', {textContent: tool.title}));
+$('desktop').append(toolButton(LAUNCHER),
     ...KEYS.map((key) => programLink(key, {}, icon(key, 40), el('span', {textContent: PROGRAMS[key].title}))),
-    ...TOOLS.map((tool) => el('button', {type: 'button', onclick: tool.run}, icon(tool.icon, 40), el('span', {textContent: tool.title}))));
+    ...TOOLS.map(toolButton));
 
 $('jobs').append(...[
     ['muscaria', 'story', 'Start a story'],
@@ -188,7 +187,8 @@ $('jobs').append(...[
     ['core', 'checkin', 'Have a short, private check-in'],
     ['lichen', 'adventure', 'Begin a new adventure'],
     ['spore', 'tests', "Run a project's tests"],
-].map(([key, job, words]) => programLink(key, {href: `${PROGRAMS[key].path}#job=${job}`}, icon(key, 24), el('span', {textContent: words}))));
+].map(([key, job, words]) => programLink(key, {href: `${PROGRAMS[key].path}#job=${job}`, onclick: (event) => enter(event, key, `#job=${job}`)},
+    icon(key, 24), el('span', {textContent: words}))));
 
 const serverName = () => (status.llm_backend === 'ollama' ? 'Ollama' : 'Model server');
 
@@ -221,14 +221,21 @@ function day(seconds) {
     return then.toLocaleDateString([], {day: 'numeric', month: 'long', ...(then.getFullYear() === new Date().getFullYear() ? {} : {year: 'numeric'})});
 }
 
+/** Core Chat opens the chat this names. If it is open already, ask it to switch, unless that chat is on screen. */
+function pickChat(id) {
+    const page = screen98.page('core');
+    if (!page) sessionStorage.setItem(CHAT_ACTIVE, id);
+    else if (sessionStorage.getItem(CHAT_ACTIVE) !== id) page.dispatchEvent(new page.CustomEvent('works98-chat', {detail: id}));
+}
+
 async function drawRecent() {
     // One program's trouble should not hide the others.
     const parts = await Promise.allSettled([call('api/hub/recent').then((data) => data.recent), recentChats()]);
     const items = parts.flatMap((part) => (part.status === 'fulfilled' ? part.value : [])).sort((a, b) => b.saved_at - a.saved_at);
+    if (!changed('recent', [items, parts.map((part) => part.status), new Date().toDateString()])) return;
     const rows = items.map((item) => {
-        const row = programLink(item.app, {}, icon(item.app, 24), el('span', {textContent: item.title}), el('small', {textContent: day(item.saved_at)}));
-        if (item.id) row.addEventListener('click', () => sessionStorage.setItem(CHAT_ACTIVE, item.id));
-        return row;
+        return programLink(item.app, {onclick: (event) => { if (item.id) pickChat(item.id); enter(event, item.app); }},
+            icon(item.app, 24), el('span', {textContent: item.title}), el('small', {textContent: day(item.saved_at)}));
     });
     if (parts.some((part) => part.status === 'rejected')) rows.push(el('p', {textContent: 'Some recent work could not be read.'}));
     else if (!rows.length) rows.push(el('p', {textContent: 'Nothing yet. Open a program and your work will be listed here.'}));
@@ -329,8 +336,9 @@ function drawPanel() {
 
 function openPanel() {
     if (!status) return void message('Control Panel', 'Mycelium is still starting, or has stopped. Reload the page in a moment.', {pic: 'warn'});
-    drawPanel();
-    if (!$('d-panel').open) $('d-panel').showModal();
+    // Brought forward, not drawn again: it may hold choices not saved yet.
+    if (!screen98.isOpen('panel')) drawPanel();
+    screen98.open('panel');
     $('model-default').focus();
 }
 
@@ -363,7 +371,8 @@ $('panel-form').addEventListener('submit', async (event) => {
     try {
         status = await call('api/hub/onboard', {ollama_host: $('host').value.trim(), default_model: fallback, models: apps});
         drawPrograms();
-        $('d-panel').close();
+        for (const key of KEYS) screen98.page(key)?.dispatchEvent(new Event('works98-models'));
+        screen98.close('panel');
     } catch (error) {
         say.textContent = error.message;
     } finally {
@@ -378,7 +387,8 @@ function table(heads, rows) {
 }
 
 async function openMonitor() {
-    if (!$('d-monitor').open) $('d-monitor').showModal();
+    screen98.open('monitor');
+    $('monitor-ok').focus();
     const summary = $('monitor-summary');
     summary.textContent = 'Checking…';
     $('monitor-refresh').disabled = true;
@@ -472,7 +482,8 @@ function backupRow(backup) {
             await call('api/hub/reset/restore', {backup_id: backup.id});
             await drawPick();
             void drawRecent();
-            return `Restored ${names}. Reload any program you have open.`;
+            reload(Object.keys(backup.apps));
+            return `Restored ${names}.`;
         });
     }
     function ask() {
@@ -507,14 +518,17 @@ function drawConfirm() {
 }
 
 function openWizard() {
-    if (!$('d-backup').open) $('d-backup').showModal();
-    $('wizard').replaceChildren();
+    // An open wizard is only brought forward, so a half-finished step is not lost.
+    const fresh = !screen98.isOpen('backup');
+    screen98.open('backup');
+    if (!fresh) return;
+    $('wizard-message').textContent = '';
     void wizardAct(drawPick).then(() => $('wizard').querySelector('input:enabled')?.focus());
 }
 
 $('w-back').addEventListener('click', () => void wizardAct(drawPick));
 $('w-next').addEventListener('click', async () => {
-    if (wizard.step === 'done') return $('d-backup').close();
+    if (wizard.step === 'done') return screen98.close('backup');
     if (wizard.step === 'pick') {
         const apps = ticked();
         await wizardAct(async () => {
@@ -530,34 +544,60 @@ $('w-next').addEventListener('click', async () => {
         const names = Object.values(review.apps).map((app) => app.title).join(', ');
         wizard.step = 'done';
         $('wizard').replaceChildren(el('p', {}, el('b', {textContent: 'All done.'})),
-            el('p', {textContent: `Erased ${names}. The backup is on this wizard's first page if you want it back.`}),
-            el('p', {textContent: 'Reload any program you have open.'}));
+            el('p', {textContent: `Erased ${names}. The backup is on this wizard's first page if you want it back.`}));
+        reload(Object.keys(review.apps));
         void drawRecent();
     });
 });
-// Nothing reviewed or typed outlives the window.
-$('d-backup').addEventListener('close', () => { wizard.step = 'pick'; wizard.review = null; $('wizard').replaceChildren(); });
+/** A program on the desktop still shows what it held before. Load it again from what is saved now. */
+const reload = (keys) => keys.forEach((key) => screen98.page(key)?.location.reload());
 
 /* ---------- Start ---------- */
+/** Read the state of things, and redraw only what changed, so nothing moves under a hand about to click. */
 async function loadStatus() {
-    status = await call('api/hub/status');
-    drawPrograms();
+    const next = await call('api/hub/status');
+    status = next;
+    if (changed('status', next)) drawPrograms();
+}
+function lost() {
+    changed('status', null);
+    tray.status(false, 'Mycelium has stopped');
 }
 
 Works98.paintIcons();
 Works98.wallpaper($('threads'));
 Works98.tabs($('launcher-tabs'));
-const tray = Works98.taskbar({here: 'hub', root: './', extras: TOOLS});
-$('taskbar').addEventListener('click', (event) => {
-    const link = event.target.closest('a[data-program]');
-    if (link) enter(event, link.dataset.program);
+const tray = Works98.taskbar([LAUNCHER,
+    ...KEYS.map((key) => ({title: PROGRAMS[key].title, icon: key, href: PROGRAMS[key].path, run: (event) => enter(event, key)})), null, ...TOOLS]);
+const screen98 = Works98.desktop($('hub'), tray.tasks);
+
+screen98.add({key: 'launcher', title: 'Mycelium Works', icon: 'works', node: $('launcher'), width: 760, onfocus: () => void drawRecent()});
+for (const key of KEYS) screen98.add({key, title: PROGRAMS[key].title, icon: key, url: PROGRAMS[key].path, width: 860, height: 600});
+screen98.add({key: 'panel', title: 'Control Panel: Models', icon: 'panel', node: $('panel'), tool: true});
+screen98.add({key: 'monitor', title: 'System Monitor', icon: 'monitor', node: $('monitor'), width: 680, tool: true});
+screen98.add({
+    key: 'backup', title: 'Backup & Reset Wizard', icon: 'floppy', node: $('backup'), tool: true,
+    // Nothing reviewed or typed outlives the window.
+    onclose() { wizard.step = 'pick'; wizard.review = null; $('wizard').replaceChildren(); },
 });
-loadStatus().then(() => { if (status.needs_setup) openPanel(); }, () => {
-    tray.status(false, 'Mycelium has stopped');
+$('t-recent').addEventListener('click', () => void drawRecent());
+
+// Reloading the page brings back the programs that were open in this tab.
+const OPEN = 'works98-open';
+let kept = [];
+try { kept = JSON.parse(sessionStorage.getItem(OPEN)) ?? []; } catch { /* start with a clear desktop */ }
+screen98.onchange((keys) => { try { sessionStorage.setItem(OPEN, JSON.stringify(keys)); } catch { /* it just forgets */ } });
+
+screen98.open('launcher');
+loadStatus().then(() => {
+    if (status.needs_setup) return openPanel();
+    for (const key of KEYS) if (Array.isArray(kept) && kept.includes(key)) screen98.open(key);
+}, () => {
+    lost();
     $('p-programs').replaceChildren(el('p', {textContent: 'Mycelium did not answer. Check that it is still running, then reload this page.'}));
 });
-// Also runs when the browser brings this page back from memory.
-window.addEventListener('pageshow', () => void drawRecent());
+// The desktop stays open for hours, so the lamp has to keep up.
+setInterval(() => { if (!document.hidden) loadStatus().catch(lost); }, 60_000);
 </script>
 </body>
 </html>

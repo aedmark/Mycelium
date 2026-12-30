@@ -23,7 +23,7 @@ HUB_PAGE = (ROOT / "mycelium_hub" / "static" / "index.html").read_text(encoding=
 @pytest.mark.parametrize("prefix", ["", "/chat", "/lichen", "/muscaria", "/spore"])
 def test_every_app_serves_the_same_shell(prefix):
     app = hub.create_hub_app()
-    for name, kind in (("works98.js", "javascript"), ("works98_job.js", "javascript"), ("works98.css", "text/css")):
+    for name, kind in (("works98.js", "javascript"), ("works98_guest.js", "javascript"), ("works98.css", "text/css")):
         status, body, headers = _asgi_call(app, "GET", f"{prefix}/api/ui/{name}")
         assert status == 200 and body == (STATIC / name).read_bytes()
         assert kind in dict(headers)[b"content-type"].decode()
@@ -36,7 +36,7 @@ def test_only_listed_files_are_served(name):
 
 
 def test_the_shell_and_the_hub_never_turn_words_into_markup():
-    for source in (HUB_PAGE, *((STATIC / name).read_text(encoding="utf-8") for name in ("works98.js", "works98_job.js"))):
+    for source in (HUB_PAGE, *((STATIC / name).read_text(encoding="utf-8") for name in ("works98.js", "works98_guest.js"))):
         assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write", source)
 
 
@@ -50,17 +50,40 @@ def test_hub_page_only_asks_for_elements_and_icons_that_exist():
 
 
 def test_each_job_exists_and_its_page_has_what_it_needs():
-    script = (STATIC / "works98_job.js").read_text(encoding="utf-8")
+    script = (STATIC / "works98_guest.js").read_text(encoding="utf-8")
     listed = set(re.findall(r"^        (\w+): \(\) =>", script, re.M))
     table = HUB_PAGE.split("$('jobs').append(", 1)[1].split("].map(", 1)[0]
     jobs = {job: app for app, job in re.findall(r"\['(\w+)', '(\w+)',", table)}
     assert set(jobs) == listed == {"story", "picture", "checkin", "adventure", "tests"}
     for job, app in jobs.items():
-        assert "api/ui/works98_job.js" in PAGES[app]
+        assert "api/ui/works98_guest.js" in PAGES[app]
         assert ('id="new-adventure"' if job == "adventure" else 'id="inp"') in PAGES[app]
     assert 'id="attach-image"' in PAGES["muscaria"]
     # A job link prepares; only the person sends.
     assert not re.search(r"submit|fetch\(|'send'|send-btn|KeyboardEvent", script)
+
+
+def test_every_program_and_tool_has_a_window():
+    added = re.findall(r"screen98\.add\(\{\s*key(?:: '(\w+)')?", HUB_PAGE)
+    assert added == ["launcher", "", "panel", "monitor", "backup"]  # "" is the loop over the four programs
+    opened = set(re.findall(r"screen98\.(?:open|close|isOpen|page)\('(\w+)'", HUB_PAGE))
+    assert opened <= {"launcher", "panel", "monitor", "backup", "core"}
+    for tool in ("launcher", "panel", "monitor", "backup"):
+        assert f'<section id="{tool}" hidden>' in HUB_PAGE
+
+
+def test_raising_a_window_never_moves_its_frame():
+    """Moving a frame in the document reloads it, which would lose a half-typed message or a running reply."""
+    shell = (STATIC / "works98.js").read_text(encoding="utf-8")
+    raise_ = shell[shell.index("function raise(win)"):shell.index("function focus(win)")]
+    assert "zIndex" in raise_ and not re.search(r"append|prepend|before\(|after\(|replaceWith|hidden", raise_)
+    assert "visibility: hidden" in (STATIC / "works98.css").read_text(encoding="utf-8")
+
+
+def test_guests_hide_the_link_back_to_the_hub():
+    guest = (STATIC / "works98_guest.js").read_text(encoding="utf-8")
+    assert "window.top !== window" in guest and "hub-link" in guest
+    assert all('id="hub-link"' in page and "works98_guest.js" in page for page in PAGES.values())
 
 
 def test_record_saved_at(tmp_path):

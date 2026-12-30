@@ -27,8 +27,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
 
 /* ---------- Controls ---------- */
 .btn { display: inline-block; background: var(--face); border: 0; box-shadow: var(--out); padding: 6px 14px; min-height: 32px; color: var(--ink); text-align: center; text-decoration: none; cursor: pointer; }
-.btn:active:not(:disabled), .btn[aria-pressed="true"], .btn[aria-current="page"], .btn[aria-expanded="true"] { box-shadow: var(--in); }
-.btn[aria-pressed="true"], .btn[aria-current="page"] { background: repeating-conic-gradient(var(--face) 0 25%, var(--lite) 0 50%) 0 0 / 2px 2px; }
+.btn:active:not(:disabled), .btn[aria-pressed="true"], .btn[aria-expanded="true"] { box-shadow: var(--in); }
+.btn[aria-pressed="true"] { background: repeating-conic-gradient(var(--face) 0 25%, var(--lite) 0 50%) 0 0 / 2px 2px; }
 .btn.default { outline: 1px solid var(--ink); font-weight: bold; }
 .btn:disabled { color: var(--dark); text-shadow: 1px 1px 0 var(--lite); cursor: default; }
 :focus-visible { outline: 1px dotted var(--ink); outline-offset: -5px; }
@@ -49,6 +49,31 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .tabs button { background: var(--face); border: 0; border-radius: 3px 3px 0 0; box-shadow: inset 1px 1px 0 var(--lite), inset -1px 0 0 var(--ink), inset -2px 0 0 var(--mid); padding: 6px 13px; margin-right: 1px; cursor: pointer; }
 .tabs button[aria-selected="true"] { padding: 8px 15px 9px; margin: -3px -1px -2px -2px; z-index: 2; position: relative; font-weight: bold; }
 .tabpanel { margin: 0 8px 8px; padding: 12px; box-shadow: var(--out); }
+
+/* Windows on the desktop (P13-12). Hidden ones keep their size, so a page inside never lays itself out again. */
+.win { position: absolute; left: 0; top: 0; }
+.win > .title { flex: none; background: linear-gradient(90deg, var(--dark), var(--mid)); user-select: none; -webkit-user-select: none; touch-action: none; cursor: default; }
+.win[data-active] > .title { background: linear-gradient(90deg, var(--app1), var(--app2)); }
+.win > .title button { flex: none; }
+.win > .title .sys { background: none; box-shadow: none; display: grid; place-items: center; width: 22px; }
+.win > .title .sys:focus-visible, .win > .title .sys[aria-expanded="true"] { outline: 1px dotted #fff; }
+.win > .title + * { min-height: 0; }
+.win > .sheet { left: 3px; top: 32px; min-width: 190px; }
+.win > iframe { flex: 1; width: 100%; border: 0; background: var(--paper); }
+.win.full { inset: 0; max-height: none; }
+.win.away { visibility: hidden; }
+.win:focus { outline: 0; }
+.wbody { flex: 1; min-height: 0; overflow: auto; }
+.edge { position: absolute; touch-action: none; }
+.edge.n, .edge.s { left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.edge.e, .edge.w { top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.edge.n { top: -3px; } .edge.s { bottom: -3px; } .edge.e { right: -3px; } .edge.w { left: -3px; }
+.edge.ne, .edge.nw, .edge.se, .edge.sw { width: 13px; height: 13px; }
+.edge.ne { top: -3px; right: -3px; cursor: nesw-resize; } .edge.sw { bottom: -3px; left: -3px; cursor: nesw-resize; }
+.edge.nw { top: -3px; left: -3px; cursor: nwse-resize; } .edge.se { bottom: -3px; right: -3px; cursor: nwse-resize; }
+.full > .edge { display: none; }
+.dragging { user-select: none; -webkit-user-select: none; }
+.dragging iframe { pointer-events: none; }
 
 /* ---------- Menus, toolbar, status bar ---------- */
 .menubar { display: flex; flex-wrap: wrap; padding: 2px; }
@@ -76,7 +101,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 #tasks { flex: 1; display: flex; gap: 4px; min-width: 0; }
 #tasks .btn { display: flex; align-items: center; gap: 6px; flex: 0 1 180px; min-width: 0; padding: 4px 8px; text-align: left; }
 #tasks .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#tasks .btn[aria-current="page"] { font-weight: bold; }
+#tasks .btn[aria-pressed="true"] { font-weight: bold; }
 .tray { display: flex; align-items: center; gap: 8px; box-shadow: var(--well); padding: 6px 9px; white-space: nowrap; }
 .lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--mid); box-shadow: inset -1px -1px 0 rgba(0,0,0,.4), inset 1px 1px 0 rgba(255,255,255,.6); }
 .lamp.on { background: #39a845; }
@@ -96,6 +121,7 @@ dialog::backdrop { background: repeating-conic-gradient(rgba(0,0,0,.45) 0 25%, t
 .dfoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 4px 14px 14px; }
 .dfoot .btn { min-width: 88px; }
 #w98-message { width: min(420px, calc(100vw - 20px)); }
+#w98-message .title { user-select: none; -webkit-user-select: none; touch-action: none; cursor: default; }
 #w98-message .dbody { display: flex; gap: 16px; align-items: flex-start; }
 #w98-message p { white-space: pre-line; margin: 0; }
 .warnbox { background: #fff3c4; box-shadow: var(--well); padding: 9px 11px; margin: 0 0 12px; }
@@ -104,5 +130,6 @@ dialog::backdrop { background: repeating-conic-gradient(rgba(0,0,0,.45) 0 25%, t
     #tasks .btn span, .tray .words, .status .wide { display: none; }
     .btn, .field, .menu > button { min-height: 38px; }
     .title button { width: 34px; height: 32px; }
+    .title .sized { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
