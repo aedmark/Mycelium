@@ -141,8 +141,19 @@ def _cosine(a: list[float], b: list[float]) -> float:
     return dot / (na * nb)
 
 
-def format_sutras(entries: Sequence[MemoryEntry]) -> str:
-    """Format recalled sūtras into a compact prompt block that keeps the person's facts and a model's notes apart."""
+# P12-04: an open request ("plan my afternoon") gave the model so much to choose from that it planned past a saved limit.
+LIMITS_LINE = (
+    "If one says what they cannot do, eat or be near, every suggestion you make them must fit it, "
+    "even when they do not bring it up."
+)
+
+
+def format_sutras(entries: Sequence[MemoryEntry], *, limits: bool = False) -> str:
+    """Format recalled sūtras into a compact prompt block that keeps the person's facts and a model's notes apart.
+
+    ``limits`` adds the line that holds suggestions to what the person can do. Only Core Chat asks for it: in
+    Muscaria it could bind the characters of a story to the diet of its author.
+    """
     # Oldest first, so that "the lower one" is the correction.
     ordered = sorted(entries, key=lambda entry: entry.created_at)
     saved = [entry for entry in ordered if entry.pinned]
@@ -153,6 +164,8 @@ def format_sutras(entries: Sequence[MemoryEntry]) -> str:
         head = "Remembered facts (confirmed by the person; use when relevant, do not repeat unprompted):"
         if len(saved) > 1:
             head += "\nIf two disagree, go by the lower one: it is newer."
+        if limits:
+            head += f"\n{LIMITS_LINE}"
         blocks.append("\n".join([head, *(
             f"- [{'global' if entry.scope == GLOBAL_SCOPE else 'saved'}] {entry.content}" for entry in saved
         )]))

@@ -49,6 +49,8 @@ RECALL_REWRITE_ENV = "MYCELIUM_RECALL_REWRITE"
 
 # P11-04c: ask the reply to name a false premise before helping. On by default since its study passed (D-022).
 PREMISE_CHECK_ENV = "MYCELIUM_PREMISE_CHECK"
+# P12-04: hold suggestions to the limits a person saved. Off until its study passes.
+MEMORY_LIMITS_ENV = "MYCELIUM_MEMORY_LIMITS"
 
 
 @dataclass
@@ -96,6 +98,7 @@ class MyceliumEngine:
         premise_check: bool | None = None,
         memory_zones: MemoryZoneStore | None = None,
         auto_consolidate: bool | None = None,
+        memory_limits: bool | None = None,
     ):
         lore = Path(__file__).with_name("lore")
         with (lore / "style_crimes.json").open() as file:
@@ -132,6 +135,9 @@ class MyceliumEngine:
             os.environ.get(PREMISE_CHECK_ENV, "1").strip() != "0" if premise_check is None else bool(premise_check)
         )
         self.memory_zones = memory_zones
+        self.memory_limits = (
+            os.environ.get(MEMORY_LIMITS_ENV, "0").strip() == "1" if memory_limits is None else bool(memory_limits)
+        )
         self.auto_consolidate = auto_consolidate_enabled(auto_consolidate)
         self.ledger = ReceiptLedger()
         self.ledger.expect("intake", "budget", "recall", "memory_zones", "validator", "generation")
@@ -292,7 +298,7 @@ class MyceliumEngine:
                     cleaned_text,
                     embedder=self.embedder,
                 )
-                sutra_block = format_sutras(sutras)
+                sutra_block = format_sutras(sutras, limits=self.memory_limits)
                 self.ledger.record("memory_zones", "recalled" if sutras else "empty", result_count=len(sutras))
             else:
                 self.ledger.record("memory_zones", "disabled")
