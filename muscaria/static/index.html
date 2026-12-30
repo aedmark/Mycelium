@@ -336,6 +336,18 @@ async function change(path, done) {
     inp.focus();
 }
 
+/** Copy text, by the older way where the browser keeps its clipboard from pages. */
+async function toClipboard(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* try the older way */ }
+    const before = document.activeElement, hold = el('textarea', {value: text, style: 'position:fixed; opacity:0'});
+    document.body.append(hold);
+    hold.select();
+    const copied = document.execCommand('copy');
+    hold.remove();
+    before?.focus();
+    return copied;
+}
+
 const ACTS = {
     clear: () => change('api/chat/clear', 'Chat cleared'),
     undo: () => change('api/chat/unclear', 'Chat brought back'),
@@ -345,10 +357,8 @@ const ACTS = {
     },
     exit: () => { if (host.there) host.tell({close: true}); else location.href = '../'; },
     async copy() {
-        try {
-            await navigator.clipboard.writeText(piece.at(-1).reply);
-            note('Copied');
-        } catch { await message('Not copied', 'The browser blocked copying. Select the words and press Ctrl+C.', {pic: 'muscaria'}); }
+        if (await toClipboard(piece.at(-1).reply)) note('Copied');
+        else await message('Not copied', 'The browser blocked copying. Select the words and press Ctrl+C.', {pic: 'muscaria'});
     },
     picture: () => $('image-file').click(),
     async habits() {
