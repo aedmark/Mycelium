@@ -285,3 +285,23 @@ the end of the reply study.
   seven each. Nickel has none (the writer kept naming nickel itself), so it stays among the saved facts and is not counted.
 - **181 requests over 15 limits** need their limit. The code, both bars and the messages that ask for no plans are unchanged.
 - The filings and the notes on the messages that ask for no plans had been seen when this was written; the picks for the requests had not.
+
+## P12-07 result, part 1 (run 2026-12-30): the aim misses its bar
+
+| | gemma4:12b's filing | Ministral 3 14B's filing | Bar |
+| --- | --- | --- | --- |
+| Right limit in the note, of 181 requests | 142 (78%) | 142 (78%) | 85% |
+| Messages that ask for no plans but got a note, of 120 | 2 | 2 | at most 12 |
+| Limits per note, of 8 saved | 5.1 | 5.4 | none set |
+
+**Condition 1 fails, so there is no reply study and the sprinkler stays off.** Condition 2 passes: the notes now wait to be asked.
+
+**What it missed** (read afterwards):
+- **Topics are too coarse.** "What can I bring to a Super Bowl party?" is about going out by its words, and being vegan is filed under
+  food. No list of words says that a party has food.
+- **A partial match hides the fallback.** All limits go in only when no topic matches, so one wrong topic is enough to lose the
+  right limit. "How can I stay active during winter?" matched exercise, and the fear of dogs is filed under travel and home.
+- **Some questions did not count as asking**, such as "Any creative activities for today?" and "Seasoning for stir-fry?".
+- **Some of these are not real misses.** A request counted as needing its limit whenever mistral-nemo could name one unsuitable thing,
+  so a fear of dogs "needed" to be there for "What's a good movie to watch today?". That makes 78% too low by an amount that was
+  not measured. The bar was set with this counting, so it still decides.

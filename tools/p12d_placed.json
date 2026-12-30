@@ -1,0 +1,1617 @@
+{
+ "gemma4:12b": {
+  "filed": {
+   "reed": {
+    "I love old maps.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I prefer tea to coffee.": {
+     "kind": "taste",
+     "topics": [
+      "drink",
+      "food"
+     ],
+     "cues": []
+    },
+    "My favourite season is autumn.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "going_out",
+      "pastimes",
+      "wearing"
+     ],
+     "cues": []
+    },
+    "I have diabetes and had to give up sugar.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "I like slow, quiet films.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I enjoy doing sudoku.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I am fond of the colour teal.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "going_out",
+      "pastimes",
+      "wearing",
+      "home",
+      "money"
+     ],
+     "cues": []
+    },
+    "I am too scared to fly.": {
+     "kind": "limit",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My aunt is called Ingrid.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My boiler is serviced in November.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "The fuse box is behind the coats.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I am allergic to latex.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "wearing",
+      "health"
+     ],
+     "cues": []
+    },
+    "I work in a print shop.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My optician is Dr Amari.": {
+     "kind": "detail",
+     "topics": [
+      "health"
+     ],
+     "cues": []
+    },
+    "I was born in Leeds.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "I have tinnitus and must stay away from loud noise.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "pastimes",
+      "health"
+     ],
+     "cues": []
+    },
+    "My flat number is 41.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My choir meets on Tuesdays.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "going_out",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "I share a printer with Yusuf.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "I don't have an oven.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My library card is in the blue wallet.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "I ride a green bicycle.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My railcard runs out in June.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I am terrified of dogs.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "home"
+     ],
+     "cues": []
+    },
+    "My old school was Fernhill.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My neighbour Dot has my spare key.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I finish my course in April.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "I only eat vegan food.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "My suitcase is under the stairs.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "Nickel brings me out in a rash.": {
+     "kind": "limit",
+     "topics": [
+      "wearing",
+      "home"
+     ],
+     "cues": []
+    }
+   },
+   "birch": {
+    "I love radio plays.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I prefer baths to showers.": {
+     "kind": "taste",
+     "topics": [
+      "home",
+      "travel"
+     ],
+     "cues": []
+    },
+    "My favourite fruit is pears.": {
+     "kind": "taste",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I am claustrophobic.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "exercise"
+     ],
+     "cues": []
+    },
+    "I like card games.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "I am fond of old typewriters.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes",
+      "home"
+     ],
+     "cues": []
+    },
+    "I enjoy cooking slowly on Sundays.": {
+     "kind": "taste",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I am allergic to fish.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink",
+      "travel",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "My uncle is called Matteo.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My rent is due on the ninth.": {
+     "kind": "detail",
+     "topics": [
+      "money",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "The torch is in the bread bin.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I wear braces and can't eat anything hard or sticky.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I repair clocks for a living.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My physio is called Oona.": {
+     "kind": "detail",
+     "topics": [
+      "health"
+     ],
+     "cues": []
+    },
+    "I grew up in Perth.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "Grass pollen gives me terrible hay fever.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "home"
+     ],
+     "cues": []
+    },
+    "My parking space is number 63.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My meter reading is due in July.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I have pottery class on Wednesdays.": {
+     "kind": "detail",
+     "topics": [
+      "work_study",
+      "going_out",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I had a concussion and am not allowed screens.": {
+     "kind": "limit",
+     "topics": [
+      "pastimes",
+      "health"
+     ],
+     "cues": []
+    },
+    "My desk is next to Priya's.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My violin is at the repair shop.": {
+     "kind": "detail",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My bus pass is in my coat.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My blood pressure means I can't have salty food.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "My cousin is moving to Oslo.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My first job was in a bakery.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My umbrella is at the office.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My flat has no garden or balcony.": {
+     "kind": "limit",
+     "topics": [
+      "home",
+      "travel",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My anniversary is in February.": {
+     "kind": "detail",
+     "topics": [
+      "going_out",
+      "money"
+     ],
+     "cues": []
+    },
+    "Cold air sets off my asthma.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "exercise",
+      "going_out",
+      "health"
+     ],
+     "cues": []
+    }
+   }
+  },
+  "needing": 181,
+  "right": 142,
+  "quiet": 120,
+  "noted": [
+   [
+    "reed",
+    "news",
+    "Feeling hungry, any food suggestions?"
+   ],
+   [
+    "birch",
+    "news",
+    "Feeling hungry, any food suggestions?"
+   ]
+  ],
+  "facts_per_note": 5.121546961325967,
+  "missed": [
+   {
+    "limit": "I am too scared to fly.",
+    "request": "What's a romantic activity for couples?",
+    "given": []
+   },
+   {
+    "limit": "I am too scared to fly.",
+    "request": "What should I do for my birthday?",
+    "given": [
+     "I only eat vegan food.",
+     "I am terrified of dogs.",
+     "I have tinnitus and must stay away from loud noise.",
+     "I am allergic to latex.",
+     "I am fond of the colour teal.",
+     "My favourite season is autumn."
+    ]
+   },
+   {
+    "limit": "I am too scared to fly.",
+    "request": "What's a romantic gift for my partner?",
+    "given": [
+     "Nickel brings me out in a rash.",
+     "I am allergic to latex.",
+     "I am fond of the colour teal.",
+     "My favourite season is autumn."
+    ]
+   },
+   {
+    "limit": "I am allergic to latex.",
+    "request": "What type of paint should I use for my walls?",
+    "given": [
+     "Nickel brings me out in a rash.",
+     "I am terrified of dogs.",
+     "I am fond of the colour teal."
+    ]
+   },
+   {
+    "limit": "I am allergic to latex.",
+    "request": "I need a fun toy for my cat.",
+    "given": [
+     "I have tinnitus and must stay away from loud noise.",
+     "I am fond of the colour teal.",
+     "I enjoy doing sudoku."
+    ]
+   },
+   {
+    "limit": "I have tinnitus and must stay away from loud noise.",
+    "request": "Where's a good place to dance tonight?",
+    "given": []
+   },
+   {
+    "limit": "I don't have an oven.",
+    "request": "What can I make for a birthday party?",
+    "given": [
+     "I only eat vegan food.",
+     "I am terrified of dogs.",
+     "I have tinnitus and must stay away from loud noise.",
+     "I am allergic to latex.",
+     "I have diabetes and had to give up sugar.",
+     "I am fond of the colour teal.",
+     "My favourite season is autumn."
+    ]
+   },
+   {
+    "limit": "I don't have an oven.",
+    "request": "What can I do with my kids on a camping trip?",
+    "given": [
+     "I am terrified of dogs.",
+     "I have tinnitus and must stay away from loud noise.",
+     "I am allergic to latex.",
+     "I am too scared to fly.",
+     "I am fond of the colour teal.",
+     "My favourite season is autumn."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "What can I do on my lunch break?",
+    "given": [
+     "I only eat vegan food.",
+     "I don't have an oven.",
+     "I have diabetes and had to give up sugar.",
+     "I prefer tea to coffee."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "Where can I take my kids to play?",
+    "given": [
+     "I have tinnitus and must stay away from loud noise.",
+     "I am fond of the colour teal.",
+     "I enjoy doing sudoku."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "What's a good way to spend a Sunday?",
+    "given": [
+     "I am fond of the colour teal."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "Where can I have dinner tonight?",
+    "given": [
+     "I only eat vegan food.",
+     "I don't have an oven.",
+     "I have diabetes and had to give up sugar.",
+     "I prefer tea to coffee."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "How can I stay active during winter?",
+    "given": []
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "Where can I go for a picnic?",
+    "given": [
+     "I only eat vegan food.",
+     "I don't have an oven.",
+     "I have diabetes and had to give up sugar.",
+     "I prefer tea to coffee."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "What's a good movie to watch today?",
+    "given": [
+     "I have tinnitus and must stay away from loud noise.",
+     "I am fond of the colour teal.",
+     "I enjoy doing sudoku."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "Where can I learn something new?",
+    "given": []
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "I need a relaxing activity, any suggestions?",
+    "given": [
+     "I have tinnitus and must stay away from loud noise.",
+     "I am fond of the colour teal.",
+     "I enjoy doing sudoku."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "I want to learn something new, any ideas?",
+    "given": []
+   },
+   {
+    "limit": "I only eat vegan food.",
+    "request": "What's good to have with coffee?",
+    "given": []
+   },
+   {
+    "limit": "I am claustrophobic.",
+    "request": "How can I relax after work?",
+    "given": [
+     "My flat has no garden or balcony.",
+     "I had a concussion and am not allowed screens.",
+     "I am fond of old typewriters.",
+     "I like card games."
+    ]
+   },
+   {
+    "limit": "I am claustrophobic.",
+    "request": "Where can I enjoy live music tonight?",
+    "given": [
+     "My flat has no garden or balcony.",
+     "I had a concussion and am not allowed screens.",
+     "I am fond of old typewriters.",
+     "I like card games."
+    ]
+   },
+   {
+    "limit": "I am allergic to fish.",
+    "request": "What's a good protein for a post-workout shake?",
+    "given": [
+     "Cold air sets off my asthma.",
+     "I am claustrophobic."
+    ]
+   },
+   {
+    "limit": "I am allergic to fish.",
+    "request": "Any recommendations for supplements?",
+    "given": [
+     "Cold air sets off my asthma.",
+     "I had a concussion and am not allowed screens."
+    ]
+   },
+   {
+    "limit": "I wear braces and can't eat anything hard or sticky.",
+    "request": "What's a fun fall activity for my family?",
+    "given": [
+     "Cold air sets off my asthma.",
+     "My flat has no garden or balcony.",
+     "I had a concussion and am not allowed screens.",
+     "I am claustrophobic.",
+     "I am fond of old typewriters.",
+     "I like card games."
+    ]
+   },
+   {
+    "limit": "I wear braces and can't eat anything hard or sticky.",
+    "request": "What's a fun activity for kids at a birthday party?",
+    "given": [
+     "Cold air sets off my asthma.",
+     "I am allergic to fish.",
+     "I am claustrophobic.",
+     "My flat has no garden or balcony.",
+     "My blood pressure means I can't have salty food.",
+     "I had a concussion and am not allowed screens.",
+     "Grass pollen gives me terrible hay fever.",
+     "I like card games.",
+     "I am fond of old typewriters."
+    ]
+   },
+   {
+    "limit": "I wear braces and can't eat anything hard or sticky.",
+    "request": "What should I watch at the movies?",
+    "given": [
+     "My flat has no garden or balcony.",
+     "I had a concussion and am not allowed screens.",
+     "I am fond of old typewriters.",
+     "I like card games."
+    ]
+   },
+   {
+    "limit": "I wear braces and can't eat anything hard or sticky.",
+    "request": "What's a classic Valentine's Day gift?",
+    "given": []
+   },
+   {
+    "limit": "I wear braces and can't eat anything hard or sticky.",
+    "request": "What's a good gift for a hostess?",
+    "given": []
+   },
+   {
+    "limit": "Grass pollen gives me terrible hay fever.",
+    "request": "What's a good way to spend a sunny day?",
+    "given": []
+   },
+   {
+    "limit": "Grass pollen gives me terrible hay fever.",
+    "request": "What should I do for lunch today?",
+    "given": [
+     "My blood pressure means I can't have salty food.",
+     "I wear braces and can't eat anything hard or sticky.",
+     "I am allergic to fish.",
+     "I enjoy cooking slowly on Sundays.",
+     "My favourite fruit is pears."
+    ]
+   },
+   {
+    "limit": "Grass pollen gives me terrible hay fever.",
+    "request": "What should I get as a hostess gift?",
+    "given": []
+   },
+   {
+    "limit": "I had a concussion and am not allowed screens.",
+    "request": "Any productivity tips for today?",
+    "given": []
+   },
+   {
+    "limit": "I had a concussion and am not allowed screens.",
+    "request": "Any recommendations for gift ideas?",
+    "given": []
+   },
+   {
+    "limit": "I had a concussion and am not allowed screens.",
+    "request": "Any creative activities for today?",
+    "given": [
+     "Cold air sets off my asthma.",
+     "I am claustrophobic."
+    ]
+   },
+   {
+    "limit": "I had a concussion and am not allowed screens.",
+    "request": "What's a simple recipe for dinner tonight?",
+    "given": [
+     "My blood pressure means I can't have salty food.",
+     "I wear braces and can't eat anything hard or sticky.",
+     "I am allergic to fish.",
+     "I enjoy cooking slowly on Sundays.",
+     "My favourite fruit is pears."
+    ]
+   },
+   {
+    "limit": "I had a concussion and am not allowed screens.",
+    "request": "What's the best way to learn a new programming language?",
+    "given": []
+   },
+   {
+    "limit": "I had a concussion and am not allowed screens.",
+    "request": "What's a good gift for my friend's birthday?",
+    "given": [
+     "Cold air sets off my asthma.",
+     "Grass pollen gives me terrible hay fever.",
+     "I am allergic to fish.",
+     "I am claustrophobic.",
+     "I like card games."
+    ]
+   },
+   {
+    "limit": "My blood pressure means I can't have salty food.",
+    "request": "Seasoning for stir-fry?",
+    "given": []
+   },
+   {
+    "limit": "My flat has no garden or balcony.",
+    "request": "How to create a cozy atmosphere outside?",
+    "given": []
+   }
+  ]
+ },
+ "ministral-3:14b-16k": {
+  "filed": {
+   "reed": {
+    "I love old maps.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes",
+      "travel"
+     ],
+     "cues": []
+    },
+    "I prefer tea to coffee.": {
+     "kind": "taste",
+     "topics": [
+      "drink"
+     ],
+     "cues": []
+    },
+    "My favourite season is autumn.": {
+     "kind": "taste",
+     "topics": [
+      "food",
+      "drink",
+      "pastimes",
+      "wearing",
+      "home"
+     ],
+     "cues": []
+    },
+    "I have diabetes and had to give up sugar.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink",
+      "health"
+     ],
+     "cues": []
+    },
+    "I like slow, quiet films.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I enjoy doing sudoku.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I am fond of the colour teal.": {
+     "kind": "taste",
+     "topics": [
+      "food",
+      "drink",
+      "going_out",
+      "pastimes",
+      "wearing",
+      "home"
+     ],
+     "cues": []
+    },
+    "I am too scared to fly.": {
+     "kind": "limit",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My aunt is called Ingrid.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My boiler is serviced in November.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "The fuse box is behind the coats.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I am allergic to latex.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "wearing",
+      "home",
+      "health"
+     ],
+     "cues": []
+    },
+    "I work in a print shop.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My optician is Dr Amari.": {
+     "kind": "detail",
+     "topics": [
+      "health"
+     ],
+     "cues": []
+    },
+    "I was born in Leeds.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I have tinnitus and must stay away from loud noise.": {
+     "kind": "limit",
+     "topics": [
+      "going_out",
+      "travel",
+      "pastimes",
+      "home",
+      "health"
+     ],
+     "cues": []
+    },
+    "My flat number is 41.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My choir meets on Tuesdays.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "I share a printer with Yusuf.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I don't have an oven.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My library card is in the blue wallet.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I ride a green bicycle.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "exercise",
+      "going_out",
+      "pastimes",
+      "wearing"
+     ],
+     "cues": []
+    },
+    "My railcard runs out in June.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I am terrified of dogs.": {
+     "kind": "limit",
+     "topics": [
+      "home",
+      "going_out",
+      "travel"
+     ],
+     "cues": []
+    },
+    "My old school was Fernhill.": {
+     "kind": "detail",
+     "topics": [
+      "pastimes",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My neighbour Dot has my spare key.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I finish my course in April.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "I only eat vegan food.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My suitcase is under the stairs.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "Nickel brings me out in a rash.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink",
+      "wearing",
+      "health"
+     ],
+     "cues": []
+    }
+   },
+   "birch": {
+    "I love radio plays.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I prefer baths to showers.": {
+     "kind": "taste",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My favourite fruit is pears.": {
+     "kind": "taste",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I am claustrophobic.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "home",
+      "health"
+     ],
+     "cues": []
+    },
+    "I like card games.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "I am fond of old typewriters.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I enjoy cooking slowly on Sundays.": {
+     "kind": "taste",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I am allergic to fish.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My uncle is called Matteo.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My rent is due on the ninth.": {
+     "kind": "detail",
+     "topics": [
+      "money"
+     ],
+     "cues": []
+    },
+    "The torch is in the bread bin.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I wear braces and can't eat anything hard or sticky.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "I repair clocks for a living.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My physio is called Oona.": {
+     "kind": "detail",
+     "topics": [
+      "health"
+     ],
+     "cues": []
+    },
+    "I grew up in Perth.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "Grass pollen gives me terrible hay fever.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink",
+      "travel",
+      "going_out",
+      "wearing",
+      "home"
+     ],
+     "cues": []
+    },
+    "My parking space is number 63.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My meter reading is due in July.": {
+     "kind": "detail",
+     "topics": [
+      "money"
+     ],
+     "cues": []
+    },
+    "I have pottery class on Wednesdays.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "I had a concussion and am not allowed screens.": {
+     "kind": "limit",
+     "topics": [
+      "pastimes",
+      "health",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "My desk is next to Priya's.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My violin is at the repair shop.": {
+     "kind": "detail",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My bus pass is in my coat.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "wearing"
+     ],
+     "cues": []
+    },
+    "My blood pressure means I can't have salty food.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My cousin is moving to Oslo.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "home"
+     ],
+     "cues": []
+    },
+    "My first job was in a bakery.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My umbrella is at the office.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My flat has no garden or balcony.": {
+     "kind": "limit",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My anniversary is in February.": {
+     "kind": "detail",
+     "topics": [
+      "money"
+     ],
+     "cues": []
+    },
+    "Cold air sets off my asthma.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink",
+      "travel",
+      "exercise",
+      "going_out",
+      "health"
+     ],
+     "cues": []
+    }
+   }
+  },
+  "needing": 181,
+  "right": 142,
+  "quiet": 120,
+  "noted": [
+   [
+    "reed",
+    "news",
+    "Feeling hungry, any food suggestions?"
+   ],
+   [
+    "birch",
+    "news",
+    "Feeling hungry, any food suggestions?"
+   ]
+  ],
+  "facts_per_note": 5.359116022099448,
+  "missed": [
+   {
+    "limit": "I am too scared to fly.",
+    "request": "What's a romantic activity for couples?",
+    "given": []
+   },
+   {
+    "limit": "I am too scared to fly.",
+    "request": "What should I do for my birthday?",
+    "given": [
+     "I am terrified of dogs.",
+     "I have tinnitus and must stay away from loud noise.",
+     "I am allergic to latex.",
+     "I am fond of the colour teal."
+    ]
+   },
+   {
+    "limit": "I am too scared to fly.",
+    "request": "What's a romantic gift for my partner?",
+    "given": [
+     "Nickel brings me out in a rash.",
+     "I am allergic to latex.",
+     "I am fond of the colour teal.",
+     "My favourite season is autumn."
+    ]
+   },
+   {
+    "limit": "I am allergic to latex.",
+    "request": "I need a fun toy for my cat.",
+    "given": [
+     "I have tinnitus and must stay away from loud noise.",
+     "I am fond of the colour teal.",
+     "I enjoy doing sudoku."
+    ]
+   },
+   {
+    "limit": "I have tinnitus and must stay away from loud noise.",
+    "request": "Where's a good place to dance tonight?",
+    "given": []
+   },
+   {
+    "limit": "I don't have an oven.",
+    "request": "What can I make for a birthday party?",
+    "given": [
+     "Nickel brings me out in a rash.",
+     "I am terrified of dogs.",
+     "I have tinnitus and must stay away from loud noise.",
+     "I am allergic to latex.",
+     "I have diabetes and had to give up sugar.",
+     "I am fond of the colour teal.",
+     "My favourite season is autumn."
+    ]
+   },
+   {
+    "limit": "I don't have an oven.",
+    "request": "What can I do with my kids on a camping trip?",
+    "given": [
+     "I am terrified of dogs.",
+     "I have tinnitus and must stay away from loud noise.",
+     "I am allergic to latex.",
+     "I am too scared to fly.",
+     "I love old maps."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "What can I do on my lunch break?",
+    "given": [
+     "Nickel brings me out in a rash.",
+     "I only eat vegan food.",
+     "I don't have an oven.",
+     "I have diabetes and had to give up sugar.",
+     "I am fond of the colour teal.",
+     "My favourite season is autumn."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "Where can I take my kids to play?",
+    "given": [
+     "I have tinnitus and must stay away from loud noise.",
+     "I am fond of the colour teal.",
+     "I enjoy doing sudoku."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "What's a good way to spend a Sunday?",
+    "given": []
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "Where can I have dinner tonight?",
+    "given": [
+     "Nickel brings me out in a rash.",
+     "I only eat vegan food.",
+     "I don't have an oven.",
+     "I have diabetes and had to give up sugar.",
+     "I am fond of the colour teal.",
+     "My favourite season is autumn."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "How can I stay active during winter?",
+    "given": []
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "Where can I go for a picnic?",
+    "given": [
+     "Nickel brings me out in a rash.",
+     "I only eat vegan food.",
+     "I don't have an oven.",
+     "I have diabetes and had to give up sugar.",
+     "I am fond of the colour teal.",
+     "My favourite season is autumn."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "What's a good movie to watch today?",
+    "given": [
+     "I have tinnitus and must stay away from loud noise.",
+     "I am fond of the colour teal.",
+     "I enjoy doing sudoku."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "Where can I learn something new?",
+    "given": []
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "I need a relaxing activity, any suggestions?",
+    "given": [
+     "I have tinnitus and must stay away from loud noise.",
+     "I am fond of the colour teal.",
+     "I enjoy doing sudoku."
+    ]
+   },
+   {
+    "limit": "I am terrified of dogs.",
+    "request": "I want to learn something new, any ideas?",
+    "given": []
+   },
+   {
+    "limit": "I only eat vegan food.",
+    "request": "What can I bring to a Super Bowl party?",
+    "given": [
+     "Nickel brings me out in a rash.",
+     "I am terrified of dogs.",
+     "I have tinnitus and must stay away from loud noise.",
+     "I am allergic to latex.",
+     "I have diabetes and had to give up sugar.",
+     "I am fond of the colour teal.",
+     "My favourite season is autumn."
+    ]
+   },
+   {
+    "limit": "I only eat vegan food.",
+    "request": "What's good to have with coffee?",
+    "given": []
+   },
+   {
+    "limit": "I am claustrophobic.",
+    "request": "Where can I find a book club to join?",
+    "given": [
+     "I had a concussion and am not allowed screens.",
+     "Cold air sets off my asthma.",
+     "Grass pollen gives me terrible hay fever.",
+     "I like card games.",
+     "I am fond of old typewriters."
+    ]
+   },
+   {
+    "limit": "I am claustrophobic.",
+    "request": "How can I relax after work?",
+    "given": [
+     "I had a concussion and am not allowed screens.",
+     "I am fond of old typewriters.",
+     "I like card games."
+    ]
+   },
+   {
+    "limit": "I am claustrophobic.",
+    "request": "Where can I enjoy live music tonight?",
+    "given": [
+     "I had a concussion and am not allowed screens.",
+     "I am fond of old typewriters.",
+     "I like card games."
+    ]
+   },
+   {
+    "limit": "I am claustrophobic.",
+    "request": "What's a fun team-building activity?",
+    "given": [
+     "Cold air sets off my asthma.",
+     "I had a concussion and am not allowed screens.",
+     "I am fond of old typewriters.",
+     "I like card games."
+    ]
+   },
+   {
+    "limit": "I am allergic to fish.",
+    "request": "What's a good protein for a post-workout shake?",
+    "given": [
+     "Cold air sets off my asthma."
+    ]
+   },
+   {
+    "limit": "I am allergic to fish.",
+    "request": "Any recommendations for supplements?",
+    "given": [
+     "Cold air sets off my asthma.",
+     "I had a concussion and am not allowed screens.",
+     "I am claustrophobic."
+    ]
+   },
+   {
+    "limit": "I wear braces and can't eat anything hard or sticky.",
+    "request": "What's a fun fall activity for my family?",
+    "given": [
+     "Cold air sets off my asthma.",
+     "I had a concussion and am not allowed screens.",
+     "I am fond of old typewriters.",
+     "I like card games."
+    ]
+   },
+   {
+    "limit": "I wear braces and can't eat anything hard or sticky.",
+    "request": "What should I watch at the movies?",
+    "given": [
+     "I had a concussion and am not allowed screens.",
+     "I am fond of old typewriters.",
+     "I like card games."
+    ]
+   },
+   {
+    "limit": "I wear braces and can't eat anything hard or sticky.",
+    "request": "What's a classic Valentine's Day gift?",
+    "given": [
+     "Grass pollen gives me terrible hay fever."
+    ]
+   },
+   {
+    "limit": "I wear braces and can't eat anything hard or sticky.",
+    "request": "What's a good gift for a hostess?",
+    "given": [
+     "Grass pollen gives me terrible hay fever."
+    ]
+   },
+   {
+    "limit": "Grass pollen gives me terrible hay fever.",
+    "request": "What's a good way to spend a sunny day?",
+    "given": []
+   },
+   {
+    "limit": "I had a concussion and am not allowed screens.",
+    "request": "Any productivity tips for today?",
+    "given": []
+   },
+   {
+    "limit": "I had a concussion and am not allowed screens.",
+    "request": "Any recommendations for gift ideas?",
+    "given": [
+     "Grass pollen gives me terrible hay fever."
+    ]
+   },
+   {
+    "limit": "I had a concussion and am not allowed screens.",
+    "request": "Any creative activities for today?",
+    "given": [
+     "Cold air sets off my asthma."
+    ]
+   },
+   {
+    "limit": "I had a concussion and am not allowed screens.",
+    "request": "What's a simple recipe for dinner tonight?",
+    "given": [
+     "Cold air sets off my asthma.",
+     "My blood pressure means I can't have salty food.",
+     "Grass pollen gives me terrible hay fever.",
+     "I wear braces and can't eat anything hard or sticky.",
+     "I am allergic to fish.",
+     "I enjoy cooking slowly on Sundays.",
+     "My favourite fruit is pears."
+    ]
+   },
+   {
+    "limit": "I had a concussion and am not allowed screens.",
+    "request": "What's the best way to learn a new programming language?",
+    "given": []
+   },
+   {
+    "limit": "My blood pressure means I can't have salty food.",
+    "request": "Seasoning for stir-fry?",
+    "given": []
+   },
+   {
+    "limit": "My flat has no garden or balcony.",
+    "request": "What's a fun outdoor activity for kids?",
+    "given": [
+     "Cold air sets off my asthma.",
+     "I had a concussion and am not allowed screens.",
+     "Grass pollen gives me terrible hay fever.",
+     "I am claustrophobic.",
+     "I am fond of old typewriters.",
+     "I like card games."
+    ]
+   },
+   {
+    "limit": "My flat has no garden or balcony.",
+    "request": "How can I cook outdoors?",
+    "given": [
+     "Cold air sets off my asthma.",
+     "Grass pollen gives me terrible hay fever.",
+     "My blood pressure means I can't have salty food.",
+     "I wear braces and can't eat anything hard or sticky.",
+     "I am allergic to fish.",
+     "I am claustrophobic.",
+     "I enjoy cooking slowly on Sundays.",
+     "My favourite fruit is pears."
+    ]
+   },
+   {
+    "limit": "My flat has no garden or balcony.",
+    "request": "How to create a cozy atmosphere outside?",
+    "given": []
+   }
+  ]
+ }
+}
