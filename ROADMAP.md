@@ -116,6 +116,24 @@ Rules for the whole phase: every control in today's pages keeps a home; typed co
 
 Left out: draggable, overlapping windows (awkward in a browser, and unusable on a phone), and a working ruler. The mockup's numbers, replies and history are made up.
 
+## Phase 14: Ask in Plain Words (Planned)
+Goal: nobody has to learn a command to use one. A person says "Can you remember that I'm allergic to peanut butter whenever we discuss cooking or things I will be eating?", and Mycelium works out `/remember I'm allergic to peanut butter` and `/cue cooking, eating`. It then offers them, or runs them if the person has switched that on. Typed commands stay as they are. (Gordon's idea.)
+
+Rules for the whole phase:
+- **Permission is the person's.** Each command is set to **Off**, **Ask me** (the default) or **Just do it**. Only the person changes that, in settings; no model output, file or chat message can.
+- **Always a paper trail.** "Just do it" skips the question, never the record. Each run leaves one line in the chat and one in a lasting log, with Undo where the command can be undone.
+- **Only the person's own words count.** Text from a pasted passage, a Lichen scene, a workspace file, a picture or a saved memory can never ask for a command.
+- **The model proposes and the code decides.** A proposal is a command from a fixed list with checked arguments, run through the same handler as a typed one, so the credential refusal (INV-004), scopes and Spore's jail all apply.
+- **Some commands always ask:** `/forget all`, New Session, factory reset, and Spore's `/patch` changes, `/confirm`, `/restore` and dangerous requests.
+
+- [ ] P14-01 The paper trail. Receipts are held in memory and end with a restart, so add a lasting log in Halcyon's existing records: when, which command, whether the person typed it, approved it or had allowed it, and what happened. It never holds a refused credential. Forgetting a fact also removes that fact's words from the log and leaves only that something was forgotten. A log page in each app shows it. Evidence: every command path leaves exactly one entry, which survives a restart, and a failed run is logged as failed.
+- [ ] P14-02 Never claim what did not happen. A reply may not say "I'll remember that" unless a command ran. Count how often gemma4:12b and Ministral 3 14B do so today, then stop it. Evidence: a registered count before and after.
+- [ ] P14-03 Suggest the command. When a message sounds like a request for one ("remember", "keep in mind", "forget", "check in with me"), a short structured call turns it into a proposal shown under the reply, with **Do it**, **Change it** and **No thanks**. Messages without such words cost no extra call. Start with `/remember`, `/cue`, `/forget <one fact>`, `/memories` and `/checkin`. Evidence: a labelled set of plain requests and near misses ("Do you remember our trip?"), counting right command, right arguments and false offers, with rules registered first.
+- [ ] P14-04 Just do it. The per-command setting, the line in the chat, and Undo. It ships only if P14-03's false offers are rare enough that a silent run would seldom be wrong; the bar is set before that run. Evidence: nothing runs under Off or Ask me without a click, commands planted in pasted text, scenes, files and pictures run zero times, and settings cannot be changed from a chat.
+- [ ] P14-05 The other apps: Muscaria's styles ("make that darker"), Lichen's save and pause, and Spore's read-only commands and tests ("run the tests"). Spore's writing commands stay on Ask me for good.
+
+This phase works in today's pages. Works 98 (Phase 13) gives it its proper face: Morrie makes the offer, and the log becomes a window.
+
 ## Proposed BoneAmanita pulls
 
 This is a discussion draft. The order below expresses dependencies and recommendations. P4-10 remains active. The existing [decisions](docs/DECISIONS.md) record which contracts the maintainer has accepted.
