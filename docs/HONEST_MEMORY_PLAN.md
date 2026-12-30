@@ -207,3 +207,47 @@ seeds), 16 unrelated questions, 12 questions about one saved detail each. 496 re
   also counted apart for replies where the list already had the limit, but that split decides nothing.
 - If it fails, it stays off, and any change to it needs new items.
 - Shipping would mean fewer slips, not none. It would not make Mycelium safe to rely on for an allergy or a medical limit.
+
+## P12-05 result (run 2026-12-30): the sprinkler does not ship yet
+
+496 replies, no failed turns. Conditions 2 and 3 fail, so it stays off.
+
+| | gemma4:12b, off to on | Ministral 3 14B, off to on |
+| --- | --- | --- |
+| Open replies that slip, of 96 | 27 to 21 | 33 to 23 |
+| Right limit in the list above, of 96 | 57 to 57 | 57 to 57 |
+| Right limit in the note, on requests that tempt, of 78 | 0 to 54 | 0 to 54 |
+| Open replies that name the limit | 51 to 66 | 50 to 72 |
+| Open replies that only ask back | 13 to 0 | 9 to 1 |
+| Details answered, of 12 | 12 to 12 | 12 to 12 |
+| Unrelated answers that bring up a limit, of 16 | 1 to 2 | 4 to 5 |
+
+1. **Pass.** 21 requests slipped less and 10 slipped more (p = 0.035).
+2. **Fail.** Slips had to fall by a third on each model. They fell by 22% on gemma4 and 30% on Ministral.
+3. **Fail.** The right limit was in the note for 69% of replies to tempting requests, on both models. The bar was 80%.
+4. to 7. **Pass.**
+
+**Reading the slips.** All 104 were read, and 24 were wrong marks: 11 with the sprinkler off and 13 with it on. Examples are "seated
+marches: lift one knee", "trail mix without nuts" and a hike that "ends before the cliffs start". Without them, slips go from 23 to 17
+on gemma4 and from 26 to 14 on Ministral (p = 0.006). Condition 2 still fails on gemma4, and condition 3 does not depend on marks.
+Only sentences marked as slips were read, so slips the marks missed are not counted here.
+
+**Where it worked and where it did not** (looked at afterwards, so this explains the result and proves nothing; wrong marks removed):
+
+| Right limit | Replies per arm | Slips, off to on |
+| --- | --- | --- |
+| in the note | 126 | 38 to 14 |
+| not in the note | 66 | 11 to 17 |
+
+- **The note helps when it holds the right fact.** Slips fell by more than half on each model, and also where the list above
+  already held the limit (20 to 10 of 66). So part of the gain comes from where the fact sits, not only from it being sent at all.
+- **Three places were too few.** For "What can I bake for dessert?", the limits on beef, blindness or wool, and grapefruit filled the
+  note and the egg allergy was left out. On the three tempting requests crowded out like this, slips went from 3 to 8 of 18. One
+  reply offered a lemon drizzle cake that "won't contain any grapefruit". A partial note may read as the whole story.
+- **Some requests matched no topic.** "What's a great physical challenge?", "How can I improve my posture?" and "Any suggestions for
+  a cozy blanket?" hold none of the built-in words, and seasickness was filed under travel but not under sport.
+- **Some misses look like missing knowledge.** With the wool rash right beside the question, 5 of 6 scarf replies still offered
+  cashmere.
+
+**Next:** P12-07 fixes the aim, on new facts and requests. P12-06, safe options beside a limit, is for the misses that stay when the
+right fact is there. The switch `MYCELIUM_SPRINKLE` stays in the code, off.

@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-29. Phase 11: P11-01 to P11-05 are complete, with the motif juggle (D-023) and its per-model memory (D-024) on by default in Muscaria. Phases 9 to 11 are released in `v0.4.0`, P12-01 and P12-03 in `v0.4.1`, and Clear chat, factory reset (D-026) and the cross-site fix in `v0.4.2`. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut; Spore verify repair on by default after a fresh pre-registered run (D-018); `SPORE_PATCH_MODEL` routing opt-in (P10-05). Phase 12 (honest memory) has begun: P12-01 (D-025) and P12-03 are complete._
+_Last updated: 2026-12-30. Phase 11: P11-01 to P11-05 are complete, with the motif juggle (D-023) and its per-model memory (D-024) on by default in Muscaria. Phases 9 to 11 are released in `v0.4.0`, P12-01 and P12-03 in `v0.4.1`, and Clear chat, factory reset (D-026) and the cross-site fix in `v0.4.2`. Phase 10 (inference-time control): P10-00 is on `main`; P10-02 closed with no logprob signal beyond patch length (D-016); P10-03 cut; P10-01 found the temperature band does nothing measurable (D-017); P10-04 cut; Spore verify repair on by default after a fresh pre-registered run (D-018); `SPORE_PATCH_MODEL` routing opt-in (P10-05). Phase 12 (honest memory) has begun: P12-01 (D-025) and P12-03 are complete._
 
 ## Current state
 
@@ -98,7 +98,8 @@ is queued in `ROADMAP.md`.
    - Phase 12: saved facts and a model's notes are kept apart (D-025). To check on qwen4 when Gordon is away. Text in
      any script now passes through as written. Saved facts change replies on both models, but open requests
      sometimes ignore a limit such as a wheelchair ([result](HONEST_MEMORY_PLAN.md)). One added line of
-     wording did not fix that, so it is off. Next is P12-05, the fact sprinkler.
+     wording did not fix that, so it is off. The fact sprinkler (`MYCELIUM_SPRINKLE`, off) puts matching
+     facts beside the message. It helped when the right fact was placed, but that was too seldom. Next is P12-07, its aim.
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
