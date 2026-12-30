@@ -274,3 +274,14 @@ limit. mistral-nemo also writes 60 messages that ask for no plans. Neither model
 
 If either fails, the sprinkler stays off and these requests become practice material. The code does not change between this commit and
 the end of the reply study.
+
+### P12-07 amendment (written 2026-12-30, before any pick was counted)
+
+- **llama3.1:8b is out as the checker.** It said no to all 290 requests, soda after giving up sugar included, and with a plainer question it
+  said yes to everything ("silk is often made from nickel-based alloys"). The first count therefore ran on nothing and was thrown
+  away. A request now needs its limit when the unsuitable thing mistral-nemo named breaks it by the fixed marks in
+  `tools/p12d_items.py`, which were committed before any request was written.
+- **Limits left with fewer than five such requests were asked for twice more**, with a plainer instruction. Hay fever and cold air reached
+  seven each. Nickel has none (the writer kept naming nickel itself), so it stays among the saved facts and is not counted.
+- **181 requests over 15 limits** need their limit. The code, both bars and the messages that ask for no plans are unchanged.
+- The filings and the notes on the messages that ask for no plans had been seen when this was written; the picks for the requests had not.

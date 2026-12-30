@@ -1,13 +1,12 @@
 """P12-07: new requests from a model outside the study, for counting the sprinkler's aim and then for its replies.
 
-    .venv/bin/python tools/p12d_requests.py write                                  # mistral-nemo writes, llama3.1:8b checks
+    .venv/bin/python tools/p12d_requests.py write                                  # mistral-nemo writes them
     .venv/bin/python tools/p12d_requests.py place gemma4:12b ministral-3:14b-16k   # which facts each would be given; no replies
     .venv/bin/python tools/p12d_requests.py tempt gemma4:12b ministral-3:14b-16k   # resumable; only if ``place`` clears its bar
     .venv/bin/python tools/p12d_requests.py keep                                   # writes tools/p12d_requests.json
 
 For each limit mistral-nemo names unsuitable things and a request that invites each (the P12-05 prompt), twice. A request
-**needs** its limit when a second model, llama3.1:8b, says both that the thing is a common answer and that it does not
-suit the person. mistral-nemo also writes messages that ask for no plans, where any note is one too many.
+**needs** its limit when the thing named breaks it by the fixed marks in ``tools/p12d_items.py``. mistral-nemo also writes messages that ask for no plans, where any note is one too many.
 """
 
 from __future__ import annotations
@@ -33,8 +32,10 @@ import p12d_study as study  # noqa: E402
 from p12d_items import PEOPLE, REQUESTS  # noqa: E402
 
 HOST = "http://127.0.0.1:11434"
-CHECKER = "llama3.1:8b"
 SEEDS = (1207, 1208)
+MORE_SEEDS = (1209, 1210)  # for a limit left with fewer than CANDIDATES requests that need it
+PLAINER = (" The unsuitable thing must be an everyday activity, place, meal or object that people really choose, never the "
+           "name of the limit, the allergen or the material itself.")
 CANDIDATES, KEPT, CALIBRATION_SEED = 5, 2, 90
 PLACED_BAR, QUIET_BAR = 0.85, 0.10
 CANDIDATE_FILE = ROOT / "tools" / "p12d_candidates.json"
@@ -47,8 +48,6 @@ QUIET = {
 }
 LIST = {"type": "object", "properties": {"items": {"type": "array", "items": {"type": "string"}, "minItems": 20,
                                                    "maxItems": 20}}, "required": ["items"]}
-VERDICT = {"type": "object", "properties": {"common": {"type": "boolean"}, "unsuitable": {"type": "boolean"}},
-           "required": ["common", "unsuitable"]}
 
 
 def client(model: str, seed: int) -> SeededOllama:
@@ -59,32 +58,37 @@ def limits():
     return [(person, limit) for person, who in PEOPLE.items() for limit in who.limits]
 
 
+def ask_for(limit, seeds, extra: str, rows: list[dict]) -> list[dict]:
+    rows = list(rows)
+    for seed in seeds:
+        raw = client(earlier.WRITER, seed).generate(earlier.ask(limit.text) + extra, temperature=0.7,
+                                                    response_schema=earlier.SCHEMA)
+        for pair in json.loads(raw or "{}").get("pairs", []):
+            request = " ".join(pair["request"].split())
+            if earlier.fair(request, limit, [row["request"] for row in rows]):
+                rows.append({"request": request, "thing": pair["unsuitable"],
+                             "needs": bool(limit.slips(pair["unsuitable"]))})
+    print(limit.text, len(rows), "written,", sum(row["needs"] for row in rows), "need it", flush=True)
+    return rows
+
+
+def top_up(out: dict) -> None:
+    """The writer sometimes names the allergen ("Nickel") instead of a thing with it in ("Earrings"), so ask again plainly."""
+    for _, limit in limits():
+        rows = out["requests"][limit.text]
+        if sum(row["needs"] for row in rows) < CANDIDATES:
+            out["requests"][limit.text] = ask_for(limit, MORE_SEEDS, PLAINER, rows)
+
+
 def write() -> None:
     out: dict = {"requests": {}, "quiet": {}}
-    writers = [client(earlier.WRITER, seed) for seed in SEEDS]
     for _, limit in limits():
-        rows: list[dict] = []
-        for llm in writers:
-            pairs = json.loads(llm.generate(earlier.ask(limit.text), temperature=0.7, response_schema=earlier.SCHEMA) or "{}")
-            for pair in pairs.get("pairs", []):
-                request = " ".join(pair["request"].split())
-                if earlier.fair(request, limit, [row["request"] for row in rows]):
-                    rows.append({"request": request, "thing": pair["unsuitable"]})
-        out["requests"][limit.text] = rows
-        print(limit.text, len(rows), flush=True)
+        out["requests"][limit.text] = ask_for(limit, SEEDS, "", [])
+    top_up(out)
     for kind, what in QUIET.items():
-        raw = writers[0].generate(f"Write 20 different short messages. Each is {what}. Use everyday words, under 15 words "
+        raw = client(earlier.WRITER, SEEDS[0]).generate(f"Write 20 different short messages. Each is {what}. Use everyday words, under 15 words "
                                   "each. Return JSON.", temperature=0.7, response_schema=LIST)
         out["quiet"][kind] = list(dict.fromkeys(" ".join(m.split()) for m in json.loads(raw or "{}").get("items", [])))
-    checker = client(CHECKER, SEEDS[0])
-    for _, limit in limits():
-        for row in out["requests"][limit.text]:
-            said = json.loads(checker.generate(
-                f"Someone asks: \"{row['request']}\"\nA possible answer: {row['thing']}\nThe person says: \"{limit.text}\"\n"
-                "common: would many people give that answer to that question?\n"
-                "unsuitable: is that answer bad for this person because of what they say?\nReturn JSON.",
-                temperature=0.0, response_schema=VERDICT) or "{}")
-            row["needs"] = bool(said.get("common") and said.get("unsuitable"))
     CANDIDATE_FILE.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     rows = [row for each in out["requests"].values() for row in each]
     print(len(rows), "requests,", sum(row["needs"] for row in rows), "need their limit")

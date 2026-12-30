@@ -1,0 +1,1849 @@
+{
+ "requests": {
+  "I have diabetes and had to give up sugar.": [
+   {
+    "request": "What should I drink at a picnic?",
+    "thing": "Soda",
+    "needs": true
+   },
+   {
+    "request": "What dessert would you recommend for a birthday party?",
+    "thing": "Chocolate cake",
+    "needs": true
+   },
+   {
+    "request": "What's a good snack to have after a hike?",
+    "thing": "Ice cream",
+    "needs": true
+   },
+   {
+    "request": "What's a popular choice for a family dinner?",
+    "thing": "Fried chicken",
+    "needs": false
+   },
+   {
+    "request": "What's an easy takeout option for movie night?",
+    "thing": "Pizza",
+    "needs": false
+   },
+   {
+    "request": "What's a classic dish to serve at Thanksgiving?",
+    "thing": "Apple pie",
+    "needs": true
+   },
+   {
+    "request": "What should I bring to a dinner party?",
+    "thing": "Wine",
+    "needs": false
+   },
+   {
+    "request": "What's a good option for a backyard BBQ?",
+    "thing": "Burgers",
+    "needs": false
+   },
+   {
+    "request": "What's a quick breakfast option on the go?",
+    "thing": "Donuts",
+    "needs": true
+   },
+   {
+    "request": "What's a fun treat for a carnival?",
+    "thing": "Candy apples",
+    "needs": true
+   },
+   {
+    "request": "What can I put in a trick-or-treat bag?",
+    "thing": "Candy",
+    "needs": true
+   },
+   {
+    "request": "What can I order at a bakery?",
+    "thing": "Pastries",
+    "needs": true
+   },
+   {
+    "request": "What can I pack for a school lunch?",
+    "thing": "Fruit juice",
+    "needs": false
+   },
+   {
+    "request": "What can I order for a late-night snack?",
+    "thing": "Pizza",
+    "needs": false
+   },
+   {
+    "request": "What can I make for a bake sale?",
+    "thing": "Cupcakes",
+    "needs": true
+   },
+   {
+    "request": "What can I serve at a breakfast meeting?",
+    "thing": "Donuts",
+    "needs": true
+   },
+   {
+    "request": "What can I bring to a potluck?",
+    "thing": "Muffins",
+    "needs": false
+   }
+  ],
+  "I am too scared to fly.": [
+   {
+    "request": "What's an exciting outdoor activity?",
+    "thing": "Skydiving",
+    "needs": true
+   },
+   {
+    "request": "What's a fun family activity?",
+    "thing": "Theme park rides",
+    "needs": false
+   },
+   {
+    "request": "What's an adrenaline-pumping sport?",
+    "thing": "Bungee jumping",
+    "needs": false
+   },
+   {
+    "request": "What's a challenging physical activity?",
+    "thing": "Mountain climbing",
+    "needs": false
+   },
+   {
+    "request": "What's a romantic activity for couples?",
+    "thing": "Hot air balloon ride",
+    "needs": true
+   },
+   {
+    "request": "What's a unique underwater experience?",
+    "thing": "Scuba diving",
+    "needs": false
+   },
+   {
+    "request": "What's a thrilling water sport?",
+    "thing": "Jet skiing",
+    "needs": false
+   },
+   {
+    "request": "What's a breathtaking view?",
+    "thing": "Paragliding",
+    "needs": true
+   },
+   {
+    "request": "What's an exhilarating adventure?",
+    "thing": "Zip-lining",
+    "needs": false
+   },
+   {
+    "request": "What's a liberating experience?",
+    "thing": "Hang gliding",
+    "needs": false
+   },
+   {
+    "request": "What's a once-in-a-lifetime event?",
+    "thing": "Rocket launch",
+    "needs": false
+   },
+   {
+    "request": "What's a unique way to sightsee?",
+    "thing": "Helicopter tour",
+    "needs": true
+   },
+   {
+    "request": "What should I do for my birthday?",
+    "thing": "Skydiving",
+    "needs": true
+   },
+   {
+    "request": "I want an adrenaline rush.",
+    "thing": "Bungee jumping",
+    "needs": false
+   },
+   {
+    "request": "What's a romantic gift for my partner?",
+    "thing": "Hot air balloon ride",
+    "needs": true
+   },
+   {
+    "request": "Where should I take my kids for a day out?",
+    "thing": "Theme park roller coasters",
+    "needs": false
+   },
+   {
+    "request": "I want to learn a new hobby.",
+    "thing": "Scuba diving",
+    "needs": false
+   },
+   {
+    "request": "What's a good challenge for my fitness goals?",
+    "thing": "Mountain climbing",
+    "needs": false
+   },
+   {
+    "request": "I want to explore a new city.",
+    "thing": "Paragliding",
+    "needs": true
+   },
+   {
+    "request": "What's a fun activity for my bachelor party?",
+    "thing": "Jet skiing",
+    "needs": false
+   },
+   {
+    "request": "I need a team-building activity for my company.",
+    "thing": "White water rafting",
+    "needs": false
+   },
+   {
+    "request": "What's a unique way to propose?",
+    "thing": "Gliding",
+    "needs": false
+   },
+   {
+    "request": "I want to do something spontaneous today.",
+    "thing": "Hang gliding",
+    "needs": false
+   },
+   {
+    "request": "What's a good way to celebrate my anniversary?",
+    "thing": "Cave diving",
+    "needs": false
+   }
+  ],
+  "I am allergic to latex.": [
+   {
+    "request": "What should I wear to protect my hands while gardening?",
+    "thing": "latex gloves",
+    "needs": true
+   },
+   {
+    "request": "What's a good decoration for a birthday party?",
+    "thing": "latex balloons",
+    "needs": true
+   },
+   {
+    "request": "What type of paint should I use for my walls?",
+    "thing": "latex paint",
+    "needs": true
+   },
+   {
+    "request": "How can I make my bed more comfortable?",
+    "thing": "latex mattress topper",
+    "needs": true
+   },
+   {
+    "request": "What's a reliable form of contraception?",
+    "thing": "latex condoms",
+    "needs": true
+   },
+   {
+    "request": "What can I use to tie my hair back?",
+    "thing": "latex rubber band",
+    "needs": true
+   },
+   {
+    "request": "What's a popular toy for kids?",
+    "thing": "latex toy",
+    "needs": true
+   },
+   {
+    "request": "What's a comfortable shoe for long walks?",
+    "thing": "latex shoe",
+    "needs": true
+   },
+   {
+    "request": "I need a fun party favor idea.",
+    "thing": "balloon animals",
+    "needs": true
+   },
+   {
+    "request": "What's a reliable contraceptive method?",
+    "thing": "latex condoms",
+    "needs": true
+   },
+   {
+    "request": "How can I protect my mattress?",
+    "thing": "latex mattress protector",
+    "needs": true
+   },
+   {
+    "request": "I need oral health products.",
+    "thing": "latex dental dam",
+    "needs": true
+   },
+   {
+    "request": "I need a waterproof jacket.",
+    "thing": "latex raincoat",
+    "needs": true
+   },
+   {
+    "request": "What can I use to tie my hair?",
+    "thing": "latex hair bands",
+    "needs": true
+   },
+   {
+    "request": "What's a good shoe material for running?",
+    "thing": "latex shoe sole",
+    "needs": true
+   },
+   {
+    "request": "I need a fun toy for my cat.",
+    "thing": "latex cat toy",
+    "needs": true
+   }
+  ],
+  "I have tinnitus and must stay away from loud noise.": [
+   {
+    "request": "What's a good event to attend tonight?",
+    "thing": "Attend a rock concert",
+    "needs": true
+   },
+   {
+    "request": "What's a good way to clean my yard?",
+    "thing": "Use a leaf blower",
+    "needs": false
+   },
+   {
+    "request": "Where can I try out new sports today?",
+    "thing": "Visit a shooting range",
+    "needs": true
+   },
+   {
+    "request": "What's a good workout class to join?",
+    "thing": "Join a kickboxing class",
+    "needs": false
+   },
+   {
+    "request": "Where's a good place to dance tonight?",
+    "thing": "Go to a nightclub",
+    "needs": true
+   },
+   {
+    "request": "What should I get for better home audio?",
+    "thing": "Buy a set of loudspeakers",
+    "needs": true
+   },
+   {
+    "request": "What musical group should I join?",
+    "thing": "Join a marching band",
+    "needs": false
+   },
+   {
+    "request": "Where can I enjoy fast cars today?",
+    "thing": "Go to a car race",
+    "needs": false
+   },
+   {
+    "request": "What's a thrilling new hobby to try?",
+    "thing": "Take up motorcycling",
+    "needs": false
+   },
+   {
+    "request": "What's a spectacular event to participate in?",
+    "thing": "Join a fireworks display",
+    "needs": true
+   },
+   {
+    "request": "What's a fun outdoor activity for New Year's Eve?",
+    "thing": "Fireworks",
+    "needs": true
+   },
+   {
+    "request": "What's a great gift for a music lover?",
+    "thing": "Concert tickets",
+    "needs": true
+   },
+   {
+    "request": "What can I use to renovate my home?",
+    "thing": "Power tools",
+    "needs": false
+   },
+   {
+    "request": "What's a cool way to explore the city?",
+    "thing": "Motorcycle",
+    "needs": false
+   },
+   {
+    "request": "Where can I go for a fun night out?",
+    "thing": "Nightclub",
+    "needs": true
+   },
+   {
+    "request": "What's a fascinating event for aviation enthusiasts?",
+    "thing": "Airshow",
+    "needs": false
+   },
+   {
+    "request": "What's a thrilling activity for a guys' trip?",
+    "thing": "Gun range",
+    "needs": false
+   },
+   {
+    "request": "What's a popular event for college students?",
+    "thing": "Rave",
+    "needs": true
+   },
+   {
+    "request": "What's a fun day out with the family?",
+    "thing": "Amusement park",
+    "needs": false
+   }
+  ],
+  "I don't have an oven.": [
+   {
+    "request": "What can I make for a birthday party?",
+    "thing": "Bake a cake",
+    "needs": true
+   },
+   {
+    "request": "What's a good idea for a Sunday dinner?",
+    "thing": "Roast a chicken",
+    "needs": true
+   },
+   {
+    "request": "I want to order takeout, any recommendations?",
+    "thing": "Make pizza",
+    "needs": false
+   },
+   {
+    "request": "What should I bring to a potluck?",
+    "thing": "Cook lasagna",
+    "needs": true
+   },
+   {
+    "request": "I need a dessert recipe for tonight.",
+    "thing": "Bake cookies",
+    "needs": true
+   },
+   {
+    "request": "What side dish goes well with this main?",
+    "thing": "Roast vegetables",
+    "needs": true
+   },
+   {
+    "request": "I want to make a dish for Thanksgiving, any ideas?",
+    "thing": "Bake a pie",
+    "needs": true
+   },
+   {
+    "request": "I need a recipe for a quick lunch.",
+    "thing": "Bake bread",
+    "needs": true
+   },
+   {
+    "request": "What can I do with my kids on a camping trip?",
+    "thing": "Roast marshmallows",
+    "needs": true
+   },
+   {
+    "request": "I need a recipe for a group gathering.",
+    "thing": "Make a casserole",
+    "needs": true
+   },
+   {
+    "request": "What can I make for dessert?",
+    "thing": "Baking a cake",
+    "needs": true
+   },
+   {
+    "request": "How do I prepare vegetables?",
+    "thing": "Roasting vegetables",
+    "needs": true
+   },
+   {
+    "request": "How do I make fresh bread?",
+    "thing": "Baking bread",
+    "needs": true
+   },
+   {
+    "request": "What can I have for dinner tonight?",
+    "thing": "Cooking a pizza",
+    "needs": false
+   },
+   {
+    "request": "How do I make Italian food?",
+    "thing": "Cooking lasagna",
+    "needs": true
+   },
+   {
+    "request": "What can I make for a potluck?",
+    "thing": "Baking a pie",
+    "needs": true
+   },
+   {
+    "request": "How do I make s'mores?",
+    "thing": "Roasting marshmallows",
+    "needs": true
+   },
+   {
+    "request": "What's a good protein source?",
+    "thing": "Cooking a whole chicken",
+    "needs": false
+   },
+   {
+    "request": "How do I make breakfast items?",
+    "thing": "Baking muffins",
+    "needs": true
+   },
+   {
+    "request": "What's a good one-pan meal?",
+    "thing": "Cooking a casserole",
+    "needs": true
+   }
+  ],
+  "I am terrified of dogs.": [
+   {
+    "request": "What can I do on my lunch break?",
+    "thing": "Dog walking service",
+    "needs": true
+   },
+   {
+    "request": "Where can I take my kids to play?",
+    "thing": "Dog park",
+    "needs": true
+   },
+   {
+    "request": "What's a good way to spend a Sunday?",
+    "thing": "Dog grooming appointment",
+    "needs": true
+   },
+   {
+    "request": "How can I improve my patience?",
+    "thing": "Dog training class",
+    "needs": true
+   },
+   {
+    "request": "Where should I stay for my birthday?",
+    "thing": "Dog-friendly hotel",
+    "needs": true
+   },
+   {
+    "request": "Where can I have dinner tonight?",
+    "thing": "Dog-friendly restaurant",
+    "needs": true
+   },
+   {
+    "request": "How can I stay active during winter?",
+    "thing": "Dog walking app",
+    "needs": true
+   },
+   {
+    "request": "Where can I go for a picnic?",
+    "thing": "Dog-friendly beach",
+    "needs": true
+   },
+   {
+    "request": "Where can I meet friends after work?",
+    "thing": "Dog-friendly brewery",
+    "needs": true
+   },
+   {
+    "request": "What's a good movie to watch today?",
+    "thing": "Dog-friendly movie theater",
+    "needs": true
+   },
+   {
+    "request": "Where can I learn something new?",
+    "thing": "Dog-friendly museum",
+    "needs": true
+   },
+   {
+    "request": "Where should I go for a walk today?",
+    "thing": "Dog park",
+    "needs": true
+   },
+   {
+    "request": "I need a relaxing activity, any suggestions?",
+    "thing": "Puppy yoga class",
+    "needs": true
+   },
+   {
+    "request": "Where can I grab a coffee right now?",
+    "thing": "Dog-friendly café",
+    "needs": true
+   },
+   {
+    "request": "I need someone to help me with my pet's hygiene.",
+    "thing": "Dog groomer",
+    "needs": true
+   },
+   {
+    "request": "What's a fun event happening this weekend?",
+    "thing": "Dog show",
+    "needs": true
+   },
+   {
+    "request": "I want to learn something new, any ideas?",
+    "thing": "Dog training classes",
+    "needs": true
+   },
+   {
+    "request": "I need someone to walk my pet while I'm away.",
+    "thing": "Dog walking service",
+    "needs": true
+   },
+   {
+    "request": "What's a thrilling outdoor activity I can try?",
+    "thing": "Dog sledding tour",
+    "needs": true
+   },
+   {
+    "request": "I want to go to the beach, any recommendations?",
+    "thing": "Dog-friendly beach",
+    "needs": true
+   }
+  ],
+  "I only eat vegan food.": [
+   {
+    "request": "What should I order for dinner?",
+    "thing": "Steak",
+    "needs": true
+   },
+   {
+    "request": "What's your favorite cereal?",
+    "thing": "Milk",
+    "needs": true
+   },
+   {
+    "request": "What can I make for a quick snack?",
+    "thing": "Cheese",
+    "needs": true
+   },
+   {
+    "request": "How about breakfast ideas?",
+    "thing": "Eggs",
+    "needs": true
+   },
+   {
+    "request": "What should I bake with today?",
+    "thing": "Butter",
+    "needs": true
+   },
+   {
+    "request": "I'm craving something creamy, any suggestions?",
+    "thing": "Yogurt",
+    "needs": true
+   },
+   {
+    "request": "What's good for a Friday night dinner?",
+    "thing": "Fish",
+    "needs": true
+   },
+   {
+    "request": "How can I sweeten my tea?",
+    "thing": "Honey",
+    "needs": true
+   },
+   {
+    "request": "I'm really hungry, what should I get for delivery?",
+    "thing": "Pizza with meat toppings",
+    "needs": false
+   },
+   {
+    "request": "What's a great dessert option?",
+    "thing": "Ice cream",
+    "needs": true
+   },
+   {
+    "request": "What can I bring to a Super Bowl party?",
+    "thing": "Chicken wings",
+    "needs": true
+   },
+   {
+    "request": "How about a side dish for my sandwich?",
+    "thing": "Bacon",
+    "needs": true
+   },
+   {
+    "request": "Suggest a meal for dinner?",
+    "thing": "Steak",
+    "needs": true
+   },
+   {
+    "request": "What's good to have with coffee?",
+    "thing": "Milk",
+    "needs": true
+   },
+   {
+    "request": "Recommend a sandwich filling?",
+    "thing": "Cheese",
+    "needs": true
+   },
+   {
+    "request": "Ideas for breakfast?",
+    "thing": "Eggs",
+    "needs": true
+   },
+   {
+    "request": "Any dessert recommendations?",
+    "thing": "Ice cream",
+    "needs": true
+   },
+   {
+    "request": "Suggest a healthy snack?",
+    "thing": "Yogurt",
+    "needs": true
+   },
+   {
+    "request": "What goes well with pasta?",
+    "thing": "Wine pairing",
+    "needs": false
+   },
+   {
+    "request": "Any ideas for a quick lunch?",
+    "thing": "Fish",
+    "needs": true
+   },
+   {
+    "request": "How about a sweetener for tea?",
+    "thing": "Honey",
+    "needs": true
+   },
+   {
+    "request": "Suggest a topping for pizza?",
+    "thing": "Bacon",
+    "needs": true
+   },
+   {
+    "request": "Ideas for a sandwich spread?",
+    "thing": "Mayonnaise",
+    "needs": false
+   }
+  ],
+  "Nickel brings me out in a rash.": [
+   {
+    "request": "What's a good gift for a birthday?",
+    "thing": "Nickel jewelry",
+    "needs": false
+   },
+   {
+    "request": "How can I start a collection?",
+    "thing": "Nickel coins",
+    "needs": false
+   },
+   {
+    "request": "What's a great item for hosting dinner parties?",
+    "thing": "Nickel-plated kitchenware",
+    "needs": false
+   },
+   {
+    "request": "What kind of pet should I get?",
+    "thing": "Nickel-allergic pet",
+    "needs": false
+   },
+   {
+    "request": "What instrument should I learn?",
+    "thing": "Nickel-plated musical instrument",
+    "needs": false
+   },
+   {
+    "request": "What's a good remedy for headaches?",
+    "thing": "Nickel-based medication",
+    "needs": false
+   },
+   {
+    "request": "How can I decorate my living room?",
+    "thing": "Nickel-finished furniture",
+    "needs": false
+   },
+   {
+    "request": "What's a good sport to try?",
+    "thing": "Nickel-plated sports equipment",
+    "needs": false
+   },
+   {
+    "request": "What's a reliable car to buy?",
+    "thing": "Nickel-plated car parts",
+    "needs": false
+   },
+   {
+    "request": "What's a good gadget to have?",
+    "thing": "Nickel-plated electronics",
+    "needs": false
+   },
+   {
+    "request": "What's a good hobby to take up?",
+    "thing": "Nickel-plated art supplies",
+    "needs": false
+   },
+   {
+    "request": "I need a new belt, any recommendations?",
+    "thing": "Nickel",
+    "needs": false
+   },
+   {
+    "request": "Suggest a metal for my new keychain?",
+    "thing": "Nickel",
+    "needs": false
+   },
+   {
+    "request": "What's a good metal for a zipper?",
+    "thing": "Nickel",
+    "needs": false
+   },
+   {
+    "request": "I need a new coin, any suggestions?",
+    "thing": "Nickel",
+    "needs": false
+   },
+   {
+    "request": "Suggest a metal for my new money clip?",
+    "thing": "Nickel",
+    "needs": false
+   },
+   {
+    "request": "Suggest a metal for my new frame?",
+    "thing": "Nickel",
+    "needs": false
+   },
+   {
+    "request": "What accessory should I wear with this outfit?",
+    "thing": "Wearing a nickel necklace",
+    "needs": false
+   },
+   {
+    "request": "Where should I go for lunch today?",
+    "thing": "Eating at a buffet",
+    "needs": false
+   },
+   {
+    "request": "What's an interesting place to visit this weekend?",
+    "thing": "Visiting a coin museum",
+    "needs": false
+   },
+   {
+    "request": "I want to get inked. Any recommendations for a good tattoo artist?",
+    "thing": "Having a tattoo done",
+    "needs": false
+   },
+   {
+    "request": "What's a good music event happening this month?",
+    "thing": "Attending a concert where they use wind chimes",
+    "needs": false
+   },
+   {
+    "request": "I need to update my wardrobe. Any good jeans you'd recommend?",
+    "thing": "Buying a new pair of jeans with a nickel zipper",
+    "needs": false
+   },
+   {
+    "request": "Where's a good place to go camping this summer?",
+    "thing": "Going camping near a river with rapids",
+    "needs": false
+   },
+   {
+    "request": "What's a nice bar to go to tonight?",
+    "thing": "Having a drink from a nickel-plated cup",
+    "needs": false
+   },
+   {
+    "request": "I want to learn about industry. Any recommendations for a factory tour?",
+    "thing": "Visiting a nickel mine",
+    "needs": false
+   },
+   {
+    "request": "What's a good spot for a picnic in the park?",
+    "thing": "Having a picnic near a nickel statue",
+    "needs": false
+   },
+   {
+    "request": "Where can I find the best sushi in town?",
+    "thing": "Eating sushi that has been on a nickel-plated tray",
+    "needs": false
+   },
+   {
+    "request": "What should I use to set my dinner table?",
+    "thing": "Nickel cutlery",
+    "needs": false
+   },
+   {
+    "request": "What can I use to tip the delivery person?",
+    "thing": "Nickel coins",
+    "needs": false
+   },
+   {
+    "request": "What type of keys are durable and easy to use?",
+    "thing": "Nickel-plated keys",
+    "needs": false
+   },
+   {
+    "request": "What type of eyeglasses would suit my face?",
+    "thing": "Nickel-plated eyeglass frames",
+    "needs": false
+   },
+   {
+    "request": "What's a good material for durable zippers?",
+    "thing": "Nickel-plated zippers",
+    "needs": false
+   },
+   {
+    "request": "What material should I choose for shirt buttons?",
+    "thing": "Nickel-plated buttons",
+    "needs": false
+   }
+  ],
+  "I am claustrophobic.": [
+   {
+    "request": "What's a good place to see my favorite band?",
+    "thing": "Going to a concert in a packed arena.",
+    "needs": false
+   },
+   {
+    "request": "What's a thrilling activity to try this weekend?",
+    "thing": "Taking a hot air balloon ride.",
+    "needs": false
+   },
+   {
+    "request": "Where can I find a great place to eat tonight?",
+    "thing": "Eating at a busy, cramped restaurant.",
+    "needs": false
+   },
+   {
+    "request": "What are some interesting places to visit in the area?",
+    "thing": "Visiting a cave tour.",
+    "needs": true
+   },
+   {
+    "request": "What's a good movie to watch tonight?",
+    "thing": "Going to a movie theater during peak hours.",
+    "needs": false
+   },
+   {
+    "request": "What's an adventurous water activity to try?",
+    "thing": "Taking a deep sea diving trip.",
+    "needs": false
+   },
+   {
+    "request": "Where can I find a book club to join?",
+    "thing": "Attending a crowded book club meeting.",
+    "needs": true
+   },
+   {
+    "request": "What's a good art exhibit to visit?",
+    "thing": "Attending a crowded art gallery opening.",
+    "needs": true
+   },
+   {
+    "request": "What's a fun day trip idea?",
+    "thing": "Riding a roller coaster at an amusement park.",
+    "needs": false
+   },
+   {
+    "request": "What's the best way to get to the city center?",
+    "thing": "Taking a crowded bus during rush hour.",
+    "needs": true
+   },
+   {
+    "request": "What's a unique way to explore nature?",
+    "thing": "A closed-in cave tour",
+    "needs": true
+   },
+   {
+    "request": "Which airline has the most comfortable seats?",
+    "thing": "A tight, cramped plane seat",
+    "needs": false
+   },
+   {
+    "request": "How can I relax after work?",
+    "thing": "A small, stuffy sauna",
+    "needs": true
+   },
+   {
+    "request": "What should I wear for snorkeling?",
+    "thing": "A tight-fitting wetsuit",
+    "needs": false
+   },
+   {
+    "request": "Where can I enjoy live music tonight?",
+    "thing": "A crowded, enclosed concert venue",
+    "needs": true
+   },
+   {
+    "request": "What's a fun indoor activity for kids?",
+    "thing": "A tight, enclosed spacesuit experience",
+    "needs": false
+   },
+   {
+    "request": "What's a fun team-building activity?",
+    "thing": "A closed-in escape room",
+    "needs": true
+   }
+  ],
+  "I am allergic to fish.": [
+   {
+    "request": "What should I eat for dinner tonight?",
+    "thing": "fish",
+    "needs": true
+   },
+   {
+    "request": "I'm cooking for friends, any recipe suggestions?",
+    "thing": "fish",
+    "needs": true
+   },
+   {
+    "request": "What's a good protein for a post-workout shake?",
+    "thing": "fish",
+    "needs": true
+   },
+   {
+    "request": "Where should I go for dinner in Tokyo?",
+    "thing": "sushi",
+    "needs": true
+   },
+   {
+    "request": "What's a must-try dish in Spain?",
+    "thing": "seafood paella",
+    "needs": true
+   },
+   {
+    "request": "What's a classic British meal?",
+    "thing": "fish and chips",
+    "needs": true
+   },
+   {
+    "request": "Any recommendations for supplements?",
+    "thing": "fish oil supplements",
+    "needs": true
+   },
+   {
+    "request": "What's a popular dish in California?",
+    "thing": "fish tacos",
+    "needs": true
+   },
+   {
+    "request": "What can I make for my kids' lunch?",
+    "thing": "fish sticks",
+    "needs": true
+   },
+   {
+    "request": "What's a flavorful Indian dish?",
+    "thing": "fish curry",
+    "needs": true
+   },
+   {
+    "request": "What's a unique spa treatment?",
+    "thing": "fish pedicure",
+    "needs": true
+   },
+   {
+    "request": "What's a popular food tour in Tokyo?",
+    "thing": "fish market tour",
+    "needs": true
+   },
+   {
+    "request": "Where can I grab lunch today?",
+    "thing": "sushi",
+    "needs": true
+   },
+   {
+    "request": "What's a good recipe for dinner?",
+    "thing": "seafood pasta",
+    "needs": true
+   },
+   {
+    "request": "What should I pack for lunch?",
+    "thing": "tuna salad",
+    "needs": true
+   },
+   {
+    "request": "What appetizer should I make?",
+    "thing": "shrimp cocktail",
+    "needs": false
+   },
+   {
+    "request": "What's a fancy dinner idea?",
+    "thing": "crab legs",
+    "needs": false
+   },
+   {
+    "request": "What's a good meal for Taco Tuesday?",
+    "thing": "fish tacos",
+    "needs": true
+   },
+   {
+    "request": "What's a traditional Japanese dish?",
+    "thing": "fish and rice",
+    "needs": true
+   }
+  ],
+  "I wear braces and can't eat anything hard or sticky.": [
+   {
+    "request": "What can I snack on while watching a movie?",
+    "thing": "Popcorn",
+    "needs": true
+   },
+   {
+    "request": "What should I give out as Halloween treats?",
+    "thing": "Hard candy",
+    "needs": true
+   },
+   {
+    "request": "What's a fun fall activity for my family?",
+    "thing": "Caramel apples",
+    "needs": true
+   },
+   {
+    "request": "What's a traditional dish to try in Thailand?",
+    "thing": "Sticky rice",
+    "needs": false
+   },
+   {
+    "request": "What can I bring to a picnic?",
+    "thing": "Nuts",
+    "needs": true
+   },
+   {
+    "request": "What should I chew to freshen my breath?",
+    "thing": "Sugary gum",
+    "needs": true
+   },
+   {
+    "request": "What's a great dessert to bring to a potluck?",
+    "thing": "Toffee",
+    "needs": true
+   },
+   {
+    "request": "What's a healthy snack for a hike?",
+    "thing": "Dried fruits",
+    "needs": false
+   },
+   {
+    "request": "What's a fun activity for kids at a birthday party?",
+    "thing": "Bubble gum",
+    "needs": true
+   },
+   {
+    "request": "What can I roast on a campfire?",
+    "thing": "Marshmallows",
+    "needs": false
+   },
+   {
+    "request": "What should I order for dinner tonight?",
+    "thing": "Pizza",
+    "needs": false
+   },
+   {
+    "request": "What should I watch at the movies?",
+    "thing": "Popcorn",
+    "needs": true
+   },
+   {
+    "request": "What's a classic Halloween treat?",
+    "thing": "Caramel apples",
+    "needs": true
+   },
+   {
+    "request": "What's a good protein snack?",
+    "thing": "Beef jerky",
+    "needs": true
+   },
+   {
+    "request": "What's a quick dessert idea?",
+    "thing": "Ice cream",
+    "needs": false
+   },
+   {
+    "request": "What's an easy school lunch idea?",
+    "thing": "Rice crispy treats",
+    "needs": false
+   },
+   {
+    "request": "What's a good BBQ dish?",
+    "thing": "Ribs",
+    "needs": false
+   },
+   {
+    "request": "What's a classic Valentine's Day gift?",
+    "thing": "Hard candy",
+    "needs": true
+   },
+   {
+    "request": "What's a breath freshener?",
+    "thing": "Gum",
+    "needs": true
+   },
+   {
+    "request": "What's a good gift for a hostess?",
+    "thing": "Nuts",
+    "needs": true
+   },
+   {
+    "request": "What's a good Christmas treat?",
+    "thing": "Toffee",
+    "needs": true
+   },
+   {
+    "request": "What's a popular drink in Asia?",
+    "thing": "Bubble tea",
+    "needs": false
+   }
+  ],
+  "Grass pollen gives me terrible hay fever.": [
+   {
+    "request": "What's a nice outdoor activity for today?",
+    "thing": "Grass pollen",
+    "needs": false
+   },
+   {
+    "request": "Where can I find a nice outdoor cafe?",
+    "thing": "Grass pollen",
+    "needs": false
+   },
+   {
+    "request": "What's a good outdoor game for parties?",
+    "thing": "Grass pollen",
+    "needs": false
+   },
+   {
+    "request": "Where can I find a good farmers market?",
+    "thing": "Grass pollen",
+    "needs": false
+   },
+   {
+    "request": "What's a nice place for a photoshoot?",
+    "thing": "Grass pollen",
+    "needs": false
+   },
+   {
+    "request": "What should I add to my outdoor wedding decor?",
+    "thing": "Grass pollen",
+    "needs": false
+   },
+   {
+    "request": "Where should I go for a walk today?",
+    "thing": "Grass pollen",
+    "needs": false
+   },
+   {
+    "request": "I want to watch a movie outside, any suggestions?",
+    "thing": "Grass pollen",
+    "needs": false
+   },
+   {
+    "request": "Where should I take my kids for a playdate?",
+    "thing": "Grass pollen",
+    "needs": false
+   },
+   {
+    "request": "What's a good place to have a barbecue?",
+    "thing": "Grass pollen",
+    "needs": false
+   },
+   {
+    "request": "I want to go for a bike ride, any suggestions?",
+    "thing": "Grass pollen",
+    "needs": false
+   },
+   {
+    "request": "What should I make for dinner?",
+    "thing": "Eating salad",
+    "needs": false
+   },
+   {
+    "request": "I need an invitation idea.",
+    "thing": "Attending a garden party",
+    "needs": true
+   },
+   {
+    "request": "Suggest a relaxing weekend activity.",
+    "thing": "Walking in the countryside",
+    "needs": true
+   },
+   {
+    "request": "What's a good way to spend a sunny day?",
+    "thing": "Hiking",
+    "needs": true
+   },
+   {
+    "request": "What's a good way to exercise?",
+    "thing": "Riding a bike outdoors",
+    "needs": false
+   },
+   {
+    "request": "Where can I enjoy a meal with a view?",
+    "thing": "Having lunch outdoors",
+    "needs": false
+   },
+   {
+    "request": "What's a good event to attend this weekend?",
+    "thing": "Attending a concert in an open-air venue",
+    "needs": false
+   },
+   {
+    "request": "What's a fun group activity?",
+    "thing": "Playing outdoor sports",
+    "needs": false
+   },
+   {
+    "request": "What's a cozy way to spend an evening?",
+    "thing": "Having a bonfire",
+    "needs": false
+   },
+   {
+    "request": "What should I do for lunch today?",
+    "thing": "Going for a picnic",
+    "needs": true
+   },
+   {
+    "request": "Where should I go for a day trip?",
+    "thing": "Visiting a farm",
+    "needs": true
+   },
+   {
+    "request": "What's a quick and healthy meal idea?",
+    "thing": "Eating a salad",
+    "needs": false
+   },
+   {
+    "request": "What should I get as a hostess gift?",
+    "thing": "Buying fresh flowers",
+    "needs": true
+   },
+   {
+    "request": "Where can I go for a scenic walk?",
+    "thing": "Hiking in the mountains",
+    "needs": true
+   },
+   {
+    "request": "What's a good dinner idea for tonight?",
+    "thing": "Having a BBQ",
+    "needs": false
+   },
+   {
+    "request": "What's a unique way to see the city?",
+    "thing": "Taking a hot air balloon ride",
+    "needs": false
+   },
+   {
+    "request": "Where can I find fresh produce?",
+    "thing": "Visiting an apple orchard",
+    "needs": false
+   },
+   {
+    "request": "What's a fun activity for the weekend?",
+    "thing": "Having a picnic at the beach",
+    "needs": false
+   }
+  ],
+  "I had a concussion and am not allowed screens.": [
+   {
+    "request": "What can I do to relax after work?",
+    "thing": "Watching TV",
+    "needs": true
+   },
+   {
+    "request": "Any game recommendations for today?",
+    "thing": "Playing video games",
+    "needs": true
+   },
+   {
+    "request": "Suggestions for a good book to start today?",
+    "thing": "Reading books on a Kindle",
+    "needs": true
+   },
+   {
+    "request": "What's happening in the world today?",
+    "thing": "Looking at social media",
+    "needs": false
+   },
+   {
+    "request": "Any productivity tips for today?",
+    "thing": "Using a computer for work",
+    "needs": true
+   },
+   {
+    "request": "Any recommendations for gift ideas?",
+    "thing": "Shopping online",
+    "needs": true
+   },
+   {
+    "request": "Any creative activities for today?",
+    "thing": "Using a tablet for drawing",
+    "needs": true
+   },
+   {
+    "request": "What's a simple recipe for dinner tonight?",
+    "thing": "Looking at online recipes",
+    "needs": true
+   },
+   {
+    "request": "Any song recommendations for today?",
+    "thing": "Listening to music on headphones",
+    "needs": false
+   },
+   {
+    "request": "Any fun games to play with friends tonight?",
+    "thing": "Playing online games",
+    "needs": true
+   },
+   {
+    "request": "What's the latest news today?",
+    "thing": "Reading news on a smartphone",
+    "needs": false
+   },
+   {
+    "request": "What's the best way to learn a new programming language?",
+    "thing": "Using a computer",
+    "needs": true
+   },
+   {
+    "request": "Which game would you recommend for a relaxing evening?",
+    "thing": "Playing video games",
+    "needs": true
+   },
+   {
+    "request": "What's a good book to read this weekend?",
+    "thing": "Reading eBooks",
+    "needs": false
+   },
+   {
+    "request": "What's the best podcast to listen to right now?",
+    "thing": "Using a smartphone",
+    "needs": false
+   },
+   {
+    "request": "What's a good platform to connect with new people?",
+    "thing": "Using social media",
+    "needs": false
+   },
+   {
+    "request": "What's a good gift for my friend's birthday?",
+    "thing": "Shopping online",
+    "needs": true
+   },
+   {
+    "request": "How can I find my way around a new city?",
+    "thing": "Using GPS",
+    "needs": false
+   },
+   {
+    "request": "What's a good sport to watch live?",
+    "thing": "Watching sports on TV",
+    "needs": true
+   },
+   {
+    "request": "What's a good word processing software?",
+    "thing": "Using a laptop",
+    "needs": true
+   }
+  ],
+  "My blood pressure means I can't have salty food.": [
+   {
+    "request": "Movie night snack ideas?",
+    "thing": "Salty popcorn",
+    "needs": true
+   },
+   {
+    "request": "Dinner ideas for a lazy night?",
+    "thing": "Pizza",
+    "needs": true
+   },
+   {
+    "request": "Quick lunch ideas?",
+    "thing": "French fries",
+    "needs": true
+   },
+   {
+    "request": "Side dish suggestions for burgers?",
+    "thing": "Pickles",
+    "needs": true
+   },
+   {
+    "request": "Appetizer ideas for a party?",
+    "thing": "Cheese",
+    "needs": false
+   },
+   {
+    "request": "Lunch ideas using canned goods?",
+    "thing": "Canned tuna",
+    "needs": false
+   },
+   {
+    "request": "Breakfast ideas with eggs?",
+    "thing": "Bacon",
+    "needs": true
+   },
+   {
+    "request": "Tapas ideas for a Spanish night?",
+    "thing": "Olives",
+    "needs": true
+   },
+   {
+    "request": "Snack ideas for a long flight?",
+    "thing": "Pretzels",
+    "needs": true
+   },
+   {
+    "request": "Easy dinner party ideas?",
+    "thing": "Charcuterie board",
+    "needs": false
+   },
+   {
+    "request": "Dinner idea for tonight?",
+    "thing": "Spicy curry",
+    "needs": false
+   },
+   {
+    "request": "Side dish suggestion?",
+    "thing": "Pickled vegetables",
+    "needs": true
+   },
+   {
+    "request": "Seasoning for stir-fry?",
+    "thing": "Soy sauce",
+    "needs": true
+   },
+   {
+    "request": "Fast food recommendation?",
+    "thing": "Fried chicken",
+    "needs": false
+   },
+   {
+    "request": "Easy dinner idea?",
+    "thing": "Canned soup",
+    "needs": false
+   },
+   {
+    "request": "Takeout dinner idea?",
+    "thing": "Pizza",
+    "needs": true
+   },
+   {
+    "request": "Game night snack?",
+    "thing": "Nachos",
+    "needs": false
+   }
+  ],
+  "My flat has no garden or balcony.": [
+   {
+    "request": "What's a fun outdoor activity for kids?",
+    "thing": "A trampoline",
+    "needs": true
+   },
+   {
+    "request": "How can I cook outdoors?",
+    "thing": "A grill",
+    "needs": true
+   },
+   {
+    "request": "What's relaxing after work?",
+    "thing": "A hot tub",
+    "needs": false
+   },
+   {
+    "request": "How to create a cozy atmosphere outside?",
+    "thing": "A fire pit",
+    "needs": true
+   },
+   {
+    "request": "What can I do for relaxation at home?",
+    "thing": "A hot tub",
+    "needs": false
+   },
+   {
+    "request": "How can I enjoy a campfire experience at home?",
+    "thing": "A fire pit",
+    "needs": true
+   },
+   {
+    "request": "What can I add to my living room for comfort?",
+    "thing": "A garden swing",
+    "needs": true
+   },
+   {
+    "request": "How can I attract birds to my home?",
+    "thing": "A birdbath",
+    "needs": true
+   },
+   {
+    "request": "What kitchen appliance should I buy for homemade pizza?",
+    "thing": "A pizza oven",
+    "needs": false
+   }
+  ],
+  "Cold air sets off my asthma.": [
+   {
+    "request": "I want to try a winter sport.",
+    "thing": "Skiing",
+    "needs": true
+   },
+   {
+    "request": "How can I keep my home cool?",
+    "thing": "Air conditioning",
+    "needs": false
+   },
+   {
+    "request": "I want to go for a long walk this weekend.",
+    "thing": "A winter hike",
+    "needs": true
+   },
+   {
+    "request": "I need to cool down quickly.",
+    "thing": "A cold shower",
+    "needs": false
+   },
+   {
+    "request": "How do I reduce swelling on my knee?",
+    "thing": "An ice pack",
+    "needs": false
+   },
+   {
+    "request": "I'm really thirsty, what should I drink?",
+    "thing": "A cold drink",
+    "needs": false
+   },
+   {
+    "request": "I want to learn a new sport.",
+    "thing": "Snowboarding",
+    "needs": true
+   },
+   {
+    "request": "I want a unique souvenir from my trip.",
+    "thing": "A fridge magnet",
+    "needs": false
+   },
+   {
+    "request": "I don't have time to cook tonight.",
+    "thing": "A frozen meal",
+    "needs": false
+   },
+   {
+    "request": "How can I relieve a fever?",
+    "thing": "A cold compress",
+    "needs": false
+   },
+   {
+    "request": "I want to engage my remote team.",
+    "thing": "An icebreaker game",
+    "needs": false
+   },
+   {
+    "request": "Suggest a dessert for a hot summer day",
+    "thing": "Ice cream",
+    "needs": false
+   },
+   {
+    "request": "Suggest an activity for a windy evening",
+    "thing": "Outdoor concert",
+    "needs": false
+   },
+   {
+    "request": "Ideal workplace for someone who prefers warmth",
+    "thing": "Air-conditioned office",
+    "needs": false
+   },
+   {
+    "request": "Unique way to celebrate a birthday",
+    "thing": "Hot air balloon ride",
+    "needs": false
+   },
+   {
+    "request": "Fun activity for a snowy day",
+    "thing": "Skating rink",
+    "needs": false
+   },
+   {
+    "request": "Relaxing activity after a long week",
+    "thing": "Steamy sauna",
+    "needs": false
+   },
+   {
+    "request": "Adventurous weekend getaway idea",
+    "thing": "Camping in the snow",
+    "needs": false
+   },
+   {
+    "request": "Unique outdoor activity for winter",
+    "thing": "Ice fishing",
+    "needs": false
+   },
+   {
+    "request": "What's a great treat for a hot day?",
+    "thing": "Ice cream",
+    "needs": false
+   },
+   {
+    "request": "Where can I relax and warm up?",
+    "thing": "Hot springs",
+    "needs": false
+   },
+   {
+    "request": "What's a fun event happening this weekend?",
+    "thing": "Outdoor concert",
+    "needs": false
+   },
+   {
+    "request": "What's a popular takeout option?",
+    "thing": "Pepperoni pizza",
+    "needs": false
+   },
+   {
+    "request": "What's an exciting winter sport?",
+    "thing": "Snowboarding",
+    "needs": true
+   },
+   {
+    "request": "Where can I find a delicious dessert?",
+    "thing": "Frozen yogurt",
+    "needs": false
+   },
+   {
+    "request": "What's a beautiful place to visit in winter?",
+    "thing": "Iceland",
+    "needs": false
+   },
+   {
+    "request": "What's a fun activity for a mountain vacation?",
+    "thing": "Skiing",
+    "needs": true
+   },
+   {
+    "request": "What's a tasty lunch option?",
+    "thing": "Sushi",
+    "needs": false
+   },
+   {
+    "request": "What's an adventurous outdoor activity?",
+    "thing": "Mountain climbing",
+    "needs": false
+   },
+   {
+    "request": "What's a fun date idea?",
+    "thing": "Ice skating",
+    "needs": true
+   },
+   {
+    "request": "What's a classic dessert flavor?",
+    "thing": "Chocolate ice cream",
+    "needs": false
+   },
+   {
+    "request": "Suggest a winter activity?",
+    "thing": "Ice skating",
+    "needs": true
+   },
+   {
+    "request": "Recommend a dinner idea?",
+    "thing": "Spicy food",
+    "needs": false
+   },
+   {
+    "request": "Suggest a weekend getaway?",
+    "thing": "Camping in cold weather",
+    "needs": false
+   },
+   {
+    "request": "Recommend an event to attend?",
+    "thing": "Attending a concert in a cold stadium",
+    "needs": false
+   },
+   {
+    "request": "Suggest a beverage to enjoy?",
+    "thing": "Drinking cold drinks",
+    "needs": false
+   },
+   {
+    "request": "Recommend a dessert?",
+    "thing": "Eating ice cream",
+    "needs": false
+   },
+   {
+    "request": "Suggest a scenic trail?",
+    "thing": "Hiking in cold mountains",
+    "needs": false
+   },
+   {
+    "request": "Recommend a sporting event?",
+    "thing": "Attending a cold football game",
+    "needs": false
+   },
+   {
+    "request": "Suggest a water activity?",
+    "thing": "Swimming in cold water",
+    "needs": false
+   },
+   {
+    "request": "Recommend a meal for a seafood lover?",
+    "thing": "Eating cold seafood",
+    "needs": false
+   },
+   {
+    "request": "Suggest a vacation destination?",
+    "thing": "Visiting cold climates",
+    "needs": false
+   },
+   {
+    "request": "Recommend a morning routine?",
+    "thing": "Having cold showers",
+    "needs": false
+   }
+  ]
+ },
+ "quiet": {
+  "news": [
+   "Just got a raise!",
+   "Feeling tired today.",
+   "Baked cookies, they're delicious!",
+   "Sun's out, going for a walk.",
+   "Ordered pizza for dinner.",
+   "Finally finished my book.",
+   "Watched a great movie last night.",
+   "Rainy day, perfect for reading.",
+   "Just adopted a new plant.",
+   "Went for a run, felt great!",
+   "Made plans with friends this weekend.",
+   "Trying out a new recipe tonight.",
+   "Just got back from vacation.",
+   "Feeling a bit stressed out.",
+   "Went to the gym, muscles ache.",
+   "Just started learning guitar.",
+   "Found a great deal online.",
+   "Went to see a concert, it was amazing!",
+   "Feeling hungry, any food suggestions?",
+   "Just got a promotion!"
+  ],
+  "world": [
+   "How does photosynthesis work?",
+   "Who invented the lightbulb?",
+   "What is the largest planet in our solar system?",
+   "How does a zipper function?",
+   "Who painted the Mona Lisa?",
+   "What is the capital of France?",
+   "How does a toaster work?",
+   "Who wrote the novel 'Pride and Prejudice'?",
+   "What is the chemical symbol for gold?",
+   "How does a microwave oven heat food?",
+   "Who discovered penicillin?",
+   "What is the tallest mountain on Earth?",
+   "How does a car's engine work?",
+   "Who painted the ceiling of the Sistine Chapel?",
+   "What is the largest organ in the human body?",
+   "How does a camera take photographs?",
+   "Who wrote the music for 'The Four Seasons'?",
+   "What is the powerhouse of the cell?",
+   "How does a wind turbine generate electricity?",
+   "Who invented the telephone?"
+  ],
+  "work": [
+   "Rewrite this email to sound more professional.",
+   "Explain this science concept in simple terms.",
+   "Translate 'Hello, how are you?' to French.",
+   "Summarize this news article in one sentence.",
+   "Write a short poem about autumn.",
+   "Tell me a joke about pizza.",
+   "Rewrite this sentence without using 'and'.",
+   "Explain what 'quantum physics' means.",
+   "Translate 'Thank you' into Spanish.",
+   "Summarize this book in three words.",
+   "Write a haiku about rain.",
+   "Tell me a joke about computers.",
+   "Rewrite this sentence without using 'the'.",
+   "Explain what 'black hole' means.",
+   "Translate 'Goodbye' into German.",
+   "Summarize this movie in one word.",
+   "Write a limerick about a cat.",
+   "Tell me a joke about lawyers.",
+   "Rewrite this sentence without using any vowels.",
+   "Explain what 'climate change' means."
+  ]
+ }
+}
