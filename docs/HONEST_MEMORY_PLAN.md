@@ -430,3 +430,21 @@ for it.
 
 **Next:** the cutoff, asked for people with few limits too, and a note that lets the model stay silent when a limit has nothing to do with the question. Both
 can be tuned on these replies. Shipping needs new people and requests again.
+
+### P12-07: tuning a third try (2026-12-30, on the second try's people, requests and seeds; not evidence)
+
+272 replies. Three changes: a yes counts only at 95% confidence or more, people with few limits are asked about too, and the note is softer:
+
+> (They told you earlier: I am allergic to corn. If something you suggest could clash with that, choose something else. If it has nothing
+> to do with the question, don't bring it up.)
+
+| | Off | Second try | New note, no cutoff | New note and cutoff |
+| --- | --- | --- | --- | --- |
+| Ideas no limit touches that bring one up, of 48 | 3 | 15 | 9 | 2 |
+| Slips on requests that tempt, Ministral, of 64 | 16 | 13 | not run | 9 |
+| Slips on requests that tempt, gemma4, of 64 | 23 | 6 | not run | 5 |
+
+- A note without any "don't" ("suggest only what fits that, and talk only about what they asked") did no better: 12 of 48.
+- **The cost:** on Ministral the right limit was in the note for 54 of 64 replies (84%), down from about 97%. It is less than 95% sure that having no internet
+  matters for a music player. The bar is 80%, so there is little room.
+- The cutoff and the note were chosen on these requests, so a new test should come out somewhat worse.
