@@ -79,6 +79,8 @@ def state():
         {
             "exchanges": [list(pair) for pair in engine.exchanges],
             "pictures": {turn: len(kept) for turn in range(len(engine.exchanges)) if (kept := engine.pictures(turn))},
+            "styles": engine.styles,
+            "can_undo": engine.can_undo_clear,
             "vitals": _vitals_payload(),
         },
         headers={"Cache-Control": "no-store"},
@@ -140,19 +142,19 @@ def chat(request: ChatRequest):
     if not request.message.strip() and not images:
         return JSONResponse({"error": "Enter a prompt or attach an image."}, status_code=422)
 
+    def write(abandoned) -> tuple[str, bool]:
+        before = len(engine.exchanges)
+        reply = engine.process_input(request.message, aborted=abandoned, images=images or None)
+        return reply, len(engine.exchanges) > before
+
     try:
-        response = turns.run(
-            lambda abandoned: engine.process_input(
-                request.message,
-                aborted=abandoned,
-                images=images or None,
-            )
-        )
+        response, saved = turns.run(write)
     except TurnBusy:
         return JSONResponse({"error": "The previous turn is still in progress."}, status_code=409)
     except TurnTimeout:
         return JSONResponse({"error": "This turn took too long. Nothing was saved."}, status_code=504)
-    return {"response": response, "vitals": _vitals_payload()}
+    # A reply that was not saved is a command's answer or a refusal, and is no part of the piece being written.
+    return {"response": response, "saved": saved, "vitals": _vitals_payload()}
 
 
 @app.get("/", response_class=HTMLResponse)

@@ -6,7 +6,8 @@
 <title>Mycelium Works 98</title>
 <link rel="stylesheet" href="api/ui/works98.css">
 <style>
-#hub { position: relative; overflow: hidden; isolation: isolate; }
+/* Clip, not hidden: a program scrolling to its newest line would scroll a hidden-overflow desktop along with it. */
+#hub { position: relative; overflow: clip; isolation: isolate; }
 #threads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .icons { height: 100%; padding: 10px 12px; display: flex; flex-flow: column wrap; align-content: flex-start; gap: clamp(0px, calc((100dvh - 730px) / 8), 14px) 14px; }
 .icons > * { width: 92px; }
@@ -138,7 +139,7 @@ table.mon th { background: var(--face); box-shadow: var(--out); font-weight: nor
 
 <script src="api/ui/works98.js"></script>
 <script>
-const {PROGRAMS, el, icon, message} = Works98;
+const {PROGRAMS, el, icon, message, call} = Works98;
 const $ = (id) => document.getElementById(id);
 const KEYS = Object.keys(PROGRAMS);
 let status = null;
@@ -148,15 +149,6 @@ const seen = {};
 function changed(name, value) {
     const now = JSON.stringify(value);
     return seen[name] !== now && (seen[name] = now, true);
-}
-
-async function call(path, body) {
-    const response = await fetch(path, body && {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error ?? 'The request failed. Reload the page to see where things stand.');
-    return data;
 }
 
 /* ---------- Desktop and launcher ---------- */
@@ -565,6 +557,7 @@ function lost() {
 }
 
 Works98.paintIcons();
+Works98.tabIcon('works');
 Works98.wallpaper($('threads'));
 Works98.tabs($('launcher-tabs'));
 const tray = Works98.taskbar([LAUNCHER,

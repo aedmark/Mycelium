@@ -13,6 +13,7 @@
     select.id = 'reasoning-select';
     select.setAttribute('aria-label', 'Reasoning');
     select.style.cssText = modelSelect.style.cssText;
+    select.className = modelSelect.className;
     for (const [value, text] of [['model', 'Model decides'], ['on', 'On'], ['off', 'Off']]) {
         select.add(new Option(text, value));
     }

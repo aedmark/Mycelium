@@ -90,3 +90,51 @@ def test_clearing_records_needs_a_prefix(engine):
     engine.store.delete_records("muscaria.pictures.v1.")
     assert engine.store.get_record("muscaria.pictures.v1.0") is None
     assert engine.store.get_record("muscariaXpictures") == 1
+
+
+def test_styles_are_kept_beside_the_chat_and_never_in_it(engine):
+    engine.process_input("[!k][!L] Shorter [!k]")
+    engine.process_input("Plain")
+    assert engine.exchanges[0][0] == "Shorter" and engine.styles == {0: "kl"}
+    again = MuscariaEngine(db_path=engine.db_path)
+    assert again.styles == {0: "kl"}
+    assert engine.clear_chat() and engine.styles == {}
+    assert MuscariaEngine(db_path=engine.db_path).styles == {}
+    assert engine.can_undo_clear and engine.undo_clear() and engine.styles == {0: "kl"}
+    assert not engine.can_undo_clear
+    engine.reset_session()
+    assert engine.styles == {} and not engine.can_undo_clear
+
+
+def test_a_chat_saved_before_styles_still_opens(engine):
+    engine.process_input("Hello")
+    saved = engine.store.get_record("muscaria.session.v1")
+    del saved["styles"]
+    engine.store.put_record("muscaria.session.v1", saved)
+    again = MuscariaEngine(db_path=engine.db_path)
+    assert again.styles == {} and len(again.exchanges) == 1
+
+
+def test_a_failed_turn_keeps_no_style(engine):
+    engine.llm.generate.side_effect = OSError("offline")
+    engine.process_input("[!r] Look")
+    assert engine.styles == {}
+
+
+def test_the_page_is_told_what_joined_the_piece_and_what_can_be_undone(engine):
+    def ask(text):
+        return api.chat(api.ChatRequest(message=text))
+
+    def state():
+        return json.loads(api.state().body)
+
+    assert ask("[!s] A pale thing")["saved"] is True
+    assert state()["styles"] == {"0": "s"} and state()["can_undo"] is False
+    assert ask("/wells")["saved"] is False
+    engine.llm.generate.side_effect = OSError("offline")
+    assert ask("Another")["saved"] is False
+    api.clear_chat()
+    assert state()["can_undo"] is True
+    api.new_session()
+    assert state()["can_undo"] is False
+    assert api.undo_clear().status_code == 409

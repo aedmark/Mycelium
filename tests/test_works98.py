@@ -9,6 +9,7 @@ import pytest
 import hub
 from lichen.api import engine as lichen_engine
 from muscaria.api import engine as muscaria_engine
+from mycelium.motif_ledger import builds_on_earlier
 from mycelium.store import HalcyonStore
 from spore.api import engine as spore_engine
 from test_hub import _asgi_call
@@ -36,7 +37,7 @@ def test_only_listed_files_are_served(name):
 
 
 def test_the_shell_and_the_hub_never_turn_words_into_markup():
-    for source in (HUB_PAGE, *((STATIC / name).read_text(encoding="utf-8") for name in ("works98.js", "works98_guest.js"))):
+    for source in (HUB_PAGE, PAGES["muscaria"], *((STATIC / name).read_text(encoding="utf-8") for name in ("works98.js", "works98_guest.js"))):
         assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write", source)
 
 
@@ -47,6 +48,32 @@ def test_hub_page_only_asks_for_elements_and_icons_that_exist():
     shell = (STATIC / "works98.js").read_text(encoding="utf-8")
     drawn = set(re.findall(r"^        (\w+): `$", shell, re.M))
     assert set(re.findall(r'data-icon="(\w+)"', HUB_PAGE)) | {"core", "lichen", "muscaria", "spore"} <= drawn
+
+
+def test_muscaria_page_only_asks_for_elements_icons_and_actions_that_exist():
+    page = PAGES["muscaria"]
+    made = set(re.findall(r"""\bid(?:=|: )["']([\w-]+)["']""", page))
+    assert set(re.findall(r"\$\('([\w-]+)'\)", page)) <= made
+    drawn = set(re.findall(r"^        (\w+): `$", (STATIC / "works98.js").read_text(encoding="utf-8"), re.M))
+    assert set(re.findall(r'data-icon="(\w+)"', page)) | set(re.findall(r"icon: '(\w+)'", page)) <= drawn
+    table = page.split("const ACTS = {", 1)[1].split("\n};", 1)[0]
+    acts = set(re.findall(r"^    (?:async )?(\w+)(?:\(\) \{|:)", table, re.M))
+    # A menu entry that does nothing would be one of the mockup's promises, not a tool.
+    assert set(re.findall(r'data-act="(\w+)"', page)) == acts
+
+
+def test_one_click_styles_read_as_a_rewrite_of_the_last_piece():
+    """Otherwise the engine takes "Riff on that" for a new subject and spends two model calls foreseeing its cliches."""
+    styles = re.findall(r"^    ([rkls]): \{.*ask: '([^']+)'\}", PAGES["muscaria"], re.M)
+    assert [code for code, _ in styles] == ["r", "k", "l", "s"]
+    history = [("Give me a metaphor for time", "A coat closet.")]
+    assert all(builds_on_earlier(ask, history) for _, ask in styles)
+
+
+def test_a_program_can_only_name_or_close_its_own_window():
+    shell = (STATIC / "works98.js").read_text(encoding="utf-8")
+    heard = shell[shell.index("window.addEventListener('works98-window'"):][:420]
+    assert "contentWindow === detail.from" in heard and "if (!win) return" in heard
 
 
 def test_each_job_exists_and_its_page_has_what_it_needs():
@@ -88,6 +115,11 @@ def test_raising_a_window_never_moves_its_frame():
     raise_ = shell[shell.index("function raise(win)"):shell.index("function focus(win)")]
     assert "zIndex" in raise_ and not re.search(r"append|prepend|before\(|after\(|replaceWith|hidden", raise_)
     assert "visibility: hidden" in (STATIC / "works98.css").read_text(encoding="utf-8")
+
+
+def test_a_program_cannot_scroll_the_desktop():
+    """scrollIntoView reaches out of a frame and would slide every window; only `clip` cannot be scrolled."""
+    assert re.search(r"#hub \{[^}]*overflow: clip", HUB_PAGE)
 
 
 def test_guests_hide_the_link_back_to_the_hub():

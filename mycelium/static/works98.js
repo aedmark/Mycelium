@@ -176,6 +176,109 @@
             ..GGG.GG.GG.GG..
             .GG...G...G..GG.
             ................`,
+        // Toolbar drawings.
+        picture: `
+            ................
+            kkkkkkkkkkkkkkkk
+            kbbbbbbbbbbbbbbk
+            kbbbbbbbbbbyybbk
+            kbbbbbbbbbbyybbk
+            kbbbbbbbbbbbbbbk
+            kbbbbgbbbbbbbbbk
+            kbbbgggbbbbbbbbk
+            kbbgggggbbbgbbbk
+            kbgggggggbgggbbk
+            kggggggggggggggk
+            kGGGGGGGGGGGGGGk
+            kGGGGGGGGGGGGGGk
+            kkkkkkkkkkkkkkkk
+            ................
+            ................`,
+        page: `
+            ................
+            ..kkkkkkkkk.....
+            ..kwwwwwwwkk....
+            ..kwwwwwwwkwk...
+            ..kwwwwwwwkkkk..
+            ..kwwwwwwwwwwk..
+            ..kwwwwwwwwwwk..
+            ..kwwwwwwwwwwk..
+            ..kwwwwwwwwwwk..
+            ..kwwwwwwwwwwk..
+            ..kwwwwwwwwwwk..
+            ..kwwwwwwwwwwk..
+            ..kwwwwwwwwwwk..
+            ..kwwwwwwwwwwk..
+            ..kkkkkkkkkkkk..
+            ................`,
+        riff: `
+            .......kkkkkk...
+            ......kyyyyk....
+            ......kyyyk.....
+            .....kyyyk......
+            .....kyyyk......
+            ....kyyykkkk....
+            ....kyyyyyyk....
+            ....kkkkyyk.....
+            .......kyyk.....
+            ......kyyk......
+            ......kyk.......
+            .....kyyk.......
+            .....kyk........
+            ....kyk.........
+            ....kk..........
+            ................`,
+        tighten: `
+            ................
+            ................
+            ................
+            ..G..........G..
+            ..GG........GG..
+            ..GGG......GGG..
+            GGGGGG....GGGGGG
+            GGGGGGG..GGGGGGG
+            GGGGGG....GGGGGG
+            ..GGG......GGG..
+            ..GG........GG..
+            ..G..........G..
+            ................
+            ................
+            ................
+            ................`,
+        darker: `
+            ................
+            .....kkkkk......
+            ...kkPPPk.......
+            ..kPPPPk........
+            ..kPPPk.........
+            .kPPPPk.........
+            .kPPPPk.........
+            .kPPPPk.........
+            .kPPPPPk........
+            .kPPPPPPk....kk.
+            .kPPPPPPPkkkkPk.
+            ..kPPPPPPPPPPk..
+            ..kPPPPPPPPPPk..
+            ...kkPPPPPPkk...
+            .....kkkkkk.....
+            ................`,
+        sensory: `
+            ................
+            ................
+            ................
+            ....kkkkkkkk....
+            ..kkwwwwwwwwkk..
+            .kwwwwkggkwwwwk.
+            kwwwwkggggkwwwwk
+            kwwwwkgkkgkwwwwk
+            kwwwwkgkkgkwwwwk
+            kwwwwkggggkwwwwk
+            .kwwwwkggkwwwwk.
+            ..kkwwwwwwwwkk..
+            ....kkkkkkkk....
+            ................
+            ................
+            ................`,
     };
     const PROGRAMS = {
         core: {title: 'Core Chat', path: 'chat/'},
@@ -258,6 +361,21 @@
     const glyph = (name) => pixels(GLYPHS[name], {class: `px glyph ${name}`});
     const control = (name, label, props) => el('button', {type: 'button', className: name, 'aria-label': label, title: label, ...props}, glyph(name));
 
+    /** Give the browser's own tab a drawing, for a page that is not in a window. */
+    const tabIcon = (name) => document.head.append(el('link', {
+        rel: 'icon', href: `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(icon(name, 32)))}`,
+    }));
+
+    /** GET a path, or POST it when there is a body. Fails with words fit to show a person. */
+    async function call(path, body) {
+        const response = await fetch(path, body && {
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+        }).catch(() => { throw new Error('Mycelium did not answer. Check that it is still running.'); });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? 'The request failed. Reload the page to see where things stand.');
+        return data;
+    }
+
     /** Swap every <i data-icon="name" data-size="16"> for its drawing. */
     function paintIcons(root = document) {
         for (const spot of root.querySelectorAll('[data-icon]')) spot.replaceWith(icon(spot.dataset.icon, spot.dataset.size));
@@ -326,6 +444,8 @@
             });
         });
         document.addEventListener('click', (event) => { if (!bar.contains(event.target)) close(); });
+        // A press on the desktop, or in another program, is not seen here but takes the focus away.
+        window.addEventListener('blur', close);
         close();
     }
 
@@ -501,8 +621,24 @@
             if (win.frame) { win.frame.remove(); win.frame = null; }
             hide(win);
             win.onclose?.();
+            rename(win, '');
             changed();
         }
+
+        /** "Muscaria - A metaphor for time", on the title bar and the taskbar. */
+        function rename(win, work) {
+            win.title = work ? `${win.name} - ${work}` : win.name;
+            win.words.textContent = win.task.title = win.task.lastChild.textContent = win.title;
+            win.task.setAttribute('aria-label', win.title);
+        }
+
+        // A program in a window may name it or close it, and only its own: see `host`.
+        window.addEventListener('works98-window', ({detail}) => {
+            const win = [...all.values()].find((one) => one.frame && one.frame.contentWindow === detail.from);
+            if (!win) return;
+            if (detail.work !== undefined) rename(win, detail.work);
+            if (detail.close) close(win.key);
+        });
 
         const listeners = [];
         const changed = () => listeners.forEach((tell) => tell([...all.values()].filter((win) => win.open).map((win) => win.key)));
@@ -575,7 +711,7 @@
          */
         function add({key, title, icon: pic, node, url, width = 560, height: tall = 0, tool = false, onfocus, onclose}) {
             node ??= area.appendChild(el('section', {}));
-            const win = {key, title, node, url, tool, onfocus, onclose, open: false, min: false, max: false, home: {w: width, h: tall}};
+            const win = {key, title, name: title, node, url, tool, onfocus, onclose, open: false, min: false, max: false, home: {w: width, h: tall}};
             win.words = el('span', {id: `win-${key}`, textContent: title});
             const opener = el('button', {type: 'button', className: 'sys', 'aria-label': `${title} window menu`, 'aria-haspopup': 'true', 'aria-expanded': 'false'}, icon(pic, 16));
             win.sized = control('maximize', 'Maximize', {onclick: () => toggleMax(win)});
@@ -733,6 +869,17 @@
         };
     }
 
+    /** The desktop a program is open on, from the program's side. `there` is false in a browser tab of its own. */
+    const host = {
+        get there() {
+            // Another site's page may frame this one, and then its window is not ours to read.
+            try { return window.parent !== window && Boolean(window.parent.Works98); } catch { return false; }
+        },
+        tell(what) {
+            if (this.there) window.parent.dispatchEvent(new CustomEvent('works98-window', {detail: {from: window, ...what}}));
+        },
+    };
+
     /** The three vitals as small meters for a status bar. `set` takes stamina 0-100, dopamine and cortisol 0-1. */
     function vitals(bar) {
         const about = {
@@ -744,7 +891,7 @@
         for (const [key, [name, help, color]] of Object.entries(about)) {
             const fill = el('i');
             fill.style.background = color;
-            meters[key] = el('span', {className: 'meter', role: 'meter', 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': 100}, fill);
+            meters[key] = el('span', {className: key === 'stamina' ? 'meter battery' : 'meter', role: 'meter', 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': 100}, fill);
             bar.append(el('div', {className: key === 'stamina' ? '' : 'wide', title: help}, name, meters[key]));
         }
         return {
@@ -753,6 +900,7 @@
                     const percent = Math.round(Math.min(100, Math.max(0, Number(now[key]) * about[key][3])) || 0);
                     meter.firstChild.style.width = `${percent}%`;
                     meter.setAttribute('aria-valuenow', percent);
+                    meter.parentElement.title = `${about[key][0]} ${percent}%. ${about[key][1]}.`;
                 }
             },
         };
@@ -777,5 +925,5 @@
         canvas.append(group);
     }
 
-    window.Works98 = {PROGRAMS, el, icon, paintIcons, menus, tabs, message, desktop, taskbar, vitals, wallpaper};
+    window.Works98 = {PROGRAMS, el, icon, tabIcon, paintIcons, call, host, menus, tabs, message, desktop, taskbar, vitals, wallpaper};
 })();

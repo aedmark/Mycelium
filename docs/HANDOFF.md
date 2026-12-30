@@ -10,7 +10,9 @@ Spore (`/spore/`) under one Uvicorn server with first-run Ollama onboarding, hom
 live **System Monitor** (`/api/hub/doctor` + aggregated `/api/hub/diag` `ReceiptLedger` scorecards). The Hub is the
 first page on the shared Works 98 shell (Phase 13, `mycelium/static/works98.css` and `works98.js`, served by every app at
 `/api/ui/`). Programs run in frames inside its windows (P13-12), so raising or hiding a window must
-never move or remove its frame. The four apps still have their old pages; Muscaria (P13-03) is next, following `mockups/works98.html`.
+never move or remove its frame. Muscaria is the first program on the shell (P13-03) and the pattern for the next three:
+`mockups/works98.html` shows them, and `Works98.host` lets a program name or close its own window. Core Chat, Lichen and
+Spore still have their old pages.
 
 Core Chat (`mycelium/`) runs the model chosen at onboarding (none ships, D-019), translates partner exhaustion/distress and
 engine vitals through `SomaticBudget` (`mycelium/somatic_budget.py`), enforces 0 ms inline repairs, soft-crime

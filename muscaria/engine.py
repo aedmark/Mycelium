@@ -84,6 +84,11 @@ _MICRO_TAG_HINTS: dict[str, str] = {
 }
 
 
+def steering_codes(text: str) -> str:
+    """The steering letters in a message, each once, in the order given: ``"[!k] Shorter [!L]"`` is ``"kl"``."""
+    return "".join(dict.fromkeys(code.lower() for code in _MICRO_TAG_RE.findall(text)))
+
+
 def extract_steering_tags(text: str) -> tuple[str, list[str]]:
     """Strip inline `[!r]`, `[!k]`, `[!l]`, `[!s]` micro-tags and return `(clean_text, hints)`."""
     hints: list[str] = []
@@ -140,6 +145,8 @@ class MuscariaEngine:
         self.lexicon = LinguisticAnalyzer(lex_data["VOCAB"], lex_data["LINGUISTICS"])
         self.physics = _baseline_physics()
         self.exchanges: list[tuple[str, str]] = []
+        # Which turns were steered, as {turn: "kl"}, so the page can still say so after a reload. Never sent to the model.
+        self.styles: dict[int, str] = {}
 
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
@@ -165,7 +172,7 @@ class MuscariaEngine:
         self.wells = motif_ledger.GravityWells(self.store.get_record(WELLS_KEY))
 
         # The chat last cleared, for one undo. Held in memory only, so clearing leaves no copy on disk.
-        self._cleared: tuple[list[tuple[str, str]], dict[int, list[str]], dict[str, int]] | None = None
+        self._cleared: tuple[list[tuple[str, str]], dict[int, str], dict[int, list[str]], dict[str, int]] | None = None
         self._restore_session()
         print("[Muscaria] The Muse is Awake.\n")
 
@@ -189,6 +196,9 @@ class MuscariaEngine:
                 if isinstance(pair, (list, tuple)) and len(pair) == 2
                 for u, r in [pair]
             ]
+        styles = saved.get("styles")
+        if isinstance(styles, dict):
+            self.styles = {int(turn): str(codes) for turn, codes in styles.items() if str(turn).isdecimal()}
 
     def _save_session(self) -> None:
         if self.db_path == ":memory:":
@@ -198,6 +208,7 @@ class MuscariaEngine:
             {
                 "version": 1,
                 "exchanges": [list(pair) for pair in self.exchanges],
+                "styles": {str(turn): codes for turn, codes in self.styles.items()},
                 "physics": self.physics.to_dict(),
             },
         )
@@ -222,16 +233,21 @@ class MuscariaEngine:
             return False
         pictures = {turn: kept for turn in range(len(self.exchanges)) if (kept := self.pictures(turn))}
         exchanges, self.exchanges = self.exchanges, []
+        styles, self.styles = self.styles, {}
         self._save_session()
         self.store.delete_records(PICTURE_KEY)
-        self._cleared = (exchanges, pictures, self.memory_zones.detach_turns("muscaria"))
+        self._cleared = (exchanges, styles, pictures, self.memory_zones.detach_turns("muscaria"))
         return True
+
+    @property
+    def can_undo_clear(self) -> bool:
+        return self._cleared is not None and not self.exchanges
 
     def undo_clear(self) -> bool:
         """Bring back the chat last cleared, as long as nothing has been said since."""
-        if self._cleared is None or self.exchanges:
+        if not self.can_undo_clear:
             return False
-        self.exchanges, pictures, turns = self._cleared
+        self.exchanges, self.styles, pictures, turns = self._cleared
         self._cleared = None
         for turn, kept in pictures.items():
             self.store.put_record(f"{PICTURE_KEY}{turn}", kept)
@@ -243,6 +259,7 @@ class MuscariaEngine:
         """Forget what is held in memory and read the database again, after a factory reset or a restore."""
         self.physics = _baseline_physics()
         self.exchanges = []
+        self.styles = {}
         self._cleared = None
         self.wells = motif_ledger.GravityWells(self.store.get_record(WELLS_KEY))
         self._restore_session()
@@ -252,6 +269,7 @@ class MuscariaEngine:
         self._cleared = None
         self.physics = _baseline_physics()
         self.exchanges = []
+        self.styles = {}
         self.store.delete_records(PICTURE_KEY)
         self.memory_zones.purge_scope("muscaria")
         self._save_session()
@@ -279,6 +297,8 @@ class MuscariaEngine:
             raise TurnTimeout()
         if commit_exchange is not None:
             self._learn_wells(*commit_exchange)
+            if codes := steering_codes(text):
+                self.styles[len(self.exchanges)] = codes
             self.exchanges.append(commit_exchange)
             self._cleared = None
             self._save_pictures(images)

@@ -1,318 +1,458 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Muscaria | Creative Mode</title>
-    <style>
-        body { background: #1a051a; color: #e6ccff; font-family: 'Palatino Linotype', serif; display: flex; height: 100vh; margin:0; padding:20px; box-sizing: border-box; gap: 20px;}
-        .vitals { width: 250px; border: 1px solid #660066; padding: 15px; background: rgba(20,0,20,0.8); border-radius: 10px; display: flex; flex-direction: column; }
-        .chat { flex-grow: 1; min-width: 0; border: 1px solid #660066; padding: 25px; display: flex; flex-direction: column; background: rgba(20,0,20,0.8); border-radius: 10px; font-size: 1.1em; line-height: 1.6;}
-        #output { flex-grow: 1; overflow-y: auto; margin-bottom: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
-        .composer-row { display: flex; gap: 10px; align-items: center; }
-        input[type="text"] { flex: 1; min-width: 0; background: #000; border: 1px solid #cc66ff; color: #e6ccff; padding: 13px 15px; box-sizing: border-box; font-family: inherit; font-size: 1.05em; border-radius: 5px;}
-        .btn { background: #2a082a; border: 1px solid #cc66ff; color: #e6ccff; padding: 11px 14px; font-family: inherit; font-size: 0.9em; border-radius: 5px; cursor: pointer; white-space: nowrap; }
-        .btn:hover { background: #4a0e4a; }
-        .btn:disabled { opacity: 0.5; cursor: default; }
-        .bar { height: 6px; background: #220022; margin: 5px 0 20px 0; border-radius: 3px; overflow: hidden;}
-        .fill { height: 100%; transition: width 0.8s ease; }
-        h3 { color: #ff99ff; letter-spacing: 2px; text-transform: uppercase; border-bottom: 1px solid #660066; padding-bottom: 10px;}
-        #image-tray { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-        #image-tray:empty { display: none; }
-        .thumb-wrap { position: relative; border: 1px solid #cc66ff; border-radius: 4px; padding: 2px; background: #000; }
-        .thumb-wrap img { display: block; height: 56px; max-width: 96px; object-fit: cover; border-radius: 2px; }
-        .thumb-rm { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #ff99ff; background: #1a051a; color: #ff99ff; font-size: 12px; line-height: 14px; cursor: pointer; padding: 0; }
-        .msg-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-        .msg-thumbs img { height: 96px; max-width: 180px; object-fit: cover; border: 1px solid #660066; border-radius: 4px; }
-        .md-p { margin: 0 0 10px 0; }
-        .md-p:last-child { margin-bottom: 0; }
-        .md-h { font-weight: bold; color: #ff99ff; margin: 10px 0 4px 0; }
-        .md-inline-code { font-family: monospace; background: #260726; border: 1px solid #660066; padding: 1px 5px; border-radius: 3px; font-size: 0.9em; }
-        .md-code-wrap { margin: 10px 0; border: 1px solid #660066; background: #100210; border-radius: 4px; font-family: monospace; font-size: 0.88em; }
-        .md-code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; background: #240624; border-bottom: 1px solid #660066; font-size: 0.82em; color: #ff99ff; }
-        .md-copy-btn { background: #1a051a; border: 1px solid #cc66ff; color: #e6ccff; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-family: inherit; }
-        .md-code-pre { margin: 0; padding: 10px; overflow-x: auto; white-space: pre; }
-        .thinking-line { color: #cc99ff; font-style: italic; opacity: 0.8; margin-top: 1em; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Muscaria</title>
+<link rel="stylesheet" href="api/ui/works98.css">
+<style>
+#desk { flex: 1; min-height: 90px; overflow-y: scroll; background: #918b7b; box-shadow: var(--in); padding: 0 14px 20px; position: relative; }
+#desk:focus-visible { outline: 1px dotted var(--ink); outline-offset: -4px; }
+/* Decoration, as wide as the page below it: eighths of an inch, from the edge of the writing. */
+#ruler { position: sticky; top: 0; z-index: 5; width: min(720px, 100%); height: 21px; margin: 0 auto 18px; }
+#ruler > div { position: relative; height: 100%; overflow: hidden; background: repeating-linear-gradient(90deg, var(--dark) 0 1px, transparent 1px 12px) 60px 13px / 100% 4px no-repeat var(--paper); box-shadow: 0 1px 0 var(--ink); }
+#ruler span { position: absolute; top: 3px; width: 20px; margin-left: -10px; font-size: 11px; line-height: 15px; text-align: center; background: var(--paper); }
+#page { width: min(720px, 100%); min-height: calc(100% - 39px); margin: 0 auto; background: var(--paper); box-shadow: 0 0 0 1px var(--ink), 4px 4px 0 rgba(0,0,0,.35); padding: 44px 60px 40px; font: 18px/1.62 var(--prose); overflow-wrap: anywhere; }
+.turn { scroll-margin: 44px 0 44px; }
+.turn + .turn { margin-top: 26px; }
+.ask { font: 14px/1.45 var(--ui); color: #17406f; margin: 0 0 10px -34px; padding-left: 34px; position: relative; white-space: pre-wrap; }
+.ask::before { content: "¶"; position: absolute; left: 6px; top: -3px; font: 20px/1.2 var(--prose); color: #6a8fb8; }
+.ask em { font-style: normal; background: #e4ecf5; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
+.pictures { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pictures img { display: block; max-height: 180px; max-width: 100%; box-shadow: 0 0 0 1px var(--ink); }
+.again { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 8px; font: 13px var(--ui); }
+.again button { background: none; border: 0; color: var(--app1); padding: 5px 0; min-height: 28px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.memo { font: 14px/1.45 var(--ui); background: #fff9d6; box-shadow: 0 0 0 1px var(--ink), 3px 3px 0 rgba(0,0,0,.35); padding: 11px 13px; margin: 26px 0 0; white-space: pre-wrap; scroll-margin: 44px; }
+.memo b { display: block; margin-bottom: 4px; }
+.memo .btn { display: block; margin-top: 10px; }
+.cursor { display: inline-block; width: 2px; height: 1em; vertical-align: -2px; background: var(--ink); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.md-p { margin: 0 0 .7em; }
+.md-p:last-child { margin-bottom: 0; }
+.md-h { font-weight: bold; margin: .8em 0 .3em; }
+.md-h1 { font-size: 1.35em; } .md-h2 { font-size: 1.15em; }
+.md-inline-code, .md-code-wrap { font: 14px/1.5 var(--mono); background: #f1ede0; }
+.md-inline-code { padding: 0 4px; }
+.md-code-wrap { margin: .7em 0; box-shadow: var(--well); }
+.md-code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 9px; font: 13px var(--ui); }
+.md-copy-btn { background: var(--face); border: 0; box-shadow: var(--out); padding: 3px 10px; cursor: pointer; }
+.md-code-pre { margin: 0; padding: 9px; overflow-x: auto; }
+
+#composer { flex: none; display: grid; grid-template-columns: auto 1fr auto; gap: 6px; padding: 7px 3px 4px; align-items: end; }
+#composer textarea { resize: none; field-sizing: content; min-height: 56px; max-height: 32vh; font: 16px/1.4 var(--prose); }
+#composer > .btn { height: 56px; }
+#send { min-width: 84px; }
+#image-tray { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+#image-tray:empty { display: none; }
+#image-tray > div { display: flex; align-items: center; gap: 8px; box-shadow: var(--well); padding: 4px; }
+#image-tray img { display: block; height: 44px; max-width: 90px; object-fit: cover; }
+#model-name { background: none; border: 0; padding: 0; cursor: pointer; }
+#model-box .field { width: 100%; }
+@media (max-width: 760px) {
+    #ruler { display: none; }
+    #desk { padding: 8px 8px 14px; }
+    #page { min-height: 100%; padding: 22px 20px 22px 34px; font-size: 17px; }
+    .ask { margin-left: -26px; padding-left: 26px; }
+    .ask::before { left: 2px; }
+    .again button { min-height: 38px; }
+}
+@media (max-width: 440px) { #style-tools > span { display: none; } }
+</style>
 </head>
-<body>
-    <div class="vitals">
-        <a href="../" id="hub-link" hidden style="display:inline-block; margin-bottom:10px; color:#ff99ff; text-decoration:none; font-size:0.85em;">&larr; Hub</a>
-        <h3>THE MUSE</h3>
-        <div>Stamina <span id="v-stam" style="float:right">100.0</span><div class="bar"><div id="b-stam" class="fill" style="width:100%; background:#cc99ff;"></div></div></div>
-        <div>Dopamine <span id="v-dopa" style="float:right">0.80</span><div class="bar"><div id="b-dopa" class="fill" style="width:80%; background:#ff33cc;"></div></div></div>
-        <div>Cortisol <span id="v-cort" style="float:right">0.05</span><div class="bar"><div id="b-cort" class="fill" style="width:5%; background:#ff3333;"></div></div></div>
-        <div>Narrative Drag <span id="v-drag" style="float:right">0.60</span></div>
-        <div style="margin-top:20px; border-top:1px solid #660066; padding-top:12px;">
-            <label for="model-select" style="display:block; margin-bottom:6px; font-size:0.9em; color:#ff99ff;">Model</label>
-            <select id="model-select" aria-label="Ollama model" style="width:100%; background:#000; color:#e6ccff; border:1px solid #cc66ff; padding:6px; font:inherit; border-radius:4px;"></select>
-            <div id="model-status" style="margin-top:6px; font-size:0.8em; color:#cc99ff;"></div>
-        </div>
-        <div style="margin-top:auto; padding-top:14px;">
-            <button id="clear-chat" class="btn" type="button" style="width:100%; margin-bottom:8px;" title="Empty the conversation. Saved facts stay.">Clear chat</button>
-            <button id="new-session" class="btn" type="button" style="width:100%;" title="Start over: erases this chat and its saved facts.">New Session</button>
-        </div>
+<body data-view="muscaria">
+<main class="app">
+    <div class="title" id="own-title"><i data-icon="muscaria" data-size="16"></i><span id="work">Muscaria</span><a href="../" id="hub-link" hidden>Back to Works</a></div>
+    <div class="menubar" id="menubar" aria-label="Muscaria">
+        <div class="menu"><button type="button">File</button><div class="sheet">
+            <button type="button" data-act="clear">Clear chat</button>
+            <button type="button" data-act="restart">New session...</button><hr>
+            <button type="button" data-act="exit">Exit</button></div></div>
+        <div class="menu"><button type="button">Edit</button><div class="sheet">
+            <button type="button" data-act="undo">Undo clear</button>
+            <button type="button" data-act="copy">Copy last reply</button></div></div>
+        <div class="menu"><button type="button">Insert</button><div class="sheet">
+            <button type="button" data-act="picture">Picture...</button></div></div>
+        <div class="menu"><button type="button">Style</button><div class="sheet" id="style-menu"></div></div>
+        <div class="menu"><button type="button">Tools</button><div class="sheet">
+            <button type="button" data-act="habits">The Muse's habits...</button>
+            <button type="button" data-act="facts">Saved facts...</button>
+            <button type="button" data-act="rest">Let the Muse rest</button><hr>
+            <button type="button" data-act="model">Model...</button></div></div>
+        <div class="menu"><button type="button">Help</button><div class="sheet">
+            <button type="button" data-act="about">About Muscaria</button></div></div>
     </div>
-    <div class="chat">
-        <div id="output" style="font-style: italic; opacity: 0.85;">The Muse awaits your prompt...</div>
-        <div id="image-tray" aria-label="Attached images"></div>
-        <div class="composer-row">
-            <input type="file" id="image-file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
-            <button id="attach-image" class="btn" type="button" title="Attach image (or paste from clipboard)">+ Image</button>
-            <input type="text" id="inp" autofocus placeholder="Write something beautiful, or paste an image...">
-            <button id="send-btn" class="btn" type="button">Send</button>
-        </div>
+    <div class="toolbar" role="toolbar" aria-label="Writing tools">
+        <div class="tools">
+            <button class="btn" type="button" data-act="picture"><i data-icon="picture" data-size="16"></i>Picture</button>
+            <button class="btn" type="button" data-act="clear"><i data-icon="page" data-size="16"></i>Clear</button></div>
+        <div class="tools" id="style-tools" role="group" aria-label="Style of the next reply"><span>Next reply:</span></div>
     </div>
-    <script src="api/ui/safe_markdown.js"></script>
-    <script>
-        const inp = document.getElementById('inp');
-        const out = document.getElementById('output');
-        const imageTray = document.getElementById('image-tray');
-        const imageFile = document.getElementById('image-file');
-        const attachImageBtn = document.getElementById('attach-image');
-        const sendBtn = document.getElementById('send-btn');
-        const newSessionBtn = document.getElementById('new-session');
-        const pendingImages = [];
-        let busy = false;
+    <div id="desk" tabindex="0" role="region" aria-label="Your piece">
+        <div id="ruler" aria-hidden="true"><div></div></div>
+        <article id="page" aria-live="polite"><p class="quiet" id="blank" hidden>A blank page. Ask the Muse for something below.</p></article>
+    </div>
+    <form id="composer">
+        <div id="image-tray" aria-label="Pictures to send"></div>
+        <button class="btn" type="button" id="attach-image" data-act="picture" aria-label="Add a picture" title="Add a picture. You can also paste one, or drop it here."><i data-icon="picture" data-size="16"></i></button>
+        <textarea class="field" id="inp" rows="2" aria-label="Ask the Muse" placeholder="Ask the Muse. Enter sends, Shift+Enter starts a new line."></textarea>
+        <button class="btn default" type="submit" id="send">Write</button>
+        <input type="file" id="image-file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+    </form>
+    <div class="status" id="status"><div class="msg" id="msg" role="status"></div></div>
+</main>
 
-        function updateVitals(vitals) {
-            document.getElementById('v-stam').innerText = vitals.stamina.toFixed(1);
-            document.getElementById('b-stam').style.width = Math.min(100, Math.max(0, vitals.stamina)) + '%';
-            document.getElementById('v-dopa').innerText = vitals.dopamine.toFixed(2);
-            document.getElementById('b-dopa').style.width = Math.min(100, vitals.dopamine * 100) + '%';
-            document.getElementById('v-cort').innerText = vitals.cortisol.toFixed(2);
-            document.getElementById('b-cort').style.width = Math.min(100, vitals.cortisol * 100) + '%';
-            document.getElementById('v-drag').innerText = vitals.drag.toFixed(2);
+<dialog id="model-box" aria-labelledby="model-title" style="width:min(400px, calc(100vw - 20px))">
+    <div class="title"><span id="model-title">Model</span></div>
+    <div class="dbody">
+        <label for="model-select" style="display:block; margin-bottom:6px">Muscaria writes with</label>
+        <select class="field" id="model-select"></select>
+        <div id="model-status" role="status" class="quiet" style="margin-top:6px"></div>
+    </div>
+    <div class="dfoot"><button class="btn default" type="button" data-close>OK</button></div>
+</dialog>
+
+<script src="api/ui/safe_markdown.js"></script>
+<script src="api/ui/works98.js"></script>
+<script>
+const {el, call, message, host} = Works98;
+const $ = (id) => document.getElementById(id);
+const inp = $('inp'), page = $('page'), blank = $('blank');
+
+// The four ways to steer the next reply. `ask` is sent when one is used on the last reply: its words must tell the engine
+// that this builds on that piece, or it would treat the request as a new subject (`builds_on_earlier`).
+const STYLES = {
+    r: {name: 'Riff', icon: 'riff', help: 'Three bold, unexpected angles', again: 'Riff on this', ask: 'Riff on that piece.'},
+    k: {name: 'Tighten', icon: 'tighten', help: 'Cut the fluff and sharpen every sentence', again: 'Tighten', ask: 'Rewrite that, tighter.'},
+    l: {name: 'Darker', icon: 'darker', help: 'Darker, stranger images', again: 'Darker', ask: 'Rewrite that, darker and stranger.'},
+    s: {name: 'Sensory', icon: 'sensory', help: 'Slower, with things to hear, smell and touch', again: 'More sensory', ask: 'Rewrite that with more for the senses.'},
+};
+const TAG = /\[!([rkls])\]/gi;
+const PICTURE_TAG = /^\[(?:image|\d+ images) attached\]\s*/;
+const MAX_PICTURES = 4, MAX_BYTES = 4 * 1024 * 1024;
+
+let piece = [];             // {said, reply} for each turn on the page
+let busy = true;            // until the saved piece is on the page
+let canUndo = false;
+const chosen = new Set();   // styles for the next reply
+let tray = [];              // pictures for the next reply, as data URLs
+
+/* ---------- The page ---------- */
+/** One request and the space for its reply. Requests stay as typed; only replies are read as Markdown. */
+function drawTurn(said, codes, pictures) {
+    const ask = el('div', {className: 'ask'}, said);
+    for (const code of codes) if (STYLES[code]) ask.append(el('em', {textContent: STYLES[code].name}));
+    if (pictures.length) ask.append(el('div', {className: 'pictures'}, ...pictures.map((src) => el('img', {src, alt: 'Picture you sent'}))));
+    const reply = el('div', {className: 'reply'});
+    const turn = el('section', {className: 'turn'}, ask, reply);
+    page.append(turn);
+    return {turn, reply};
+}
+
+const again = el('div', {className: 'again'},
+    ...Object.entries(STYLES).map(([code, style]) => el('button', {type: 'button', textContent: style.again, title: style.help, onclick: () => void write(style.ask, code)})),
+    el('button', {type: 'button', textContent: 'Copy', title: 'Copy this reply', onclick: () => void ACTS.copy()}));
+
+function finishTurn({turn, reply}, said, text) {
+    piece.push({said, reply: text});
+    renderSafeMarkdown(reply, text);
+    turn.append(again);
+}
+
+/** A note slipped onto the page that is no part of the piece: a command's answer, or why nothing was written. */
+function memo(text, {about = '', button = '', act} = {}) {
+    const slip = el('aside', {className: 'memo'}, ...(about ? [el('b', {textContent: about})] : []), text);
+    if (button) slip.append(el('button', {type: 'button', className: 'btn', textContent: button, onclick: act}));
+    page.append(slip);
+    slip.scrollIntoView({block: 'nearest'});
+}
+const dropMemos = () => page.querySelectorAll('.memo').forEach((slip) => slip.remove());
+
+function wipe() {
+    piece = [];
+    page.replaceChildren(blank);
+}
+
+/** Bring every button, menu and title into line with what is true now. */
+function refresh() {
+    const off = {clear: !piece.length || busy, undo: !canUndo || busy, copy: !piece.length, restart: busy, habits: busy, facts: busy, rest: busy};
+    for (const button of document.querySelectorAll('[data-act]')) button.disabled = off[button.dataset.act] ?? false;
+    for (const button of document.querySelectorAll('[data-style]')) {
+        button.setAttribute(button.closest('.sheet') ? 'aria-checked' : 'aria-pressed', String(chosen.has(button.dataset.style)));
+    }
+    $('send').disabled = busy;
+    again.hidden = busy;
+    blank.hidden = Boolean(page.querySelector('.turn'));
+    const work = (piece[0]?.said ?? '').replace(PICTURE_TAG, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    host.tell({work});
+    document.title = $('work').textContent = work ? `Muscaria - ${work}` : 'Muscaria';
+}
+const note = (text) => { $('msg').textContent = text; };
+
+/* ---------- Writing ---------- */
+const plain = (reply) => reply
+    .replace(/^\[System\]\s*/, '')
+    .replace(/^\[FIREWALL REJECTION\]:?\s*/, 'The Muse turned down its own three drafts, so nothing was written. Try again, or ask another way.\n\n');
+
+/** Send a request. What comes back joins the piece only if the engine kept it; otherwise the words go back in the box. */
+async function write(text, codes = '', pictures = [], typed = false) {
+    if (busy) return;
+    const command = text.startsWith('/') && !pictures.length;
+    const said = text.replace(TAG, '').replace(/[ \t]{2,}/g, ' ').trim();
+    const all = [...new Set([...codes, ...[...text.matchAll(TAG)].map((tag) => tag[1].toLowerCase())])];
+    const tags = command ? '' : [...codes].map((code) => `[!${code}] `).join('');
+    let turn = null;
+    busy = true;
+    if (!command) {
+        dropMemos();
+        turn = drawTurn(said, all, pictures);
+        turn.reply.append(el('span', {className: 'cursor'}));
+    }
+    refresh();
+    turn?.turn.scrollIntoView({block: 'nearest'});
+    note(command ? 'Working...' : 'The Muse is writing...');
+    let answer = null, problem = '';
+    try {
+        answer = await call('api/chat', {message: tags + text, images: pictures});
+        showVitals(answer.vitals);
+    } catch (error) { problem = error.message; }
+    busy = false;
+    if (answer?.saved) {
+        turn ??= drawTurn(said, all, pictures);
+        turn.reply.replaceChildren();
+        finishTurn(turn, said, answer.response);
+        canUndo = false;
+    } else {
+        turn?.turn.remove();
+        if (typed && !(command && answer)) {
+            // Anything typed while waiting is kept too.
+            inp.value = inp.value.trim() ? `${text}\n${inp.value}` : text;
+            tray = [...pictures, ...tray].slice(0, MAX_PICTURES);
+            drawTray();
+            for (const code of codes) chosen.add(code);
         }
-
-        // Prompts stay literal; assistant replies use the XSS-safe Markdown renderer (createElement/textContent only).
-        function appendLine(text, color, thumbs = [], markdown = false) {
-            if (out.style.fontStyle === 'italic') {
-                out.style.fontStyle = 'normal';
-                out.style.opacity = '1';
-                if (out.textContent === 'The Muse awaits your prompt...') out.textContent = '';
-            }
-            const line = document.createElement('div');
-            line.style.marginTop = '1em';
-            if (color) line.style.color = color;
-            if (markdown && typeof window.renderSafeMarkdown === 'function') {
-                window.renderSafeMarkdown(line, text);
-            } else {
-                line.textContent = text;
-            }
-            if (thumbs.length) {
-                const row = document.createElement('div');
-                row.className = 'msg-thumbs';
-                for (const src of thumbs) {
-                    const img = document.createElement('img');
-                    img.src = src;
-                    img.alt = 'Attached image';
-                    row.appendChild(img);
-                }
-                line.appendChild(row);
-            }
-            out.appendChild(line);
-            return line;
-        }
-
-        function renderTray() {
-            imageTray.replaceChildren();
-            pendingImages.forEach((dataUrl, idx) => {
-                const wrap = document.createElement('div');
-                wrap.className = 'thumb-wrap';
-                const img = document.createElement('img');
-                img.src = dataUrl;
-                img.alt = 'Pending attachment';
-                const rm = document.createElement('button');
-                rm.type = 'button';
-                rm.className = 'thumb-rm';
-                rm.textContent = '×';
-                rm.setAttribute('aria-label', 'Remove image');
-                rm.onclick = () => { pendingImages.splice(idx, 1); renderTray(); };
-                wrap.append(img, rm);
-                imageTray.append(wrap);
-            });
-        }
-
-        function addImageFiles(files) {
-            for (const file of files) {
-                if (pendingImages.length >= 4) break;
-                if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) continue;
-                if (file.size > 4 * 1024 * 1024) {
-                    appendLine('[System] Image exceeds the 4 MiB limit.', '#ff9999');
-                    continue;
-                }
-                const reader = new FileReader();
-                reader.onload = () => {
-                    if (typeof reader.result === 'string' && pendingImages.length < 4) {
-                        pendingImages.push(reader.result);
-                        renderTray();
-                    }
-                };
-                reader.readAsDataURL(file);
-            }
-        }
-
-        attachImageBtn.addEventListener('click', () => imageFile.click());
-        imageFile.addEventListener('change', () => {
-            addImageFiles(imageFile.files || []);
-            imageFile.value = '';
+        const spent = /ATP = 0/.test(answer?.response ?? '');
+        memo(answer ? plain(answer.response) : problem, {
+            about: command ? text : '', ...(spent && {button: 'Let the Muse rest', act: () => void ACTS.rest()}),
         });
-        inp.addEventListener('paste', (e) => {
-            const items = e.clipboardData?.items || [];
-            const files = [];
-            for (const item of items) {
-                if (item.kind === 'file' && item.type.startsWith('image/')) {
-                    const f = item.getAsFile();
-                    if (f) files.push(f);
-                }
-            }
-            if (files.length) addImageFiles(files);
-        });
+    }
+    refresh();
+    turn?.turn.isConnected && turn.turn.scrollIntoView({block: 'nearest'});
+    note('Ready');
+}
 
-        async function sendTurn() {
-            const text = inp.value;
-            const images = pendingImages.slice();
-            if (busy || (!text.trim() && !images.length)) return;
-            busy = true;
-            inp.disabled = sendBtn.disabled = attachImageBtn.disabled = true;
-            inp.value = '';
-            pendingImages.length = 0;
-            renderTray();
+$('composer').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const text = inp.value.trim(), command = text.startsWith('/') && !tray.length;
+    if (busy || (!text && !tray.length)) return;
+    // A command takes no style, so one already picked waits for the next piece of writing.
+    const codes = command ? '' : [...chosen].join(''), pictures = tray;
+    inp.value = '';
+    tray = [];
+    if (!command) chosen.clear();
+    drawTray();
+    void write(text, codes, pictures, true);
+    inp.focus();
+});
+inp.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    $('composer').requestSubmit();
+});
 
-            const label = images.length
-                ? `> ${text.trim()}`
-                : `> ${text}`;
-            appendLine(label, '#ff99ff', images, false);
-            const thinking = document.createElement('div');
-            thinking.className = 'thinking-line';
-            thinking.textContent = 'The Muse is composing…';
-            out.appendChild(thinking);
-            out.scrollTop = out.scrollHeight;
+/* ---------- Pictures ---------- */
+function drawTray() {
+    $('image-tray').replaceChildren(...tray.map((src, i) => el('div', {}, el('img', {src, alt: `Picture ${i + 1}`}),
+        el('button', {type: 'button', className: 'btn', textContent: 'Remove', 'aria-label': `Remove picture ${i + 1}`, onclick: () => { tray.splice(i, 1); drawTray(); inp.focus(); }}))));
+}
 
-            try {
-                const res = await fetch('api/chat', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({message: text, images}),
-                });
-                thinking.remove();
-                if (!res.ok) {
-                    const problem = await res.json().catch(() => ({}));
-                    inp.value = text;
-                    pendingImages.push(...images);
-                    renderTray();
-                    appendLine(`[API Error] ${problem.error ?? 'The turn request failed.'}`, '#ff9999');
-                    out.scrollTop = out.scrollHeight;
-                    return;
-                }
-                const data = await res.json();
-                appendLine(data.response, null, [], true);
-                out.scrollTop = out.scrollHeight;
-                updateVitals(data.vitals);
-            } finally {
-                thinking.remove();
-                busy = false;
-                inp.disabled = sendBtn.disabled = attachImageBtn.disabled = false;
-                inp.focus();
-            }
+const readFile = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+});
+
+async function addPictures(files) {
+    const refused = [];
+    for (const file of files) {
+        const name = file.name || 'That picture';
+        if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) refused.push(`${name} is not a PNG, JPEG, WebP or GIF.`);
+        else if (file.size > MAX_BYTES) refused.push(`${name} is larger than 4 MB.`);
+        else {
+            const src = await readFile(file).catch(() => null);
+            if (src === null) refused.push(`${name} could not be read.`);
+            else if (tray.length >= MAX_PICTURES) refused.push(`${name} would be a fifth picture, and four is the most.`);
+            else tray.push(src);
         }
+    }
+    drawTray();
+    if (refused.length) await message('Picture not added', refused.join('\n'), {pic: 'picture'});
+    inp.focus();
+}
+$('image-file').addEventListener('change', (event) => {
+    const files = [...event.target.files];
+    event.target.value = '';
+    void addPictures(files);
+});
+inp.addEventListener('paste', (event) => {
+    const files = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith('image/'));
+    if (files.length) { event.preventDefault(); void addPictures(files); }
+});
+// Dropping a file anywhere else would open it in place of this page and lose what is typed.
+const hasFiles = (event) => event.dataTransfer?.types.includes('Files');
+window.addEventListener('dragover', (event) => { if (hasFiles(event)) event.preventDefault(); });
+window.addEventListener('drop', (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    void addPictures([...event.dataTransfer.files]);
+});
 
-        inp.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') void sendTurn();
-        });
-        sendBtn.addEventListener('click', () => void sendTurn());
+/* ---------- Menus and tools ---------- */
+/** Run one of the engine's own commands and show its answer in a box. */
+async function command(title, words, choices) {
+    if (busy) return false;
+    busy = true;
+    refresh();
+    let text;
+    try {
+        const answer = await call('api/chat', {message: words});
+        showVitals(answer.vitals);
+        text = plain(answer.response);
+    } catch (error) { text = error.message; }
+    busy = false;
+    refresh();
+    return message(title, text, {pic: 'muscaria', ...choices?.(text)});
+}
 
-        // Clearing takes the conversation only, and can be undone until the next message.
-        const clearChatBtn = document.getElementById('clear-chat');
-        clearChatBtn.addEventListener('click', async () => {
-            if (busy || !window.confirm('Clear this chat? Saved facts and settings stay. You can undo it until you send another message.')) return;
-            const res = await fetch('api/chat/clear', {method: 'POST'});
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) return void appendLine(data.error ?? 'The chat could not be cleared.', '#ff9999');
-            out.textContent = 'The Muse awaits your prompt...';
-            if (!data.cleared) return;
-            const note = appendLine('Chat cleared. ', null);
-            const undo = document.createElement('button');
-            undo.className = 'btn';
-            undo.type = 'button';
-            undo.textContent = 'Undo';
-            undo.onclick = async () => {
-                const back = await fetch('api/chat/unclear', {method: 'POST'});
-                if (back.ok) return void restoreState();
-                const problem = await back.json().catch(() => ({}));
-                note.textContent = problem.error ?? 'The chat could not be brought back.';
-            };
-            note.append(undo);
-        });
+/** Do something to the whole piece on the server, then show what is saved now. */
+async function change(path, done) {
+    if (busy) return;
+    let problem = '';
+    try { await call(path, {}); } catch (error) { problem = error.message; }
+    // After a refusal too: it often means this page is behind, as when another window has moved the piece on.
+    await load().catch(() => {});
+    if (problem) await message('Muscaria', problem, {pic: 'muscaria'});
+    else note(done);
+    inp.focus();
+}
 
-        newSessionBtn.addEventListener('click', async () => {
-            if (busy || !window.confirm('Start a new session? This erases the chat, its pictures and its saved facts, and cannot be undone. To keep the facts, use Clear chat.')) return;
-            const res = await fetch('api/session/new', {method: 'POST'});
-            if (!res.ok) return;
-            const data = await res.json();
-            out.textContent = 'The Muse awaits your prompt...';
-            updateVitals(data.vitals);
-        });
+const ACTS = {
+    clear: () => change('api/chat/clear', 'Chat cleared'),
+    undo: () => change('api/chat/unclear', 'Chat brought back'),
+    async restart() {
+        const sure = await message('New session', 'This erases the chat, its pictures and its saved facts. It cannot be undone.\n\nTo keep the facts, use Clear chat.', {pic: 'muscaria', yes: 'Erase and start over'});
+        if (sure) await change('api/session/new', 'New session');
+    },
+    exit: () => { if (host.there) host.tell({close: true}); else location.href = '../'; },
+    async copy() {
+        try {
+            await navigator.clipboard.writeText(piece.at(-1).reply);
+            note('Copied');
+        } catch { await message('Not copied', 'The browser blocked copying. Select the words and press Ctrl+C.', {pic: 'muscaria'}); }
+    },
+    picture: () => $('image-file').click(),
+    async habits() {
+        const forget = await command("The Muse's habits", '/wells', (text) => (/keeps falling into/.test(text) ? {yes: 'Forget them all'} : {}));
+        if (forget) await command("The Muse's habits", '/wells clear');
+    },
+    facts: () => command('Saved facts', '/memories'),
+    rest: () => command('Rest', '/rest'),
+    model() { void loadModels(); $('model-box').showModal(); },
+    about: () => message('About Muscaria', `Muscaria, part of Mycelium Works 98.\n\nThe Muse is ${$('model-name').textContent}, steered by its own stamina and moods. What you write is saved on this computer.`, {pic: 'muscaria'}),
+};
+document.addEventListener('click', (event) => {
+    const act = event.target.closest('[data-act]'), style = event.target.closest('[data-style]')?.dataset.style;
+    if (act) void ACTS[act.dataset.act]();
+    if (style) {
+        if (!chosen.delete(style)) chosen.add(style);
+        refresh();
+        inp.focus();
+    }
+});
 
-        async function restoreState() {
-            try {
-                const res = await fetch('api/state');
-                if (!res.ok) return;
-                const data = await res.json();
-                updateVitals(data.vitals);
-                if (data.exchanges && data.exchanges.length) {
-                    out.textContent = '';
-                    for (const [turn, [u, r]] of data.exchanges.entries()) {
-                        // The picture says it better than its tag. Older chats kept only the tag, so it stays there.
-                        const kept = data.pictures?.[turn] ?? 0;
-                        const thumbs = Array.from({length: kept}, (_, i) => `api/pictures/${turn}/${i}`);
-                        const said = kept ? u.replace(/^\[(?:image|\d+ images) attached\]\s*/, '') : u;
-                        appendLine(`> ${said}`, '#ff99ff', thumbs, false);
-                        appendLine(r, null, [], true);
-                    }
-                    out.scrollTop = out.scrollHeight;
-                }
-            } catch {}
-        }
+/* ---------- Model ---------- */
+// Global, because the Hub's Control Panel has the open program read its models again (works98_guest.js).
+async function loadModels() {
+    try {
+        const data = await call('api/models');
+        $('model-select').replaceChildren(...data.available.map((name) => new Option(name, name, false, name === data.current)));
+        $('model-status').textContent = data.ollama_ok ? '' : 'The model server is not answering.';
+        $('model-name').textContent = data.current || 'No model chosen';
+    } catch (error) { $('model-status').textContent = error.message; }
+}
+$('model-select').addEventListener('change', async (event) => {
+    $('model-status').textContent = 'Switching...';
+    try {
+        const {current} = await call('api/model', {model: event.target.value});
+        // The reasoning switch waits for "Active:" before it asks about the new model.
+        $('model-status').textContent = `Active: ${current}`;
+        $('model-name').textContent = current;
+    } catch (error) {
+        await loadModels();
+        $('model-status').textContent = error.message;
+    }
+});
 
-        if (/^\/(chat|lichen|muscaria|spore)(\/|$)/.test(window.location.pathname)) {
-            document.getElementById('hub-link').hidden = false;
-        }
-        const modelSelect = document.getElementById('model-select');
-        const modelStatus = document.getElementById('model-status');
-        async function loadModels() {
-            try {
-                const res = await fetch('api/models');
-                if (!res.ok) return;
-                const data = await res.json();
-                modelSelect.replaceChildren();
-                for (const name of data.available || []) {
-                    modelSelect.add(new Option(name, name, false, name === data.current));
-                }
-                modelStatus.textContent = data.ollama_ok ? '' : 'Ollama offline';
-            } catch {
-                modelStatus.textContent = 'Model list unavailable';
-            }
-        }
-        modelSelect.addEventListener('change', async () => {
-            const chosen = modelSelect.value;
-            modelStatus.textContent = 'Switching...';
-            try {
-                const res = await fetch('api/model', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({model: chosen}),
-                });
-                const data = await res.json();
-                modelStatus.textContent = res.ok ? `Active: ${data.current}` : (data.error || 'Switch failed');
-                if (!res.ok) void loadModels();
-            } catch {
-                modelStatus.textContent = 'Switch failed';
-            }
-        });
-        void loadModels();
-        void restoreState();
-    </script>
-    <script src="api/ui/reasoning_switch.js" defer></script>
-    <script src="api/ui/works98_guest.js" defer></script>
+/* ---------- Start ---------- */
+const meters = Works98.vitals($('status'));
+const drag = el('span');
+$('status').append(
+    el('div', {className: 'wide', title: 'Narrative drag: how heavy the last request was to write'}, 'Drag', drag),
+    el('div', {className: 'wide'}, el('button', {type: 'button', id: 'model-name', 'data-act': 'model', title: 'Change the model', textContent: '...'})));
+function showVitals(now) {
+    meters.set(now);
+    drag.textContent = now.drag.toFixed(2);
+}
+
+const load = async () => show(await call('api/state'));
+
+/** Catch up if the piece changed in another window, so nothing here offers an Undo that is gone. */
+async function catchUp() {
+    if (busy) return;
+    const saved = await call('api/state').catch(() => null);
+    if (saved && !busy && (saved.exchanges.length !== piece.length || saved.can_undo !== canUndo)) show(saved);
+}
+
+/** Put what is saved on the page. */
+function show(saved) {
+    wipe();
+    for (const [turn, [user, reply]] of saved.exchanges.entries()) {
+        // The picture says it better than its tag. Older chats kept only the tag, so there it stays.
+        const kept = saved.pictures[turn] ?? 0;
+        const said = kept ? user.replace(PICTURE_TAG, '') : user;
+        finishTurn(drawTurn(said, saved.styles[turn] ?? '', Array.from({length: kept}, (_, i) => `api/pictures/${turn}/${i}`)), said, reply);
+    }
+    showVitals(saved.vitals);
+    canUndo = saved.can_undo;
+    busy = false;
+    refresh();
+    note('Ready');
+    if (canUndo) memo('Chat cleared. Saved facts are still here.', {button: 'Undo', act: () => void ACTS.undo()});
+    $('desk').scrollTop = $('desk').scrollHeight;
+}
+
+for (const [code, style] of Object.entries(STYLES)) {
+    $('style-menu').append(el('button', {type: 'button', 'data-style': code, 'aria-checked': 'false', title: style.help, textContent: style.name}));
+    $('style-tools').append(el('button', {type: 'button', className: 'btn', 'data-style': code, 'aria-pressed': 'false', title: style.help}, Works98.icon(style.icon), style.name));
+}
+for (let inch = 1; inch < 8; inch++) $('ruler').firstElementChild.append(el('span', {textContent: inch, style: `left:${60 + inch * 96}px`}));
+Works98.paintIcons();
+Works98.tabIcon('muscaria');
+// In a window the desktop draws the title bar. In a tab of its own, the way back is there only if the Hub is.
+$('own-title').hidden = host.there;
+const underHub = /^\/muscaria\//.test(location.pathname);
+$('hub-link').hidden = !underHub;
+if (!underHub) document.querySelectorAll('[data-act=exit], hr:has(+ [data-act=exit])').forEach((node) => node.remove());
+Works98.menus($('menubar'));
+// Ready to type whenever this window has the keyboard. Never take it from another window: several may be opening at once.
+const settle = () => { if (document.activeElement === document.body) inp.focus(); };
+if (document.hasFocus()) settle();
+window.addEventListener('focus', () => { settle(); void catchUp(); });
+refresh();
+void loadModels();
+load().catch((error) => { busy = false; refresh(); memo(error.message); });
+</script>
+<script src="api/ui/reasoning_switch.js" defer></script>
+<script src="api/ui/works98_guest.js" defer></script>
 </body>
 </html>

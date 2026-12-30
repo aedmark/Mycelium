@@ -100,11 +100,25 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .sheet kbd { font: inherit; opacity: .75; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px 3px; box-shadow: inset 0 1px 0 var(--mid), inset 0 2px 0 var(--lite); }
 .toolbar .btn { display: flex; align-items: center; gap: 6px; padding: 4px 9px; }
+/* Flat until pointed at, in groups with a groove between them. */
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.tools + .tools { margin-left: 5px; padding-left: 9px; box-shadow: inset 1px 0 0 var(--mid), inset 2px 0 0 var(--lite); }
+.tools .btn:not(:hover, :active, [aria-pressed="true"]) { box-shadow: none; }
+.tools .btn:disabled { box-shadow: none; }
+.tools .btn:disabled .px { opacity: .4; }
 .status { display: flex; gap: 3px; padding-top: 3px; }
 .status > div { box-shadow: var(--well); padding: 4px 9px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .status .msg { flex: 1; min-width: 0; overflow: hidden; }
 .meter { width: 60px; height: 10px; box-shadow: var(--well); background: var(--paper); padding: 1px; display: inline-block; }
-.meter i { display: block; height: 100%; background: #39803f; }
+.meter i { display: block; height: 100%; background: #39803f; transition: width .6s; }
+.battery { width: 34px; height: 13px; box-shadow: none; border: 1px solid var(--ink); position: relative; margin-right: 3px; }
+.battery::after { content: ""; position: absolute; right: -4px; top: 2px; width: 3px; height: 7px; background: var(--ink); }
+.battery i { -webkit-mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 5px); mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 5px); }
+
+/* A whole page that is one program: menus and tools above, its work in the middle, the status bar below. */
+.app { display: flex; flex-direction: column; background: var(--face); padding: 2px; }
+.app > .title { flex: none; }
+.app > .title a { color: #fff; font-weight: normal; }
 
 /* ---------- Taskbar and Start menu ---------- */
 #taskbar { flex: none; display: flex; gap: 5px; align-items: center; padding: 4px; background: var(--face); box-shadow: inset 0 1px 0 var(--lite); position: relative; z-index: 40; }
@@ -140,6 +154,9 @@ dialog::backdrop { background: repeating-conic-gradient(rgba(0,0,0,.45) 0 25%, t
 @media (max-width: 760px) {
     #tasks .btn span, .tray .words, .status .wide { display: none; }
     .btn, .field, .menu > button { min-height: 38px; }
+    /* The groups stack here, so there is nothing for a groove to stand between. */
+    .tools + .tools { margin-left: 0; padding-left: 0; box-shadow: none; }
+    .tools > span { padding-left: 9px; }
     /* Room for a thumb: the same drawings at twice the size. */
     .title { height: 38px; }
     .controls button { width: 36px; height: 32px; }
