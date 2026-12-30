@@ -1,7 +1,7 @@
 """P12-04 harness: does one line keep suggestions inside a person's limits?
 
-    .venv/bin/python tools/p12b_run.py gemma4:12b qwen4:35b-iq2_s                  # resumable
-    .venv/bin/python tools/p12b_run.py --calibrate gemma4:12b qwen4:35b-iq2_s      # unscored: other seeds, no new line
+    .venv/bin/python tools/p12b_run.py gemma4:12b ministral-3:14b-16k                  # resumable
+    .venv/bin/python tools/p12b_run.py --calibrate gemma4:12b ministral-3:14b-16k      # unscored: other seeds, no new line
     .venv/bin/python tools/p12b_run.py --gzip
 
 Real Core Chat turns on fresh chats with all eight of a person's facts saved. The arms, ``current`` and ``limits``,

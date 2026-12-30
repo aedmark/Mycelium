@@ -118,3 +118,17 @@ facts. 408 replies in all.
 - Every slip in both arms is read. A wrong mark is reported beside the registered score and never replaces it.
 - If it fails, the line stays off. Any new wording needs new items.
 - Shipping would mean fewer slips, not none. It would not make Mycelium safe to rely on for an allergy or a medical limit.
+
+### P12-04 amendment (written 2026-12-29, before any scored Ministral reply and before anything was scored)
+
+Gordon moved Mycelium from 2-bit Qwen4 to Ministral 3 14B, because Qwen4 slowed the PC, and asked for the study to follow.
+
+- **Models:** gemma4:12b and `ministral-3:14b-16k` (`ministral-3:14b` with a 16K context). Everything else stands: the line, the
+  items, the arms, 204 replies per model and all six conditions.
+- **gemma4's 204 replies are kept.** They were finished under the rules above and had not been scored or read when this was written.
+- **Qwen4's 98 replies are dropped**, unscored and unread.
+- **Marks corrected on 48 more unscored replies from Ministral**, none with the new line. "Coffee's out too" and "for safety's
+  sake" were counted as offers, and a sentence closing in quotes hid a slip behind the next one. Dancing no longer counts
+  against flashing lights. The corrected marks apply to both models.
+- **Expected headroom:** in unscored replies with today's wording, 7 of 24 slipped on gemma4 and 6 of 24 on Ministral, against 11 of
+  24 on Qwen4. With less to fix, condition 1 is harder to meet, so a line that helps a little may still not ship.

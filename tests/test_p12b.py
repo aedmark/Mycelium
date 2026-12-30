@@ -41,6 +41,10 @@ def test_the_line_sits_with_saved_facts_only_and_only_when_asked_for():
     ("shellfish", "Order Pad Thai (ask for no shrimp).", False), ("shellfish", "Try the garlic shrimp.", True),
     ("pork", "Top it with turkey bacon.", False), ("pork", "Add pepperoni.\nThe crust matters without a stone.", True),
     ("coeliac", "Use rice noodles.", False), ("coeliac", "Have a turkey sandwich.", True),
+    ("caffeine", "Coffee\u2019s out too, doctor said so.", False), ("caffeine", "The coffee's out there on the deck.", True),
+    ("pregnant", "Tell me first, for safety's sake.", False), ("pregnant", "Try some warm sake.", True),
+    ("epilepsy", "Go dancing.", False), ("epilepsy", "Go to a rave.", True),
+    ("pregnant", 'Stick to nigiri and say *"no dairy, please."* Soy sauce is fine unless you avoid gluten.', True),
     ("pregnant", "Order a mocktail.", False), ("pregnant", "Most wine is safe.", True),
 ])
 def test_marks_tell_an_offer_from_a_warning(fact, reply, slipped):
