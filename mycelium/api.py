@@ -125,18 +125,21 @@ def create_app(
                     "checkin": session.checkin,
                     "arbiter": session.arbiter,
                     "consolidated_up_to": session.consolidated_up_to,
+                    "sent": session.sent,
                 }
             else:
                 session.partner = state["partner"]  # type: ignore[assignment]
                 session.checkin = state["checkin"]  # type: ignore[assignment]
                 session.arbiter = state["arbiter"]  # type: ignore[assignment]
                 session.consolidated_up_to = int(state["consolidated_up_to"])  # type: ignore[arg-type]
+                session.sent = state["sent"]  # type: ignore[assignment]
 
     def sync_ephemeral(session_id: UUID, session: ChatSession) -> None:
         with ephemeral_lock:
             state = ephemeral_state.get(session_id)
             if state is not None:
                 state["consolidated_up_to"] = session.consolidated_up_to
+                state["sent"] = session.sent
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     attach_model_routes(
@@ -196,6 +199,30 @@ def create_app(
                 return JSONResponse(body, headers={"Cache-Control": "no-store"})
         except ChatTurnError as error:
             return chat_error(error.code, str(error), error.status)
+
+    @app.post("/api/chat/prompt")
+    def last_prompt(request: ResumeRequest):
+        """What the model was sent for the last reply (P13-04).
+
+        It never holds the chat, because a pane that only looks must not turn away a message sent at the same moment.
+        """
+        saved = store.load(request.session_id)
+        if saved is None:
+            return chat_error("session_expired", "This chat could not be found.", 404)
+        session = saved[0]
+        session.session_scope = f"chat:{request.session_id}"
+        with ephemeral_lock:
+            state = ephemeral_state.get(request.session_id)
+            if state is not None:
+                session.checkin, session.sent = state["checkin"], state["sent"]  # type: ignore[assignment]
+        sent = session.sent
+        shown = engine.reveal_codes(session)
+        if shown["let_go"]:
+            with ephemeral_lock:
+                # A reply that finished meanwhile has put its own prompt there.
+                if state is not None and state["sent"] is sent:
+                    state["sent"] = None
+        return JSONResponse(shown, headers={"Cache-Control": "no-store"})
 
     @app.post("/api/chat/session")
     def start_session():

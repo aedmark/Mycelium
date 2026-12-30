@@ -17,7 +17,7 @@ from .composer import (
 from .config import NO_MODEL_MESSAGE, resolve_embed_host, resolve_llm_backend, resolve_model_settings
 from .distress import CRISIS_LINE, DistressReader, RiskReader, WeightReader, trim_companion_opener
 from .gate import StageArbiter
-from .generation import call_model, new_trace_buffer
+from .generation import GenerationResult, call_model, new_trace_buffer
 from .lexicon import LinguisticAnalyzer
 from .llm import OllamaInterface, create_llm
 from .sprinkler import (
@@ -34,6 +34,7 @@ from .memory_zones import (
 from .physics import PhysicsPacket
 from .receipts import ReceiptLedger
 from .recall import format_recall, recalled_turns, rewrite_prompt
+from .reveal_codes import Prompt, SentPrompt, reveal
 from .somatic_budget import (
     PartnerState,
     clamp_temperature,
@@ -75,6 +76,8 @@ class ChatSession:
     session_scope: str | None = None
     consolidated_up_to: int = 0
     sprinkle: SprinkleState = field(default_factory=SprinkleState)
+    # What the model was sent for the last reply (P13-04). In memory only, like the check-in it may repeat.
+    sent: SentPrompt | None = None
 
     def vitals(self) -> dict[str, float]:
         return {
@@ -210,16 +213,30 @@ class MyceliumEngine:
                            detail=f"by={state.how} topics={','.join(sorted(state.topics)) or '-'} ids={','.join(i[:8] for i in chosen) or '-'}")
         return format_note([(filed[i].kind, by_id[i].content) for i in chosen]), state, [by_id[i] for i in chosen]
 
-    def _generate(self, prompt: str, temperature: float | None, *, attempt: int = 0) -> str | None:
+    def _generate(self, prompt: str, temperature: float | None, *, attempt: int = 0) -> GenerationResult:
         """Call the configured LLM and leave a generation receipt; 1-arg test doubles still work.
 
         ``base`` is Core Chat's unclamped 0.7, so a receipt shows when the somatic band binds.
         """
-        result = call_model(
+        return call_model(
             self.llm, prompt, role="reply", temperature=temperature, base_temperature=REPLY_BASE_TEMPERATURE,
             ledger=self.ledger, traces=self.generation_traces, attempt=attempt,
         )
-        return result.text
+
+    def reveal_codes(self, session: ChatSession) -> dict:
+        """The prompt behind the reply now last on the page, or no parts when there is none to show."""
+        sent = session.sent
+        if sent is not None:
+            log = session.checkin.log if sent.private else session.exchanges
+            # The page shows a check-in in place of the chat, so the prompt must be from the one on show.
+            if sent.turn != len(log) - 1 or sent.private != bool(session.checkin.active or session.checkin.log):
+                sent = None
+        scopes = [session.session_scope or "chat:default", GLOBAL_SCOPE]
+        facts = self.memory_zones.saved_ids(scopes) if self.memory_zones is not None and sent and sent.facts else ()
+        shown = reveal(sent, saved_facts=facts)
+        if shown["let_go"]:
+            session.sent = None
+        return shown
 
     def process_input(self, text: str, session: ChatSession) -> str:
         self.ledger.begin_turn()
@@ -237,6 +254,8 @@ class MyceliumEngine:
         # Handle `/checkin [turns|end|keep]` before touching physics or model.
         cmd = session.checkin.handle_command(cleaned_text)
         if cmd.handled:
+            # The last prompt may repeat a check-in that this just ended.
+            session.sent = None
             if cmd.persist_exchanges:
                 session.exchanges.extend(cmd.persist_exchanges)
             self.ledger.record("budget", "checkin_command", result_count=1)
@@ -273,6 +292,7 @@ class MyceliumEngine:
         if is_crisis:
             was_checkin = session.checkin.active
             session.checkin.end_for_risk()
+            session.sent = None
             self.ledger.record("budget", "crisis", result_count=1, detail=risk_source)
             self.ledger.record("recall", "skipped", detail="crisis")
             self.ledger.record("memory_zones", "skipped", detail="crisis")
@@ -289,6 +309,7 @@ class MyceliumEngine:
         snapshot = session.adventure_snapshot
         if not session.checkin.active and snapshot and (answer := snapshot.pickup_answer(cleaned_text)):
             session.exchanges.append((cleaned_text, answer))
+            session.sent = None
             self.ledger.record("budget", "snapshot_pickup", result_count=1)
             self.ledger.record("recall", "snapshot_pickup", result_count=1)
             self.ledger.record("memory_zones", "skipped", detail="snapshot_pickup")
@@ -365,8 +386,9 @@ class MyceliumEngine:
             else:
                 self.ledger.record("memory_zones", "disabled")
 
-        recall_parts = [part for part in (sutra_block, format_recall(recalled) if recalled else "") if part]
-        combined_recall = "\n\n".join(recall_parts) if recall_parts else None
+        combined_recall = Prompt.joined("\n\n", [
+            ("facts", sutra_block), ("recalled", format_recall(recalled) if recalled else ""),
+        ]) or None
 
         prev_reply = history_window[-1][1] if history_window else None
         clamped_temp = (
@@ -386,15 +408,16 @@ class MyceliumEngine:
                 adventure_context=(
                     snapshot.model_dump_json() if (snapshot and not session.checkin.active) else None
                 ),
-                scene_context=retry_note,
+                scene_context=Prompt.of([("retry", retry_note)]) if retry_note else None,
                 budget=budget,
                 sprinkled=sprinkled,
             )
             try:
-                raw_reply = self._generate(prompt, clamped_temp, attempt=attempt)
+                result = self._generate(prompt, clamped_temp, attempt=attempt)
             except (OSError, ValueError, AttributeError):
                 self.ledger.record("validator", "model_unavailable", degraded=True)
                 raise ChatTurnError("model_unavailable", "Ollama could not return a reply.", 502) from None
+            raw_reply = result.text
             if not raw_reply:
                 self.ledger.record("validator", "empty_reply", degraded=True)
                 if not getattr(self.llm, "model", "?"):
@@ -439,7 +462,12 @@ class MyceliumEngine:
 
             physics.settle_homeostasis()
             session.arbiter.record_spoke()
-            if session.checkin.active:
+            private = session.checkin.active
+            session.sent = SentPrompt.of(
+                prompt, result, turn=len(session.checkin.log if private else session.exchanges), attempt=attempt,
+                facts=sent, private=private,
+            )
+            if private:
                 return session.checkin.record_turn(cleaned_text, reply)
             session.exchanges.append((cleaned_text, reply))
             if sent:

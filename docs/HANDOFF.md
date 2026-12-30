@@ -11,7 +11,7 @@ live **System Monitor** (`/api/hub/doctor` + aggregated `/api/hub/diag` `Receipt
 first page on the shared Works 98 shell (Phase 13, `mycelium/static/works98.css` and `works98.js`, served by every app at
 `/api/ui/`). Programs run in frames inside its windows (P13-12), so raising or hiding a window must
 never move or remove its frame. Muscaria (P13-03) and Core Chat (P13-06) are on the shell and are the pattern for the last two:
-`mockups/works98.html` shows them, and `Works98.program` and `Works98.modelBox` do what every program page needs. Lichen and
+`mockups/works98.html` shows them, and `Works98.program` and `Works98.modelBox` do what every program page needs. `Works98.codes` is the Reveal Codes pane (P13-04), for a program that keeps a `SentPrompt`. Lichen and
 Spore still have their old pages.
 
 Core Chat (`mycelium/`) runs the model chosen at onboarding (none ships, D-019), translates partner exhaustion/distress and

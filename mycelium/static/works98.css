@@ -128,6 +128,18 @@ button, select, input, textarea { font: inherit; color: inherit; }
 #model-box label { display: block; margin-bottom: 6px; }
 #model-status { margin-top: 6px; }
 
+/* Reveal Codes. The names of the parts are drawn here and are not text, so what is selected and copied is what was sent. */
+.codes { flex: none; height: 36%; min-height: 130px; margin-top: 4px; display: flex; flex-direction: column; background: #10107e; color: #c9ccf7; box-shadow: var(--in); padding: 2px; }
+.codes header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 3px 4px 3px 9px; background: var(--face); color: var(--ink); box-shadow: var(--out); }
+.codes .btn { min-height: 26px; padding: 2px 9px; }
+.jumps { flex: 1; display: flex; flex-wrap: wrap; gap: 3px; }
+.codes p { flex: none; margin: 0; padding: 7px 12px 0; }
+.codes pre { flex: 1; min-height: 0; margin: 0; padding: 8px 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 var(--mono); }
+.codes pre:focus-visible { outline: 1px dotted #fff; outline-offset: -3px; }
+.code::before { content: attr(data-name); margin-right: 8px; padding: 1px 6px; background: #c9ccf7; color: #10107e; font: 13px/1.4 var(--ui); }
+.code.marked { color: #ffe9a8; }
+.code.marked::before { background: #ffd977; }
+
 /* A note slipped onto a page that is no part of the work: a command's answer, or why nothing was written. */
 .memo { font: 14px/1.45 var(--ui); background: #fff9d6; box-shadow: 0 0 0 1px var(--ink), 3px 3px 0 rgba(0,0,0,.35); padding: 11px 13px; margin: 26px 0 0; white-space: pre-wrap; scroll-margin: 44px; }
 .memo b { display: block; margin-bottom: 4px; }

@@ -78,6 +78,7 @@ Open **Core Chat** from the Hub dashboard.
    - Facts you saved read `Saved by you`. The model's read `Model's note, turn N` and come only from your own words; **That's right** confirms one.
    - Correct yourself with a second card: a box shows the earlier one and offers to forget it. If you keep both, the newer one counts.
    - Under each reply, **N cards went with your message** outlines the ones that were sent.
+   - Press **F8** for **Reveal Codes**: the exact words the model was sent for the last reply, with your saved facts marked. Muscaria has it too.
    - Click **Use in every chat** on a card to share it across new chats, or **Forget** to delete it immediately (`PRAGMA secure_delete = ON`).
    - **File > Delete chat** also deletes that chat's own cards, and keeps the ones for every chat.
 

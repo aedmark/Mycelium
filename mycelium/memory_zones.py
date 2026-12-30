@@ -247,6 +247,10 @@ class MemoryZoneStore:
         rows = self._get_store().list_memory_zones(scopes, zone=zone, limit=limit)
         return [MemoryEntry(**row) for row in rows]
 
+    def saved_ids(self, scopes: Sequence[str]) -> set[str]:
+        """Every fact that can still be used in these scopes."""
+        return {entry.id for entry in self.list_entries(scopes, limit=100_000)}
+
     def remember(
         self,
         scope: str,

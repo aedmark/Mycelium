@@ -87,6 +87,12 @@ def state():
     )
 
 
+@app.get("/api/prompt")
+def last_prompt():
+    """What the Muse was sent for the last reply (P13-04)."""
+    return JSONResponse(engine.reveal_codes(), headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/pictures/{turn}/{index}")
 def picture(turn: int, index: int):
     kept = engine.pictures(turn)

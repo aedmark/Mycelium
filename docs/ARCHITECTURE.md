@@ -212,6 +212,12 @@ Core Chat saves, for each reply, the ids and save times of the facts that were i
 It never saves their words, so forgetting a fact leaves only an id behind. The page marks a card only when its save time still
 matches, because a card saved again may read differently from the one that was sent.
 
+Reveal Codes ([reveal_codes.py](../mycelium/reveal_codes.py)) shows the prompt behind the last reply. `PromptComposer.compose`
+returns a `Prompt`, which is a string that also knows its named parts, so the model client sends exactly what the pane shows. A new
+kind of part needs a name in `CODES` in `works98.js`. Each app holds one `SentPrompt` per chat, in memory only, because it repeats
+saved facts and private check-ins. Reading it (`GET /api/prompt` in Muscaria, `POST /api/chat/prompt` in Core Chat) never holds the
+chat, so a pane left open cannot turn a message away.
+
 ## Clearing and factory reset
 
 `POST /api/chat/clear` in Core Chat, Muscaria and Spore empties one conversation, and `/api/chat/unclear` brings it back until

@@ -25,6 +25,7 @@ from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
 from mycelium.generation import call_model, new_trace_buffer
 from mycelium.receipts import ReceiptLedger
+from mycelium.reveal_codes import Prompt, SentPrompt, reveal
 from mycelium.recall import format_recall, recalled_turns
 from mycelium.somatic_budget import (
     clamp_temperature,
@@ -173,8 +174,23 @@ class MuscariaEngine:
 
         # The chat last cleared, for one undo. Held in memory only, so clearing leaves no copy on disk.
         self._cleared: tuple[list[tuple[str, str]], dict[int, str], dict[int, list[str]], dict[str, int]] | None = None
+        # What the Muse was sent for the last reply (P13-04), also in memory only, and the same for a reply not yet kept.
+        self.sent: SentPrompt | None = None
+        self._sending: SentPrompt | None = None
         self._restore_session()
         print("[Muscaria] The Muse is Awake.\n")
+
+    def reveal_codes(self) -> dict:
+        """The prompt behind the last reply on the page, or no parts when there is none to show."""
+        sent = self.sent
+        if sent is not None and sent.turn != len(self.exchanges) - 1:
+            sent = None
+        facts = self.memory_zones.saved_ids(["muscaria", GLOBAL_SCOPE]) if sent is not None and sent.facts else ()
+        shown = reveal(sent, saved_facts=facts)
+        # The page may look while a reply is landing, and must not wipe the prompt that came with it.
+        if shown["let_go"] and self.sent is sent:
+            self.sent = None
+        return shown
 
     def _restore_session(self) -> None:
         if self.db_path == ":memory:":
@@ -234,6 +250,7 @@ class MuscariaEngine:
         pictures = {turn: kept for turn in range(len(self.exchanges)) if (kept := self.pictures(turn))}
         exchanges, self.exchanges = self.exchanges, []
         styles, self.styles = self.styles, {}
+        self.sent = None
         self._save_session()
         self.store.delete_records(PICTURE_KEY)
         self._cleared = (exchanges, styles, pictures, self.memory_zones.detach_turns("muscaria"))
@@ -260,6 +277,7 @@ class MuscariaEngine:
         self.physics = _baseline_physics()
         self.exchanges = []
         self.styles = {}
+        self.sent = None
         self._cleared = None
         self.wells = motif_ledger.GravityWells(self.store.get_record(WELLS_KEY))
         self._restore_session()
@@ -270,6 +288,7 @@ class MuscariaEngine:
         self.physics = _baseline_physics()
         self.exchanges = []
         self.styles = {}
+        self.sent = None
         self.store.delete_records(PICTURE_KEY)
         self.memory_zones.purge_scope("muscaria")
         self._save_session()
@@ -285,6 +304,7 @@ class MuscariaEngine:
         before_exchanges = list(self.exchanges)
         try:
             reply, commit_exchange, persist = self._turn(text, images=images)
+            sending, self._sending = self._sending, None
         except BaseException:
             # A crash during generation must not leave half a turn charged.
             self.physics = before_physics
@@ -300,6 +320,7 @@ class MuscariaEngine:
             if codes := steering_codes(text):
                 self.styles[len(self.exchanges)] = codes
             self.exchanges.append(commit_exchange)
+            self.sent = sending
             self._cleared = None
             self._save_pictures(images)
         if persist:
@@ -361,8 +382,9 @@ class MuscariaEngine:
         )
         sutras = self.memory_zones.recall(["muscaria", GLOBAL_SCOPE], effective_text, embedder=self.embedder)
         self.ledger.record("memory_zones", "recalled" if sutras else "empty", result_count=len(sutras))
-        recall_parts = [p for p in (format_sutras(sutras), format_recall(recalled) if recalled else "") if p]
-        recalled_text = "\n\n".join(recall_parts) if recall_parts else None
+        recalled_text = Prompt.joined("\n\n", [
+            ("facts", format_sutras(sutras)), ("recalled", format_recall(recalled) if recalled else ""),
+        ]) or None
         self.ledger.record("recall", "queried", result_count=len(recalled))
 
         if image_list:
@@ -372,8 +394,9 @@ class MuscariaEngine:
             recorded_input = stripped_text or text
 
         motif_note = self._motif_note(effective_text, bool(image_list))
-        picture_note = [NEW_PICTURE] if image_list else []
-        steering_block = "\n".join([*steering_hints, *([motif_note] if motif_note else []), *picture_note]) or None
+        steering_block = Prompt.joined("\n", [
+            ("style", "\n".join(steering_hints)), ("motifs", motif_note), ("picture", NEW_PICTURE if image_list else ""),
+        ]) or None
         max_retries = 3
         for attempt in range(max_retries):
             # Each rejection changes the stress and inspiration that shape the next draft.
@@ -395,17 +418,18 @@ class MuscariaEngine:
                 budget=budget,
             )
             if stamina_before <= LOW_STAMINA:
-                prompt += LOW_STAMINA_HINT
+                prompt = Prompt.of([*prompt.parts, ("tired", LOW_STAMINA_HINT)])
             try:
-                raw_response = call_model(
+                result = call_model(
                     self.llm, prompt, role="reply", temperature=clamp_temperature(0.8, budget), base_temperature=0.8,
                     images=image_list or None, ledger=self.ledger, traces=self.generation_traces,
-                ).text
+                )
             except (OSError, ValueError, AttributeError):
                 # Nothing reached the writer, so the turn is not charged.
                 self.physics.energy.stamina = stamina_before
                 self.ledger.record("validator", "model_unavailable", degraded=True)
                 return offline_reply(self.llm, "[System] LLM offline."), None, False
+            raw_response = result.text
             if not raw_response:
                 self.physics.energy.stamina = stamina_before
                 self.ledger.record("validator", "empty_reply", degraded=True)
@@ -419,6 +443,10 @@ class MuscariaEngine:
                     )
                 return offline_reply(self.llm, "[System] LLM offline."), None, False
 
+            self._sending = SentPrompt.of(
+                prompt, result, turn=len(self.exchanges), attempt=attempt, pictures=len(image_list),
+                facts=[entry.id for entry in sutras],
+            )
             repaired = self.validator.inline_repair(raw_response)
             if budget.sentence_cap is not None:
                 repaired = trim_to_sentence_cap(repaired, budget.sentence_cap)

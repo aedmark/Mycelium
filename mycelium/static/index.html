@@ -76,7 +76,8 @@
             <button type="button" data-act="copy">Copy last reply</button></div></div>
         <div class="menu"><button type="button">View</button><div class="sheet">
             <button type="button" data-act="chats" aria-checked="false">Saved chats</button>
-            <button type="button" data-act="cards" aria-checked="false">Card File</button></div></div>
+            <button type="button" data-act="cards" aria-checked="false">Card File</button><hr>
+            <button type="button" data-act="codes" aria-checked="false">Reveal Codes <kbd>F8</kbd></button></div></div>
         <div class="menu"><button type="button">Tools</button><div class="sheet">
             <button type="button" data-act="checkin">Private check-in...</button>
             <button type="button" data-act="distill">Make cards from this chat</button><hr>
@@ -91,7 +92,8 @@
             <button class="btn" type="button" data-act="clear"><i data-icon="clear" data-size="16"></i>Clear</button></div>
         <div class="tools">
             <button class="btn" type="button" data-act="checkin" id="start-checkin"><i data-icon="clock" data-size="16"></i>Check-in</button>
-            <button class="btn" type="button" data-act="cards" aria-pressed="false"><i data-icon="card" data-size="16"></i>Card File</button></div>
+            <button class="btn" type="button" data-act="cards" aria-pressed="false"><i data-icon="card" data-size="16"></i>Card File</button>
+            <button class="btn" type="button" data-act="codes" aria-pressed="false" title="Show the words the model was sent for the last reply (F8)"><i data-icon="codes" data-size="16"></i>Reveal Codes</button></div>
     </div>
     <div id="room">
         <nav id="chats" class="pane" aria-label="Saved chats"><h2>Saved chats</h2><ul class="tree" id="chat-list"></ul></nav>
@@ -210,9 +212,10 @@ function refresh() {
     const cards = showCards && !quiet;
     $('chats').hidden = !showChats;
     $('cards').hidden = !cards;
-    for (const [act, on] of [['chats', showChats], ['cards', cards]]) {
+    for (const [act, on] of [['chats', showChats], ['cards', cards], ['codes', codes.open]]) {
         for (const button of document.querySelectorAll(`[data-act=${act}]`)) button.setAttribute(button.closest('.sheet') ? 'aria-checked' : 'aria-pressed', String(on));
     }
+    if (!locked()) void codes.refresh();
     const over = quiet && !checkin.active;
     $('send').disabled = locked() || over;
     $('add-fact').disabled = locked();
@@ -478,6 +481,8 @@ async function changeCard(what, card, more = {}) {
         await call(`api/memories/${what}`, {memory_id: card.id, session_id: chatId, ...more});
         note(what === 'forget' ? 'Card forgotten' : 'Card changed');
     } catch (error) { await message('Card File', error.message, {pic: 'card'}); }
+    // A forgotten card takes the prompt that held it.
+    void codes.refresh();
     await loadCards();
 }
 
@@ -592,6 +597,13 @@ const ACTS = {
         refresh();
         if (showCards) void loadCards();
     },
+    codes() {
+        // The pane takes room from the page, and must not cover the reply it is about.
+        const box = log, atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 8;
+        codes.toggle();
+        refresh();
+        if (atEnd) box.scrollTop = box.scrollHeight;
+    },
     checkin() { $('checkin-box').showModal(); $('checkin-turns').select(); },
     keep: () => change(async () => {
         if (checkin.active) await tell('/checkin end');
@@ -635,6 +647,8 @@ $('checkin-form').addEventListener('submit', (event) => {
 
 /* ---------- Start ---------- */
 const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Core Chat talks with');
+const codes = Works98.codes($('composer'), async () => (chatId ? call('api/chat/prompt', {session_id: chatId}) : {parts: []}));
+window.addEventListener('keydown', (event) => { if (event.key === 'F8') { event.preventDefault(); ACTS.codes(); } });
 const frame = Works98.program('core');
 // Ready to type whenever this window has the keyboard. Never take it from another window: several may be opening at once.
 const settle = () => { if (document.activeElement === document.body) inp.focus(); };

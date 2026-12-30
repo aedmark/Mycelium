@@ -228,6 +228,23 @@
             ..kwwwwwwwwwwk..
             ..kkkkkkkkkkkk..
             ................`,
+        codes: `
+            ................
+            ................
+            .kkk........kkk.
+            .kk..........kk.
+            .kk..........kk.
+            .kk..........kk.
+            .kk..rrrrrr..kk.
+            .kk..rrrrrr..kk.
+            .kk..........kk.
+            .kk..bbbb....kk.
+            .kk..bbbb....kk.
+            .kk..........kk.
+            .kk..........kk.
+            .kkk........kkk.
+            ................
+            ................`,
         clock: `
             .....kkkkkk.....
             ...kkwwwwwwkk...
@@ -1005,6 +1022,82 @@
         return {open, get name() { return name.textContent; }};
     }
 
+    // Every part a prompt can have, as mycelium/reveal_codes.py labels it. True marks what the person or the model's
+    // own habits put there, which is what anyone opening this is looking for.
+    const CODES = {
+        rules: ['How to behave'],
+        vitals: ['Stamina and strain'],
+        guidance: ['Limits for this reply'],
+        facts: ['Saved facts', true],
+        recalled: ['Older turns it looked up'],
+        history: ['The chat so far'],
+        lichen: ['Lichen scene'],
+        style: ['Style', true],
+        motifs: ['Images to avoid', true],
+        picture: ['New picture'],
+        retry: ['Why the last draft was refused'],
+        message: ['Your message'],
+        reminder: ['Reminder', true],
+        tired: ['Low stamina'],
+    };
+
+    /**
+     * Reveal Codes: a pane above `below` with the words the model was sent for the last reply. `ask` fetches them.
+     * The labels are drawn by the style sheet, so the text in the pane is the prompt and nothing else, also when copied.
+     */
+    function codes(below, ask) {
+        const how = el('p'), text = el('pre', {tabIndex: 0, role: 'region', 'aria-label': 'The words that were sent'});
+        const jumps = el('div', {className: 'jumps'});
+        const button = (textContent, onclick) => el('button', {type: 'button', className: 'btn', textContent, onclick});
+        const copyAll = button('Copy', async () => {
+            if (!await copy(text.textContent)) return;
+            copyAll.textContent = 'Copied';
+            setTimeout(() => { copyAll.textContent = 'Copy'; }, 2000);
+        });
+        const pane = el('section', {className: 'codes', hidden: true, 'aria-label': 'Reveal Codes'},
+            el('header', {}, el('b', {textContent: 'Reveal Codes'}), jumps, copyAll), how, text);
+        below.before(pane);
+        let shown = '', visit = 0;
+
+        function draw({parts, let_go: letGo, model, temperature, prompt_tokens: tokens, drafts, pictures}) {
+            how.textContent = parts.length ? [
+                `Sent to ${model || 'the model'} for the last reply`,
+                temperature == null ? '' : `temperature ${temperature.toFixed(2)}`,
+                tokens == null ? '' : `${tokens.toLocaleString()} tokens`,
+                pictures ? `${pictures === 1 ? 'a picture' : `${pictures} pictures`} went with it` : '',
+                drafts > 1 ? `draft ${drafts}, after ${drafts === 2 ? 'one was' : `${drafts - 1} were`} turned down` : '',
+            ].filter(Boolean).join(', ') + '.'
+                : letGo ? 'A saved fact in it has since been changed, moved or forgotten, so these words were let go.'
+                    : 'Nothing to show. The words sent for the last reply are kept only while Mycelium runs, and never saved.';
+            const spans = parts.map(([kind, words]) => el('span', {className: CODES[kind]?.[1] ? 'code marked' : 'code', 'data-name': CODES[kind]?.[0] ?? kind}, words));
+            text.replaceChildren(...spans);
+            text.hidden = copyAll.hidden = !parts.length;
+            jumps.replaceChildren(...spans.filter((_, i) => CODES[parts[i][0]]?.[1] || parts[i][0] === 'message').map((span) => button(span.dataset.name, () => {
+                text.scrollTop += span.getClientRects()[0].top - text.getBoundingClientRect().top - 8;
+            })));
+            text.scrollTop = 0;
+        }
+
+        async function refresh() {
+            if (pane.hidden) return;
+            const mine = ++visit;
+            let now, problem = '';
+            try { now = await ask(); } catch (error) { problem = error.message; }
+            if (mine !== visit) return;
+            // Drawing the same words again would lose the reader's place.
+            const key = problem || JSON.stringify(now);
+            if (key === shown) return;
+            shown = key;
+            draw(now ?? {parts: []});
+            if (problem) how.textContent = problem;
+        }
+        return {
+            refresh,
+            get open() { return !pane.hidden; },
+            toggle() { pane.hidden = !pane.hidden; void refresh(); },
+        };
+    }
+
     /**
      * Dress a page as a program: icons, menus, and its own title bar and way back when no desktop draws them.
      * Needs #own-title with #work and #hub-link in it, #menubar, and an Exit marked data-act="exit".
@@ -1047,5 +1140,5 @@
         canvas.append(group);
     }
 
-    window.Works98 = {PROGRAMS, el, icon, tabIcon, paintIcons, call, copy, host, menus, tabs, message, desktop, taskbar, vitals, modelBox, program, wallpaper};
+    window.Works98 = {PROGRAMS, el, icon, tabIcon, paintIcons, call, copy, host, menus, tabs, message, desktop, taskbar, vitals, modelBox, codes, program, wallpaper};
 })();

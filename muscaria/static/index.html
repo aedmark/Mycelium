@@ -45,6 +45,8 @@
         <div class="menu"><button type="button">Edit</button><div class="sheet">
             <button type="button" data-act="undo">Undo clear</button>
             <button type="button" data-act="copy">Copy last reply</button></div></div>
+        <div class="menu"><button type="button">View</button><div class="sheet">
+            <button type="button" data-act="codes" aria-checked="false">Reveal Codes <kbd>F8</kbd></button></div></div>
         <div class="menu"><button type="button">Insert</button><div class="sheet">
             <button type="button" data-act="picture">Picture...</button></div></div>
         <div class="menu"><button type="button">Style</button><div class="sheet" id="style-menu"></div></div>
@@ -61,6 +63,7 @@
             <button class="btn" type="button" data-act="picture"><i data-icon="picture" data-size="16"></i>Picture</button>
             <button class="btn" type="button" data-act="clear"><i data-icon="clear" data-size="16"></i>Clear</button></div>
         <div class="tools" id="style-tools" role="group" aria-label="Style of the next reply"><span>Next reply:</span></div>
+        <div class="tools"><button class="btn" type="button" data-act="codes" aria-pressed="false" title="Show the words the Muse was sent for the last reply (F8)"><i data-icon="codes" data-size="16"></i>Reveal Codes</button></div>
     </div>
     <div id="desk" tabindex="0" role="region" aria-label="Your piece">
         <article id="page" aria-live="polite"><p class="quiet" id="blank" hidden>A blank page. Ask the Muse for something below.</p></article>
@@ -143,6 +146,8 @@ function refresh() {
     for (const button of document.querySelectorAll('[data-style]')) {
         button.setAttribute(button.closest('.sheet') ? 'aria-checked' : 'aria-pressed', String(chosen.has(button.dataset.style)));
     }
+    for (const button of document.querySelectorAll('[data-act=codes]')) button.setAttribute(button.closest('.sheet') ? 'aria-checked' : 'aria-pressed', String(codes.open));
+    if (!busy) void codes.refresh();
     $('send').disabled = busy;
     again.hidden = busy;
     blank.hidden = Boolean(page.querySelector('.turn'));
@@ -310,6 +315,13 @@ const ACTS = {
     async copy() {
         if (await Works98.copy(piece.at(-1).reply)) note('Copied');
     },
+    codes() {
+        // The pane takes room from the page, and must not cover the reply it is about.
+        const box = $('desk'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 8;
+        codes.toggle();
+        refresh();
+        if (atEnd) box.scrollTop = box.scrollHeight;
+    },
     picture: () => $('image-file').click(),
     async habits() {
         const forget = await command("The Muse's habits", '/wells', (text) => (/keeps falling into/.test(text) ? {yes: 'Forget them all'} : {}));
@@ -333,6 +345,8 @@ document.addEventListener('click', (event) => {
 /* ---------- Start ---------- */
 const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Muscaria writes with');
 const showVitals = (now) => meters.set(now);
+const codes = Works98.codes($('composer'), () => call('api/prompt'));
+window.addEventListener('keydown', (event) => { if (event.key === 'F8') { event.preventDefault(); ACTS.codes(); } });
 
 const load = async () => show(await call('api/state'));
 
