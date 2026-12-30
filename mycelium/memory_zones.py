@@ -36,6 +36,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .chat_intake import has_credential, scrub_all
 from .composer import clean_text
+from .sprinkler import FactTags, parse_cues, tag_fact
 from .store import HalcyonStore
 from .vector_index import OllamaEmbedder, semantic_rank_texts
 
@@ -51,10 +52,13 @@ DEDUP_COSINE_THRESHOLD = 0.85
 NEAR_COSINE_THRESHOLD = 0.70
 NEAR_STEM_OVERLAP = 0.6
 MIN_QUOTE_CHARS = 8
+# P12-05: what the sprinkler knows about a fact sits in Halcyon's general records, keyed by the fact, so the schema stays put.
+TAGS_KEY = "fact_tags:"
 
 _REMEMBER_CMD = re.compile(r"^/remember(?:\s+(.*))?$", re.I | re.S)
 _MEMORIES_CMD = re.compile(r"^/memories(?:\s+.*)?$", re.I)
 _FORGET_CMD = re.compile(r"^/forget(?:\s+(.*))?$", re.I)
+_CUE_CMD = re.compile(r"^/cue(?:\s+(\S+)(?:\s+(.*))?)?$", re.I | re.S)
 _CONSOLIDATE_CMD = re.compile(r"^/consolidate(?:\s+.*)?$", re.I)
 _WORD_RE = re.compile(r"[a-z0-9]{3,}")
 
@@ -361,17 +365,41 @@ class MemoryZoneStore:
             allowed_scopes=allowed_scopes,
         )
 
-    def forget(self, id_or_prefix: str, *, allowed_scopes: Sequence[str]) -> bool:
-        if not self._has_backing():
-            return False
+    def tags_for(self, entry: MemoryEntry) -> FactTags | None:
+        """How the sprinkler filed a fact, or None when it has not been filed since its words last changed."""
+        saved = self._get_store().get_record(TAGS_KEY + entry.id) if self._has_backing() else None
+        if not isinstance(saved, dict) or saved.get("fact") != _fact_key(entry.content):
+            return None
+        return FactTags.from_dict(saved)
+
+    def save_tags(self, entry: MemoryEntry, tags: FactTags) -> None:
+        self._get_store().put_record(TAGS_KEY + entry.id, {**tags.to_dict(), "fact": _fact_key(entry.content)})
+
+    def file_fact(self, entry: MemoryEntry, llm: Any) -> FactTags | None:
+        """Sort one fact by topic with the model, once. The person's own cues on it are kept."""
+        found = tag_fact(llm, entry.content) if llm is not None else None
+        if found is None:
+            return None
+        known = self.tags_for(entry)
+        tags = FactTags(found.kind, found.topics, known.cues if known else ())
+        self.save_tags(entry, tags)
+        return tags
+
+    def _match(self, id_or_prefix: str, allowed_scopes: Sequence[str]) -> MemoryEntry | None:
         prefix = id_or_prefix.strip().casefold()
-        if not prefix:
-            return False
+        if not prefix or not self._has_backing():
+            return None
         entries = self.list_entries(allowed_scopes, zone=None, limit=200)
         matches = [e for e in entries if e.id.casefold().startswith(prefix)]
-        if len(matches) != 1:
+        return matches[0] if len(matches) == 1 else None
+
+    def forget(self, id_or_prefix: str, *, allowed_scopes: Sequence[str]) -> bool:
+        entry = self._match(id_or_prefix, allowed_scopes)
+        if entry is None:
             return False
-        return self._get_store().delete_memory_zone(matches[0].id, allowed_scopes=allowed_scopes)
+        # The filing goes first: it repeats the fact's words, so it must not outlive the fact.
+        self._get_store().delete_records(TAGS_KEY + entry.id)
+        return self._get_store().delete_memory_zone(entry.id, allowed_scopes=allowed_scopes)
 
     def detach_turns(self, scope: str) -> dict[str, int]:
         """Unhook a scope's memories from the turns of a chat being cleared, and return the turns for an undo.
@@ -393,7 +421,10 @@ class MemoryZoneStore:
     def purge_scope(self, scope: str) -> int:
         if not self._has_backing():
             return 0
-        return self._get_store().delete_memory_scope(scope)
+        store = self._get_store()
+        for row in store.list_memory_zones([scope], zone=None, limit=100_000):
+            store.delete_records(TAGS_KEY + row["id"])
+        return store.delete_memory_scope(scope)
 
     def consolidate_exchanges(
         self,
@@ -485,8 +516,9 @@ class MemoryZoneStore:
         llm: Any,
         embedder: OllamaEmbedder | None = None,
         checkin_active: bool = False,
+        sprinkle: bool = False,
     ) -> MemoryCommandResult:
-        """Handle `/remember`, `/memories`, `/forget`, and `/consolidate` commands."""
+        """Handle `/remember`, `/memories`, `/forget`, and `/consolidate` commands, and `/cue` where facts are sprinkled."""
         stripped = text.strip()
         allowed_scopes = [chat_scope, GLOBAL_SCOPE]
 
@@ -528,6 +560,8 @@ class MemoryZoneStore:
                 f"If this replaces it, use /forget {e.id[:8]}."
                 for e in near
             )
+            if sprinkle:
+                self.file_fact(entry, llm)
             label = "global memory" if target_scope == GLOBAL_SCOPE else "this chat's memory"
             return MemoryCommandResult(
                 handled=True,
@@ -551,8 +585,34 @@ class MemoryZoneStore:
             lines = ["Saved memories:"]
             for e in entries:
                 tag = "global" if e.scope == GLOBAL_SCOPE else ("saved" if e.pinned else f"from chat, turn {e.source_turn or '?'}")
-                lines.append(f"- [{e.id[:8]}] ({tag}) {e.content}")
+                filed = _filed(self.tags_for(e)) if sprinkle else ""
+                lines.append(f"- [{e.id[:8]}] ({tag}) {e.content}{filed}")
             return MemoryCommandResult(handled=True, entries=entries, reply="\n".join(lines))
+
+        if sprinkle and (m := _CUE_CMD.match(stripped)):
+            if checkin_active:
+                return MemoryCommandResult(
+                    handled=True,
+                    reply="Memory commands are paused during a private check-in.",
+                )
+            cues = parse_cues(m.group(2) or "")
+            if not m.group(1) or not cues:
+                return MemoryCommandResult(
+                    handled=True,
+                    reply="Usage: /cue <id-prefix> <word, word>. The fact comes up whenever you say one. "
+                          "Use /cue <id-prefix> none to clear them.",
+                )
+            entry = self._match(m.group(1), allowed_scopes)
+            if entry is None:
+                return MemoryCommandResult(
+                    handled=True,
+                    reply=f"Could not find a unique memory matching '{m.group(1)}'. Run /memories to list IDs.",
+                )
+            tags = self.tags_for(entry) or self.file_fact(entry, llm) or FactTags()
+            cues = () if cues == ("none",) else cues
+            self.save_tags(entry, FactTags(tags.kind, tags.topics, cues))
+            told = f"Cues for {entry.id[:8]}: {', '.join(cues)}." if cues else f"Cleared the cues for {entry.id[:8]}."
+            return MemoryCommandResult(handled=True, changed=True, entries=[entry], reply=told)
 
         if m := _FORGET_CMD.match(stripped):
             if checkin_active:
@@ -614,6 +674,14 @@ class MemoryZoneStore:
             return MemoryCommandResult(handled=True, changed=True, entries=saved, reply="\n".join(lines) + left_out)
 
         return MemoryCommandResult(handled=False)
+
+
+def _filed(tags: FactTags | None) -> str:
+    if tags is None or not (tags.cues or (tags.topics and tags.kind != "detail")):
+        return ""
+    parts = [", ".join(t.replace("_", " ") for t in tags.topics)] if tags.topics and tags.kind != "detail" else []
+    parts += [f"cues: {', '.join(tags.cues)}"] if tags.cues else []
+    return f" [{tags.kind}; {'; '.join(parts)}]"
 
 
 def auto_consolidate_enabled(explicit: bool | None = None) -> bool:

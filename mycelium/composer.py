@@ -303,6 +303,7 @@ class PromptComposer:
         scene_context: str | None = None,
         recalled_context: str | None = None,
         budget: SomaticBudget | None = None,
+        sprinkled: str | None = None,
     ) -> str:
         template = self.system_prompts.get(template_key, "You are Mycelium.\n{self_claims}")
         claims_text = self._compile_claims(bio_state)
@@ -334,5 +335,8 @@ class PromptComposer:
         if scene_context:
             prompt += scene_context + "\n"
         prompt += f"USER: {user_query}\n"
+        # P12-05: last, because a fact in a list far above the message is the one a model plans past.
+        if sprinkled:
+            prompt += sprinkled + "\n"
 
         return prompt

@@ -20,6 +20,7 @@ from .gate import StageArbiter
 from .generation import call_model, new_trace_buffer
 from .lexicon import LinguisticAnalyzer
 from .llm import OllamaInterface, create_llm
+from .sprinkler import SPRINKLE_ENV, SprinkleState, format_note, pick
 from .memory_zones import (
     AUTO_CONSOLIDATE_EVERY,
     GLOBAL_SCOPE,
@@ -51,6 +52,8 @@ RECALL_REWRITE_ENV = "MYCELIUM_RECALL_REWRITE"
 PREMISE_CHECK_ENV = "MYCELIUM_PREMISE_CHECK"
 # P12-04: hold suggestions to the limits a person saved. Off: its study failed, and the switch is kept to repeat it.
 MEMORY_LIMITS_ENV = "MYCELIUM_MEMORY_LIMITS"
+# Facts saved before the sprinkler existed are filed a few at a time, so no one reply waits long for it.
+FILE_PER_TURN = 3
 
 
 @dataclass
@@ -65,6 +68,7 @@ class ChatSession:
     arbiter: StageArbiter = field(default_factory=StageArbiter)
     session_scope: str | None = None
     consolidated_up_to: int = 0
+    sprinkle: SprinkleState = field(default_factory=SprinkleState)
 
     def vitals(self) -> dict[str, float]:
         return {
@@ -99,6 +103,7 @@ class MyceliumEngine:
         memory_zones: MemoryZoneStore | None = None,
         auto_consolidate: bool | None = None,
         memory_limits: bool | None = None,
+        sprinkle: bool | None = None,
     ):
         lore = Path(__file__).with_name("lore")
         with (lore / "style_crimes.json").open() as file:
@@ -138,6 +143,9 @@ class MyceliumEngine:
         self.memory_limits = (
             os.environ.get(MEMORY_LIMITS_ENV, "0").strip() == "1" if memory_limits is None else bool(memory_limits)
         )
+        # P12-05: put the fact that matters beside the message. Off until its study passes.
+        self.sprinkle = os.environ.get(SPRINKLE_ENV, "0").strip() == "1" if sprinkle is None else bool(sprinkle)
+        self._filing_tried: set[str] = set()
         self.auto_consolidate = auto_consolidate_enabled(auto_consolidate)
         self.ledger = ReceiptLedger()
         self.ledger.expect("intake", "budget", "recall", "memory_zones", "validator", "generation")
@@ -155,6 +163,28 @@ class MyceliumEngine:
         except (OSError, ValueError, AttributeError):
             return None
         return result.text
+
+    def _sprinkle(self, scopes: list[str], message: str, session: ChatSession) -> tuple[str, SprinkleState]:
+        """The note for this message, and the state to keep if the turn succeeds.
+
+        Only facts the person saved themselves: a model's note may be wrong, and would arrive here as an order.
+        """
+        assert self.memory_zones is not None
+        entries = [e for e in self.memory_zones.list_entries(scopes, zone="sutra", limit=100) if e.pinned]
+        entries.sort(key=lambda e: e.created_at, reverse=True)
+        filed = {e.id: self.memory_zones.tags_for(e) for e in entries}
+        waiting = [e for e in entries if filed[e.id] is None and e.id not in self._filing_tried]
+        for entry in waiting[:FILE_PER_TURN]:
+            self._filing_tried.add(entry.id)
+            filed[entry.id] = self.memory_zones.file_fact(entry, self.llm)
+        # A cleared chat starts its turn numbers again, so an old rest must not carry over.
+        old = session.sprinkle if session.exchanges else SprinkleState()
+        state = SprinkleState(old.topics, dict(old.rested_until))
+        chosen = pick([(e.id, e.content, filed[e.id]) for e in entries], message, state, len(session.exchanges))
+        by_id = {e.id: e for e in entries}
+        self.ledger.record("sprinkler", "placed" if chosen else "none", result_count=len(chosen),
+                           detail=f"topics={','.join(sorted(state.topics)) or '-'} ids={','.join(i[:8] for i in chosen) or '-'}")
+        return format_note([(filed[i].kind, by_id[i].content) for i in chosen]), state
 
     def _generate(self, prompt: str, temperature: float | None, *, attempt: int = 0) -> str | None:
         """Call the configured LLM and leave a generation receipt; 1-arg test doubles still work.
@@ -201,6 +231,7 @@ class MyceliumEngine:
                 llm=self.llm,
                 embedder=self.embedder,
                 checkin_active=session.checkin.active,
+                sprinkle=self.sprinkle,
             )
             if mem_cmd.handled:
                 self.ledger.record("budget", "memory_command", result_count=1)
@@ -274,7 +305,8 @@ class MyceliumEngine:
         )
 
         # During a bounded check-in, isolate from persistent recall and memory zones.
-        sutra_block = ""
+        sutra_block = sprinkled = ""
+        sprinkle_state = session.sprinkle
         if session.checkin.active:
             history_window = session.checkin.buffer[-MAX_EXCHANGES:]
             recalled: list[tuple[str, str]] = []
@@ -300,6 +332,9 @@ class MyceliumEngine:
                 )
                 sutra_block = format_sutras(sutras, limits=self.memory_limits)
                 self.ledger.record("memory_zones", "recalled" if sutras else "empty", result_count=len(sutras))
+                # A heavy message is not asking for plans, so it gets no "suggest only what works with that".
+                if self.sprinkle and not budget.distressed and not budget.heavy:
+                    sprinkled, sprinkle_state = self._sprinkle([chat_scope, GLOBAL_SCOPE], cleaned_text, session)
             else:
                 self.ledger.record("memory_zones", "disabled")
 
@@ -326,6 +361,7 @@ class MyceliumEngine:
                 ),
                 scene_context=retry_note,
                 budget=budget,
+                sprinkled=sprinkled,
             )
             try:
                 raw_reply = self._generate(prompt, clamped_temp, attempt=attempt)
@@ -379,6 +415,7 @@ class MyceliumEngine:
             if session.checkin.active:
                 return session.checkin.record_turn(cleaned_text, reply)
             session.exchanges.append((cleaned_text, reply))
+            session.sprinkle = sprinkle_state
 
             # Optional opt-in background consolidation (MYCELIUM_AUTO_CONSOLIDATE=1) every 12 turns.
             if (
