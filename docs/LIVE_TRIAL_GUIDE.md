@@ -52,33 +52,34 @@ Open [http://127.0.0.1:42069](http://127.0.0.1:42069) in your browser.
 Open **Core Chat** from the Hub dashboard.
 
 ### A. Ephemeral Bounded Check-in
-1. Click **Check-in** (or type `/checkin 3`).
-   - **Expect:** Fixed opening line (`Checking in for 3 turns. Nothing here is saved unless you ask to keep it at the end.`) and green badge `Private check-in · settle · 3 left`.
+1. Click **Check-in**, enter 3 and press **Begin** (or type `/checkin 3`).
+   - **Expect:** The chat turns into a notepad page, under a bar reading `Private check-in. 3 replies left. Nothing here is saved unless you keep it.`
 2. Send 3 short personal updates (e.g., `Long week wrapping up a move.`, `Mostly just tired of unpacking boxes.`, `Feeling a bit calmer now.`).
    - **Expect:** Brief, grounded replies (≤ 3 sentences, ~45 words), **no** unsolicited fix-it lists, **no** stage directions (`*sighs*`), and **no** closing questions or `"feel free to come back anytime"` hooks on turn 3.
-   - Turn 3 appends the closing notice and reveals the **Keep check-in** button.
+   - After turn 3 the message box locks until you choose **Keep in this chat** or **Forget it**.
 3. **Refresh the browser tab before clicking Keep.**
    - **Expect:** None of the check-in turns were written to `mycelium-chat.db` (strict zero-persistence default).
-4. Optional: Start another `/checkin 2`, finish it, and click **Keep check-in** (`/checkin keep`), then refresh—now those turns persist in your saved chat.
+4. Optional: Start another `/checkin 2`, finish it, and click **Keep in this chat** (`/checkin keep`), then refresh—now those turns persist in your saved chat.
 
 ### B. Credential Intake Boundary
 1. Send a dummy token shape: `sk-test1234567890abcdef123456` or `Card 4532-0151-1283-0366`.
-   - **Expect:** HTTP 422 rejection (`This message appears to contain a credential. Remove it and try again.`), no vitals change, nothing sent to Ollama.
+   - **Expect:** A dialog saying it looks like a password or a key, with your message back in the box (HTTP 422 underneath), no vitals change, nothing sent to Ollama.
 
 ### C. Long-Window Recall (`ordvec` + Word-Stem) & Natural Cadence
-1. Click **New chat** and mention a concrete fact on turn 1 (e.g., `My bicycle is a teal commuter named Kettle.`).
+1. Click **New** and mention a concrete fact on turn 1 (e.g., `My bicycle is a teal commuter named Kettle.`).
 2. Chat naturally for 7+ turns to push turn 1 past the 6-exchange prompt window.
    - **Notice:** Core Chat enforces a closing-question cooldown so it won't fall into an interview-bot loop ending every reply with `?`.
 3. Ask: `What color and name did I give my two-wheeler?`
    - **Expect:** Semantic `ordvec` fallback surfaces turn 1 from the saved transcript and answers `teal` / `Kettle`.
 
 ### D. Memory Zones & Sūtra Consolidation
-1. Type `/remember I prefer concise bullet points over long essays.` (or click **Memories** → **Consolidate** after a few turns).
-2. Click **Memories** in the toolbar to inspect saved sūtras.
-   - Facts you saved read `[saved]`. Notes from **Consolidate** read `[from chat, turn N]` and come only from your own words.
-   - Correct yourself with a second `/remember`: both stay, the newer one counts, and the reply offers a `/forget` for the old one.
-   - Click **Pin Global** on a memory to share it across new chats, or **Forget** to delete it immediately (`PRAGMA secure_delete = ON`).
-   - Deleting a chat via **Delete** automatically purges all chat-scoped memories while keeping explicitly pinned global ones.
+1. Type `/remember I prefer concise bullet points over long essays.` (or add it in the **Card File**).
+2. Open the **Card File**, and pick **Tools > Make cards from this chat** after a few turns.
+   - Facts you saved read `Saved by you`. The model's read `Model's note, turn N` and come only from your own words; **That's right** confirms one.
+   - Correct yourself with a second card: a box shows the earlier one and offers to forget it. If you keep both, the newer one counts.
+   - Under each reply, **N cards went with your message** outlines the ones that were sent.
+   - Click **Use in every chat** on a card to share it across new chats, or **Forget** to delete it immediately (`PRAGMA secure_delete = ON`).
+   - **File > Delete chat** also deletes that chat's own cards, and keeps the ones for every chat.
 
 ---
 
@@ -98,7 +99,7 @@ Open **Lichen** from the Hub. Click **New adventure** if a prior game is active,
    - **Expect:** Any quoted text appears verbatim in the **Journal** sidebar (`DOCS` / `QUOTES` / `CLUES` filters) with **no** raw `[[...]]` markup in the story text.
    - Toggle **Show tagged spans** in the sidebar to inspect which Core-6 tags (`npc`, `item`, `doc`, `quote`, `clue`, `place`) the narrator emitted.
 4. **Test snapshot handoff to Core Chat:**
-   Click **Download chat snapshot**, switch to **Core Chat** (`/chat/`), click **Attach Lichen snapshot**, select the JSON, and ask `Where am I right now?`
+   Click **Download chat snapshot**, switch to **Core Chat** (`/chat/`), pick **File > Attach Lichen scene**, select the JSON, and ask `Where am I right now?`
 
 ---
 

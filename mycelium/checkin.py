@@ -6,6 +6,7 @@ Harvested from BoneAmanita's Track D check-in design (D-030 through D-034):
 - Keeps all check-in turns in an ephemeral in-memory buffer so nothing is persisted to
   SQLite automatically. After a normal close, `/checkin keep` explicitly appends the
   buffered turns to the persistent transcript.
+- `/checkin forget` closes it and drops the buffer at once, keeping nothing.
 - `end_for_risk()` closes the check-in immediately and discards any pending keep buffer.
 """
 
@@ -30,6 +31,7 @@ CLOSING_LINE = (
 EARLY_CLOSE_LINE = (
     "Check-in closed. Nothing was saved to your history—send /checkin keep if you want to keep it."
 )
+FORGOTTEN_LINE = "Check-in closed and forgotten. Nothing was saved."
 NOTHING_TO_KEEP_LINE = "There is no finished check-in waiting to be kept."
 KEPT_LINE = "Saved the check-in exchanges into this chat."
 ALREADY_ACTIVE_LINE = "A check-in is already open ({remaining} turns left). Send /checkin end to close it early."
@@ -69,6 +71,11 @@ class CheckInState:
             return "wind"
         return "settle"
 
+    @property
+    def log(self) -> list[tuple[str, str]]:
+        """What was said in the check-in that is open, or that waits to be kept or forgotten."""
+        return self.buffer if self.active else self.pending_keep
+
     def status_payload(self) -> dict[str, object]:
         return {
             "active": self.active,
@@ -76,6 +83,7 @@ class CheckInState:
             "turns_taken": self.turns_taken,
             "total_turns": self.total_turns if self.active else 0,
             "remaining": self.remaining,
+            "log": self.log,
             "can_keep": bool(self.pending_keep) and not self.active,
         }
 
@@ -89,7 +97,7 @@ class CheckInState:
         return OPENING_LINE_TEMPLATE.format(turns=clamped)
 
     def handle_command(self, text: str) -> CheckInCommandResult:
-        """Intercept `/checkin [turns|end|stop|keep]` commands before hitting the model."""
+        """Intercept `/checkin [turns|end|stop|keep|forget]` commands before hitting the model."""
         match = _CHECKIN_CMD.match(text.strip())
         if not match:
             return CheckInCommandResult(handled=False)
@@ -102,6 +110,12 @@ class CheckInState:
             self.pending_keep = list(self.buffer)
             self.buffer = []
             return CheckInCommandResult(handled=True, reply=EARLY_CLOSE_LINE)
+
+        if arg == "forget":
+            if not self.active and not self.pending_keep:
+                return CheckInCommandResult(handled=True, reply="No check-in is currently open.")
+            self.end_for_risk()
+            return CheckInCommandResult(handled=True, reply=FORGOTTEN_LINE)
 
         if arg == "keep":
             if self.active:
@@ -128,7 +142,7 @@ class CheckInState:
             except ValueError:
                 return CheckInCommandResult(
                     handled=True,
-                    reply="Use /checkin [2-12], /checkin end, or /checkin keep.",
+                    reply="Use /checkin [2-12], /checkin end, /checkin keep, or /checkin forget.",
                 )
         return CheckInCommandResult(handled=True, reply=self.start(turns))
 

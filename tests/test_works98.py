@@ -9,6 +9,7 @@ import pytest
 import hub
 from lichen.api import engine as lichen_engine
 from muscaria.api import engine as muscaria_engine
+from mycelium.core_engine import MAX_MESSAGE_CHARS
 from mycelium.motif_ledger import builds_on_earlier
 from mycelium.store import HalcyonStore
 from spore.api import engine as spore_engine
@@ -37,7 +38,7 @@ def test_only_listed_files_are_served(name):
 
 
 def test_the_shell_and_the_hub_never_turn_words_into_markup():
-    for source in (HUB_PAGE, PAGES["muscaria"], *((STATIC / name).read_text(encoding="utf-8") for name in ("works98.js", "works98_guest.js"))):
+    for source in (HUB_PAGE, PAGES["core"], PAGES["muscaria"], *((STATIC / name).read_text(encoding="utf-8") for name in ("works98.js", "works98_guest.js"))):
         assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write", source)
 
 
@@ -50,8 +51,9 @@ def test_hub_page_only_asks_for_elements_and_icons_that_exist():
     assert set(re.findall(r'data-icon="(\w+)"', HUB_PAGE)) | {"core", "lichen", "muscaria", "spore"} <= drawn
 
 
-def test_muscaria_page_only_asks_for_elements_icons_and_actions_that_exist():
-    page = PAGES["muscaria"]
+@pytest.mark.parametrize("app", ["core", "muscaria"])
+def test_a_program_only_asks_for_elements_icons_and_actions_that_exist(app):
+    page = PAGES[app]
     made = set(re.findall(r"""\bid(?:=|: )["']([\w-]+)["']""", page))
     assert set(re.findall(r"\$\('([\w-]+)'\)", page)) <= made
     drawn = set(re.findall(r"^        (\w+): `$", (STATIC / "works98.js").read_text(encoding="utf-8"), re.M))
@@ -60,6 +62,34 @@ def test_muscaria_page_only_asks_for_elements_icons_and_actions_that_exist():
     acts = set(re.findall(r"^    (?:async )?(\w+)(?:\(\) \{|:)", table, re.M))
     # A menu entry that does nothing would be one of the mockup's promises, not a tool.
     assert set(re.findall(r'data-act="(\w+)"', page)) == acts
+
+
+def test_a_program_page_has_what_the_shell_dresses():
+    shell = (STATIC / "works98.js").read_text(encoding="utf-8")
+    needed = set(re.findall(r"getElementById\('([\w-]+)'\)", shell[shell.index("function program(key)"):shell.index("/** Desktop wallpaper")]))
+    assert needed == {"own-title", "hub-link", "menubar", "work"}
+    assert all(f'id="{one}"' in PAGES[app] for app in ("core", "muscaria") for one in needed)
+    # reasoning_switch.js finds the picker by these ids.
+    assert "id: 'model-select'" in shell and "id: 'model-status'" in shell
+
+
+def test_core_chat_knows_every_typed_command():
+    """One it did not know would be drawn as a message waiting for a reply."""
+    words = set(re.search(r"const COMMAND = /\^\\/\(([\w|]+)\)", PAGES["core"]).group(1).split("|"))
+    source = "".join((STATIC.parent / name).read_text(encoding="utf-8") for name in ("checkin.py", "memory_zones.py"))
+    assert words == set(re.findall(r'_CMD = re\.compile\(r"\^/(\w+)', source))
+
+
+def test_core_chat_and_the_engine_agree_on_the_longest_message():
+    said = re.search(r"MAX_MESSAGE = ([\d_]+)", PAGES["core"]).group(1)
+    assert int(said) == MAX_MESSAGE_CHARS
+
+
+def test_core_chat_never_claims_a_card_changed_the_reply():
+    """P12-02 found that cannot be told, so the page says which cards were sent and stops there."""
+    assert "went with your message" in PAGES["core"] and "Whether a card changed the reply cannot be told." in PAGES["core"]
+    # Facts are kept per program, so "every program" would be untrue.
+    assert "every program" not in PAGES["core"].lower()
 
 
 def test_one_click_styles_read_as_a_rewrite_of_the_last_piece():
@@ -86,6 +116,9 @@ def test_each_job_exists_and_its_page_has_what_it_needs():
         assert "api/ui/works98_guest.js" in PAGES[app]
         assert ('id="new-adventure"' if job == "adventure" else 'id="inp"') in PAGES[app]
     assert 'id="attach-image"' in PAGES["muscaria"]
+    assert 'id="start-checkin"' in PAGES["core"] and "whenShown('start-checkin'" in script
+    # Hub's Recent list has the open page switch chats, unless a reply is on its way.
+    assert 'id="new-chat"' in PAGES["core"] and "function switchChat(" in PAGES["core"]
     # A job link prepares; only the person sends.
     assert not re.search(r"submit|fetch\(|'send'|send-btn|KeyboardEvent", script)
 

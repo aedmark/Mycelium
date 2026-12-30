@@ -26,6 +26,7 @@ from .sprinkler import (
 from .memory_zones import (
     AUTO_CONSOLIDATE_EVERY,
     GLOBAL_SCOPE,
+    MemoryEntry,
     MemoryZoneStore,
     auto_consolidate_enabled,
     format_sutras,
@@ -64,6 +65,9 @@ class ChatSession:
     # Stamina charges each completed turn, bounding the transcript even when the prompt window rolls forward.
     exchanges: list[tuple[str, str]] = field(default_factory=list)
     adventure_snapshot: AdventureSnapshot | None = None
+    # Which saved facts went to the model with each reply, by turn: [id, when it was saved]. Never the words, so a
+    # forgotten fact leaves nothing here to read. Saying they were sent is all this can say (P12-02).
+    cards: dict[int, list[tuple[str, float]]] = field(default_factory=dict)
     # Ephemeral per-session companions (not written to SQLite so /checkin stays private by default).
     partner: PartnerState = field(default_factory=PartnerState)
     checkin: CheckInState = field(default_factory=CheckInState)
@@ -182,8 +186,8 @@ class MyceliumEngine:
             return [None] * len(limits)
         return read_verdicts(result.text, names, result.logprobs)
 
-    def _sprinkle(self, scopes: list[str], message: str, session: ChatSession) -> tuple[str, SprinkleState]:
-        """The note for this message, and the state to keep if the turn succeeds.
+    def _sprinkle(self, scopes: list[str], message: str, session: ChatSession) -> tuple[str, SprinkleState, list[MemoryEntry]]:
+        """The note for this message, the state to keep if the turn succeeds, and the facts in the note.
 
         Only facts the person saved themselves: a model's note may be wrong, and would arrive here as an order.
         """
@@ -204,7 +208,7 @@ class MyceliumEngine:
         by_id = {e.id: e for e in entries}
         self.ledger.record("sprinkler", "placed" if chosen else "none", result_count=len(chosen),
                            detail=f"by={state.how} topics={','.join(sorted(state.topics)) or '-'} ids={','.join(i[:8] for i in chosen) or '-'}")
-        return format_note([(filed[i].kind, by_id[i].content) for i in chosen]), state
+        return format_note([(filed[i].kind, by_id[i].content) for i in chosen]), state, [by_id[i] for i in chosen]
 
     def _generate(self, prompt: str, temperature: float | None, *, attempt: int = 0) -> str | None:
         """Call the configured LLM and leave a generation receipt; 1-arg test doubles still work.
@@ -326,6 +330,7 @@ class MyceliumEngine:
 
         # During a bounded check-in, isolate from persistent recall and memory zones.
         sutra_block = sprinkled = ""
+        sent: dict[str, float] = {}
         sprinkle_state = session.sprinkle
         if session.checkin.active:
             history_window = session.checkin.buffer[-MAX_EXCHANGES:]
@@ -350,11 +355,13 @@ class MyceliumEngine:
                     cleaned_text,
                     embedder=self.embedder,
                 )
+                sent.update((entry.id, entry.created_at) for entry in sutras)
                 sutra_block = format_sutras(sutras, limits=self.memory_limits)
                 self.ledger.record("memory_zones", "recalled" if sutras else "empty", result_count=len(sutras))
                 # A heavy message is not asking for plans, so it gets no "suggest only what works with that".
                 if self.sprinkle and not budget.distressed and not budget.heavy:
-                    sprinkled, sprinkle_state = self._sprinkle([chat_scope, GLOBAL_SCOPE], cleaned_text, session)
+                    sprinkled, sprinkle_state, placed = self._sprinkle([chat_scope, GLOBAL_SCOPE], cleaned_text, session)
+                    sent.update((entry.id, entry.created_at) for entry in placed)
             else:
                 self.ledger.record("memory_zones", "disabled")
 
@@ -435,6 +442,8 @@ class MyceliumEngine:
             if session.checkin.active:
                 return session.checkin.record_turn(cleaned_text, reply)
             session.exchanges.append((cleaned_text, reply))
+            if sent:
+                session.cards[len(session.exchanges) - 1] = list(sent.items())
             session.sprinkle = sprinkle_state
 
             # Optional opt-in background consolidation (MYCELIUM_AUTO_CONSOLIDATE=1) every 12 turns.

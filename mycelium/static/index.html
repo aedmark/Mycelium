@@ -1,554 +1,649 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Mycelium | Core Chat</title>
-    <style>
-        body { background: #000; color: #fff; font-family: monospace; display: flex; height: 100vh; margin:0; padding:20px; box-sizing: border-box; gap: 20px;}
-        .vitals { width: 250px; border: 1px solid #444; padding: 15px; }
-        .chat { flex-grow: 1; min-width: 0; border: 1px solid #444; padding: 15px; display: flex; flex-direction: column; }
-        #output { flex-grow: 1; overflow-y: auto; overflow-wrap: anywhere; margin-bottom: 10px; white-space: pre-wrap; }
-        #status { color: #ffbd75; margin-bottom: 10px; }
-        #status:empty { display: none; }
-        form, .saved-chats, .snapshot-controls { display: flex; gap: 10px; }
-        .saved-chats { margin-bottom: 10px; }
-        .snapshot-controls { align-items: center; margin-bottom: 10px; }
-        select { min-width: 0; flex: 1; background: #111; color: #fff; border: 1px solid #444; font: inherit; }
-        button { background: #111; border: 1px solid #444; color: #fff; padding: 10px; font: inherit; white-space: nowrap; }
-        button:disabled { opacity: 0.5; }
-        input { background: #111; border: 1px solid #444; color: #fff; padding: 10px; width: 100%; box-sizing: border-box; font-family: monospace;}
-        .bar { height: 10px; background: #333; margin: 5px 0 15px 0; }
-        .fill { height: 100%; transition: width 0.3s; }
-        .turn-user { color: #82c995; margin-top: 14px; white-space: pre-wrap; }
-        .turn-assistant { margin-top: 6px; line-height: 1.5; }
-        .md-p { margin: 0 0 8px 0; }
-        .md-p:last-child { margin-bottom: 0; }
-        .md-h { font-weight: bold; color: #fff; margin: 8px 0 4px 0; }
-        .md-inline-code { background: #1a1a1a; border: 1px solid #333; padding: 1px 4px; border-radius: 3px; color: #9ee6b2; }
-        .md-code-wrap { margin: 8px 0; border: 1px solid #444; background: #0a0a0a; }
-        .md-code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; background: #161616; border-bottom: 1px solid #333; font-size: 0.8em; color: #aaa; }
-        .md-copy-btn { padding: 2px 8px; font-size: 0.85em; cursor: pointer; }
-        .md-code-pre { margin: 0; padding: 10px; overflow-x: auto; white-space: pre; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Core Chat</title>
+<link rel="stylesheet" href="api/ui/works98.css">
+<style>
+#room { flex: 1; min-height: 90px; display: flex; gap: 4px; padding-top: 4px; position: relative; }
+#chats { flex: none; width: 200px; }
+#chats h2 { margin: 0; padding: 5px 8px; font-size: 14px; }
+.tree { list-style: none; margin: 0; padding: 0; }
+.tree button { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 6px 8px; text-align: left; cursor: pointer; }
+.tree button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree button[aria-current="true"] { background: var(--app1); color: #fff; }
+.tree button:disabled { cursor: default; }
+#talk { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#log { flex: 1; min-height: 0; overflow-y: scroll; padding: 18px 24px; font-size: 15px; line-height: 1.55; }
+.turn, #log .memo { max-width: 68ch; overflow-wrap: anywhere; }
+.turn h3 { margin: 0 0 2px; font-size: 14px; color: #1b3f77; }
+.turn h3.me { color: #7d1710; }
+.said { white-space: pre-wrap; margin-bottom: 14px; }
+.reply { margin-bottom: 22px; }
+.sent-with { display: block; margin: -16px 0 18px; }
+.link { background: none; border: 0; color: var(--app1); font-size: 13px; padding: 4px 0; min-height: 28px; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+
+/* A private check-in is written on a notepad, so nobody takes it for the chat that is kept. */
+#checkin-bar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 9px; background: #fff3c4; box-shadow: var(--well); margin-bottom: 4px; }
+#checkin-bar p { flex: 1; min-width: 180px; margin: 0; }
+#log.private { background: linear-gradient(#fffbe3 0 30px, #b5c8dd 30px 31px) 0 6px / 100% 31px local; font: 18px/31px var(--prose); padding-top: 6px; }
+#log.private .turn h3 { margin: 0; line-height: 31px; }
+#log.private :is(.said, .reply, .md-p) { margin-bottom: 0; }
+
+#cards { flex: none; width: 288px; display: flex; flex-direction: column; box-shadow: var(--out); padding: 3px; background: var(--face); }
+#cards .title { flex: none; }
+#add-card { flex: none; display: grid; grid-template-columns: 1fr auto; gap: 0 5px; padding: 6px 3px 3px; }
+#add-card .check { grid-column: 1 / -1; margin: 3px 0 0; }
+#sent-note { flex: none; margin: 0; padding: 7px 9px; background: #fff3c4; box-shadow: var(--well); font-size: 13px; }
+#stack { flex: 1; min-height: 0; overflow: auto; background: #7c6a4b; box-shadow: var(--in); padding: 12px; }
+#stack > p { color: #fff; margin: 0; }
+.card { background: linear-gradient(transparent 27px, #d98b83 27px 28px, transparent 28px), repeating-linear-gradient(transparent 0 23px, #cfdce8 23px 24px) 0 5px, var(--paper); box-shadow: 0 0 0 1px var(--ink), 2px 2px 0 rgba(0,0,0,.35); padding: 4px 10px 8px; margin-bottom: 12px; overflow-wrap: anywhere; }
+.card.sent { outline: 3px solid #edc94c; outline-offset: 1px; }
+.card header { display: flex; justify-content: space-between; gap: 8px; height: 24px; font-size: 13px; white-space: nowrap; }
+.card p { margin: 4px 0 8px; font: 17px/24px var(--prose); }
+.card div { display: flex; flex-wrap: wrap; gap: 5px; }
+.card .btn { min-height: 26px; padding: 2px 9px; }
+
+#composer { flex: none; display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 7px 3px 4px; align-items: end; }
+#send { min-width: 84px; }
+#scene { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+#scene .btn { min-height: 26px; padding: 2px 9px; }
+#checkin-turns { width: 76px; margin-left: 8px; }
+/* The lists lie over the chat when there is no room beside it. */
+@media (max-width: 760px) {
+    #cards { position: absolute; z-index: 5; inset: 4px 0 0 auto; width: min(300px, 100%); }
+}
+@media (max-width: 560px) {
+    #chats { position: absolute; z-index: 5; inset: 4px auto 0 0; width: min(280px, 90%); }
+    #log { padding: 14px; }
+    .tree button { min-height: 38px; }
+}
+</style>
 </head>
-<body>
-    <div class="vitals">
-        <a href="../" id="hub-link" hidden style="display:inline-block; margin-bottom:10px; color:#82c995; text-decoration:none;">&larr; Hub</a>
-        <h3>BIOLOGY</h3>
-        Stamina: <span id="v-stam">100</span><div class="bar"><div id="b-stam" class="fill" style="width:100%; background:#0f0;"></div></div>
-        Dopamine: <span id="v-dopa">0.1</span><div class="bar"><div id="b-dopa" class="fill" style="width:10%; background:#f0f;"></div></div>
-        Cortisol: <span id="v-cort">0.1</span><div class="bar"><div id="b-cort" class="fill" style="width:10%; background:#f00;"></div></div>
-        Drag: <span id="v-drag">0.6</span>
-        <div style="margin-top:16px; border-top:1px dashed #444; padding-top:12px;">
-            <label for="model-select" style="display:block; margin-bottom:6px;">MODEL</label>
-            <select id="model-select" aria-label="Ollama model" style="width:100%; padding:6px;"></select>
-            <div id="model-status" style="margin-top:6px; font-size:0.8em; color:#999;"></div>
-        </div>
+<body data-view="core">
+<main class="app">
+    <div class="title" id="own-title"><i data-icon="core" data-size="16"></i><span id="work">Core Chat</span><a href="../" id="hub-link" hidden>Back to Works</a></div>
+    <div class="menubar" id="menubar" aria-label="Core Chat">
+        <div class="menu"><button type="button">File</button><div class="sheet">
+            <button type="button" data-act="fresh">New chat</button>
+            <button type="button" data-act="attach">Attach Lichen scene...</button><hr>
+            <button type="button" data-act="clear">Clear chat</button>
+            <button type="button" data-act="remove">Delete chat...</button><hr>
+            <button type="button" data-act="exit">Exit</button></div></div>
+        <div class="menu"><button type="button">Edit</button><div class="sheet">
+            <button type="button" data-act="undo">Undo clear</button>
+            <button type="button" data-act="copy">Copy last reply</button></div></div>
+        <div class="menu"><button type="button">View</button><div class="sheet">
+            <button type="button" data-act="chats" aria-checked="false">Saved chats</button>
+            <button type="button" data-act="cards" aria-checked="false">Card File</button></div></div>
+        <div class="menu"><button type="button">Tools</button><div class="sheet">
+            <button type="button" data-act="checkin">Private check-in...</button>
+            <button type="button" data-act="distill">Make cards from this chat</button><hr>
+            <button type="button" data-act="model">Model...</button></div></div>
+        <div class="menu"><button type="button">Help</button><div class="sheet">
+            <button type="button" data-act="about">About Core Chat</button></div></div>
     </div>
-    <div class="chat">
-        <div class="saved-chats">
-            <select id="saved" aria-label="Saved chats"></select>
-            <button id="open-chat" type="button">Open</button>
-            <button id="delete-chat" type="button">Delete</button>
-            <button id="clear-chat" type="button" title="Empty the open chat. Its saved facts stay.">Clear chat</button>
-        </div>
-        <div class="snapshot-controls">
-            <button id="attach-snapshot" type="button">Attach Lichen snapshot</button>
-            <input id="snapshot-file" type="file" accept=".json,application/json" hidden>
-            <button id="checkin-btn" type="button" title="Start or end a private, bounded check-in">Check-in</button>
-            <button id="checkin-keep" type="button" hidden>Keep check-in</button>
-            <button id="memories-btn" type="button" title="Inspect, pin, or forget consolidated memories">Memories</button>
-            <span id="checkin-badge" hidden style="color:#82c995; font-size:0.85em;"></span>
-            <span id="snapshot-summary" hidden></span>
-        </div>
-        <div id="memories-drawer" hidden style="border:1px dashed #444; padding:10px; margin-bottom:10px; max-height:180px; overflow-y:auto; font-size:0.9em;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <strong>MEMORY ZONES (SŪTRAS)</strong>
-                <div style="display:flex; gap:6px;">
-                    <button id="consolidate-btn" type="button" style="padding:4px 8px;">Consolidate</button>
-                    <button id="close-memories-btn" type="button" style="padding:4px 8px;">Close</button>
-                </div>
-            </div>
-            <div id="memories-list" style="color:#ccc;">No saved memories yet. Use /remember &lt;fact&gt; or Consolidate.</div>
-        </div>
-        <div id="output" role="log"></div>
-        <div id="status" role="status"></div>
-        <form id="chat-form">
-            <input type="text" id="inp" aria-label="Message" autocomplete="off" autofocus>
-            <button id="send" type="submit">Send</button>
-            <button id="reconnect" type="button" hidden>Reconnect</button>
-            <button id="new-chat" type="button">New chat</button>
-        </form>
+    <div class="toolbar" role="toolbar" aria-label="Chat tools">
+        <div class="tools">
+            <button class="btn" type="button" data-act="chats" aria-pressed="false"><i data-icon="core" data-size="16"></i>Chats</button>
+            <button class="btn" type="button" data-act="fresh" id="new-chat"><i data-icon="page" data-size="16"></i>New</button>
+            <button class="btn" type="button" data-act="clear"><i data-icon="clear" data-size="16"></i>Clear</button></div>
+        <div class="tools">
+            <button class="btn" type="button" data-act="checkin" id="start-checkin"><i data-icon="clock" data-size="16"></i>Check-in</button>
+            <button class="btn" type="button" data-act="cards" aria-pressed="false"><i data-icon="card" data-size="16"></i>Card File</button></div>
     </div>
-    <script src="api/ui/safe_markdown.js"></script>
-    <script>
-        const inp = document.getElementById('inp');
-        const out = document.getElementById('output');
-        const status = document.getElementById('status');
-        const send = document.getElementById('send');
-        const reconnect = document.getElementById('reconnect');
-        const newChat = document.getElementById('new-chat');
-        const saved = document.getElementById('saved');
-        const openChat = document.getElementById('open-chat');
-        const deleteChat = document.getElementById('delete-chat');
-        const attachSnapshot = document.getElementById('attach-snapshot');
-        const snapshotFile = document.getElementById('snapshot-file');
-        const snapshotSummary = document.getElementById('snapshot-summary');
-        const checkinBtn = document.getElementById('checkin-btn');
-        const checkinKeep = document.getElementById('checkin-keep');
-        const checkinBadge = document.getElementById('checkin-badge');
-        const memoriesBtn = document.getElementById('memories-btn');
-        const memoriesDrawer = document.getElementById('memories-drawer');
-        const memoriesList = document.getElementById('memories-list');
-        const consolidateBtn = document.getElementById('consolidate-btn');
-        const closeMemoriesBtn = document.getElementById('close-memories-btn');
-        const clearChatBtn = document.getElementById('clear-chat');
-        let checkinState = {active: false, phase: null, remaining: 0, can_keep: false};
-        const activeKey = 'mycelium-chat-active';
-        const savedPrefix = 'mycelium-chat-saved.';
-        let sessionId = sessionStorage.getItem(activeKey);
-        let exchangeCount = 0;
-        let busy = false;
-        let needsRestore = Boolean(sessionId);
-        let missing = false;
-        let retryTimer;
-        let activeRequest;
+    <div id="room">
+        <nav id="chats" class="pane" aria-label="Saved chats"><h2>Saved chats</h2><ul class="tree" id="chat-list"></ul></nav>
+        <div id="talk">
+            <div id="checkin-bar" hidden><p><b>Private check-in.</b> <span id="checkin-say"></span></p>
+                <button class="btn" type="button" data-act="keep">Keep in this chat</button>
+                <button class="btn" type="button" data-act="drop" id="drop-checkin"></button></div>
+            <div id="log" class="pane" role="log" tabindex="0" aria-label="Conversation"></div>
+        </div>
+        <aside id="cards" aria-label="Card File" hidden>
+            <div class="title"><i data-icon="card" data-size="16"></i><span>Card File</span></div>
+            <form id="add-card">
+                <input class="field" id="fact" maxlength="200" autocomplete="off" aria-label="A fact to remember" placeholder="A fact to remember">
+                <button class="btn" type="submit" id="add-fact">Add</button>
+                <label class="check"><input type="checkbox" id="everywhere"> Use it in every chat</label>
+            </form>
+            <p id="sent-note" role="status" hidden></p>
+            <div id="stack"></div>
+        </aside>
+    </div>
+    <form id="composer" class="composer">
+        <div id="scene" hidden><i data-icon="lichen" data-size="16"></i><span id="scene-name"></span><button class="btn" type="button" data-act="detach">Remove</button></div>
+        <textarea class="field" id="inp" rows="2" aria-label="Message"></textarea>
+        <button class="btn default" type="submit" id="send">Send</button>
+        <input type="file" id="scene-file" accept=".json,application/json" hidden>
+    </form>
+    <div class="status" id="status"><div class="msg" id="msg" role="status"></div></div>
+</main>
 
-        function updateVitals(vitals) {
-            document.getElementById('v-stam').textContent = vitals.stamina.toFixed(1);
-            document.getElementById('b-stam').style.width = `${vitals.stamina}%`;
-            document.getElementById('v-dopa').textContent = vitals.dopamine.toFixed(2);
-            document.getElementById('b-dopa').style.width = `${vitals.dopamine * 100}%`;
-            document.getElementById('v-cort').textContent = vitals.cortisol.toFixed(2);
-            document.getElementById('b-cort').style.width = `${vitals.cortisol * 100}%`;
-            document.getElementById('v-drag').textContent = vitals.drag.toFixed(2);
-        }
+<dialog id="checkin-box" aria-labelledby="checkin-title" style="width:min(430px, calc(100vw - 20px))">
+    <div class="title"><span id="checkin-title">Private Check-in</span></div>
+    <form id="checkin-form">
+        <div class="dbody"><p>A short talk with an end. It is not saved unless you choose to keep it.</p>
+            <label for="checkin-turns">How many replies?</label><input class="field" id="checkin-turns" type="number" min="2" max="12" value="6" required></div>
+        <div class="dfoot"><button class="btn default" type="submit">Begin</button><button class="btn" type="button" data-close>Cancel</button></div>
+    </form>
+</dialog>
 
-        function updateCheckin(state) {
-            checkinState = state || {active: false, phase: null, remaining: 0, can_keep: false};
-            checkinBtn.textContent = checkinState.active ? 'End check-in' : 'Check-in';
-            checkinKeep.hidden = !checkinState.can_keep;
-            checkinBadge.hidden = !checkinState.active;
-            if (checkinState.active) {
-                checkinBadge.textContent = `Private check-in · ${checkinState.phase} · ${checkinState.remaining} left`;
-            }
-        }
+<script src="api/ui/safe_markdown.js"></script>
+<script src="api/ui/works98.js"></script>
+<script>
+const {el, call, message} = Works98;
+const $ = (id) => document.getElementById(id);
+const inp = $('inp'), log = $('log');
 
-        function controls() {
-            send.disabled = busy || needsRestore || missing;
-            attachSnapshot.disabled = send.disabled;
-            checkinBtn.disabled = send.disabled;
-            checkinKeep.disabled = send.disabled;
-            newChat.disabled = busy;
-            clearChatBtn.disabled = send.disabled || !exchangeCount;
-            reconnect.hidden = !needsRestore || missing;
-            reconnect.disabled = busy;
-            openChat.disabled = deleteChat.disabled = busy || !saved.value;
-        }
+// The list of chats lives in this browser alone; the server keeps them by ids nobody can guess. The Hub reads these too.
+const SAVED = 'mycelium-chat-saved.', ACTIVE = 'mycelium-chat-active';
+const COMMAND = /^\/(checkin|remember|memories|forget|consolidate|cue)\b/i;
+const NO_CHECKIN = {active: false, can_keep: false, remaining: 0, log: []};
+const EMPTY = {exchanges: [], cards: {}, can_undo: false, checkin: NO_CHECKIN, vitals: {stamina: 100, dopamine: 0.1, cortisol: 0.1, drag: 0.6}};
+// After these, only the server knows whether the message was answered.
+const UNSURE = new Set(['no_answer', 'turn_in_progress', 'transcript_changed', 'storage_unavailable']);
+const MAX_SCENE_BYTES = 32_768, MAX_MESSAGE = 4_000;
 
-        function selectSession(id) {
-            sessionId = id;
-            if (id) {
-                sessionStorage.setItem(activeKey, id);
-            } else {
-                sessionStorage.removeItem(activeKey);
-            }
-        }
+let chatId = sessionStorage.getItem(ACTIVE);
+let turns = [];             // {said, reply, cards} for each saved turn
+let checkin = NO_CHECKIN;
+let scene = null;           // the Lichen scene attached to this chat
+let canUndo = false;
+let busy = false;           // something of ours is under way, and leaving this chat would lose its answer
+let loading = 0;            // counts the chats opened, so a slow one cannot draw over a later one
+let ready = false;          // the chat on screen is the one that is saved
+let listed = [];            // {session_id, title}, latest first
+let showChats = !matchMedia('(max-width: 560px)').matches, showCards = false;
+let marked = null;          // the cards sent with the reply being asked about
 
-        async function post(path, body, timeout = 8_000, track = false) {
-            const controller = new AbortController();
-            if (track) activeRequest = controller;
-            const timer = setTimeout(() => controller.abort(), timeout);
-            try {
-                const response = await fetch(path, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify(body),
-                    signal: controller.signal,
-                });
-                return {ok: response.ok, data: await response.json()};
-            } finally {
-                clearTimeout(timer);
-                if (track) activeRequest = null;
-            }
-        }
+const isPrivate = () => checkin.active || checkin.can_keep;
+const locked = () => busy || !ready;
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const note = (text) => { $('msg').textContent = text; };
+const toEnd = () => { log.scrollTop = log.scrollHeight; };
 
-        async function ensureSession() {
-            if (sessionId) return true;
-            const {ok, data} = await post('api/chat/session', {}, 8_000, true);
-            if (!ok) {
-                status.textContent = data.error?.message || 'Could not start a chat.';
-                return false;
-            }
-            selectSession(data.session_id);
-            localStorage.setItem(savedPrefix + sessionId, String(Date.now()));
-            return true;
-        }
+/* ---------- The conversation ---------- */
+/** One message and the space for its reply. Messages stay as typed; only replies are read as Markdown. */
+function drawTurn(said) {
+    const reply = el('div', {className: 'reply'});
+    const turn = el('section', {className: 'turn'}, el('h3', {className: 'me', textContent: 'You'}), el('div', {className: 'said', textContent: said}),
+        el('h3', {textContent: 'Mycelium'}), reply);
+    log.append(turn);
+    return {turn, reply};
+}
 
-        function showSnapshot(snapshot) {
-            snapshotSummary.hidden = !snapshot;
-            snapshotSummary.textContent = snapshot
-                ? `Saved Lichen snapshot · ${snapshot.room.name} · ${new Date(snapshot.captured_at).toLocaleString()}`
-                : '';
-        }
+function finishTurn({turn, reply}, text, cards = []) {
+    reply.replaceChildren();
+    renderSafeMarkdown(reply, text);
+    if (cards.length) turn.append(el('button', {
+        type: 'button', className: 'link sent-with', textContent: `${plural(cards.length, 'card')} went with your message`,
+        title: 'Show them in the Card File', onclick: () => void markCards(cards),
+    }));
+}
 
-        let savedRefresh = 0;
-        async function listSavedChats() {
-            const refresh = ++savedRefresh;
-            const ids = Object.keys(localStorage)
-                .filter(key => key.startsWith(savedPrefix))
-                .sort((left, right) => Number(localStorage.getItem(right)) - Number(localStorage.getItem(left)))
-                .map(key => key.slice(savedPrefix.length));
-            try {
-                const {ok, data} = ids.length
-                    ? await post('api/chat/saved', {session_ids: ids})
-                    : {ok: true, data: {chats: []}};
-                if (!ok || refresh !== savedRefresh) return;
-                const current = saved.value;
-                saved.replaceChildren(new Option('Saved chats', ''));
-                for (const chat of data.chats) {
-                    saved.add(new Option(chat.title, chat.session_id));
-                }
-                if (current) saved.value = current;
-                controls();
-            } catch {
-                // Keep the current list available while the connection recovers.
-            }
-        }
+/** A note slipped into the conversation that is not saved with it: a command's answer, or why there was no reply. */
+function memo(text, {about = '', button = '', act} = {}) {
+    const slip = el('aside', {className: 'memo'}, ...(about ? [el('b', {textContent: about})] : []), text);
+    if (button) slip.append(el('button', {type: 'button', className: 'btn', textContent: button, onclick: act}));
+    log.append(slip);
+    toEnd();
+}
 
-        function appendExchange(user, assistant) {
-            const uEl = document.createElement('div');
-            uEl.className = 'turn-user';
-            uEl.textContent = '> ' + user;
-            const aEl = document.createElement('div');
-            aEl.className = 'turn-assistant';
-            if (typeof window.renderSafeMarkdown === 'function') {
-                window.renderSafeMarkdown(aEl, assistant);
-            } else {
-                aEl.textContent = assistant;
-            }
-            out.append(uEl, aEl);
-        }
+function draw() {
+    log.replaceChildren();
+    log.classList.toggle('private', isPrivate());
+    const said = isPrivate() ? checkin.log.map(([mine, reply]) => ({said: mine, reply})) : turns;
+    for (const turn of said) finishTurn(drawTurn(turn.said), turn.reply, turn.cards);
+    toEnd();
+}
 
-        async function restoreChat(afterDisconnect = false) {
-            if (!sessionId || busy || !needsRestore) return;
-            clearTimeout(retryTimer);
-            busy = true;
-            controls();
-            status.textContent = 'Reconnecting to this chat…';
-            try {
-                const {ok, data} = await post('api/chat/resume', {session_id: sessionId}, 8_000, true);
-                if (data.error?.code === 'turn_in_progress') {
-                    status.textContent = 'Waiting for the current reply…';
-                    retryTimer = setTimeout(() => restoreChat(afterDisconnect), 2_000);
-                } else if (!ok) {
-                    missing = data.error?.code === 'session_expired';
-                    needsRestore = !missing;
-                    status.textContent = data.error?.message || 'Could not reconnect to this chat.';
-                    if (!missing) retryTimer = setTimeout(() => restoreChat(afterDisconnect), 5_000);
-                } else {
-                    out.textContent = '';
-                    for (const [user, assistant] of data.exchanges) appendExchange(user, assistant);
-                    exchangeCount = data.exchanges.length;
-                    out.scrollTop = out.scrollHeight;
-                    updateVitals(data.vitals);
-                    showSnapshot(data.adventure_snapshot);
-                    updateCheckin(data.checkin);
-                    needsRestore = false;
-                    missing = false;
-                    status.textContent = afterDisconnect ? 'Chat reconnected. Check whether your last message appears.' : '';
-                    void listSavedChats();
-                }
-            } catch {
-                status.textContent = 'Connection lost. Reconnect to continue this chat.';
-                retryTimer = setTimeout(() => restoreChat(afterDisconnect), 5_000);
-            } finally {
-                busy = false;
-                controls();
-            }
-        }
+/** Bring every button, menu and title into line with what is true now. */
+function refresh() {
+    const quiet = isPrivate(), off = {
+        fresh: busy, clear: locked() || quiet || !turns.length, remove: locked() || !chatId, undo: locked() || !canUndo,
+        copy: !(quiet ? checkin.log : turns).length, attach: locked() || quiet, detach: locked(), cards: quiet,
+        checkin: locked() || quiet, distill: locked() || quiet || !turns.length, keep: locked() || !checkin.log.length, drop: locked(),
+    };
+    for (const button of document.querySelectorAll('[data-act]')) button.disabled = off[button.dataset.act] ?? false;
+    const cards = showCards && !quiet;
+    $('chats').hidden = !showChats;
+    $('cards').hidden = !cards;
+    for (const [act, on] of [['chats', showChats], ['cards', cards]]) {
+        for (const button of document.querySelectorAll(`[data-act=${act}]`)) button.setAttribute(button.closest('.sheet') ? 'aria-checked' : 'aria-pressed', String(on));
+    }
+    const over = quiet && !checkin.active;
+    $('send').disabled = locked() || over;
+    $('add-fact').disabled = locked();
+    for (const button of $('chat-list').querySelectorAll('button')) button.disabled = busy;
+    $('checkin-bar').hidden = !quiet;
+    $('checkin-say').textContent = checkin.active
+        ? `${checkin.remaining === 1 ? 'One reply' : `${checkin.remaining} replies`} left. Nothing here is saved unless you keep it.`
+        : 'It is over, and it is not saved. Keep it or forget it to go on.';
+    $('drop-checkin').textContent = checkin.active ? 'End and forget' : 'Forget it';
+    inp.disabled = over;
+    inp.placeholder = over ? 'Keep the check-in or forget it first.' : checkin.active ? "Say what's on your mind." : 'Type a message. Enter sends, Shift+Enter starts a new line.';
+    $('scene').hidden = !scene || quiet;
+    if (scene) $('scene-name').textContent = `Lichen scene: ${scene.room.name}, ${new Date(scene.captured_at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})}`;
+    frame.name(quiet ? 'Private check-in' : (turns[0]?.said ?? '').replace(/\s+/g, ' ').trim().slice(0, 60));
+}
 
-        document.getElementById('chat-form').addEventListener('submit', async (event) => {
-            event.preventDefault();
-            const text = inp.value.trim();
-            if (!text || send.disabled) return;
+/* ---------- Saved chats ---------- */
+const stamp = (id) => localStorage.setItem(SAVED + id, String(Date.now()));
 
-            busy = true;
-            controls();
-            status.textContent = 'Waiting for a reply…';
-            try {
-                if (!await ensureSession()) return;
-                inp.value = '';
-                const {ok, data} = await post('api/chat', {
-                    message: text, session_id: sessionId, expected_exchanges: exchangeCount,
-                }, 370_000, true);
-                if (data.vitals) updateVitals(data.vitals);
-                if (!ok) {
-                    missing = data.error?.code === 'session_expired';
-                    needsRestore = ['turn_in_progress', 'transcript_changed', 'storage_unavailable'].includes(data.error?.code);
-                    status.textContent = data.error?.message || 'The chat server could not complete the turn.';
-                    return;
-                }
-                exchangeCount = typeof data.exchanges_count === 'number' ? data.exchanges_count : exchangeCount + 1;
-                if (data.checkin) updateCheckin(data.checkin);
-                appendExchange(text, data.response);
-                out.scrollTop = out.scrollHeight;
-                status.textContent = '';
-                if (exchangeCount === 1) void listSavedChats();
-            } catch {
-                needsRestore = Boolean(sessionId);
-                status.textContent = 'Connection lost. Reconnect to continue this chat.';
-            } finally {
-                busy = false;
-                controls();
-                if (needsRestore) void restoreChat(true);
-                inp.focus();
-            }
-        });
-
-        function switchChat(id) {
-            clearTimeout(retryTimer);
-            selectSession(id);
-            exchangeCount = 0;
-            needsRestore = Boolean(id);
-            missing = false;
-            out.textContent = status.textContent = inp.value = '';
-            showSnapshot(null);
-            updateCheckin(null);
-            updateVitals({stamina: 100, dopamine: 0.1, cortisol: 0.1, drag: 0.6});
-            controls();
-            if (needsRestore) void restoreChat();
+function drawList() {
+    const rows = listed.some((chat) => chat.session_id === chatId) ? listed : [{session_id: chatId, title: 'New chat'}, ...listed];
+    $('chat-list').replaceChildren(...rows.map(({session_id: id, title}) => el('li', {}, el('button', {
+        type: 'button', 'aria-current': String(id === chatId), title, disabled: busy,
+        onclick: () => {
+            if (matchMedia('(max-width: 560px)').matches) showChats = false;
+            if (id === chatId) refresh(); else switchChat(id);
             inp.focus();
-            void listSavedChats();
-        }
+        },
+    }, Works98.icon('core', 16), el('span', {textContent: title})))));
+}
 
-        newChat.addEventListener('click', () => switchChat(null));
-        checkinBtn.addEventListener('click', () => {
-            if (send.disabled) return;
-            inp.value = checkinState.active ? '/checkin end' : '/checkin';
-            document.getElementById('chat-form').requestSubmit();
-        });
-        checkinKeep.addEventListener('click', () => {
-            if (send.disabled) return;
-            inp.value = '/checkin keep';
-            document.getElementById('chat-form').requestSubmit();
-        });
+let asked = 0;
+async function listChats() {
+    const mine = ++asked;
+    const ids = Object.keys(localStorage).filter((key) => key.startsWith(SAVED))
+        .sort((a, b) => Number(localStorage.getItem(b)) - Number(localStorage.getItem(a))).map((key) => key.slice(SAVED.length));
+    try {
+        const {chats} = ids.length ? await call('api/chat/saved', {session_ids: ids}) : {chats: []};
+        if (mine === asked) listed = chats;
+    } catch { /* keep the list there is */ }
+    if (mine === asked) drawList();
+}
+window.addEventListener('storage', (event) => { if (event.key?.startsWith(SAVED)) void listChats(); });
 
-        async function loadMemories() {
-            const qs = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : '';
-            try {
-                const res = await fetch(`api/memories${qs}`);
-                if (!res.ok) return;
-                const data = await res.json();
-                const items = data.memories || [];
-                memoriesList.replaceChildren();
-                if (!items.length) {
-                    memoriesList.textContent = 'No saved memories yet. Use /remember <fact> or Consolidate.';
-                    return;
-                }
-                for (const item of items) {
-                    const row = document.createElement('div');
-                    row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:4px 0; border-top:1px solid #222;';
-                    const text = document.createElement('span');
-                    const tag = item.scope === 'user:global' ? '[global]' : (item.pinned ? '[saved]' : `[from chat, turn ${item.source_turn || '?'}]`);
-                    text.textContent = `${tag} ${item.content}`;
-                    const btns = document.createElement('span');
-                    btns.style.cssText = 'display:flex; gap:4px; flex-shrink:0;';
-                    if (item.scope !== 'user:global') {
-                        const pinBtn = document.createElement('button');
-                        pinBtn.type = 'button';
-                        pinBtn.textContent = 'Pin Global';
-                        pinBtn.style.padding = '2px 6px';
-                        pinBtn.addEventListener('click', async () => {
-                            await post('api/memories/pin', {memory_id: item.id, session_id: sessionId, global_scope: true});
-                            void loadMemories();
-                        });
-                        btns.append(pinBtn);
-                    }
-                    const delBtn = document.createElement('button');
-                    delBtn.type = 'button';
-                    delBtn.textContent = 'Forget';
-                    delBtn.style.padding = '2px 6px';
-                    delBtn.addEventListener('click', async () => {
-                        await post('api/memories/forget', {memory_id: item.id, session_id: sessionId});
-                        void loadMemories();
-                    });
-                    btns.append(delBtn);
-                    row.append(text, btns);
-                    memoriesList.append(row);
-                }
-            } catch {
-                memoriesList.textContent = 'Could not load memories.';
+/** Open a saved chat, or a new one with null. Global, because the Hub's Recent list asks for one too (works98_guest.js). */
+function switchChat(id) {
+    if (busy) return;
+    chatId = id;
+    if (id) sessionStorage.setItem(ACTIVE, id);
+    else sessionStorage.removeItem(ACTIVE);
+    marked = null;
+    void load();
+}
+
+/** A chat is made just before its first message goes, so a reply lost on the way can still be found. */
+async function ensureChat() {
+    if (chatId) return;
+    chatId = (await call('api/chat/session', {})).session_id;
+    sessionStorage.setItem(ACTIVE, chatId);
+    stamp(chatId);
+}
+
+const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+/** Show the open chat as it is saved, waiting for a reply still being written and for a server that is away. */
+async function load() {
+    const mine = ++loading;
+    ready = false;
+    refresh();
+    let saved = chatId ? null : EMPTY, gone = '';
+    while (!saved) {
+        try {
+            saved = await call('api/chat/resume', {session_id: chatId}, {wait: 15_000});
+        } catch (error) {
+            if (mine !== loading) return;
+            if (error.code === 'session_expired') {
+                localStorage.removeItem(SAVED + chatId);
+                sessionStorage.removeItem(ACTIVE);
+                chatId = null;
+                saved = EMPTY;
+                gone = 'That chat is no longer saved, so this is a new one.';
+            } else {
+                note(error.code === 'turn_in_progress' ? 'Waiting for the reply...' : 'Mycelium is not answering. Trying again...');
+                await pause(error.code === 'turn_in_progress' ? 1500 : 4000);
             }
         }
+        if (mine !== loading) return;
+    }
+    show(saved);
+    if (gone) memo(gone);
+}
 
-        memoriesBtn.addEventListener('click', () => {
-            memoriesDrawer.hidden = !memoriesDrawer.hidden;
-            if (!memoriesDrawer.hidden) void loadMemories();
-        });
-        closeMemoriesBtn.addEventListener('click', () => { memoriesDrawer.hidden = true; });
-        consolidateBtn.addEventListener('click', () => {
-            if (send.disabled) return;
-            inp.value = '/consolidate';
-            document.getElementById('chat-form').requestSubmit();
-        });
-        openChat.addEventListener('click', () => switchChat(saved.value));
-        saved.addEventListener('change', controls);
-        reconnect.addEventListener('click', () => restoreChat(true));
-        attachSnapshot.addEventListener('click', () => snapshotFile.click());
-        snapshotFile.addEventListener('change', async () => {
-            const [file] = snapshotFile.files;
-            snapshotFile.value = '';
-            if (!file || attachSnapshot.disabled) return;
-            if (file.size > 32_768) {
-                status.textContent = 'Choose a Lichen snapshot file under 32 KiB.';
-                return;
-            }
-            busy = true;
-            controls();
-            try {
-                const snapshot = JSON.parse(await file.text());
-                if (snapshot?.source !== 'lichen' || snapshot.version !== 1 || typeof snapshot.room?.name !== 'string') {
-                    status.textContent = 'Choose a snapshot exported from Lichen.';
-                    return;
-                }
-                if (!window.confirm(`Save the Lichen snapshot from ${snapshot.room.name} to this chat?`)) return;
-                if (!await ensureSession()) return;
-                const {ok, data} = await post('api/chat/snapshot', {session_id: sessionId, snapshot}, 8_000, true);
-                if (!ok) {
-                    missing = data.error?.code === 'session_expired';
-                    needsRestore = ['turn_in_progress', 'transcript_changed'].includes(data.error?.code);
-                    status.textContent = data.error?.code === 'invalid_request'
-                        ? 'This file is not a valid Lichen snapshot.'
-                        : data.error?.message || 'Could not save the Lichen snapshot.';
-                    return;
-                }
-                showSnapshot(data.adventure_snapshot);
-                status.textContent = 'Lichen snapshot saved to this chat.';
-                void listSavedChats();
-            } catch (error) {
-                needsRestore = Boolean(sessionId) && !(error instanceof SyntaxError);
-                status.textContent = error instanceof SyntaxError
-                    ? 'This file is not valid JSON.'
-                    : 'Could not verify whether the Lichen snapshot was saved.';
-            } finally {
-                busy = false;
-                controls();
-                if (needsRestore) void restoreChat();
-            }
-        });
-        window.addEventListener('offline', () => activeRequest?.abort());
-        window.addEventListener('online', () => {
-            void restoreChat(true);
-            void listSavedChats();
-        });
-        window.addEventListener('storage', (event) => {
-            if (event.key?.startsWith(savedPrefix)) void listSavedChats();
-        });
+function show(saved) {
+    ready = true;
+    turns = saved.exchanges.map(([said, reply], i) => ({said, reply, cards: saved.cards[i]}));
+    checkin = saved.checkin;
+    scene = saved.adventure_snapshot ?? null;
+    canUndo = saved.can_undo;
+    meters.set(saved.vitals);
+    draw();
+    refresh();
+    note('Ready');
+    if (canUndo) memo('Chat cleared. Its cards are still here.', {button: 'Undo', act: () => void ACTS.undo()});
+    void listChats();
+    if (showCards) void loadCards();
+}
 
-        deleteChat.addEventListener('click', async () => {
-            const id = saved.value;
-            if (!id || !window.confirm('Delete this saved chat?')) return;
-            busy = true;
-            controls();
-            try {
-                const {ok, data} = await post('api/chat/delete', {session_id: id});
-                if (!ok && data.error?.code !== 'session_expired') {
-                    status.textContent = data.error?.message || 'Could not delete this chat.';
-                    return;
-                }
-                localStorage.removeItem(savedPrefix + id);
-                if (id === sessionId) switchChat(null);
-                void listSavedChats();
-            } catch {
-                status.textContent = 'Could not verify whether the chat was deleted. Reconnect and check the list.';
-            } finally {
-                busy = false;
-                controls();
-            }
-        });
+/** Catch up if this chat changed in another window, so nothing here offers what is gone. */
+async function catchUp() {
+    if (locked() || !chatId) return;
+    const id = chatId;
+    let saved;
+    try { saved = await call('api/chat/resume', {session_id: id}); } catch (error) {
+        if (error.code === 'session_expired' && id === chatId && !locked()) void load();
+        return;
+    }
+    if (locked() || id !== chatId) return;
+    const same = saved.exchanges.length === turns.length && saved.can_undo === canUndo && saved.checkin.active === checkin.active
+        && saved.checkin.log.length === checkin.log.length && saved.adventure_snapshot?.captured_at === scene?.captured_at;
+    if (!same) show(saved);
+}
 
-        // Clearing takes the messages only, and can be undone until the next one is sent.
-        clearChatBtn.addEventListener('click', async () => {
-            const id = sessionId;
-            if (clearChatBtn.disabled || !window.confirm('Clear this chat? Its saved facts stay. You can undo it until you send another message.')) return;
-            busy = true;
-            controls();
-            try {
-                const {ok, data} = await post('api/chat/clear', {session_id: id});
-                if (!ok) {
-                    status.textContent = data.error?.message || 'The chat could not be cleared.';
-                    return;
-                }
-                out.textContent = '';
-                exchangeCount = 0;
-                updateCheckin(null);
-                status.textContent = 'Chat cleared. ';
-                const undo = document.createElement('button');
-                undo.type = 'button';
-                undo.textContent = 'Undo';
-                undo.onclick = async () => {
-                    if (busy || id !== sessionId) return;
-                    const back = await post('api/chat/unclear', {session_id: id}).catch(() => null);
-                    if (!back?.ok) {
-                        status.textContent = back?.data.error?.message || 'The chat could not be brought back.';
-                        return;
-                    }
-                    switchChat(id);
-                };
-                status.append(undo);
-                void listSavedChats();
-            } catch {
-                needsRestore = true;
-                status.textContent = 'Could not verify whether the chat was cleared.';
-            } finally {
-                busy = false;
-                controls();
-                if (needsRestore) void restoreChat();
-            }
-        });
+/* ---------- Sending ---------- */
+/** Put words back in the box, ahead of anything typed while waiting. */
+const giveBack = (text) => { inp.value = inp.value.trim() ? `${text}\n${inp.value}` : text; };
+const tell = (words) => call('api/chat', {message: words, session_id: chatId, expected_exchanges: turns.length}, {wait: 370_000});
 
-        if (/^\/(chat|lichen|muscaria|spore)(\/|$)/.test(window.location.pathname)) {
-            document.getElementById('hub-link').hidden = false;
-        }
-        const modelSelect = document.getElementById('model-select');
-        const modelStatus = document.getElementById('model-status');
-        async function loadModels() {
-            try {
-                const res = await fetch('api/models');
-                if (!res.ok) return;
-                const data = await res.json();
-                modelSelect.replaceChildren();
-                for (const name of data.available || []) {
-                    modelSelect.add(new Option(name, name, false, name === data.current));
-                }
-                modelStatus.textContent = data.ollama_ok ? '' : 'Ollama offline';
-            } catch {
-                modelStatus.textContent = 'Model list unavailable';
-            }
-        }
-        modelSelect.addEventListener('change', async () => {
-            const chosen = modelSelect.value;
-            modelStatus.textContent = 'Switching...';
-            try {
-                const res = await fetch('api/model', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({model: chosen}),
-                });
-                const data = await res.json();
-                modelStatus.textContent = res.ok ? `Active: ${data.current}` : (data.error || 'Switch failed');
-                if (!res.ok) void loadModels();
-            } catch {
-                modelStatus.textContent = 'Switch failed';
-            }
-        });
-        void loadModels();
+/** Send a message. The words go back in the box unless it is known that they were answered. */
+async function send(text) {
+    if (locked()) return;
+    const command = COMMAND.test(text), wasActive = checkin.active;
+    let turn = null, answer = null, problem = null;
+    busy = true;
+    log.querySelectorAll('.memo').forEach((slip) => slip.remove());
+    if (!command) {
+        turn = drawTurn(text);
+        turn.reply.append(el('span', {className: 'cursor'}));
+    }
+    refresh();
+    toEnd();
+    note(command ? 'Working...' : 'Waiting for a reply...');
+    try {
+        await ensureChat();
+        answer = await tell(text);
+    } catch (error) { problem = error; }
+    busy = false;
+    if (problem) {
+        turn?.turn.remove();
+        await explain(problem, text);
+        refresh();
+        return;
+    }
+    meters.set(answer.vitals);
+    checkin = answer.checkin;
+    if (answer.saved) stamp(chatId);
+    if (answer.saved && !command && answer.exchanges_count === turns.length + 1) {
+        turns.push({said: text, reply: answer.response, cards: answer.cards});
+        finishTurn(turn, answer.response, answer.cards);
+        canUndo = false;
+        if (listed[0]?.session_id !== chatId || turns.length === 1) void listChats();
+    } else if (answer.saved) {
+        await load();       // a check-in was kept, which adds all of it at once
+        return;
+    } else {
+        // Starting or ending a check-in shows for itself. Anything else unsaved is a command's answer, or the one fixed
+        // reply that ends a check-in at once when somebody may be in danger.
+        if (!command || checkin.active !== wasActive) draw();
+        if (command ? checkin.active === wasActive : !isPrivate()) memo(answer.response, {about: command ? text : ''});
+        if (command && showCards) void loadCards();
+        if (command) void listChats();
+    }
+    refresh();
+    toEnd();
+    note('Ready');
+}
 
-        controls();
-        void listSavedChats();
-        if (needsRestore) void restoreChat();
-    </script>
-    <script src="api/ui/reasoning_switch.js" defer></script>
-    <script src="api/ui/works98_guest.js" defer></script>
+async function explain(problem, text) {
+    if (problem.vitals) meters.set(problem.vitals);
+    giveBack(text);
+    note('Ready');
+    if (problem.code === 'credential_withheld') {
+        await message('That looks like a password or a key', 'It was not sent to the model, and it was not saved.\n\nYour message is back in the box. Take the secret out, then send the rest.', {pic: 'warn'});
+    } else if (chatId && (UNSURE.has(problem.code) || problem.code === 'session_expired')) {
+        const tidy = (words) => words.replace(/\s+/g, ' ').trim();
+        await load();
+        const last = isPrivate() ? checkin.log.at(-1)?.[0] : turns.at(-1)?.said;
+        if (tidy(last ?? '') === tidy(text)) {
+            if (inp.value === text) inp.value = '';
+            note('The reply had arrived after all');
+        } else note('Your message was not answered. It is back in the box.');
+    } else if (problem.code === 'exhausted') {
+        memo(problem.message, {button: 'New chat', act: () => ACTS.fresh()});
+    } else memo(problem.message);
+    inp.focus();
+}
+
+$('composer').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const text = inp.value.trim();
+    if (!text || $('send').disabled) return;
+    if (text.length > MAX_MESSAGE) return void message('Too long to send', `A message can have ${MAX_MESSAGE.toLocaleString()} characters. This one has ${text.length.toLocaleString()}.`, {pic: 'core'});
+    inp.value = '';
+    void send(text);
+    inp.focus();
+});
+inp.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    $('composer').requestSubmit();
+});
+
+/* ---------- Card File ---------- */
+let cardVisit = 0;
+async function loadCards() {
+    const mine = ++cardVisit;
+    try {
+        const {memories} = await call(`api/memories${chatId ? `?session_id=${chatId}` : ''}`);
+        if (mine === cardVisit) drawCards(memories);
+    } catch (error) {
+        if (mine === cardVisit) $('stack').replaceChildren(el('p', {textContent: error.message}));
+    }
+}
+
+function drawCards(cards) {
+    // A card is the one that was sent only if it was not saved again since, perhaps in other words.
+    const sent = new Map(marked ?? []), wasSent = (card) => sent.get(card.id) === card.created_at;
+    $('stack').replaceChildren(...cards.map((card) => {
+        const everywhere = card.scope === 'user:global';
+        const button = (textContent, title, onclick) => el('button', {type: 'button', className: 'btn', textContent, title, onclick});
+        return el('article', {className: wasSent(card) ? 'card sent' : 'card'},
+            el('header', {}, el('span', {textContent: everywhere ? 'Every chat' : 'This chat'}),
+                el('span', {textContent: card.pinned ? 'Saved by you' : `Model's note${card.source_turn ? `, turn ${card.source_turn}` : ''}`})),
+            el('p', {textContent: card.content}),
+            el('div', {},
+                ...(card.pinned
+                    ? [everywhere ? button('This chat only', 'Stop sending it in other chats', () => changeCard('pin', card, {global_scope: false}))
+                        : button('Use in every chat', 'Send it in other chats too', () => changeCard('pin', card, {global_scope: true}))]
+                    : [button("That's right", 'Confirm it. The model is told that notes may be wrong, and that what you confirm counts first.', () => changeCard('pin', card, {global_scope: false}))]),
+                button('Forget', 'Delete this card', () => void forgetCard(card))));
+    }));
+    if (!cards.length) $('stack').append(el('p', {textContent: 'No cards yet. Add a fact above, and it can go to the model with your messages.'}));
+    $('sent-note').hidden = !marked;
+    if (marked) {
+        const here = cards.filter(wasSent).length, lost = marked.length - here;
+        $('sent-note').textContent = [
+            here ? `${plural(here, 'card')} sent with that message ${here === 1 ? 'is' : 'are'} outlined.` : '',
+            lost ? `${plural(lost, here ? 'other' : 'card')} ${here ? '' : 'sent with it '}${lost === 1 ? 'has' : 'have'} been changed, moved or forgotten since.` : '',
+            'Whether a card changed the reply cannot be told.'].filter(Boolean).join(' ');
+        $('stack').querySelector('.sent')?.scrollIntoView({block: 'nearest'});
+    }
+}
+
+async function markCards(cards) {
+    marked = cards;
+    showCards = true;
+    refresh();
+    await loadCards();
+}
+
+async function changeCard(what, card, more = {}) {
+    try {
+        await ensureChat();
+        await call(`api/memories/${what}`, {memory_id: card.id, session_id: chatId, ...more});
+        note(what === 'forget' ? 'Card forgotten' : 'Card changed');
+    } catch (error) { await message('Card File', error.message, {pic: 'card'}); }
+    await loadCards();
+}
+
+async function forgetCard(card) {
+    if (await message('Forget this card?', `${card.content}\n\nIt cannot be brought back.`, {pic: 'card', yes: 'Forget'})) await changeCard('forget', card);
+}
+
+$('add-card').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const content = $('fact').value.trim();
+    if (!content || locked()) return;
+    let added = null;
+    busy = true;
+    refresh();
+    try {
+        await ensureChat();
+        added = await call('api/memories/add', {content, session_id: chatId, global_scope: $('everywhere').checked});
+        $('fact').value = '';
+        note('Card added');
+    } catch (error) {
+        await message(error.code === 'credential_withheld' ? 'That looks like a password or a key' : 'Card not added', error.message, {pic: error.code === 'credential_withheld' ? 'warn' : 'card'});
+    }
+    busy = false;
+    refresh();
+    void listChats();
+    await loadCards();
+    if (added?.near && await message('A card like it', `You already have this one:\n${added.near.content}\n\nIf they disagree, the newer card counts.`, {pic: 'card', yes: 'Forget the old one', no: 'Keep both'})) {
+        await changeCard('forget', added.near);
+    }
+    $('fact').focus();
+});
+
+/* ---------- Lichen scene ---------- */
+async function attachScene(file) {
+    if (!file || locked() || isPrivate()) return;
+    busy = true;
+    refresh();
+    let problem = '';
+    try {
+        const picked = file.size <= MAX_SCENE_BYTES ? JSON.parse(await file.text()) : null;
+        if (picked?.source !== 'lichen') throw new SyntaxError();
+        await ensureChat();
+        scene = (await call('api/chat/snapshot', {session_id: chatId, snapshot: picked})).adventure_snapshot;
+        note('Scene attached');
+    } catch (error) {
+        problem = error instanceof SyntaxError || error.code === 'invalid_request'
+            ? 'That is not a scene saved from Lichen. In Lichen, use Download chat snapshot, then pick that file here.' : error.message;
+    }
+    busy = false;
+    refresh();
+    void listChats();
+    if (problem) await message('Scene not attached', problem, {pic: 'lichen'});
+    inp.focus();
+}
+$('scene-file').addEventListener('change', (event) => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    void attachScene(file);
+});
+// Dropping a file anywhere else would open it in place of this page and lose what is typed.
+const hasFiles = (event) => event.dataTransfer?.types.includes('Files');
+window.addEventListener('dragover', (event) => { if (hasFiles(event)) event.preventDefault(); });
+window.addEventListener('drop', (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    void attachScene(event.dataTransfer.files[0]);
+});
+
+/* ---------- Menus and tools ---------- */
+/** Do something to the open chat on the server, then show what is saved now. */
+async function change(work, done) {
+    if (locked()) return;
+    busy = true;
+    refresh();
+    let problem = '';
+    try { await work(); } catch (error) { problem = error.message; }
+    busy = false;
+    // After a refusal too: it often means this page is behind, as when another window has moved the chat on.
+    await load();
+    if (problem) await message('Core Chat', problem, {pic: 'core'});
+    else note(done);
+    inp.focus();
+}
+const onChat = (path) => call(path, {session_id: chatId});
+
+const ACTS = {
+    fresh() { if (chatId) switchChat(null); inp.focus(); },
+    attach: () => $('scene-file').click(),
+    detach: () => change(() => onChat('api/chat/snapshot/remove'), 'Scene removed'),
+    clear: () => change(() => onChat('api/chat/clear'), 'Chat cleared'),
+    undo: () => change(() => onChat('api/chat/unclear'), 'Chat brought back'),
+    async remove() {
+        const title = listed.find((chat) => chat.session_id === chatId)?.title ?? 'This chat';
+        const sure = await message('Delete this chat?', `${title}\n\nIts own cards go with it. Cards for every chat stay. It cannot be brought back.`, {pic: 'warn', yes: 'Delete'});
+        if (!sure) return;
+        await change(async () => {
+            try { await onChat('api/chat/delete'); } catch (error) { if (error.code !== 'session_expired') throw error; }
+            localStorage.removeItem(SAVED + chatId);
+            sessionStorage.removeItem(ACTIVE);
+            chatId = null;
+            marked = null;
+        }, 'Chat deleted');
+    },
+    exit: () => frame.exit(),
+    async copy() {
+        if (await Works98.copy(isPrivate() ? checkin.log.at(-1)[1] : turns.at(-1).reply)) note('Copied');
+    },
+    chats() { showChats = !showChats; refresh(); },
+    cards() {
+        showCards = !showCards;
+        marked = null;
+        refresh();
+        if (showCards) void loadCards();
+    },
+    checkin() { $('checkin-box').showModal(); $('checkin-turns').select(); },
+    keep: () => change(async () => {
+        if (checkin.active) await tell('/checkin end');
+        await tell('/checkin keep');
+        stamp(chatId);
+    }, 'Check-in kept in this chat'),
+    drop: () => change(() => tell('/checkin forget'), 'Check-in forgotten. Nothing was saved.'),
+    async distill() {
+        if (locked()) return;
+        let words;
+        busy = true;
+        refresh();
+        note('Reading this chat...');
+        try {
+            const {added, found, left_out: left} = await onChat('api/memories/distill');
+            words = added ? `${plural(added, 'new card')}, from the model's own reading of this chat. Check ${added === 1 ? 'it' : 'them'}, and press That's right on what is true.`
+                : found ? 'No new cards. What it found is in the Card File already.' : 'No new cards. It found no lasting facts in what you said.';
+            if (left) words += `\n\n${left} left out, because your own words did not say ${left === 1 ? 'it' : 'them'}.`;
+            showCards = true;
+            marked = null;
+        } catch (error) { words = error.message; }
+        busy = false;
+        refresh();
+        note('Ready');
+        if (showCards) void loadCards();
+        await message('Make cards', words, {pic: 'card'});
+    },
+    model: () => model.open(),
+    about: () => message('About Core Chat', `Core Chat, part of Mycelium Works 98.\n\nYou are talking to ${model.name}, steered by its own stamina and moods. Chats and cards are saved on this computer. This list of chats is kept by this browser.`, {pic: 'core'}),
+};
+document.addEventListener('click', (event) => {
+    const act = event.target.closest('[data-act]')?.dataset.act;
+    if (act) void ACTS[act]();
+});
+$('checkin-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    $('checkin-box').close();
+    void send(`/checkin ${$('checkin-turns').value}`);
+    inp.focus();
+});
+
+/* ---------- Start ---------- */
+const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Core Chat talks with');
+const frame = Works98.program('core');
+// Ready to type whenever this window has the keyboard. Never take it from another window: several may be opening at once.
+const settle = () => { if (document.activeElement === document.body) inp.focus(); };
+if (document.hasFocus()) settle();
+window.addEventListener('focus', () => { settle(); void catchUp(); });
+drawList();
+void load();
+</script>
+<script src="api/ui/reasoning_switch.js" defer></script>
+<script src="api/ui/works98_guest.js" defer></script>
 </body>
 </html>

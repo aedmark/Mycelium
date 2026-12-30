@@ -186,6 +186,33 @@ def format_sutras(entries: Sequence[MemoryEntry], *, limits: bool = False) -> st
     return "\n\n".join(blocks)
 
 
+class NotesUnread(ValueError):
+    """The model gave no notes that could be read, which is not the same as finding nothing worth noting."""
+
+
+def _read_notes(llm: Any, prompt: str) -> SutraBatch:
+    try:
+        raw = llm.generate(prompt, temperature=0.0, response_schema=CONSOLIDATION_SCHEMA)
+    except TypeError:
+        try:
+            raw = llm.generate(prompt)
+        except Exception as error:
+            raise NotesUnread("The model did not answer.") from error
+    except Exception as error:
+        raise NotesUnread("The model did not answer.") from error
+    if not raw:
+        raise NotesUnread("The model did not answer.")
+    try:
+        return SutraBatch.model_validate_json(raw)
+    except ValidationError:
+        # Tolerate JSON wrapped in prose or fences if a model ignores strict schema mode.
+        match = re.search(r"\{.*\}", str(raw), re.S)
+        try:
+            return SutraBatch.model_validate_json(match.group(0) if match else "")
+        except ValidationError:
+            raise NotesUnread("The model's answer could not be read.") from None
+
+
 class MemoryZoneStore:
     """Scoped 3-tier memory store backed lazily by HalcyonStore."""
 
@@ -287,6 +314,26 @@ class MemoryZoneStore:
             created_at=entry.created_at,
         )
         return entry
+
+    def save_fact(
+        self,
+        scope: str,
+        text: str,
+        *,
+        visible_scopes: Sequence[str],
+        source_turn: int | None = None,
+        embedder: OllamaEmbedder | None = None,
+        file_with: Any = None,
+    ) -> tuple[MemoryEntry, MemoryEntry | None]:
+        """Save what the person said. Also returns the earlier memory it sounds most like, which it may be meant to replace.
+
+        ``file_with`` is the model that sorts the fact for the sprinkler, when facts are sprinkled.
+        """
+        known = [e for e in self.list_entries(visible_scopes, zone="sutra", limit=100) if _fact_key(e.content) != _fact_key(text)]
+        entry = self.remember(scope, text, zone="sutra", source_turn=source_turn, pinned=True, embedder=embedder)
+        if file_with is not None:
+            self.file_fact(entry, file_with)
+        return entry, next(iter(self._near(entry.content, known, embedder)), None)
 
     @staticmethod
     def _near(
@@ -436,10 +483,12 @@ class MemoryZoneStore:
         end_turn: int | None = None,
         embedder: OllamaEmbedder | None = None,
         unquoted: list[str] | None = None,
+        strict: bool = False,
     ) -> list[MemoryEntry]:
         """Distill a slice of exchanges into up to 3 concise one-sentence notes, each quoting the person.
 
         A note whose quote the person never said is dropped, and added to ``unquoted`` when a list is given.
+        ``strict`` raises NotesUnread when the model fails, for a person who asked and is waiting.
         """
         stop = len(exchanges) if end_turn is None else min(len(exchanges), end_turn)
         start = max(0, since_turn)
@@ -461,28 +510,11 @@ class MemoryZoneStore:
             f"Exchanges:\n{json.dumps(slice_items, ensure_ascii=False)}\n"
         )
         try:
-            raw = llm.generate(prompt, temperature=0.0, response_schema=CONSOLIDATION_SCHEMA)
-        except TypeError:
-            try:
-                raw = llm.generate(prompt)
-            except Exception:
-                return []
-        except Exception:
+            batch = _read_notes(llm, prompt)
+        except NotesUnread:
+            if strict:
+                raise
             return []
-        if not raw:
-            return []
-
-        try:
-            batch = SutraBatch.model_validate_json(raw)
-        except ValidationError:
-            # Tolerate JSON wrapped in prose or fences if a model ignores strict schema mode.
-            match = re.search(r"\{.*\}", str(raw), re.S)
-            if not match:
-                return []
-            try:
-                batch = SutraBatch.model_validate_json(match.group(0))
-            except ValidationError:
-                return []
 
         said = [(idx + 1, exchanges[idx][0]) for idx in range(start, stop)]
         saved: list[MemoryEntry] = []
@@ -541,27 +573,21 @@ class MemoryZoneStore:
             elif arg.lower().startswith("-g "):
                 target_scope = GLOBAL_SCOPE
                 arg = arg[len("-g "):].strip()
-            known = [e for e in self.list_entries(allowed_scopes, zone="sutra", limit=100)
-                     if _fact_key(e.content) != _fact_key(arg)]
             try:
-                entry = self.remember(
+                entry, near = self.save_fact(
                     target_scope,
                     arg,
-                    zone="sutra",
+                    visible_scopes=allowed_scopes,
                     source_turn=len(exchanges) or None,
-                    pinned=True,
                     embedder=embedder,
+                    file_with=llm if sprinkle else None,
                 )
             except ValueError as exc:
                 return MemoryCommandResult(handled=True, reply=f"[Memory] {exc}")
-            near = self._near(entry.content, known, embedder)[:1]
-            hint = "".join(
-                f"\nClose to an earlier memory: {e.content} Both are kept, and the newer one counts if they disagree. "
-                f"If this replaces it, use /forget {e.id[:8]}."
-                for e in near
+            hint = "" if near is None else (
+                f"\nClose to an earlier memory: {near.content} Both are kept, and the newer one counts if they disagree. "
+                f"If this replaces it, use /forget {near.id[:8]}."
             )
-            if sprinkle:
-                self.file_fact(entry, llm)
             label = "global memory" if target_scope == GLOBAL_SCOPE else "this chat's memory"
             return MemoryCommandResult(
                 handled=True,
@@ -652,14 +678,18 @@ class MemoryZoneStore:
                     reply="Nothing to consolidate yet—have a few exchanges first.",
                 )
             unquoted: list[str] = []
-            saved = self.consolidate_exchanges(
-                chat_scope,
-                exchanges,
-                llm,
-                since_turn=0,
-                embedder=embedder,
-                unquoted=unquoted,
-            )
+            try:
+                saved = self.consolidate_exchanges(
+                    chat_scope,
+                    exchanges,
+                    llm,
+                    since_turn=0,
+                    embedder=embedder,
+                    unquoted=unquoted,
+                    strict=True,
+                )
+            except NotesUnread as error:
+                return MemoryCommandResult(handled=True, reply=f"{error} Nothing was saved.")
             left_out = (
                 f"\nLeft out {len(unquoted)} that your own words did not state." if unquoted else ""
             )

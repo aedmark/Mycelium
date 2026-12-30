@@ -18,32 +18,12 @@
 .pictures img { display: block; max-height: 180px; max-width: 100%; box-shadow: 0 0 0 1px var(--ink); }
 .again { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 8px; font: 13px var(--ui); }
 .again button { background: none; border: 0; color: var(--app1); padding: 5px 0; min-height: 28px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.memo { font: 14px/1.45 var(--ui); background: #fff9d6; box-shadow: 0 0 0 1px var(--ink), 3px 3px 0 rgba(0,0,0,.35); padding: 11px 13px; margin: 26px 0 0; white-space: pre-wrap; scroll-margin: 44px; }
-.memo b { display: block; margin-bottom: 4px; }
-.memo .btn { display: block; margin-top: 10px; }
-.cursor { display: inline-block; width: 2px; height: 1em; vertical-align: -2px; background: var(--ink); animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
-.md-p { margin: 0 0 .7em; }
-.md-p:last-child { margin-bottom: 0; }
-.md-h { font-weight: bold; margin: .8em 0 .3em; }
-.md-h1 { font-size: 1.35em; } .md-h2 { font-size: 1.15em; }
-.md-inline-code, .md-code-wrap { font: 14px/1.5 var(--mono); background: #f1ede0; }
-.md-inline-code { padding: 0 4px; }
-.md-code-wrap { margin: .7em 0; box-shadow: var(--well); }
-.md-code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 9px; font: 13px var(--ui); }
-.md-copy-btn { background: var(--face); border: 0; box-shadow: var(--out); padding: 3px 10px; cursor: pointer; }
-.md-code-pre { margin: 0; padding: 9px; overflow-x: auto; }
-
 #composer { flex: none; display: grid; grid-template-columns: auto 1fr auto; gap: 6px; padding: 7px 3px 4px; align-items: end; }
-#composer textarea { resize: none; field-sizing: content; min-height: 56px; max-height: 32vh; font: 16px/1.4 var(--prose); }
-#composer > .btn { height: 56px; }
 #send { min-width: 84px; }
 #image-tray { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
 #image-tray:empty { display: none; }
 #image-tray > div { display: flex; align-items: center; gap: 8px; box-shadow: var(--well); padding: 4px; }
 #image-tray img { display: block; height: 44px; max-width: 90px; object-fit: cover; }
-#model-name { background: none; border: 0; padding: 0; cursor: pointer; }
-#model-box .field { width: 100%; }
 @media (max-width: 760px) {
     #desk { padding: 8px 8px 14px; }
     #page { padding: 22px 20px 22px 34px; font-size: 17px; }
@@ -79,13 +59,13 @@
     <div class="toolbar" role="toolbar" aria-label="Writing tools">
         <div class="tools">
             <button class="btn" type="button" data-act="picture"><i data-icon="picture" data-size="16"></i>Picture</button>
-            <button class="btn" type="button" data-act="clear"><i data-icon="page" data-size="16"></i>Clear</button></div>
+            <button class="btn" type="button" data-act="clear"><i data-icon="clear" data-size="16"></i>Clear</button></div>
         <div class="tools" id="style-tools" role="group" aria-label="Style of the next reply"><span>Next reply:</span></div>
     </div>
     <div id="desk" tabindex="0" role="region" aria-label="Your piece">
         <article id="page" aria-live="polite"><p class="quiet" id="blank" hidden>A blank page. Ask the Muse for something below.</p></article>
     </div>
-    <form id="composer">
+    <form id="composer" class="composer">
         <div id="image-tray" aria-label="Pictures to send"></div>
         <button class="btn" type="button" id="attach-image" data-act="picture" aria-label="Add a picture" title="Add a picture. You can also paste one, or drop it here."><i data-icon="picture" data-size="16"></i></button>
         <textarea class="field" id="inp" rows="2" aria-label="Ask the Muse" placeholder="Ask the Muse. Enter sends, Shift+Enter starts a new line."></textarea>
@@ -95,20 +75,10 @@
     <div class="status" id="status"><div class="msg" id="msg" role="status"></div></div>
 </main>
 
-<dialog id="model-box" aria-labelledby="model-title" style="width:min(400px, calc(100vw - 20px))">
-    <div class="title"><span id="model-title">Model</span></div>
-    <div class="dbody">
-        <label for="model-select" style="display:block; margin-bottom:6px">Muscaria writes with</label>
-        <select class="field" id="model-select"></select>
-        <div id="model-status" role="status" class="quiet" style="margin-top:6px"></div>
-    </div>
-    <div class="dfoot"><button class="btn default" type="button" data-close>OK</button></div>
-</dialog>
-
 <script src="api/ui/safe_markdown.js"></script>
 <script src="api/ui/works98.js"></script>
 <script>
-const {el, call, message, host} = Works98;
+const {el, call, message} = Works98;
 const $ = (id) => document.getElementById(id);
 const inp = $('inp'), page = $('page'), blank = $('blank');
 
@@ -177,8 +147,7 @@ function refresh() {
     again.hidden = busy;
     blank.hidden = Boolean(page.querySelector('.turn'));
     const work = (piece[0]?.said ?? '').replace(PICTURE_TAG, '').replace(/\s+/g, ' ').trim().slice(0, 60);
-    host.tell({work});
-    document.title = $('work').textContent = work ? `Muscaria - ${work}` : 'Muscaria';
+    frame.name(work);
 }
 const note = (text) => { $('msg').textContent = text; };
 
@@ -330,18 +299,6 @@ async function change(path, done) {
     inp.focus();
 }
 
-/** Copy text, by the older way where the browser keeps its clipboard from pages. */
-async function toClipboard(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch { /* try the older way */ }
-    const before = document.activeElement, hold = el('textarea', {value: text, style: 'position:fixed; opacity:0'});
-    document.body.append(hold);
-    hold.select();
-    const copied = document.execCommand('copy');
-    hold.remove();
-    before?.focus();
-    return copied;
-}
-
 const ACTS = {
     clear: () => change('api/chat/clear', 'Chat cleared'),
     undo: () => change('api/chat/unclear', 'Chat brought back'),
@@ -349,10 +306,9 @@ const ACTS = {
         const sure = await message('New session', 'This erases the chat, its pictures and its saved facts. It cannot be undone.\n\nTo keep the facts, use Clear chat.', {pic: 'muscaria', yes: 'Erase and start over'});
         if (sure) await change('api/session/new', 'New session');
     },
-    exit: () => { if (host.there) host.tell({close: true}); else location.href = '../'; },
+    exit: () => frame.exit(),
     async copy() {
-        if (await toClipboard(piece.at(-1).reply)) note('Copied');
-        else await message('Not copied', 'The browser blocked copying. Select the words and press Ctrl+C.', {pic: 'muscaria'});
+        if (await Works98.copy(piece.at(-1).reply)) note('Copied');
     },
     picture: () => $('image-file').click(),
     async habits() {
@@ -361,8 +317,8 @@ const ACTS = {
     },
     facts: () => command('Saved facts', '/memories'),
     rest: () => command('Rest', '/rest'),
-    model() { void loadModels(); $('model-box').showModal(); },
-    about: () => message('About Muscaria', `Muscaria, part of Mycelium Works 98.\n\nThe Muse is ${$('model-name').textContent}, steered by its own stamina and moods. What you write is saved on this computer.`, {pic: 'muscaria'}),
+    model: () => model.open(),
+    about: () => message('About Muscaria', `Muscaria, part of Mycelium Works 98.\n\nThe Muse is ${model.name}, steered by its own stamina and moods. What you write is saved on this computer.`, {pic: 'muscaria'}),
 };
 document.addEventListener('click', (event) => {
     const act = event.target.closest('[data-act]'), style = event.target.closest('[data-style]')?.dataset.style;
@@ -374,39 +330,9 @@ document.addEventListener('click', (event) => {
     }
 });
 
-/* ---------- Model ---------- */
-// Global, because the Hub's Control Panel has the open program read its models again (works98_guest.js).
-async function loadModels() {
-    try {
-        const data = await call('api/models');
-        $('model-select').replaceChildren(...data.available.map((name) => new Option(name, name, false, name === data.current)));
-        $('model-status').textContent = data.ollama_ok ? '' : 'The model server is not answering.';
-        $('model-name').textContent = data.current || 'No model chosen';
-    } catch (error) { $('model-status').textContent = error.message; }
-}
-$('model-select').addEventListener('change', async (event) => {
-    $('model-status').textContent = 'Switching...';
-    try {
-        const {current} = await call('api/model', {model: event.target.value});
-        // The reasoning switch waits for "Active:" before it asks about the new model.
-        $('model-status').textContent = `Active: ${current}`;
-        $('model-name').textContent = current;
-    } catch (error) {
-        await loadModels();
-        $('model-status').textContent = error.message;
-    }
-});
-
 /* ---------- Start ---------- */
-const meters = Works98.vitals($('status'));
-const drag = el('span');
-$('status').append(
-    el('div', {className: 'wide', title: 'Narrative drag: how heavy the last request was to write'}, 'Drag', drag),
-    el('div', {className: 'wide'}, el('button', {type: 'button', id: 'model-name', 'data-act': 'model', title: 'Change the model', textContent: '...'})));
-function showVitals(now) {
-    meters.set(now);
-    drag.textContent = now.drag.toFixed(2);
-}
+const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Muscaria writes with');
+const showVitals = (now) => meters.set(now);
 
 const load = async () => show(await call('api/state'));
 
@@ -439,20 +365,12 @@ for (const [code, style] of Object.entries(STYLES)) {
     $('style-menu').append(el('button', {type: 'button', 'data-style': code, 'aria-checked': 'false', title: style.help, textContent: style.name}));
     $('style-tools').append(el('button', {type: 'button', className: 'btn', 'data-style': code, 'aria-pressed': 'false', title: style.help}, Works98.icon(style.icon), style.name));
 }
-Works98.paintIcons();
-Works98.tabIcon('muscaria');
-// In a window the desktop draws the title bar. In a tab of its own, the way back is there only if the Hub is.
-$('own-title').hidden = host.there;
-const underHub = /^\/muscaria\//.test(location.pathname);
-$('hub-link').hidden = !underHub;
-if (!underHub) document.querySelectorAll('[data-act=exit], hr:has(+ [data-act=exit])').forEach((node) => node.remove());
-Works98.menus($('menubar'));
+const frame = Works98.program('muscaria');
 // Ready to type whenever this window has the keyboard. Never take it from another window: several may be opening at once.
 const settle = () => { if (document.activeElement === document.body) inp.focus(); };
 if (document.hasFocus()) settle();
 window.addEventListener('focus', () => { settle(); void catchUp(); });
 refresh();
-void loadModels();
 load().catch((error) => { busy = false; refresh(); memo(error.message); });
 </script>
 <script src="api/ui/reasoning_switch.js" defer></script>

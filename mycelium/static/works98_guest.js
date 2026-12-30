@@ -6,7 +6,8 @@
     const JOBS = {
         story: () => fill('Give me three opening lines for a story set in '),
         picture: () => { fill('Write about this picture.'); document.getElementById('attach-image')?.focus(); },
-        checkin: () => fill('/checkin 6'),
+        // Opens the box that asks how long; nothing starts until the person presses Begin.
+        checkin: () => whenShown('start-checkin', (button) => button.click()),
         tests: () => fill('/test'),
         // Lichen shows its opening choices by itself unless an adventure is under way; then its own dialog asks first.
         adventure: () => whenShown('new-adventure', (button) => button.click()),

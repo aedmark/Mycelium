@@ -18,7 +18,7 @@ from .checkin import CheckInState
 from .config import resolve_db_path
 from .core_engine import MAX_MESSAGE_CHARS, ChatSession, ChatTurnError, MyceliumEngine
 from .gate import StageArbiter
-from .memory_zones import GLOBAL_SCOPE, MemoryZoneStore
+from .memory_zones import GLOBAL_SCOPE, MAX_SUTRA_CHARS, MemoryZoneStore, NotesUnread
 from .model_routes import attach_model_routes
 from .receipts import attach_diag_route
 from .same_origin import SameOriginOnly
@@ -58,6 +58,12 @@ class MemoryActionRequest(BaseModel):
     global_scope: bool = True
 
 
+class NewMemoryRequest(BaseModel):
+    content: str
+    session_id: UUID
+    global_scope: bool = False
+
+
 def chat_error(code: str, message: str, status: int, session: ChatSession | None = None) -> JSONResponse:
     body = {"error": {"code": code, "message": message}}
     if session is not None:
@@ -83,7 +89,7 @@ def create_app(
     ephemeral_state: dict[UUID, dict[str, object]] = {}
     ephemeral_lock = Lock()
     # The last clear of each chat, for one undo. Held in memory only, so clearing leaves no copy on disk.
-    cleared: dict[UUID, tuple[list[tuple[str, str]], dict[str, int], int]] = {}
+    cleared: dict[UUID, tuple[list[tuple[str, str]], dict[int, list[tuple[str, float]]], dict[str, int], int]] = {}
     held_still = False
 
     @contextmanager
@@ -176,8 +182,12 @@ def create_app(
     def resume_chat(request: ResumeRequest):
         try:
             with open_session(request.session_id) as (session, _):
+                with ephemeral_lock:
+                    can_undo = request.session_id in cleared and not session.exchanges
                 body = {
                     "exchanges": session.exchanges,
+                    "cards": session.cards,
+                    "can_undo": can_undo,
                     "vitals": session.vitals(),
                     "checkin": session.checkin.status_payload(),
                 }
@@ -211,6 +221,17 @@ def create_app(
             headers={"Cache-Control": "no-store"},
         )
 
+    @app.post("/api/chat/snapshot/remove")
+    def remove_snapshot(request: ResumeRequest):
+        try:
+            with open_session(request.session_id) as (session, revision):
+                session.adventure_snapshot = None
+                if not store.save(request.session_id, session, revision):
+                    return chat_error("transcript_changed", "This chat changed. Try again.", 409)
+        except ChatTurnError as error:
+            return chat_error(error.code, str(error), error.status)
+        return {"removed": True}
+
     @app.post("/api/chat/saved")
     def saved_chats(request: SavedChatsRequest):
         return JSONResponse(
@@ -237,8 +258,8 @@ def create_app(
         """Empty a chat's messages. Its vitals, saved facts and Lichen snapshot stay."""
         try:
             with open_session(request.session_id) as (session, revision):
-                exchanges, consolidated = session.exchanges, session.consolidated_up_to
-                session.exchanges, session.consolidated_up_to = [], 0
+                exchanges, cards, consolidated = session.exchanges, session.cards, session.consolidated_up_to
+                session.exchanges, session.cards, session.consolidated_up_to = [], {}, 0
                 if not store.save(request.session_id, session, revision):
                     return chat_error("transcript_changed", "This chat changed. Nothing was cleared.", 409)
                 turns = engine.memory_zones.detach_turns(f"chat:{request.session_id}") if engine.memory_zones else {}
@@ -246,7 +267,7 @@ def create_app(
                     # A private check-in is part of what was said, so it goes too, and an undo cannot return it.
                     ephemeral_state.pop(request.session_id, None)
                     if exchanges:
-                        cleared[request.session_id] = (exchanges, turns, consolidated)
+                        cleared[request.session_id] = (exchanges, cards, turns, consolidated)
             return JSONResponse({"cleared": bool(exchanges)}, headers={"Cache-Control": "no-store"})
         except ChatTurnError as error:
             return chat_error(error.code, str(error), error.status)
@@ -259,7 +280,7 @@ def create_app(
                     kept = cleared.get(request.session_id)
                 if kept is None or session.exchanges:
                     return chat_error("nothing_to_undo", "There is no cleared chat to bring back.", 409)
-                session.exchanges, turns, session.consolidated_up_to = kept
+                session.exchanges, session.cards, turns, session.consolidated_up_to = kept
                 if not store.save(request.session_id, session, revision):
                     return chat_error("transcript_changed", "This chat changed. Try again.", 409)
                 if engine.memory_zones is not None:
@@ -276,7 +297,7 @@ def create_app(
         if session_id is not None:
             scopes.insert(0, f"chat:{session_id}")
         entries = (
-            engine.memory_zones.list_entries(scopes, zone="sutra", limit=50)
+            engine.memory_zones.list_entries(scopes, zone="sutra", limit=500)
             if engine.memory_zones is not None
             else []
         )
@@ -284,6 +305,59 @@ def create_app(
             {"memories": [e.to_dict() for e in entries]},
             headers={"Cache-Control": "no-store"},
         )
+
+    @app.post("/api/memories/add")
+    def add_memory(request: NewMemoryRequest):
+        """Save a fact in the person's own words, as `/remember` does."""
+        if has_credential(request.content):
+            engine.ledger.record("intake", "withheld", degraded=True, detail="credential_withheld")
+            return chat_error("credential_withheld", "This appears to contain a credential, so it was not saved.", 422)
+        if len(request.content.strip()) > MAX_SUTRA_CHARS:
+            return chat_error("memory_too_long", f"Keep it to {MAX_SUTRA_CHARS} characters.", 422)
+        scope = f"chat:{request.session_id}"
+        try:
+            with open_session(request.session_id) as (session, _):
+                if session.checkin.active:
+                    return chat_error("checkin_open", "Nothing is saved during a private check-in.", 409)
+                entry, near = engine.memory_zones.save_fact(
+                    GLOBAL_SCOPE if request.global_scope else scope,
+                    request.content,
+                    visible_scopes=[scope, GLOBAL_SCOPE],
+                    source_turn=len(session.exchanges) or None,
+                    embedder=engine.embedder,
+                    file_with=engine.llm if engine.sprinkle else None,
+                )
+        except ChatTurnError as error:
+            return chat_error(error.code, str(error), error.status)
+        except ValueError as error:
+            return chat_error("memory_refused", str(error), 422)
+        engine.ledger.record("memory_zones", "command", result_count=1)
+        return JSONResponse(
+            {"memory": entry.to_dict(), "near": near.to_dict() if near else None}, headers={"Cache-Control": "no-store"},
+        )
+
+    @app.post("/api/memories/distill")
+    def distill_memories(request: ResumeRequest):
+        """Have the model take notes from this chat, as `/consolidate` does."""
+        scope = f"chat:{request.session_id}"
+        unquoted: list[str] = []
+        try:
+            with open_session(request.session_id) as (session, _):
+                if session.checkin.active:
+                    return chat_error("checkin_open", "Nothing is saved during a private check-in.", 409)
+                before = {entry.id for entry in engine.memory_zones.list_entries([scope], limit=500)}
+                saved = engine.memory_zones.consolidate_exchanges(
+                    scope, session.exchanges, engine.llm, embedder=engine.embedder, unquoted=unquoted, strict=True,
+                )
+        except ChatTurnError as error:
+            return chat_error(error.code, str(error), error.status)
+        except NotesUnread as error:
+            engine.ledger.record("memory_zones", "command", degraded=True, detail="notes_unread")
+            return chat_error("model_unavailable", f"{error} Nothing was saved.", 502)
+        engine.ledger.record("memory_zones", "command", result_count=len(saved))
+        return {
+            "added": len({entry.id for entry in saved} - before), "found": len(saved), "left_out": len(unquoted),
+        }
 
     @app.post("/api/memories/pin")
     def pin_memory(request: MemoryActionRequest):
@@ -322,6 +396,19 @@ def create_app(
         if not text:
             return chat_error("empty_message", "Enter a message to continue.", 422)
 
+        def answer(session_id: UUID, session: ChatSession, response: str, before: int) -> dict:
+            count = len(session.exchanges)
+            return {
+                "response": response,
+                "vitals": session.vitals(),
+                "session_id": str(session_id),
+                "exchanges_count": count,
+                # False for a command, and for anything said in a private check-in.
+                "saved": count > before,
+                "cards": session.cards.get(count - 1, []) if count > before else [],
+                "checkin": session.checkin.status_payload(),
+            }
+
         session_id = request.session_id
         if session_id is None:
             prospective_id = uuid4()
@@ -339,18 +426,13 @@ def create_app(
                 with active_turns_lock:
                     active_turns.discard(prospective_id)
             attach_ephemeral(prospective_id, session)
-            return {
-                "response": response,
-                "vitals": session.vitals(),
-                "session_id": str(prospective_id),
-                "exchanges_count": len(session.exchanges),
-                "checkin": session.checkin.status_payload(),
-            }
+            return answer(prospective_id, session, response, 0)
 
         try:
             with open_session(session_id) as (session, revision):
                 if request.expected_exchanges is not None and request.expected_exchanges != len(session.exchanges):
                     return chat_error("transcript_changed", "This chat has a newer reply. Reconnecting…", 409)
+                before = len(session.exchanges)
                 try:
                     response = engine.process_input(text, session)
                 except ChatTurnError as error:
@@ -365,13 +447,7 @@ def create_app(
         except ChatTurnError as error:
             return chat_error(error.code, str(error), error.status)
 
-        return {
-            "response": response,
-            "vitals": session.vitals(),
-            "session_id": str(session_id),
-            "exchanges_count": len(session.exchanges),
-            "checkin": session.checkin.status_payload(),
-        }
+        return answer(session_id, session, response, before)
 
     @app.get("/")
     async def serve_ui():

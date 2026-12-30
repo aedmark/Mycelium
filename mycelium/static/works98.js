@@ -211,6 +211,40 @@
             ..kwwwwwwwwwwk..
             ..kkkkkkkkkkkk..
             ................`,
+        clear: `
+            ................
+            ..kkkkkkkkk.....
+            ..kwwwwwwwkk....
+            ..kwwwwwwwkwk...
+            ..kwwwwwwwkkkk..
+            ..kwwwwwwwwwwk..
+            ..kwrrwwwwrrwk..
+            ..kwwrrwwrrwwk..
+            ..kwwwrrrrwwwk..
+            ..kwwwwrrwwwwk..
+            ..kwwwrrrrwwwk..
+            ..kwwrrwwrrwwk..
+            ..kwrrwwwwrrwk..
+            ..kwwwwwwwwwwk..
+            ..kkkkkkkkkkkk..
+            ................`,
+        clock: `
+            .....kkkkkk.....
+            ...kkwwwwwwkk...
+            ..kwwwwBwwwwwk..
+            .kwwwwwBwwwwwwk.
+            .kwwwwwBwwwwwwk.
+            kwwwwwwBwwwwwwwk
+            kwwwwwwBwwwwwwwk
+            kwwwwwwBBBBBwwwk
+            kwwwwwwwwwwwwwwk
+            kwwwwwwwwwwwwwwk
+            .kwwwwwwwwwwwwk.
+            .kwwwwwwwwwwwwk.
+            ..kwwwwwwwwwwk..
+            ...kkwwwwwwkk...
+            .....kkkkkk.....
+            ................`,
         riff: `
             .......kkkkkk...
             ......kyyyyk....
@@ -366,14 +400,34 @@
         rel: 'icon', href: `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(icon(name, 32)))}`,
     }));
 
-    /** GET a path, or POST it when there is a body. Fails with words fit to show a person. */
-    async function call(path, body) {
-        const response = await fetch(path, body && {
-            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
-        }).catch(() => { throw new Error('Mycelium did not answer. Check that it is still running.'); });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error ?? 'The request failed. Reload the page to see where things stand.');
-        return data;
+    /**
+     * GET a path, or POST it when there is a body. Fails with words fit to show a person, and with the server's `code`
+     * and `vitals` when it gave them. The code is "no_answer" when nothing came back, so the work may still have been done.
+     */
+    async function call(path, body, {wait} = {}) {
+        const fail = (words, more) => { throw Object.assign(new Error(words), more); };
+        const lost = () => fail('Mycelium did not answer. Check that it is still running.', {code: 'no_answer'});
+        const response = await fetch(path, {
+            ...(body && {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}),
+            ...(wait && {signal: AbortSignal.timeout(wait)}),
+        }).catch(lost);
+        const data = await response.json().catch(() => (response.ok ? lost() : {}));
+        if (response.ok) return data;
+        const {error} = data;
+        fail(error?.message ?? error ?? 'The request failed. Reload the page to see where things stand.', {code: error?.code, vitals: data.vitals});
+    }
+
+    /** Copy text, by the older way where the browser keeps its clipboard from pages. */
+    async function copy(text) {
+        try { await navigator.clipboard.writeText(text); return true; } catch { /* try the older way */ }
+        const before = document.activeElement, hold = el('textarea', {value: text, style: 'position:fixed; opacity:0'});
+        document.body.append(hold);
+        hold.select();
+        const copied = document.execCommand('copy');
+        hold.remove();
+        before?.focus();
+        if (!copied) await message('Not copied', 'The browser blocked copying. Select the words and press Ctrl+C.', {pic: 'warn'});
+        return copied;
     }
 
     /** Swap every <i data-icon="name" data-size="16"> for its drawing. */
@@ -479,10 +533,10 @@
      * A message box. With `yes` it asks, and resolves true only when that button is pressed.
      * Focus starts on the safe answer, so Enter alone never agrees to anything.
      */
-    function message(title, text, {pic = 'works', yes = ''} = {}) {
+    function message(title, text, {pic = 'works', yes = '', no = 'Cancel'} = {}) {
         return new Promise((resolve) => {
             let agreed = false;
-            const safe = el('button', {type: 'button', className: 'btn default', 'data-close': '', textContent: yes ? 'Cancel' : 'OK'});
+            const safe = el('button', {type: 'button', className: 'btn default', 'data-close': '', textContent: yes ? no : 'OK'});
             const foot = el('div', {className: 'dfoot'});
             const titleBar = el('div', {className: 'title'}, el('span', {id: 'w98-message-title', textContent: title}),
                 el('div', {className: 'controls'}, control('close', 'Close', {'data-close': ''})));
@@ -880,7 +934,7 @@
         },
     };
 
-    /** The three vitals as small meters for a status bar. `set` takes stamina 0-100, dopamine and cortisol 0-1. */
+    /** The three vitals as small meters for a status bar, and the drag. `set` takes stamina 0-100, dopamine and cortisol 0-1. */
     function vitals(bar) {
         const about = {
             stamina: ['Stamina', 'How much the model has left before it needs a rest', '#39803f', 1],
@@ -894,8 +948,11 @@
             meters[key] = el('span', {className: key === 'stamina' ? 'meter battery' : 'meter', role: 'meter', 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': 100}, fill);
             bar.append(el('div', {className: key === 'stamina' ? '' : 'wide', title: help}, name, meters[key]));
         }
+        const drag = el('span');
+        bar.append(el('div', {className: 'wide', title: 'Narrative drag: how heavy the last message was to answer'}, 'Drag', drag));
         return {
             set(now) {
+                drag.textContent = now.drag.toFixed(2);
                 for (const [key, meter] of Object.entries(meters)) {
                     const percent = Math.round(Math.min(100, Math.max(0, Number(now[key]) * about[key][3])) || 0);
                     meter.firstChild.style.width = `${percent}%`;
@@ -903,6 +960,71 @@
                     meter.parentElement.title = `${about[key][0]} ${percent}%. ${about[key][1]}.`;
                 }
             },
+        };
+    }
+
+    /**
+     * The model picker: a dialog, and the model's name at the end of the status bar, which opens it.
+     * `label` says what the model does here. The ids are the ones reasoning_switch.js looks for.
+     */
+    function modelBox(bar, label) {
+        const pick = el('select', {className: 'field', id: 'model-select'});
+        const state = el('div', {id: 'model-status', role: 'status', className: 'quiet'});
+        const name = el('button', {type: 'button', id: 'model-name', title: 'Change the model', textContent: '...', onclick: () => open()});
+        const box = el('dialog', {id: 'model-box', 'aria-labelledby': 'model-title'},
+            el('div', {className: 'title'}, el('span', {id: 'model-title', textContent: 'Model'})),
+            el('div', {className: 'dbody'}, el('label', {htmlFor: 'model-select', textContent: label}), pick, state),
+            el('div', {className: 'dfoot'}, el('button', {type: 'button', className: 'btn default', 'data-close': '', textContent: 'OK'})));
+        document.body.append(box);
+        bar.append(el('div', {className: 'wide'}, name));
+
+        async function load() {
+            try {
+                const data = await call('api/models');
+                pick.replaceChildren(...data.available.map((one) => new Option(one, one, false, one === data.current)));
+                state.textContent = data.ollama_ok ? '' : 'The model server is not answering.';
+                name.textContent = data.current || 'No model chosen';
+            } catch (error) { state.textContent = error.message; }
+        }
+        pick.addEventListener('change', async () => {
+            state.textContent = 'Switching...';
+            try {
+                const {current} = await call('api/model', {model: pick.value});
+                // The reasoning switch waits for "Active:" before it asks about the new model.
+                state.textContent = `Active: ${current}`;
+                name.textContent = current;
+            } catch (error) {
+                await load();
+                state.textContent = error.message;
+            }
+        });
+        function open() { void load(); box.showModal(); }
+        // Global, because the Hub's Control Panel has the open program read its models again (works98_guest.js).
+        window.loadModels = load;
+        void load();
+        return {open, get name() { return name.textContent; }};
+    }
+
+    /**
+     * Dress a page as a program: icons, menus, and its own title bar and way back when no desktop draws them.
+     * Needs #own-title with #work and #hub-link in it, #menubar, and an Exit marked data-act="exit".
+     */
+    function program(key) {
+        const {title, path} = PROGRAMS[key];
+        paintIcons();
+        tabIcon(key);
+        document.getElementById('own-title').hidden = host.there;
+        const underHub = location.pathname.startsWith(`/${path}`);
+        document.getElementById('hub-link').hidden = !underHub;
+        if (!underHub) document.querySelectorAll('[data-act=exit], hr:has(+ [data-act=exit])').forEach((node) => node.remove());
+        menus(document.getElementById('menubar'));
+        return {
+            /** Say what is open, in every title that shows it. */
+            name(work) {
+                host.tell({work});
+                document.title = document.getElementById('work').textContent = work ? `${title} - ${work}` : title;
+            },
+            exit() { if (host.there) host.tell({close: true}); else location.href = '../'; },
         };
     }
 
@@ -925,5 +1047,5 @@
         canvas.append(group);
     }
 
-    window.Works98 = {PROGRAMS, el, icon, tabIcon, paintIcons, call, host, menus, tabs, message, desktop, taskbar, vitals, wallpaper};
+    window.Works98 = {PROGRAMS, el, icon, tabIcon, paintIcons, call, copy, host, menus, tabs, message, desktop, taskbar, vitals, modelBox, program, wallpaper};
 })();

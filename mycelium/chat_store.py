@@ -48,6 +48,8 @@ class ChatStore:
         }
         if session.adventure_snapshot is not None:
             state["adventure_snapshot"] = session.adventure_snapshot.model_dump(mode="json")
+        if session.cards:
+            state["cards"] = session.cards
         return json.dumps(state, ensure_ascii=False)
 
     def create(self, session_id: UUID, session: ChatSession) -> None:
@@ -72,6 +74,7 @@ class ChatStore:
             physics=PhysicsPacket(EnergyState(**physics["energy"]), SpatialState(**physics["space"])),
             exchanges=[tuple(exchange) for exchange in data["exchanges"]],
             adventure_snapshot=AdventureSnapshot.model_validate(snapshot) if snapshot else None,
+            cards={int(turn): [(card, at) for card, at in sent] for turn, sent in data.get("cards", {}).items()},
         ), row[1]
 
     def save(self, session_id: UUID, session: ChatSession, revision: int) -> bool:

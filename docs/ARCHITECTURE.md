@@ -55,7 +55,7 @@ a turn loop. Lichen adds map and inventory context and owns the world it present
 Core Chat saves each conversation's completed exchanges and vitals in the local `mycelium-chat.db` SQLite
 file. The browser keeps the active chat ID in tab storage and the saved chat IDs in local storage for that
 browser profile and address. The tab can retrieve a committed reply after a refresh, disconnect, or server
-restart. **New chat** starts a separate conversation. **Delete** removes the selected conversation from the
+restart. **New chat** starts a separate conversation. **Delete chat** removes the selected conversation from the
 database and the browser's saved list.
 
 The prompt includes the current message and up to six prior completed exchanges. The full transcript is available
@@ -206,6 +206,12 @@ program is a same-origin frame, raised by z-index and hidden by visibility, beca
 direction, a program calls `Works98.host.tell` to name or close its window, and the desktop acts only on the frame that asked. The Hub's **Recent** list reads when each app last
 saved (`HalcyonStore.record_saved_at`); Core Chat's part comes from the browser, which alone knows its own chats.
 
+`Works98.program` dresses a page as a program, and `Works98.modelBox` gives it the model picker. Muscaria and Core Chat use both.
+
+Core Chat saves, for each reply, the ids and save times of the facts that were in its prompt (`cards` in the chat's saved state).
+It never saves their words, so forgetting a fact leaves only an id behind. The page marks a card only when its save time still
+matches, because a card saved again may read differently from the one that was sent.
+
 ## Clearing and factory reset
 
 `POST /api/chat/clear` in Core Chat, Muscaria and Spore empties one conversation, and `/api/chat/unclear` brings it back until
@@ -263,8 +269,8 @@ Phase 5 harvests BoneAmanita's proven single-pass guards into `mycelium/` while 
   Adds a backward-compatible `memory_zones` table to `HalcyonStore` (`PRAGMA secure_delete = ON`) with a
   3-tier lifecycle: working window (6 exchanges) → episodic transcript recall → distilled single-sentence
   **sūtras** (`≤ 200` chars). Sūtras stay strictly scoped to `chat:<session_id>` (or `"muscaria"` / `"spore"`)
-  by default, promote to `user:global` only via explicit `/remember --global` or the Core Chat **Pin Global**
-  button, reject credentials (`has_credential` + `scrub_all`), stay isolated from private `/checkin` sessions,
+  by default, promote to `user:global` only via explicit `/remember --global` or the Core Chat **Card File**
+  (every chat in that program's own database, not every program), reject credentials (`has_credential` + `scrub_all`), stay isolated from private `/checkin` sessions,
   consolidate on explicit `/consolidate` (or opt-in `MYCELIUM_AUTO_CONSOLIDATE=1` every 12 turns), and purge
   atomically on chat deletion or session reset. `pinned` marks what the person said; the rest are a model's notes,
   which must quote the person, never change a saved fact, and are labelled apart in the prompt
