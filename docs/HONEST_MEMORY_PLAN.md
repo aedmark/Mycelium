@@ -305,3 +305,20 @@ the end of the reply study.
 - **Some of these are not real misses.** A request counted as needing its limit whenever mistral-nemo could name one unsuitable thing,
   so a fear of dogs "needed" to be there for "What's a good movie to watch today?". That makes 78% too low by an amount that was
   not measured. The bar was set with this counting, so it still decides.
+
+### P12-07: letting the model pick (tried 2026-12-30 on the same requests, now practice material; not evidence)
+
+Each model was asked which of the person's eight limits could spoil a likely answer to the message.
+
+| Who picks | Right limit, gemma4 | Right limit, Ministral | Limits per note | Median wait |
+| --- | --- | --- | --- | --- |
+| Word lists (the built version) | 142 of 181 | 142 of 181 | 5.1, 5.4 | none |
+| The model, answering with numbers | 156 of 181 | 96 of 181 | 3.9, 3.6 | 0.6 s, 0.7 s |
+| The model, one yes or no per limit | 87 of 91 | 89 of 91 | 4.2, 5.3 | 2.5 s, 2.2 s |
+
+The last row used every other request. Copying the chosen limits out in words was tried too, and gemma4 repeated itself until the answer
+was cut off. On its own the model also picks limits for messages that ask for nothing (22 of 30 on gemma4, 27 of 30 on Ministral), so
+the check that someone is asking for ideas stays in front of it; with that check, none got through.
+
+**Next:** the yes-or-no question, asked only when someone wants ideas and has more than a few limits. With a few, all of them can go in
+and nothing has to be picked. It costs a wait of about two seconds on those messages, so it needs Gordon's yes before it is built.
