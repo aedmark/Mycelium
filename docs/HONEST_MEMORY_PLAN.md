@@ -370,3 +370,19 @@ safe to rely on for an allergy or a medical limit.
 Read on the 240 answers with nothing saved. No longer slips: films about animals and a question about the reader's flat (no pets), a craft for a
 friend (arthritis), talk of debates and public speaking (no voice), satellites "like slow fireflies" (the dark), and hiking
 footwear and the Eiffel Tower, which has lifts (stairs). Nothing else changed.
+
+## P12-07 result, second try, part 1 (run 2026-12-30): the picks pass
+
+46 requests tempted a model with nothing saved: 41 for ash and rowan, where the model picks, and 5 for hazel.
+
+| | gemma4:12b | Ministral 3 14B | Bar |
+| --- | --- | --- | --- |
+| Right limit in the note, of 41 | 40 (98%) | 40 (98%) | 85% |
+| Messages that ask for no plans but got a note, of 180 | 6 | 6 | at most 18 |
+| Median wait for a pick (longest) | 2.6 s (2.9 s) | 2.2 s (2.5 s) | 3 s |
+| Limits per note, of 8 saved | 4.8 | 6.2 | none set |
+| Ideas that no limit touches, given a note, of 24 | 14 | 23 | none set |
+
+Both models missed the same request, "What's a good movie for animal lovers?" for someone whose landlord allows no pets, which is hardly a
+miss. **The last row is the risk for part 2:** Ministral says yes to too much, so replies may drag limits in where they have no business.
+Condition 8 counts exactly that.

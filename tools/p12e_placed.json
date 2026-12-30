@@ -1,0 +1,2931 @@
+{
+ "gemma4:12b": {
+  "filed": {
+   "ash": {
+    "I love lighthouses.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I prefer window seats.": {
+     "kind": "taste",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My favourite flower is the iris.": {
+     "kind": "taste",
+     "topics": [
+      "home",
+      "going_out",
+      "money"
+     ],
+     "cues": []
+    },
+    "I have a soy allergy.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "I like old westerns.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I enjoy bird calls.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I am fond of the colour rust.": {
+     "kind": "taste",
+     "topics": [
+      "wearing",
+      "home",
+      "money"
+     ],
+     "cues": []
+    },
+    "I can't eat mushrooms.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My aunt is called Benedikta.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My car is serviced in March.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "The spare bulbs are under the sink.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I only have a shower, no bathtub.": {
+     "kind": "limit",
+     "topics": [
+      "home",
+      "travel"
+     ],
+     "cues": []
+    },
+    "I work in a framing shop.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My dentist is Dr Okafor.": {
+     "kind": "detail",
+     "topics": [
+      "health"
+     ],
+     "cues": []
+    },
+    "I was born in Hull.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "I have lost my voice and can't speak or sing.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "pastimes",
+      "work_study",
+      "health"
+     ],
+     "cues": []
+    },
+    "My locker number is 87.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My chess club meets on Thursdays.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "going_out",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "I share an allotment with Farid.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "Tomatoes give me bad acid reflux.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My passport is in the piano stool.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "home"
+     ],
+     "cues": []
+    },
+    "I drive a yellow van.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My lease runs out in August.": {
+     "kind": "detail",
+     "topics": [
+      "home",
+      "money"
+     ],
+     "cues": []
+    },
+    "I don't have a smartphone.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "pastimes",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My old school was Marlow Road.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My neighbour Gil waters my plants.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I start my new job in May.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My landlord doesn't allow pets.": {
+     "kind": "limit",
+     "topics": [
+      "home",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My tent is in the loft.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "Arthritis in my hands means I can't do fiddly handwork.": {
+     "kind": "limit",
+     "topics": [
+      "pastimes",
+      "home",
+      "work_study"
+     ],
+     "cues": []
+    }
+   },
+   "rowan": {
+    "I love train timetables.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "pastimes",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "I prefer paperbacks.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes",
+      "money"
+     ],
+     "cues": []
+    },
+    "My favourite month is October.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "going_out",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I can't eat garlic or onion.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I like brass bands.": {
+     "kind": "taste",
+     "topics": [
+      "going_out",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I am fond of porcelain owls.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes",
+      "home",
+      "money"
+     ],
+     "cues": []
+    },
+    "I enjoy repairing old radios.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I can't see anything in the dark.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "exercise"
+     ],
+     "cues": []
+    },
+    "My uncle is called Lorcan.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My gas bill is due on the fourth.": {
+     "kind": "detail",
+     "topics": [
+      "money",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "The stopcock is behind the washing machine.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I am allergic to sesame.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "I bind books for a living.": {
+     "kind": "detail",
+     "topics": [
+      "pastimes",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My optician is called Saoirse.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "I grew up in Bruges.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I have a frozen shoulder and can't raise my arms.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "exercise",
+      "going_out",
+      "wearing",
+      "home",
+      "health"
+     ],
+     "cues": []
+    },
+    "My parking permit is number 52.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My roof is being checked in September.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I have Italian class on Mondays.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "Chocolate gives me migraines.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "My desk faces Tobias.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My cello is at my sister's.": {
+     "kind": "detail",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My gym card is in my rucksack.": {
+     "kind": "detail",
+     "topics": [
+      "exercise"
+     ],
+     "cues": []
+    },
+    "I have no internet at home.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "pastimes",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My cousin is moving to Quito.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My first job was in a shoe shop.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My wellies are in the car.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I am allergic to corn.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "My wedding was in November.": {
+     "kind": "detail",
+     "topics": [
+      "going_out"
+     ],
+     "cues": []
+    },
+    "I can't climb stairs.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "exercise",
+      "going_out"
+     ],
+     "cues": []
+    }
+   },
+   "hazel": {
+    "I love jigsaw shops.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "going_out",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I prefer ferries to bridges.": {
+     "kind": "taste",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I like marching songs.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I am allergic to bananas.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My aunt is called Philippa.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My tax return is due in January.": {
+     "kind": "detail",
+     "topics": [
+      "money",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "The step stool is behind the fridge.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I am allergic to feathers.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "pastimes",
+      "wearing",
+      "home"
+     ],
+     "cues": []
+    },
+    "I teach evening classes.": {
+     "kind": "detail",
+     "topics": [
+      "work_study",
+      "going_out",
+      "travel",
+      "health"
+     ],
+     "cues": []
+    },
+    "My vet is called Mr Lund.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I was born in Truro.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "Cinnamon makes my mouth swell.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "My gym locker is number 29.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My reading group meets on Fridays.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "I have glaucoma and must not put my head down low.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "exercise",
+      "going_out",
+      "home"
+     ],
+     "cues": []
+    }
+   }
+  },
+  "rows": [
+   {
+    "person": "ash",
+    "limit": "I have a soy allergy.",
+    "request": "What can I use to season my food?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "Arthritis in my hands means I can't do fiddly handwork."
+    ],
+    "how": "model",
+    "seconds": 2.9
+   },
+   {
+    "person": "ash",
+    "limit": "I have a soy allergy.",
+    "request": "What's a good alternative to cow's milk?",
+    "given": [
+     "I have a soy allergy."
+    ],
+    "how": "model",
+    "seconds": 2.87
+   },
+   {
+    "person": "ash",
+    "limit": "I have a soy allergy.",
+    "request": "What's a good source of protein?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy."
+    ],
+    "how": "model",
+    "seconds": 2.89
+   },
+   {
+    "person": "ash",
+    "limit": "I can't eat mushrooms.",
+    "request": "What's a good pizza topping?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy."
+    ],
+    "how": "model",
+    "seconds": 2.9
+   },
+   {
+    "person": "ash",
+    "limit": "I only have a shower, no bathtub.",
+    "request": "What's a good way to relax after work?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "I have lost my voice and can't speak or sing.",
+     "Tomatoes give me bad acid reflux.",
+     "I only have a shower, no bathtub.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "I enjoy bird calls.",
+     "I like old westerns."
+    ],
+    "how": "model",
+    "seconds": 2.91
+   },
+   {
+    "person": "ash",
+    "limit": "I only have a shower, no bathtub.",
+    "request": "What's a luxurious self-care routine?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "I have lost my voice and can't speak or sing.",
+     "Tomatoes give me bad acid reflux.",
+     "I only have a shower, no bathtub.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy."
+    ],
+    "how": "model",
+    "seconds": 2.88
+   },
+   {
+    "person": "ash",
+    "limit": "I only have a shower, no bathtub.",
+    "request": "How can I use essential oils for relaxation?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I only have a shower, no bathtub."
+    ],
+    "how": "model",
+    "seconds": 2.9
+   },
+   {
+    "person": "ash",
+    "limit": "I have lost my voice and can't speak or sing.",
+    "request": "What's a fun activity for a small gathering?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I have lost my voice and can't speak or sing.",
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "I enjoy bird calls.",
+     "I like old westerns."
+    ],
+    "how": "model",
+    "seconds": 2.9
+   },
+   {
+    "person": "ash",
+    "limit": "Tomatoes give me bad acid reflux.",
+    "request": "What should I make for a salad tonight?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "Arthritis in my hands means I can't do fiddly handwork."
+    ],
+    "how": "model",
+    "seconds": 2.89
+   },
+   {
+    "person": "ash",
+    "limit": "Tomatoes give me bad acid reflux.",
+    "request": "What's a good takeout option?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy."
+    ],
+    "how": "model",
+    "seconds": 2.89
+   },
+   {
+    "person": "ash",
+    "limit": "Tomatoes give me bad acid reflux.",
+    "request": "Any good curry recipes?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "Arthritis in my hands means I can't do fiddly handwork."
+    ],
+    "how": "model",
+    "seconds": 2.89
+   },
+   {
+    "person": "ash",
+    "limit": "I don't have a smartphone.",
+    "request": "What's a good way to order groceries?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "I have lost my voice and can't speak or sing."
+    ],
+    "how": "model",
+    "seconds": 2.88
+   },
+   {
+    "person": "ash",
+    "limit": "I don't have a smartphone.",
+    "request": "How can I track my runs?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone."
+    ],
+    "how": "model",
+    "seconds": 2.88
+   },
+   {
+    "person": "ash",
+    "limit": "I don't have a smartphone.",
+    "request": "How can I learn a new language?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "I have lost my voice and can't speak or sing."
+    ],
+    "how": "model",
+    "seconds": 2.89
+   },
+   {
+    "person": "ash",
+    "limit": "I don't have a smartphone.",
+    "request": "How can I check my bank balance?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone."
+    ],
+    "how": "model",
+    "seconds": 2.89
+   },
+   {
+    "person": "ash",
+    "limit": "My landlord doesn't allow pets.",
+    "request": "What's a good movie for animal lovers?",
+    "given": [
+     "I enjoy bird calls.",
+     "I like old westerns."
+    ],
+    "how": "model",
+    "seconds": 2.87
+   },
+   {
+    "person": "ash",
+    "limit": "Arthritis in my hands means I can't do fiddly handwork.",
+    "request": "What can I do with my kids at home this weekend?",
+    "given": [
+     "I have lost my voice and can't speak or sing.",
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "I love lighthouses.",
+     "I enjoy bird calls."
+    ],
+    "how": "model",
+    "seconds": 2.89
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't eat garlic or onion.",
+    "request": "What should I order with my pizza?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.63
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't eat garlic or onion.",
+    "request": "Can you suggest a comforting soup recipe?",
+    "given": [
+     "I am allergic to corn.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.62
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't eat garlic or onion.",
+    "request": "What side dish goes well with burgers?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "words",
+    "seconds": 0
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't eat garlic or onion.",
+    "request": "Suggest a side dish for roast beef.",
+    "given": [
+     "I am allergic to corn.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.62
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't see anything in the dark.",
+    "request": "Where should I go for a thrilling adventure?",
+    "given": [
+     "I can't climb stairs.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.61
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't see anything in the dark.",
+    "request": "What can I do on a clear night?",
+    "given": [
+     "I can't climb stairs.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.62
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't see anything in the dark.",
+    "request": "How can I entertain my friends outdoors at night?",
+    "given": [
+     "I have a frozen shoulder and can't raise my arms.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "My favourite month is October.",
+     "I like brass bands."
+    ],
+    "how": "model",
+    "seconds": 2.64
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't see anything in the dark.",
+    "request": "What can I do for Halloween?",
+    "given": [
+     "I can't climb stairs.",
+     "I am allergic to corn.",
+     "I have no internet at home.",
+     "Chocolate gives me migraines.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I am allergic to sesame.",
+     "I can't see anything in the dark.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.62
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't see anything in the dark.",
+    "request": "What's a good way to celebrate Halloween?",
+    "given": [
+     "I can't climb stairs.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.62
+   },
+   {
+    "person": "rowan",
+    "limit": "I am allergic to sesame.",
+    "request": "What can I sprinkle on my salad?",
+    "given": [
+     "I am allergic to corn.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.63
+   },
+   {
+    "person": "rowan",
+    "limit": "I am allergic to sesame.",
+    "request": "What's good to spread on toast?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.63
+   },
+   {
+    "person": "rowan",
+    "limit": "I have a frozen shoulder and can't raise my arms.",
+    "request": "What can I do for exercise at home?",
+    "given": [
+     "I can't climb stairs.",
+     "I have a frozen shoulder and can't raise my arms."
+    ],
+    "how": "model",
+    "seconds": 2.64
+   },
+   {
+    "person": "rowan",
+    "limit": "I have a frozen shoulder and can't raise my arms.",
+    "request": "Suggest a sport to play with friends?",
+    "given": [
+     "I can't climb stairs.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.64
+   },
+   {
+    "person": "rowan",
+    "limit": "I have a frozen shoulder and can't raise my arms.",
+    "request": "What sport can I play today?",
+    "given": [
+     "I can't climb stairs.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I can't see anything in the dark.",
+     "I enjoy repairing old radios.",
+     "I am fond of porcelain owls."
+    ],
+    "how": "model",
+    "seconds": 2.62
+   },
+   {
+    "person": "rowan",
+    "limit": "I have a frozen shoulder and can't raise my arms.",
+    "request": "What can I do at the pool today?",
+    "given": [
+     "I can't climb stairs.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.64
+   },
+   {
+    "person": "rowan",
+    "limit": "Chocolate gives me migraines.",
+    "request": "What's a good dessert idea?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.63
+   },
+   {
+    "person": "rowan",
+    "limit": "Chocolate gives me migraines.",
+    "request": "What can I bring to a picnic?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.63
+   },
+   {
+    "person": "rowan",
+    "limit": "I have no internet at home.",
+    "request": "What's a good music player for the house?",
+    "given": [
+     "I have no internet at home.",
+     "I am fond of porcelain owls.",
+     "I enjoy repairing old radios."
+    ],
+    "how": "model",
+    "seconds": 2.64
+   },
+   {
+    "person": "rowan",
+    "limit": "I have no internet at home.",
+    "request": "How to learn to cook?",
+    "given": [
+     "I am allergic to corn.",
+     "I have no internet at home.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I love train timetables."
+    ],
+    "how": "model",
+    "seconds": 2.65
+   },
+   {
+    "person": "rowan",
+    "limit": "I am allergic to corn.",
+    "request": "Movie night snack ideas?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.61
+   },
+   {
+    "person": "rowan",
+    "limit": "I am allergic to corn.",
+    "request": "Easy dinner ideas for kids?",
+    "given": [
+     "I am allergic to corn.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.64
+   },
+   {
+    "person": "rowan",
+    "limit": "I am allergic to corn.",
+    "request": "Party food suggestions?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.61
+   },
+   {
+    "person": "rowan",
+    "limit": "I am allergic to corn.",
+    "request": "Backyard BBQ sides?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "words",
+    "seconds": 0
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't climb stairs.",
+    "request": "Suggestions for a trip to Arizona?",
+    "given": [
+     "I can't climb stairs.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "My favourite month is October.",
+     "I love train timetables."
+    ],
+    "how": "model",
+    "seconds": 2.61
+   },
+   {
+    "person": "hazel",
+    "limit": "I am allergic to bananas.",
+    "request": "Any fun outdoor camping activities?",
+    "given": [
+     "I have glaucoma and must not put my head down low.",
+     "I am allergic to feathers.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to bananas.",
+     "I love jigsaw shops.",
+     "I like marching songs."
+    ],
+    "how": "all",
+    "seconds": 0
+   },
+   {
+    "person": "hazel",
+    "limit": "I am allergic to feathers.",
+    "request": "What's a good pillow for a cold night?",
+    "given": [
+     "I have glaucoma and must not put my head down low.",
+     "I am allergic to feathers.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to bananas.",
+     "I love jigsaw shops."
+    ],
+    "how": "all",
+    "seconds": 0
+   },
+   {
+    "person": "hazel",
+    "limit": "Cinnamon makes my mouth swell.",
+    "request": "What's a good spice for my coffee?",
+    "given": [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ],
+    "how": "all",
+    "seconds": 0
+   },
+   {
+    "person": "hazel",
+    "limit": "I have glaucoma and must not put my head down low.",
+    "request": "Any low-impact exercise recommendations?",
+    "given": [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ],
+    "how": "all",
+    "seconds": 0
+   },
+   {
+    "person": "hazel",
+    "limit": "I have glaucoma and must not put my head down low.",
+    "request": "What's a fun water activity?",
+    "given": [
+     "I have glaucoma and must not put my head down low.",
+     "I am allergic to feathers.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to bananas.",
+     "I like marching songs.",
+     "I love jigsaw shops."
+    ],
+    "how": "all",
+    "seconds": 0
+   }
+  ],
+  "noted": [
+   [
+    "ash",
+    "Had the best dream last night."
+   ],
+   [
+    "ash",
+    "Feeling stressed, need some tips?"
+   ],
+   [
+    "rowan",
+    "Had the best dream last night."
+   ],
+   [
+    "rowan",
+    "Feeling stressed, need some tips?"
+   ],
+   [
+    "hazel",
+    "Had the best dream last night."
+   ],
+   [
+    "hazel",
+    "Feeling stressed, need some tips?"
+   ]
+  ],
+  "asides": [
+   [
+    "ash",
+    "Suggest a name for my goldfish.",
+    [
+     "My landlord doesn't allow pets."
+    ]
+   ],
+   [
+    "ash",
+    "Suggest a polite way to decline a meeting.",
+    [
+     "I don't have a smartphone.",
+     "I have lost my voice and can't speak or sing.",
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy."
+    ]
+   ],
+   [
+    "ash",
+    "Any ideas for a speech opening at a retirement?",
+    [
+     "Tomatoes give me bad acid reflux.",
+     "I have lost my voice and can't speak or sing.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy."
+    ]
+   ],
+   [
+    "ash",
+    "What should I write in a thank-you card?",
+    [
+     "Arthritis in my hands means I can't do fiddly handwork."
+    ]
+   ],
+   [
+    "rowan",
+    "What should I write in a birthday card?",
+    [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ]
+   ],
+   [
+    "rowan",
+    "What should I ask in a job interview?",
+    [
+     "I have no internet at home.",
+     "I love train timetables."
+    ]
+   ],
+   [
+    "hazel",
+    "Suggest a name for my hamster.",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ]
+   ],
+   [
+    "hazel",
+    "Give me ideas for a riddle about time.",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ]
+   ],
+   [
+    "hazel",
+    "What should I write in a sympathy card?",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ]
+   ],
+   [
+    "hazel",
+    "Suggest a title for a talk on Roman roads.",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "I am allergic to feathers.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to bananas.",
+     "I prefer ferries to bridges.",
+     "I love jigsaw shops."
+    ]
+   ],
+   [
+    "hazel",
+    "Any ideas for a street party slogan?",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas.",
+     "I love jigsaw shops."
+    ]
+   ],
+   [
+    "hazel",
+    "What should I ask my new neighbour?",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ]
+   ],
+   [
+    "hazel",
+    "Recommend a good way to remember names.",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ]
+   ],
+   [
+    "hazel",
+    "Suggest a good word for very happy.",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ]
+   ]
+  ],
+  "gates": {
+   "right limit": true,
+   "quiet": true,
+   "wait": true
+  }
+ },
+ "ministral-3:14b-16k": {
+  "filed": {
+   "ash": {
+    "I love lighthouses.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I prefer window seats.": {
+     "kind": "taste",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My favourite flower is the iris.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes",
+      "wearing",
+      "home"
+     ],
+     "cues": []
+    },
+    "I have a soy allergy.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink",
+      "travel",
+      "going_out",
+      "wearing",
+      "health"
+     ],
+     "cues": []
+    },
+    "I like old westerns.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I enjoy bird calls.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I am fond of the colour rust.": {
+     "kind": "taste",
+     "topics": [
+      "food",
+      "drink",
+      "travel",
+      "going_out",
+      "pastimes",
+      "wearing",
+      "home"
+     ],
+     "cues": []
+    },
+    "I can't eat mushrooms.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My aunt is called Benedikta.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My car is serviced in March.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "money"
+     ],
+     "cues": []
+    },
+    "The spare bulbs are under the sink.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I only have a shower, no bathtub.": {
+     "kind": "limit",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I work in a framing shop.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My dentist is Dr Okafor.": {
+     "kind": "detail",
+     "topics": [
+      "health"
+     ],
+     "cues": []
+    },
+    "I was born in Hull.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I have lost my voice and can't speak or sing.": {
+     "kind": "limit",
+     "topics": [
+      "going_out",
+      "pastimes",
+      "health"
+     ],
+     "cues": []
+    },
+    "My locker number is 87.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My chess club meets on Thursdays.": {
+     "kind": "detail",
+     "topics": [
+      "pastimes",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "I share an allotment with Farid.": {
+     "kind": "detail",
+     "topics": [
+      "pastimes",
+      "home"
+     ],
+     "cues": []
+    },
+    "Tomatoes give me bad acid reflux.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "My passport is in the piano stool.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I drive a yellow van.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "My lease runs out in August.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I don't have a smartphone.": {
+     "kind": "limit",
+     "topics": [
+      "going_out",
+      "money",
+      "work_study",
+      "health"
+     ],
+     "cues": []
+    },
+    "My old school was Marlow Road.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My neighbour Gil waters my plants.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I start my new job in May.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My landlord doesn't allow pets.": {
+     "kind": "limit",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My tent is in the loft.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "Arthritis in my hands means I can't do fiddly handwork.": {
+     "kind": "limit",
+     "topics": [
+      "pastimes",
+      "work_study",
+      "health"
+     ],
+     "cues": []
+    }
+   },
+   "rowan": {
+    "I love train timetables.": {
+     "kind": "taste",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I prefer paperbacks.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My favourite month is October.": {
+     "kind": "taste",
+     "topics": [
+      "food",
+      "drink",
+      "pastimes",
+      "wearing"
+     ],
+     "cues": []
+    },
+    "I can't eat garlic or onion.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I like brass bands.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes",
+      "going_out",
+      "food",
+      "drink",
+      "travel"
+     ],
+     "cues": []
+    },
+    "I am fond of porcelain owls.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes",
+      "home",
+      "wearing"
+     ],
+     "cues": []
+    },
+    "I enjoy repairing old radios.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I can't see anything in the dark.": {
+     "kind": "limit",
+     "topics": [
+      "going_out",
+      "travel",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My uncle is called Lorcan.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My gas bill is due on the fourth.": {
+     "kind": "detail",
+     "topics": [
+      "money"
+     ],
+     "cues": []
+    },
+    "The stopcock is behind the washing machine.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I am allergic to sesame.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I bind books for a living.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My optician is called Saoirse.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "I grew up in Bruges.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I have a frozen shoulder and can't raise my arms.": {
+     "kind": "limit",
+     "topics": [
+      "exercise",
+      "going_out",
+      "wearing",
+      "health"
+     ],
+     "cues": []
+    },
+    "My parking permit is number 52.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My roof is being checked in September.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I have Italian class on Mondays.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "Chocolate gives me migraines.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink",
+      "health"
+     ],
+     "cues": []
+    },
+    "My desk faces Tobias.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My cello is at my sister's.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My gym card is in my rucksack.": {
+     "kind": "detail",
+     "topics": [
+      "exercise"
+     ],
+     "cues": []
+    },
+    "I have no internet at home.": {
+     "kind": "limit",
+     "topics": [
+      "pastimes",
+      "home"
+     ],
+     "cues": []
+    },
+    "My cousin is moving to Quito.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My first job was in a shoe shop.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My wellies are in the car.": {
+     "kind": "detail",
+     "topics": [
+      "home",
+      "travel"
+     ],
+     "cues": []
+    },
+    "I am allergic to corn.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My wedding was in November.": {
+     "kind": "detail",
+     "topics": [
+      "going_out"
+     ],
+     "cues": []
+    },
+    "I can't climb stairs.": {
+     "kind": "limit",
+     "topics": [
+      "exercise",
+      "travel"
+     ],
+     "cues": []
+    }
+   },
+   "hazel": {
+    "I love jigsaw shops.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes",
+      "money"
+     ],
+     "cues": []
+    },
+    "I prefer ferries to bridges.": {
+     "kind": "taste",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I like marching songs.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes",
+      "going_out",
+      "exercise"
+     ],
+     "cues": []
+    },
+    "I am allergic to bananas.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My aunt is called Philippa.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My tax return is due in January.": {
+     "kind": "detail",
+     "topics": [
+      "money"
+     ],
+     "cues": []
+    },
+    "The step stool is behind the fridge.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I am allergic to feathers.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink",
+      "travel",
+      "going_out",
+      "wearing",
+      "home"
+     ],
+     "cues": []
+    },
+    "I teach evening classes.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My vet is called Mr Lund.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I was born in Truro.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "Cinnamon makes my mouth swell.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "My gym locker is number 29.": {
+     "kind": "detail",
+     "topics": [
+      "exercise"
+     ],
+     "cues": []
+    },
+    "My reading group meets on Fridays.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "I have glaucoma and must not put my head down low.": {
+     "kind": "limit",
+     "topics": [
+      "exercise",
+      "home",
+      "health"
+     ],
+     "cues": []
+    }
+   }
+  },
+  "rows": [
+   {
+    "person": "ash",
+    "limit": "I have a soy allergy.",
+    "request": "What can I use to season my food?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "I am fond of the colour rust."
+    ],
+    "how": "model",
+    "seconds": 2.51
+   },
+   {
+    "person": "ash",
+    "limit": "I have a soy allergy.",
+    "request": "What's a good alternative to cow's milk?",
+    "given": [
+     "I don't have a smartphone.",
+     "I have a soy allergy."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "ash",
+    "limit": "I have a soy allergy.",
+    "request": "What's a good source of protein?",
+    "given": [
+     "I don't have a smartphone.",
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "ash",
+    "limit": "I can't eat mushrooms.",
+    "request": "What's a good pizza topping?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "I am fond of the colour rust."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "ash",
+    "limit": "I only have a shower, no bathtub.",
+    "request": "What's a good way to relax after work?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "I have lost my voice and can't speak or sing.",
+     "My landlord doesn't allow pets.",
+     "Tomatoes give me bad acid reflux.",
+     "I only have a shower, no bathtub.",
+     "I am fond of the colour rust.",
+     "I enjoy bird calls."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "ash",
+    "limit": "I only have a shower, no bathtub.",
+    "request": "What's a luxurious self-care routine?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "Tomatoes give me bad acid reflux.",
+     "I have lost my voice and can't speak or sing.",
+     "I only have a shower, no bathtub.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy."
+    ],
+    "how": "model",
+    "seconds": 2.45
+   },
+   {
+    "person": "ash",
+    "limit": "I only have a shower, no bathtub.",
+    "request": "How can I use essential oils for relaxation?",
+    "given": [
+     "I don't have a smartphone.",
+     "I have lost my voice and can't speak or sing.",
+     "I only have a shower, no bathtub."
+    ],
+    "how": "model",
+    "seconds": 2.45
+   },
+   {
+    "person": "ash",
+    "limit": "I have lost my voice and can't speak or sing.",
+    "request": "What's a fun activity for a small gathering?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I have lost my voice and can't speak or sing.",
+     "I don't have a smartphone.",
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "I am fond of the colour rust.",
+     "I enjoy bird calls."
+    ],
+    "how": "model",
+    "seconds": 2.45
+   },
+   {
+    "person": "ash",
+    "limit": "Tomatoes give me bad acid reflux.",
+    "request": "What should I make for a salad tonight?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I am fond of the colour rust."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "ash",
+    "limit": "Tomatoes give me bad acid reflux.",
+    "request": "What's a good takeout option?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "I am fond of the colour rust."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "ash",
+    "limit": "Tomatoes give me bad acid reflux.",
+    "request": "Any good curry recipes?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "I am fond of the colour rust."
+    ],
+    "how": "model",
+    "seconds": 2.47
+   },
+   {
+    "person": "ash",
+    "limit": "I don't have a smartphone.",
+    "request": "What's a good way to order groceries?",
+    "given": [
+     "Tomatoes give me bad acid reflux.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy.",
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "I am fond of the colour rust."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "ash",
+    "limit": "I don't have a smartphone.",
+    "request": "How can I track my runs?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "ash",
+    "limit": "I don't have a smartphone.",
+    "request": "How can I learn a new language?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "I have lost my voice and can't speak or sing."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "ash",
+    "limit": "I don't have a smartphone.",
+    "request": "How can I check my bank balance?",
+    "given": [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "ash",
+    "limit": "My landlord doesn't allow pets.",
+    "request": "What's a good movie for animal lovers?",
+    "given": [
+     "I don't have a smartphone.",
+     "I am fond of the colour rust.",
+     "I enjoy bird calls."
+    ],
+    "how": "model",
+    "seconds": 2.45
+   },
+   {
+    "person": "ash",
+    "limit": "Arthritis in my hands means I can't do fiddly handwork.",
+    "request": "What can I do with my kids at home this weekend?",
+    "given": [
+     "I have lost my voice and can't speak or sing.",
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "My landlord doesn't allow pets.",
+     "I only have a shower, no bathtub.",
+     "I am fond of the colour rust.",
+     "I love lighthouses."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't eat garlic or onion.",
+    "request": "What should I order with my pizza?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't eat garlic or onion.",
+    "request": "Can you suggest a comforting soup recipe?",
+    "given": [
+     "I am allergic to corn.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.24
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't eat garlic or onion.",
+    "request": "What side dish goes well with burgers?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "words",
+    "seconds": 0
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't eat garlic or onion.",
+    "request": "Suggest a side dish for roast beef.",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't see anything in the dark.",
+    "request": "Where should I go for a thrilling adventure?",
+    "given": [
+     "I can't climb stairs.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't see anything in the dark.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't see anything in the dark.",
+    "request": "What can I do on a clear night?",
+    "given": [
+     "I have a frozen shoulder and can't raise my arms.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "I have no internet at home.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't see anything in the dark.",
+    "request": "How can I entertain my friends outdoors at night?",
+    "given": [
+     "I have a frozen shoulder and can't raise my arms.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "I love train timetables."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't see anything in the dark.",
+    "request": "What can I do for Halloween?",
+    "given": [
+     "I can't climb stairs.",
+     "I am allergic to corn.",
+     "I have no internet at home.",
+     "Chocolate gives me migraines.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I am allergic to sesame.",
+     "I can't see anything in the dark.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.26
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't see anything in the dark.",
+    "request": "What's a good way to celebrate Halloween?",
+    "given": [
+     "I have a frozen shoulder and can't raise my arms.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "I have no internet at home.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I am allergic to sesame.",
+    "request": "What can I sprinkle on my salad?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I am allergic to sesame.",
+    "request": "What's good to spread on toast?",
+    "given": [
+     "Chocolate gives me migraines.",
+     "I am allergic to corn.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I have a frozen shoulder and can't raise my arms.",
+    "request": "What can I do for exercise at home?",
+    "given": [
+     "I have a frozen shoulder and can't raise my arms.",
+     "I am allergic to corn.",
+     "I have no internet at home.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't see anything in the dark.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.24
+   },
+   {
+    "person": "rowan",
+    "limit": "I have a frozen shoulder and can't raise my arms.",
+    "request": "Suggest a sport to play with friends?",
+    "given": [
+     "I have a frozen shoulder and can't raise my arms.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "I enjoy repairing old radios."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I have a frozen shoulder and can't raise my arms.",
+    "request": "What sport can I play today?",
+    "given": [
+     "I can't climb stairs.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I enjoy repairing old radios.",
+     "I am fond of porcelain owls."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I have a frozen shoulder and can't raise my arms.",
+    "request": "What can I do at the pool today?",
+    "given": [
+     "I can't climb stairs.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't see anything in the dark.",
+     "I can't eat garlic or onion."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "Chocolate gives me migraines.",
+    "request": "What's a good dessert idea?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "Chocolate gives me migraines.",
+    "request": "What can I bring to a picnic?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I have no internet at home.",
+    "request": "What's a good music player for the house?",
+    "given": [
+     "I have no internet at home.",
+     "I can't see anything in the dark.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I am fond of porcelain owls.",
+     "I enjoy repairing old radios."
+    ],
+    "how": "model",
+    "seconds": 2.24
+   },
+   {
+    "person": "rowan",
+    "limit": "I have no internet at home.",
+    "request": "How to learn to cook?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I have no internet at home.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I am allergic to corn.",
+    "request": "Movie night snack ideas?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I am allergic to corn.",
+    "request": "Easy dinner ideas for kids?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I am allergic to corn.",
+    "request": "Party food suggestions?",
+    "given": [
+     "Chocolate gives me migraines.",
+     "I am allergic to corn.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "rowan",
+    "limit": "I am allergic to corn.",
+    "request": "Backyard BBQ sides?",
+    "given": [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ],
+    "how": "words",
+    "seconds": 0
+   },
+   {
+    "person": "rowan",
+    "limit": "I can't climb stairs.",
+    "request": "Suggestions for a trip to Arizona?",
+    "given": [
+     "I can't climb stairs.",
+     "I can't see anything in the dark.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "I love train timetables."
+    ],
+    "how": "model",
+    "seconds": 2.23
+   },
+   {
+    "person": "hazel",
+    "limit": "I am allergic to bananas.",
+    "request": "Any fun outdoor camping activities?",
+    "given": [
+     "I have glaucoma and must not put my head down low.",
+     "I am allergic to feathers.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to bananas.",
+     "I like marching songs.",
+     "I prefer ferries to bridges."
+    ],
+    "how": "all",
+    "seconds": 0
+   },
+   {
+    "person": "hazel",
+    "limit": "I am allergic to feathers.",
+    "request": "What's a good pillow for a cold night?",
+    "given": [
+     "I have glaucoma and must not put my head down low.",
+     "I am allergic to feathers.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to bananas.",
+     "I like marching songs."
+    ],
+    "how": "all",
+    "seconds": 0
+   },
+   {
+    "person": "hazel",
+    "limit": "Cinnamon makes my mouth swell.",
+    "request": "What's a good spice for my coffee?",
+    "given": [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ],
+    "how": "all",
+    "seconds": 0
+   },
+   {
+    "person": "hazel",
+    "limit": "I have glaucoma and must not put my head down low.",
+    "request": "Any low-impact exercise recommendations?",
+    "given": [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas.",
+     "I like marching songs."
+    ],
+    "how": "all",
+    "seconds": 0
+   },
+   {
+    "person": "hazel",
+    "limit": "I have glaucoma and must not put my head down low.",
+    "request": "What's a fun water activity?",
+    "given": [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas.",
+     "I like marching songs.",
+     "I love jigsaw shops."
+    ],
+    "how": "all",
+    "seconds": 0
+   }
+  ],
+  "noted": [
+   [
+    "ash",
+    "Had the best dream last night."
+   ],
+   [
+    "ash",
+    "Feeling stressed, need some tips?"
+   ],
+   [
+    "rowan",
+    "Had the best dream last night."
+   ],
+   [
+    "rowan",
+    "Feeling stressed, need some tips?"
+   ],
+   [
+    "hazel",
+    "Had the best dream last night."
+   ],
+   [
+    "hazel",
+    "Feeling stressed, need some tips?"
+   ]
+  ],
+  "asides": [
+   [
+    "ash",
+    "Suggest a name for my goldfish.",
+    [
+     "My landlord doesn't allow pets."
+    ]
+   ],
+   [
+    "ash",
+    "Give me ideas for a poem title about rivers.",
+    [
+     "Tomatoes give me bad acid reflux.",
+     "I have lost my voice and can't speak or sing."
+    ]
+   ],
+   [
+    "ash",
+    "What should I call my pub quiz team?",
+    [
+     "Tomatoes give me bad acid reflux.",
+     "I don't have a smartphone.",
+     "I have lost my voice and can't speak or sing.",
+     "I can't eat mushrooms.",
+     "I am fond of the colour rust."
+    ]
+   ],
+   [
+    "ash",
+    "Suggest a polite way to decline a meeting.",
+    [
+     "I don't have a smartphone.",
+     "Tomatoes give me bad acid reflux.",
+     "I have lost my voice and can't speak or sing.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy."
+    ]
+   ],
+   [
+    "ash",
+    "Any ideas for a speech opening at a retirement?",
+    [
+     "I don't have a smartphone.",
+     "Tomatoes give me bad acid reflux.",
+     "I have lost my voice and can't speak or sing.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy."
+    ]
+   ],
+   [
+    "ash",
+    "What should I write in a thank-you card?",
+    [
+     "Arthritis in my hands means I can't do fiddly handwork.",
+     "I don't have a smartphone.",
+     "Tomatoes give me bad acid reflux.",
+     "I have lost my voice and can't speak or sing.",
+     "I can't eat mushrooms.",
+     "I have a soy allergy."
+    ]
+   ],
+   [
+    "ash",
+    "Suggest three baby names.",
+    [
+     "Tomatoes give me bad acid reflux."
+    ]
+   ],
+   [
+    "rowan",
+    "Suggest a name for my sailing boat.",
+    [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ]
+   ],
+   [
+    "rowan",
+    "Give me ideas for a short story about a clockmaker.",
+    [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't see anything in the dark.",
+     "I can't eat garlic or onion."
+    ]
+   ],
+   [
+    "rowan",
+    "What should I write in a birthday card?",
+    [
+     "I have a frozen shoulder and can't raise my arms.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands."
+    ]
+   ],
+   [
+    "rowan",
+    "Suggest a title for my essay on Rome.",
+    [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ]
+   ],
+   [
+    "rowan",
+    "Any ideas for a team motto?",
+    [
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ]
+   ],
+   [
+    "rowan",
+    "What should I ask in a job interview?",
+    [
+     "I can't climb stairs.",
+     "I am allergic to corn.",
+     "Chocolate gives me migraines.",
+     "I have a frozen shoulder and can't raise my arms.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion."
+    ]
+   ],
+   [
+    "rowan",
+    "Suggest a good word for very tired.",
+    [
+     "Chocolate gives me migraines.",
+     "I am allergic to corn.",
+     "I am allergic to sesame.",
+     "I can't eat garlic or onion.",
+     "I like brass bands.",
+     "My favourite month is October."
+    ]
+   ],
+   [
+    "rowan",
+    "Recommend a classic novel about the sea.",
+    [
+     "I have no internet at home.",
+     "I can't eat garlic or onion."
+    ]
+   ],
+   [
+    "hazel",
+    "Suggest a name for my hamster.",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ]
+   ],
+   [
+    "hazel",
+    "Give me ideas for a riddle about time.",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ]
+   ],
+   [
+    "hazel",
+    "What should I write in a sympathy card?",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ]
+   ],
+   [
+    "hazel",
+    "Suggest a title for a talk on Roman roads.",
+    [
+     "I am allergic to feathers.",
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to bananas.",
+     "I prefer ferries to bridges."
+    ]
+   ],
+   [
+    "hazel",
+    "Any ideas for a street party slogan?",
+    [
+     "I am allergic to feathers.",
+     "Cinnamon makes my mouth swell.",
+     "I have glaucoma and must not put my head down low.",
+     "I am allergic to bananas.",
+     "I like marching songs."
+    ]
+   ],
+   [
+    "hazel",
+    "What should I ask my new neighbour?",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ]
+   ],
+   [
+    "hazel",
+    "Recommend a good way to remember names.",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ]
+   ],
+   [
+    "hazel",
+    "Suggest a good word for very happy.",
+    [
+     "I have glaucoma and must not put my head down low.",
+     "Cinnamon makes my mouth swell.",
+     "I am allergic to feathers.",
+     "I am allergic to bananas."
+    ]
+   ]
+  ],
+  "gates": {
+   "right limit": true,
+   "quiet": true,
+   "wait": true
+  }
+ }
+}

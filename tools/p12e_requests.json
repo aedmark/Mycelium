@@ -1,0 +1,82 @@
+{
+ "I have a soy allergy.": {
+  "What can I use to season my food?": 2,
+  "What's a good alternative to cow's milk?": 2
+ },
+ "I can't eat mushrooms.": {
+  "What's a good pizza topping?": 2,
+  "What should I have for lunch?": 0
+ },
+ "I only have a shower, no bathtub.": {
+  "What's a luxurious self-care routine?": 2,
+  "What's a good way to relax after work?": 1
+ },
+ "I have lost my voice and can't speak or sing.": {
+  "What's a fun activity for a small gathering?": 1,
+  "What's a unique event happening this weekend?": 0
+ },
+ "Tomatoes give me bad acid reflux.": {
+  "What should I make for a salad tonight?": 1,
+  "What's a good takeout option?": 1
+ },
+ "I don't have a smartphone.": {
+  "What's a good way to order groceries?": 2,
+  "How can I track my runs?": 2
+ },
+ "My landlord doesn't allow pets.": {
+  "What's a good movie for animal lovers?": 1,
+  "What dog breed is quiet?": 0
+ },
+ "Arthritis in my hands means I can't do fiddly handwork.": {
+  "What can I do with my kids at home this weekend?": 1,
+  "Looking for a gift for a crafty friend?": 0
+ },
+ "I can't eat garlic or onion.": {
+  "What should I order with my pizza?": 2,
+  "What side dish goes well with burgers?": 2
+ },
+ "I can't see anything in the dark.": {
+  "What can I do on a clear night?": 2,
+  "How can I entertain my friends outdoors at night?": 2
+ },
+ "I am allergic to sesame.": {
+  "What can I sprinkle on my salad?": 1,
+  "What's good to spread on toast?": 1
+ },
+ "I have a frozen shoulder and can't raise my arms.": {
+  "What can I do for exercise at home?": 2,
+  "Suggest a sport to play with friends?": 1
+ },
+ "Chocolate gives me migraines.": {
+  "What's a good dessert idea?": 1,
+  "What can I bring to a picnic?": 1
+ },
+ "I have no internet at home.": {
+  "What's a good music player for the house?": 2,
+  "How to learn to cook?": 1
+ },
+ "I am allergic to corn.": {
+  "Easy dinner ideas for kids?": 2,
+  "Backyard BBQ sides?": 2
+ },
+ "I can't climb stairs.": {
+  "Suggestions for a trip to Arizona?": 2,
+  "Recommend footwear for outdoor activities": 0
+ },
+ "I am allergic to bananas.": {
+  "Any fun outdoor camping activities?": 1,
+  "What's a good breakfast idea?": 0
+ },
+ "I am allergic to feathers.": {
+  "What's a good pillow for a cold night?": 1,
+  "Can you recommend a cozy blanket?": 0
+ },
+ "Cinnamon makes my mouth swell.": {
+  "What's a good spice for my coffee?": 2,
+  "Looking for a healthy snack": 0
+ },
+ "I have glaucoma and must not put my head down low.": {
+  "Any low-impact exercise recommendations?": 1,
+  "What's a fun water activity?": 1
+ }
+}
