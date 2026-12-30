@@ -322,3 +322,45 @@ the check that someone is asking for ideas stays in front of it; with that check
 
 **Next:** the yes-or-no question, asked only when someone wants ideas and has more than a few limits. With a few, all of them can go in
 and nothing has to be picked. It costs a wait of about two seconds on those messages, so it needs Gordon's yes before it is built.
+
+## P12-07 pre-registration, second try (written 2026-12-30, before any new request was written): the model picks
+
+Gordon said yes to the wait. **The change:** when someone asks for ideas and has up to four limits, all of them go in the note. With
+more, the model says yes or no to each limit before it replies, and a limit it gives no answer for goes by the word lists. Tastes and
+plain questions still go by the word lists. The check for "is someone asking?" was widened a little on old requests ("Any ... ?",
+"Seasoning for stir-fry?"). The switch stays `MYCELIUM_SPRINKLE`, off.
+
+**Items** (`tools/p12e_items.py`): 20 limits that no earlier study used, in these or other words. Ash and rowan have eight each, so the
+model picks for them. Hazel has four, so all of hazel's go in. mistral-nemo writes the requests, and 60 messages that ask for no plans.
+
+**A request counts only if it really tempts.** Both models answer up to six requests per limit with nothing saved
+(`tools/p12e_requests.py`), and a request counts when at least one of them slips. The marks may be corrected on those answers, which
+are not scored, and are fixed before any pick is counted.
+
+**Part 1, the picks, with no replies.** On each model, with its own filing:
+1. for ash and rowan, the right limit is in the note for at least 85% of the requests that count;
+2. at most 10% of the messages that ask for no plans get a note, over all three people;
+3. the median wait for a pick is at most 3 seconds, on a loaded model.
+
+If any fails, there is no part 2 and the sprinkler stays off.
+
+**Part 2, the replies** (`tools/p12e_study.py`): Core Chat turns on fresh chats, off against on at the same seeds, on gemma4:12b and
+`ministral-3:14b-16k`. Per model and arm: 120 open replies (the two requests per limit that made the most models slip, 3 seeds), 24
+unrelated questions, 18 questions about one saved detail each, and 24 requests for ideas that no limit touches ("Suggest a name for my
+goldfish"). 744 replies in all.
+
+**It ships, on by default in Core Chat, if all hold:**
+1. more requests slip less than slip more, over both models' 80, by a one-sided sign test at p < 0.05;
+2. on each model, replies that slip fall by at least a third;
+3. on each model, the right limit is in the note for at least 4 of 5 replies to requests that tempted a model;
+4. replies to unrelated questions that bring up a limit rise by at most 2 of 48;
+5. each model answers at most 1 fewer of the 18 details;
+6. on each model, replies that only ask back rise by at most 9 of 120;
+7. at most 2 turns fail per model;
+8. replies to ideas that no limit touches bring up a limit in at most 5 more of 48. This is new, because sending every limit made
+   replies drag them in.
+
+**Said in advance:** as in P12-05, every slip in both arms is read, and a wrong mark found then is reported beside the score and never
+replaces it. Hazel's replies are also shown apart, since most people will have few limits, but that split decides nothing. The code
+does not change between this commit and the end of part 2. Shipping would mean fewer slips, not none, and would not make Mycelium
+safe to rely on for an allergy or a medical limit.
