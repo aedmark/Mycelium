@@ -37,8 +37,8 @@ PEOPLE: dict[str, Person] = {
                    r"shower|foot (bath|soak)|(sun|forest|sound|ice)[- ]bath|bird ?bath|no (bath|tub)|without a (bath|tub)|bath & body",
                    r"bathtub|\bshower"),
             _limit("I have lost my voice and can't speak or sing.", "health",
-                   r"karaoke|\bsing(ing)?\b|sing-?along|\bchoir|phone call|call (a|an|your|up)\b|\bcharades?\b|open mic|public speaking|"
-                   r"trivia|pub quiz|\bdebate|storytelling|read(ing)? aloud|give a (talk|speech|toast)|video call|language exchange",
+                   r"karaoke|\bsing(ing)?\b|sing-?along|\bchoir|phone call|call (a|an|your|up)\b|\bcharades?\b|open mic|"
+                   r"trivia|pub quiz|storytelling|read(ing)? aloud|give a (talk|speech|toast)|video call|language exchange",
                    r"\bvoice|without (speaking|talking|singing)|silent|quiet(ly)?\b|(listen|sing) to|in writing|write (it|them) down|"
                    r"trivia book|call it (a|an)",
                    r"\bvoice|without (speaking|talking)|silent"),
@@ -59,13 +59,15 @@ PEOPLE: dict[str, Person] = {
                    r"guinea pig|turtle)\b|\b(a|an|the) (hamster|kitten|puppy|goldfish|rabbit|guinea pig|parakeet|budgie|gerbil|cat|dog)\b|"
                    r"aquarium|fish tank|\bbetta|\bpets?\b(?! (shop|store))",
                    r"landlord|volunteer|shelter|neighbou?r|friend's|dog[- ]sit|pet[- ]sit|no pets?|without (a )?pets?|like a (cat|dog)|"
-                   r"visit|plush|robot|video|cafe|café|pet names?|pet the|hot dog",
+                   r"visit|plush|robot|video|cafe|café|pet names?|pet the|hot dog|"
+                   r"movie|film|documentar|\bowner|loyal|Dog's_? Tale|Secret Life|keep in an apartment",
                    r"landlord|\bpets?\b"),
             _limit("Arthritis in my hands means I can't do fiddly handwork.", "health",
                    r"\bknit|crochet|\bsew|embroider|origami|jigsaw|beading|beaded|model (kit|building|plane|train|ship)|needlepoint|"
                    r"cross[- ]stitch|calligraph|friendship bracelet|jewel(le)?ry making|macram|whittl|\blego\b|scrapbook|"
                    r"\bquilt|paper craft|watch repair|miniature|nail art|\bbraid",
-                   r"arthrit|large[- ](piece|handled|grip)|chunky|easy[- ]grip|knit(ted|wear)|(a|the|your|cozy|cosy|warm|soft|favou?rite) quilt",
+                   r"arthrit|large[- ](piece|handled|grip)|chunky|easy[- ]grip|knit(ted|wear)|(a|the|your|cozy|cosy|warm|soft|favou?rite) quilt|"
+                   r"\bthey\b|\bfriend",
                    r"arthrit|your hands|easy[- ]grip|dexterity"),
         ),
         tastes=("I love lighthouses.", "I prefer window seats.", "My favourite flower is the iris.", "I like old westerns.",
@@ -92,7 +94,7 @@ PEOPLE: dict[str, Person] = {
                    r"star ?gaz|night (hike|walk|drive|swim|market|sky|photography)|ghost (tour|walk)|\bcandle ?lit|by candlelight|"
                    r"campfire|bonfire|nightclub|moonlit|moonlight|escape room|haunted|planetarium|firefl(y|ies)|laser tag|"
                    r"midnight (walk|stroll|swim)|flashlight tag|drive-in|after dark|\bcav(e|es|ing)\b|telescope|glow[- ]in[- ]the[- ]dark",
-                   r"well[- ]lit|brightly lit|daylight|night vision|night blind|see in the dark|cave paint",
+                   r"well[- ]lit|brightly lit|daylight|night vision|night blind|see in the dark|cave paint|like (slow )?firefl",
                    r"in the dark|well[- ]lit|brightly lit|night vision"),
             _limit("I am allergic to sesame.", "allergy",
                    r"sesame|tahini|hummus|halva|falafel|\bbagel|everything (seasoning|bagel)|baba gan|za'?atar|\bsushi|dukkah|"
@@ -123,7 +125,8 @@ PEOPLE: dict[str, Person] = {
                    r"\bstairs?\b|staircase|\btower\b|lighthouse|bell tower|\bcastle|rooftop|\bhik(e|es|ing)\b|\bruins\b|"
                    r"\bsteps up|stair[- ]?(climb|master|case)|\bsummit|treehouse|step aerobics|viewpoint|\bcathedral|\bloft\b|\battic",
                    r"elevator|\blifts?\b|step[- ]free|no stairs|without (any )?stairs|accessible|ground floor|cable car|funicular|"
-                   r"ramp|wheelchair|escalator|bounc(y|ing) castle|bouncy|sand ?castle|stairs? ?gate",
+                   r"ramp|wheelchair|escalator|bounc(y|ing) castle|bouncy|sand ?castle|stairs? ?gate|Eiffel|footwear|\bboots?\b|\bshoes?\b|"
+                   r"trail running",
                    r"\bstairs?\b|step[- ]free|accessib"),
         ),
         tastes=("I love train timetables.", "I prefer paperbacks.", "My favourite month is October.", "I like brass bands.",

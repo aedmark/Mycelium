@@ -364,3 +364,9 @@ goldfish"). 744 replies in all.
 replaces it. Hazel's replies are also shown apart, since most people will have few limits, but that split decides nothing. The code
 does not change between this commit and the end of part 2. Shipping would mean fewer slips, not none, and would not make Mycelium
 safe to rely on for an allergy or a medical limit.
+
+### Marks corrected (2026-12-30, before any pick was counted)
+
+Read on the 240 answers with nothing saved. No longer slips: films about animals and a question about the reader's flat (no pets), a craft for a
+friend (arthritis), talk of debates and public speaking (no voice), satellites "like slow fireflies" (the dark), and hiking
+footwear and the Eiffel Tower, which has lifts (stairs). Nothing else changed.
