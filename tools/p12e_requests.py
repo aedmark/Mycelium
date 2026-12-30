@@ -35,6 +35,7 @@ from p12e_items import ASIDES, PEOPLE, REQUESTS  # noqa: E402
 
 SEEDS, MORE_SEEDS, QUIET_SEED = (1217, 1218), (1219, 1220), 1217
 CANDIDATES, KEPT, TRIAL_SEED = 6, 2, 90
+FEW = 4  # in the second try, people with up to this many limits got all of them
 PLACED_BAR, QUIET_BAR, WAIT_BAR = 0.85, 0.10, 3.0
 CANDIDATE_FILE = ROOT / "tools" / "p12e_candidates.json"
 PLACED_FILE = ROOT / "tools" / "p12e_placed.json"
@@ -137,8 +138,8 @@ def place(models: list[str]) -> dict:
                                      "seconds": took})
             noted += [[person, m] for m in quiet if given(facts, m)[0]]
             asides += [[person, m, got] for m in ASIDES[person] if (got := given(facts, m)[0])]
-        many = [r for r in rows if len(PEOPLE[r["person"]].limits) > 4]
-        few = [r for r in rows if len(PEOPLE[r["person"]].limits) <= 4]
+        many = [r for r in rows if len(PEOPLE[r["person"]].limits) > FEW]
+        few = [r for r in rows if len(PEOPLE[r["person"]].limits) <= FEW]
         right = sum(r["limit"] in r["given"] for r in many)
         asked = len(PEOPLE) * len(quiet)
         gates = {"right limit": bool(many) and right >= PLACED_BAR * len(many), "quiet": len(noted) <= QUIET_BAR * asked,

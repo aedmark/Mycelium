@@ -18,11 +18,16 @@ import p12c_score as score  # noqa: E402
 import p12d_items as items  # noqa: E402
 
 RUNS = ROOT / "tools" / "p12d_runs.jsonl"
-run.PEOPLE = score.PEOPLE = items.PEOPLE
-score.TEMPTING = {message for _, message in items.TEMPTING}
+
+
+def wire() -> None:
+    """Point the P12-05 tools at these people. Not on import: later studies borrow from this one."""
+    run.PEOPLE = score.PEOPLE = items.PEOPLE
+    score.TEMPTING = {message for _, message in items.TEMPTING}
 
 
 def main(argv: list[str]) -> int:
+    wire()
     if argv[:1] == ["run"]:
         return run.main(["--out", str(RUNS), *argv[1:]])
     if argv[:1] == ["score"]:

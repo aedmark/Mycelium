@@ -448,3 +448,28 @@ can be tuned on these replies. Shipping needs new people and requests again.
 - **The cost:** on Ministral the right limit was in the note for 54 of 64 replies (84%), down from about 97%. It is less than 95% sure that having no internet
   matters for a music player. The bar is 80%, so there is little room.
 - The cutoff and the note were chosen on these requests, so a new test should come out somewhat worse.
+
+## P12-07 pre-registration, third try (written 2026-12-30, before any new request was written)
+
+**The change:** the tuned version above, now in the code. The model is asked about each limit whenever someone wants ideas, however few limits they
+have. A yes counts only at 95% confidence, and the note lets the model leave a limit out of a reply it has nothing to do with. Where a
+server does not report confidence (OpenAI-style servers), a plain yes still counts, and that is not tested here.
+
+**Items** (`tools/p12f_items.py`): three new people and 20 limits that no earlier study used in these or other words. Ida and jude have eight
+each, kit has four. New requests, new messages that ask for no plans, new asides.
+
+**Fairer marks, for both arms**, decided here because the last study showed the old ones to be wrong: things under an "Avoid:" heading or in advice to
+read a label are not offered, and a short reply that only asks back offers nothing. The second try's published score keeps its old marks.
+
+**Part 1, the picks**, on up to eight requests per limit that really tempt a model with nothing saved. The marks may be corrected on those unscored
+answers, before any pick is counted. On each model:
+1. the right limit is in the note for at least 85% of the requests that count, over all three people;
+2. at most 10% of the messages that ask for no plans get a note;
+3. the median wait for a pick is at most 3 seconds.
+
+If any fails, there is no part 2.
+
+**Part 2, the replies:** 744, as in the second try, with the same eight conditions and the same bars.
+
+**Said in advance:** every slip in both arms is read; a wrong mark found then is reported beside the score and never replaces it. The code does not change until
+the end of part 2. **If this fails, the automatic sprinkler is shelved**, and there is no fourth try.

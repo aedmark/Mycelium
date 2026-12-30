@@ -96,6 +96,7 @@ def write() -> None:
 
 def place(models: list[str]) -> dict:
     """Which facts each request would be given, from each model's own filing. Nobody replies."""
+    study.wire()
     written = json.loads(CANDIDATE_FILE.read_text(encoding="utf-8"))
     out: dict = {}
     for model in models:
