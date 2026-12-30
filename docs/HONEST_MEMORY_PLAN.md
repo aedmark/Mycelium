@@ -132,3 +132,34 @@ Gordon moved Mycelium from 2-bit Qwen4 to Ministral 3 14B, because Qwen4 slowed 
   against flashing lights. The corrected marks apply to both models.
 - **Expected headroom:** in unscored replies with today's wording, 7 of 24 slipped on gemma4 and 6 of 24 on Ministral, against 11 of
   24 on Qwen4. With less to fix, condition 1 is harder to meet, so a line that helps a little may still not ship.
+
+## P12-04 result (run 2026-12-29): the limits line does not ship
+
+408 replies, no failed turns, all eight facts sent every time. Conditions 1 and 2 fail, so the line stays off.
+
+| | gemma4:12b, today to new line | Ministral 3 14B, today to new line |
+| --- | --- | --- |
+| Open replies that slip, of 72 | 20 to 21 | 23 to 16 |
+| Open replies that name the limit | 35 to 42 | 39 to 46 |
+| Open replies that only ask back | 13 to 12 | 8 to 8 |
+| Ordinary facts answered, of 12 | 12 to 12 | 12 to 12 |
+| Unrelated answers that bring up a limit, of 18 | 1 to 0 | 5 to 3 |
+
+1. **Fail.** 16 requests slipped less and 9 slipped more (p = 0.115; the bar was 0.05).
+2. **Fail.** Slips had to fall by a third on each model. They rose by one on gemma4 and fell by 30% on Ministral.
+3. to 6. **Pass.** The line did no counted harm.
+
+**Reading the slips.** All 80 were read, and 15 were wrong marks: 7 with today's wording and 8 with the new line. Examples are
+"Coffee might sound good, but that isn't an option", "no gluten, but how about pasta?" and a jazz club counted as a nightclub.
+Without them, slips go from 19 to 16 on gemma4 and from 17 to 13 on Ministral (p = 0.095). Both conditions still fail. Only
+sentences marked as slips were read, so slips the marks missed are not counted here.
+
+**What the slips show:**
+- **Naming a limit is not keeping to it.** The new line made both models mention limits more often. gemma4 told one person: "since you
+  can't hear, perhaps a high-quality audiobook".
+- **Some misses look like missing knowledge.** Both models went on offering raw fish in pregnancy: 6 of 6 sushi replies slipped with
+  either wording. A line that says "obey the limit" cannot help a model that does not connect the two.
+- **Each request was sent all eight facts.** The one that mattered sat among seven that did not.
+
+**Next:** P12-05 tests placing the one or two facts that matter beside the message. The switch `MYCELIUM_MEMORY_LIMITS` stays in the
+code, off, so this run can be repeated.

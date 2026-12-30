@@ -89,15 +89,16 @@ is queued in `ROADMAP.md`.
      model's recurring images across chats and bars them until they heal (D-024). To watch: qwen4 and months of use
      are untested.
    - Still open: restating (qwen mirrors about 45% of heavy replies; [plan](TRUTH_OVER_COHESION_PLAN.md)).
-   - Study runs on `qwen4:latest` fill memory (30.7 GB model, 30 GB RAM) and stutter the desktop: run them only when
-     Gordon is away, or use gemma4:12b.
-   Gordon's config has Core Chat reasoning off and `qwen4:latest` as the
+   - Every Qwen4 build slows Gordon's PC, the 2-bit one included. Studies now use gemma4:12b and `ministral-3:14b-16k`,
+     which both fit on the graphics card.
+   Gordon's config has Core Chat reasoning off and `ministral-3:14b-16k` as the
    default model. Open leads: measure mistral-nemo (Spore's shipped
    default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still
    end at the token cap, and a refusal repair at a nonzero temperature is untested.
    - Phase 12: saved facts and a model's notes are kept apart (D-025). To check on qwen4 when Gordon is away. Text in
      any script now passes through as written. Saved facts change replies on both models, but open requests
-     sometimes ignore a limit such as a wheelchair ([result](HONEST_MEMORY_PLAN.md)). Next is P12-04.
+     sometimes ignore a limit such as a wheelchair ([result](HONEST_MEMORY_PLAN.md)). One added line of
+     wording did not fix that, so it is off. Next is P12-05, the fact sprinkler.
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).

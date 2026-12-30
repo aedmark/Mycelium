@@ -142,6 +142,7 @@ def _cosine(a: list[float], b: list[float]) -> float:
 
 
 # P12-04: an open request ("plan my afternoon") gave the model so much to choose from that it planned past a saved limit.
+# Off by default: in its study, models named the limit more often without keeping to it.
 LIMITS_LINE = (
     "If one says what they cannot do, eat or be near, every suggestion you make them must fit it, "
     "even when they do not bring it up."

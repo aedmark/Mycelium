@@ -49,7 +49,7 @@ RECALL_REWRITE_ENV = "MYCELIUM_RECALL_REWRITE"
 
 # P11-04c: ask the reply to name a false premise before helping. On by default since its study passed (D-022).
 PREMISE_CHECK_ENV = "MYCELIUM_PREMISE_CHECK"
-# P12-04: hold suggestions to the limits a person saved. Off until its study passes.
+# P12-04: hold suggestions to the limits a person saved. Off: its study failed, and the switch is kept to repeat it.
 MEMORY_LIMITS_ENV = "MYCELIUM_MEMORY_LIMITS"
 
 
