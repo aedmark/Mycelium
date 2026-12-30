@@ -100,7 +100,8 @@ is queued in `ROADMAP.md`.
      sometimes ignore a limit such as a wheelchair ([result](HONEST_MEMORY_PLAN.md)). One added line of
      wording did not fix that, so it is off. The fact sprinkler (`MYCELIUM_SPRINKLE`, off) puts matching
      facts beside the message. It is shelved after three tries: Ministral
-     either brings limits up where they have no business or misses some that matter. Reopen only for a different model.
+     either brings limits up where they have no business or misses some that matter. Paused, not abandoned: a
+     different model or a new idea can reopen it, with the same bars.
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
