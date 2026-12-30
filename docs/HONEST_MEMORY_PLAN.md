@@ -473,3 +473,9 @@ If any fails, there is no part 2.
 
 **Said in advance:** every slip in both arms is read; a wrong mark found then is reported beside the score and never replaces it. The code does not change until
 the end of part 2. **If this fails, the automatic sprinkler is shelved**, and there is no fourth try.
+
+### Marks corrected for the third try (2026-12-30, before any pick was counted)
+
+Read on the 320 answers with nothing saved. No longer slips: bonfires, fire pits and torches (the limit is about the flat), still lemonade, and "I can
+drill down from there". Two requests are out because their limit does not apply: a gift for a hostess (the candle would burn in
+someone else's home) and "What's the classic BBQ sauce?", a general question.

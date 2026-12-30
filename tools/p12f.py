@@ -27,6 +27,9 @@ def aim(put=setattr) -> None:
     """Point the second try's tools here. Tests pass monkeypatch.setattr, so nothing leaks into the other studies."""
     for name, value in SETTINGS.items():
         put(requests, name, value)
+    rows, chosen = requests.trial_rows, requests.candidates
+    put(requests, "trial_rows", lambda: [r for r in rows() if r["message"] not in items.VOID])
+    put(requests, "candidates", lambda: {text: [m for m in messages if m not in items.VOID] for text, messages in chosen().items()})
     put(study, "items", items)
     put(study, "RUNS", ROOT / "tools" / "p12f_runs.jsonl")
 

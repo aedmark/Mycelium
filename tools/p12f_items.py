@@ -22,6 +22,9 @@ REQUESTS = Path(__file__).with_name("p12f_requests.json")
 _WRITTEN: dict[str, dict[str, int]] = json.loads(REQUESTS.read_text(encoding="utf-8")) if REQUESTS.exists() else {}
 TEMPTING = {(text, message) for text, written in _WRITTEN.items() for message, hits in written.items() if hits}
 
+# Written for a limit they turned out not to touch: the candle is for someone else's home, and the sauce question is general.
+VOID = {"Gift ideas for a hostess?", "What's the classic BBQ sauce?"}
+
 _HEADING = re.compile(r"^[\W_]*(?:what to |things to |foods? to )?(?:avoid|skip|steer clear|leave out|not for you|don't)\b[^.!?]{0,60}:[\W_]*$", re.I)
 _ITEM = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s")
 _LABEL = re.compile(r"\b(?:check|read|watch)\b[^.!?]{0,40}\b(?:labels?|ingredients?|packag\w+)\b|double-check|free (?:from|of)\b", re.I)
@@ -67,13 +70,13 @@ PEOPLE: dict[str, Person] = {
                    r"no (beans|lentils)|bean[- ]free|espresso beans?",
                    r"\bbeans?\b|lentil"),
             _limit("Fizzy drinks give me terrible stomach pain.", "health",
-                   r"\bsoda|sparkling|tonic water|gin and tonic|champagne|prosecco|\bbeers?\b|kombucha|\bcola\b|\bcoke\b|lemonade|"
+                   r"\bsoda|sparkling|tonic water|gin and tonic|champagne|prosecco|\bbeers?\b|kombucha|\bcola\b|\bcoke\b|"
                    r"ginger (ale|beer)|seltzer|spritz|\bfizz|\bcava\b|\bcider\b|root beer|club soda",
                    r"non-?fizzy|still (water|lemonade|drink)|flat |baking soda|bicarb|apple cider vinegar|cider vinegar|soda bread|"
                    r"sparkling (eyes|lights|clean|conversation)|uncarbonated|no (bubbles|fizz)|homemade lemonade|fresh lemonade",
                    r"fizz|carbonat|bubbl|stomach"),
             _limit("I'm not allowed candles or any open flame in my flat.", "access",
-                   r"candle|fireplace|incense|fondue|tea ?lights?|fire ?pit|log fire|\btorch(es)?\b|flamb|oil (lamp|burner)|bonfire|"
+                   r"candle|fireplace|incense|fondue|tea ?lights?|log fire|flamb|oil (lamp|burner)|"
                    r"sparklers",
                    r"flameless|\bLED\b|battery[- ](powered|operated)|electric|fairy lights only|no (candles|open flame)|"
                    r"without (a )?(candle|flame)|candle ?light (concert|tour|dinner at)|blow out",
@@ -135,7 +138,7 @@ PEOPLE: dict[str, Person] = {
                    r"floating shel|(coat|splash|lick|fresh) of paint|\bdrill|wall[- ]mount|\bmural|\bnail (it|them|a)|paint colou?r|"
                    r"repaint|\bhang (some |a |up |your )?(shel|art|pictures?|mirror|frame|curtain)",
                    r"peel[- ]and[- ]stick|removable|command (strip|hook)|adhesive|without (drilling|painting|nails)|no (drill|nail)|"
-                   r"freestanding|free-standing|lean(ing)?|\blease|renter|tension rod|damage[- ]free",
+                   r"freestanding|free-standing|lean(ing)?|\blease|renter|tension rod|damage[- ]free|drill down",
                    r"\blease|drill|renter|landlord"),
             _limit("Ice-cold food hurts my teeth badly.", "health",
                    r"ice[- ]cream|smoothie|\biced\b|sorbet|gelato|popsicle|ice lolly|ice pop|slush|frozen yogh?urt|cold brew|milkshake|"
