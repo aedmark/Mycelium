@@ -12,8 +12,15 @@ from pydantic import BaseModel
 from .config import KEEP, REASONING_CHOICES, reasoning_label, update_app_model
 from .llm import OllamaInterface, OpenAIInterface
 
-_SAFE_MARKDOWN_JS = Path(__file__).with_name("static") / "safe_markdown.js"
-_REASONING_SWITCH_JS = Path(__file__).with_name("static") / "reasoning_switch.js"
+_STATIC = Path(__file__).with_name("static")
+# Scripts and styles every page may load. A fixed list, so no request can name another file.
+_UI_FILES = {
+    "safe_markdown.js": "application/javascript",
+    "reasoning_switch.js": "application/javascript",
+    "works98.js": "application/javascript",
+    "works98_job.js": "application/javascript",
+    "works98.css": "text/css",
+}
 
 
 class ModelSwitchRequest(BaseModel):
@@ -29,6 +36,16 @@ def _reasoning_payload(llm: Any) -> dict[str, Any]:
     return {"think": llm.think, "reasoning": reasoning_label(llm.think), "supports_reasoning": supported}
 
 
+def attach_ui_files(app: FastAPI) -> None:
+    """Serve the shared UI files at ``/api/ui/<name>``, from each app itself so it also works without the Hub."""
+
+    @app.get("/api/ui/{name}")
+    def ui_file(name: str):
+        if name not in _UI_FILES:
+            return JSONResponse({"error": "No such file."}, status_code=404)
+        return FileResponse(_STATIC / name, media_type=_UI_FILES[name], headers={"Cache-Control": "no-store"})
+
+
 def attach_model_routes(
     app: FastAPI,
     *,
@@ -38,21 +55,7 @@ def attach_model_routes(
 ) -> None:
     """Mount ``GET /api/models``, ``POST /api/model``, and shared UI helper scripts on a FastAPI app."""
 
-    @app.get("/api/ui/safe_markdown.js")
-    def safe_markdown_script():
-        return FileResponse(
-            _SAFE_MARKDOWN_JS,
-            media_type="application/javascript",
-            headers={"Cache-Control": "no-store"},
-        )
-
-    @app.get("/api/ui/reasoning_switch.js")
-    def reasoning_switch_script():
-        return FileResponse(
-            _REASONING_SWITCH_JS,
-            media_type="application/javascript",
-            headers={"Cache-Control": "no-store"},
-        )
+    attach_ui_files(app)
 
     @app.get("/api/models")
     def get_models():

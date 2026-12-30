@@ -41,9 +41,9 @@ mycelium --workspace .
 
 Open [http://127.0.0.1:42069](http://127.0.0.1:42069) in your browser.
 
-1. On first run (or click **Setup / Models** in the top bar), choose `gemma4:12b` as the default model and set **Reasoning** to **Off** for fast, direct replies.
-2. Click **Save & Enter Hub**. Your choices save to `~/.config/mycelium/config.json`.
-3. Click **Diagnostics** in the top bar to confirm `[DOCTOR]` and `[RECEIPT LEDGERS]` load cleanly.
+1. On first run (or open **Control Panel**), choose `gemma4:12b` for every program and pick **No thinking** for fast, direct replies.
+2. Click **OK**. Your choices save to `~/.config/mycelium/config.json`.
+3. Open **System Monitor** and confirm that both tables load.
 
 ---
 
@@ -145,13 +145,13 @@ Open **Spore** from the Hub.
 
 ## 6. Inspect Live Diagnostics
 
-Return to the Hub ([http://127.0.0.1:42069](http://127.0.0.1:42069)) and click **Diagnostics** → **Refresh** (or visit `/chat/api/diag`, `/lichen/api/diag`, `/muscaria/api/diag`, `/spore/api/diag`).
+Return to the Hub ([http://127.0.0.1:42069](http://127.0.0.1:42069)) and open **System Monitor** (or visit `/chat/api/diag`, `/lichen/api/diag`, `/muscaria/api/diag`, `/spore/api/diag`).
 
 **What to verify:**
-- Each app you exercised reports `turns > 0`, `silent=none`, and `degraded=none` (unless you intentionally triggered a credential withhold, sandbox refusal, or final-attempt salvage).
+- Each app you exercised shows replies above 0 and **None** under Problems (unless you intentionally triggered a credential withhold, sandbox refusal, or final-attempt salvage).
 
 ---
 
 ## Clean Up After a Trial
 
-Local SQLite files (`mycelium-chat.db`, `lichen.db`, `muscaria.db`, `spore.db`) are untracked by Git (`INV-002`). To start completely fresh after a trial, use **Reset** in the Hub: tick the apps, review the list, and type `RESET`. It keeps a backup you can restore or delete. To empty one conversation, use **Clear chat**.
+Local SQLite files (`mycelium-chat.db`, `lichen.db`, `muscaria.db`, `spore.db`) are untracked by Git (`INV-002`). To start completely fresh after a trial, use **Backup & Reset** in the Hub: tick the apps, review the list, and type `RESET`. It keeps a backup you can restore or delete. To empty one conversation, use **Clear chat**.

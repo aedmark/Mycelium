@@ -48,7 +48,7 @@ mycelium --workspace .
 
 *(You can also install with `pip install -r requirements.txt` and run `uvicorn hub:app --host 127.0.0.1 --port 42069` directly, or launch any single mode via `mycelium core`, `mycelium lichen`, `mycelium muscaria`, or `mycelium spore`.)*
 
-Open [http://127.0.0.1:42069](http://127.0.0.1:42069). On first launch, the Hub checks Ollama, asks for a default model from the ones you have installed (with optional per-app choices and a Reasoning setting: On, Off or Model decides), and saves your choices to `~/.config/mycelium/config.json`. You can switch models live from any app's sidebar dropdown, override via env vars (`MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`), or inspect health anytime via **Diagnostics** in the Hub topbar.
+Open [http://127.0.0.1:42069](http://127.0.0.1:42069). On first launch, the Hub checks Ollama, asks for a default model from the ones you have installed (or one for each app, and whether it thinks before replying), and saves your choices to `~/.config/mycelium/config.json`. You can switch models live from any app's sidebar dropdown, override via env vars (`MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`), or change them later in the Hub's **Control Panel**. **System Monitor** shows whether everything is healthy.
 
 ### Using a llama.cpp server (OpenAI-compatible)
 
@@ -90,7 +90,7 @@ You can also run any single app standalone:
 
 - **Clear chat** (Core Chat, Muscaria, Spore) empties the open conversation. Saved facts stay, and **Undo** works until your next message. In Lichen, **Clear conversation** hides earlier lines and keeps the adventure.
 - **New Session** (Muscaria, Spore) also erases that app's saved facts, except global ones. It has no undo.
-- **Reset** in the Hub is the factory reset. Tick the apps, review what will go, and type `RESET`. A checked backup is made first, in `mycelium-backups/` beside the databases, and can be restored from the same panel. Backups still hold your old chats, so delete them there if you want those gone for good.
+- **Backup & Reset** in the Hub is the factory reset. Tick the apps, review what will go, and type `RESET`. A checked backup is made first, in `mycelium-backups/` beside the databases, and can be restored from the same wizard. Backups still hold your old chats, so delete them there if you want those gone for good.
 
 ## Quick Command Reference
 

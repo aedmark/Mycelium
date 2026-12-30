@@ -1,0 +1,111 @@
+"""The shared Works 98 shell (P13-01) and the Hub desktop (P13-02)."""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+import hub
+from lichen.api import engine as lichen_engine
+from muscaria.api import engine as muscaria_engine
+from mycelium.store import HalcyonStore
+from spore.api import engine as spore_engine
+from test_hub import _asgi_call
+
+ROOT = Path(__file__).resolve().parent.parent
+STATIC = ROOT / "mycelium" / "static"
+PAGES = {app: (ROOT / folder / "static" / "index.html").read_text(encoding="utf-8")
+         for app, folder in (("core", "mycelium"), ("lichen", "lichen"), ("muscaria", "muscaria"), ("spore", "spore"))}
+HUB_PAGE = (ROOT / "mycelium_hub" / "static" / "index.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("prefix", ["", "/chat", "/lichen", "/muscaria", "/spore"])
+def test_every_app_serves_the_same_shell(prefix):
+    app = hub.create_hub_app()
+    for name, kind in (("works98.js", "javascript"), ("works98_job.js", "javascript"), ("works98.css", "text/css")):
+        status, body, headers = _asgi_call(app, "GET", f"{prefix}/api/ui/{name}")
+        assert status == 200 and body == (STATIC / name).read_bytes()
+        assert kind in dict(headers)[b"content-type"].decode()
+
+
+@pytest.mark.parametrize("name", ["index.html", "nope.js", "..%2fapi.py", "%2e%2e"])
+def test_only_listed_files_are_served(name):
+    status, _, _ = _asgi_call(hub.create_hub_app(), "GET", f"/api/ui/{name}")
+    assert status == 404
+
+
+def test_the_shell_and_the_hub_never_turn_words_into_markup():
+    for source in (HUB_PAGE, *((STATIC / name).read_text(encoding="utf-8") for name in ("works98.js", "works98_job.js"))):
+        assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write", source)
+
+
+def test_hub_page_only_asks_for_elements_and_icons_that_exist():
+    made = set(re.findall(r"""\bid(?:=|: )["']([\w-]+)["']""", HUB_PAGE))
+    asked = set(re.findall(r"\$\('([\w-]+)'\)", HUB_PAGE))
+    assert asked and asked - made <= {"model-default"}  # drawn from its key, by modelRow
+    shell = (STATIC / "works98.js").read_text(encoding="utf-8")
+    drawn = set(re.findall(r"^        (\w+): `$", shell, re.M))
+    assert set(re.findall(r'data-icon="(\w+)"', HUB_PAGE)) | {"core", "lichen", "muscaria", "spore"} <= drawn
+
+
+def test_each_job_exists_and_its_page_has_what_it_needs():
+    script = (STATIC / "works98_job.js").read_text(encoding="utf-8")
+    listed = set(re.findall(r"^        (\w+): \(\) =>", script, re.M))
+    table = HUB_PAGE.split("$('jobs').append(", 1)[1].split("].map(", 1)[0]
+    jobs = {job: app for app, job in re.findall(r"\['(\w+)', '(\w+)',", table)}
+    assert set(jobs) == listed == {"story", "picture", "checkin", "adventure", "tests"}
+    for job, app in jobs.items():
+        assert "api/ui/works98_job.js" in PAGES[app]
+        assert ('id="new-adventure"' if job == "adventure" else 'id="inp"') in PAGES[app]
+    assert 'id="attach-image"' in PAGES["muscaria"]
+    # A job link prepares; only the person sends.
+    assert not re.search(r"submit|fetch\(|'send'|send-btn|KeyboardEvent", script)
+
+
+def test_record_saved_at(tmp_path):
+    store = HalcyonStore(str(tmp_path / "store.db"))
+    assert store.record_saved_at("a") is None
+    store.put_record("a", {"x": 1})
+    first = store.record_saved_at("a")
+    store.put_record("a", {"x": 2})
+    assert first > 0 and store.record_saved_at("a") >= first
+
+
+@pytest.fixture
+def empty_apps(tmp_path, monkeypatch):
+    """The engines outlive each test, so give them empty stores here and put everything back after."""
+    lichen_engine.reset_world()
+    for name, engine in (("lichen", lichen_engine), ("muscaria", muscaria_engine), ("spore", spore_engine)):
+        monkeypatch.setattr(engine, "store", HalcyonStore(str(tmp_path / f"{name}-recent.db")))
+    for engine in (muscaria_engine, spore_engine):
+        monkeypatch.setattr(engine, "exchanges", [])
+    yield
+    lichen_engine.reset_world()
+
+
+def _recent():
+    status, raw, _ = _asgi_call(hub.create_hub_app(), "GET", "/api/hub/recent")
+    assert status == 200
+    return json.loads(raw)["recent"]
+
+
+def test_recent_lists_saved_work_newest_first(empty_apps):
+    assert _recent() == []
+    spore_engine.exchanges.append(("/test", "2 passed"))
+    spore_engine._save_session()
+    lichen_engine.start_adventure("text", None)
+    muscaria_engine.exchanges.append(("[image attached] What\n is this?  " + "x" * 100, "A coat."))
+    muscaria_engine._save_session()
+    recent = _recent()
+    assert [item["app"] for item in recent] == ["muscaria", "lichen", "spore"]
+    assert recent[0]["title"].startswith("What is this? xxx") and len(recent[0]["title"]) == 72
+    assert recent[1]["title"] and recent[2]["title"] == "/test"
+
+
+def test_recent_leaves_out_a_cleared_chat(empty_apps):
+    muscaria_engine.exchanges.append(("Hello", "Hi"))
+    muscaria_engine._save_session()
+    muscaria_engine.exchanges.clear()
+    muscaria_engine._save_session()
+    assert _recent() == []

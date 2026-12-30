@@ -14,8 +14,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
+from lichen.checkpoint import CHECKPOINT_KEY as LICHEN_KEY
 from lichen.api import app as lichen_app, engine as lichen_engine, turns as lichen_turns
 from muscaria.api import app as muscaria_app, engine as muscaria_engine, turns as muscaria_turns
+from muscaria.engine import IMAGE_PREFIX, SESSION_KEY as MUSCARIA_KEY
 from mycelium.api import app as core_app
 from mycelium.config import (
     DEFAULT_OLLAMA_HOST,
@@ -28,9 +30,11 @@ from mycelium.config import (
 )
 from mycelium.doctor import doctor_report
 from mycelium.llm import list_models, ollama_reasoning_supported
+from mycelium.model_routes import attach_ui_files
 from mycelium.reset import FactoryReset, ResetRefused, ResetTarget
 from mycelium.same_origin import SameOriginOnly
 from spore.api import app as spore_app, engine as spore_engine, turns as spore_turns
+from spore.engine import SESSION_KEY as SPORE_KEY
 
 HUB_STATIC_DIR = Path(__file__).with_name("static")
 
@@ -38,7 +42,7 @@ APP_REGISTRY: dict[str, dict[str, Any]] = {
     "core": {
         "title": "Core Chat",
         "path": "/chat/",
-        "description": "Ordinary conversation with SomaticBudget, bounded /checkin, Memory Zones, recall, credential intake, and Lichen snapshot import.",
+        "description": "Talk things over. Remembers the facts you ask it to keep.",
         "get_llm": lambda: core_app.state.engine.llm,
         # D-005: Core Chat's prompt was chosen in a blind trial on this model (a note, not a default).
         "tested_with": "gemma4:12b",
@@ -47,25 +51,55 @@ APP_REGISTRY: dict[str, dict[str, Any]] = {
     "lichen": {
         "title": "Lichen",
         "path": "/lichen/",
-        "description": "Adventure mode (Text Adventure & Free Adventure) with Cartographer mapping, Journal, containers, and Halcyon checkpoints.",
+        "description": "Play a text adventure, with a map, an inventory and a journal.",
         "get_llm": lambda: lichen_engine.llm,
         "get_ledger": lambda: lichen_engine.ledger,
     },
     "muscaria": {
         "title": "Muscaria",
         "path": "/muscaria/",
-        "description": "Creative mode with elevated dopamine baseline, steering micro-tags, vision input, and ATP-paced prose.",
+        "description": "Write with the Muse. Steer the style, and add pictures.",
         "get_llm": lambda: muscaria_engine.llm,
         "get_ledger": lambda: muscaria_engine.ledger,
     },
     "spore": {
         "title": "Spore",
         "path": "/spore/",
-        "description": "Technical & kernel mode with strict syntax validation, irreversible-ops gate, workspace sandbox, and code-safe trimming.",
+        "description": "Work on code in one folder. Dangerous steps wait for your OK.",
         "get_llm": lambda: spore_engine.llm,
         "get_ledger": lambda: spore_engine.ledger,
     },
 }
+
+
+def _last_message(exchanges: list[tuple[str, str]]) -> str | None:
+    if not exchanges:
+        return None
+    return IMAGE_PREFIX.sub("", exchanges[-1][0]).strip() or "A picture"
+
+
+def _lichen_scene() -> str | None:
+    if lichen_engine.story is not None:
+        return lichen_engine.story.scene
+    room = lichen_engine.cartographer.get_room(lichen_engine.cartographer.current_room)
+    return room.name if room else None
+
+
+def _recent() -> list[dict[str, Any]]:
+    """Where the person left off, newest first. Reads only what the apps already save.
+
+    Core Chat is missing on purpose: only the browser knows which chats are its own, so the page adds them.
+    """
+    found = []
+    for key, engine, record, title in (
+        ("lichen", lichen_engine, LICHEN_KEY, _lichen_scene()),
+        ("muscaria", muscaria_engine, MUSCARIA_KEY, _last_message(muscaria_engine.exchanges)),
+        ("spore", spore_engine, SPORE_KEY, _last_message(spore_engine.exchanges)),
+    ):
+        saved_at = engine.store.record_saved_at(record) if title else None
+        if saved_at is not None:
+            found.append({"app": key, "title": " ".join(title.split())[:72], "saved_at": saved_at})
+    return sorted(found, key=lambda item: item["saved_at"], reverse=True)
 
 
 def _reset_targets() -> dict[str, ResetTarget]:
@@ -160,6 +194,12 @@ def _build_status() -> dict[str, Any]:
 def create_hub_app() -> FastAPI:
     hub = FastAPI(title="Mycelium Network Hub")
     hub.add_middleware(SameOriginOnly)
+
+    attach_ui_files(hub)
+
+    @hub.get("/api/hub/recent")
+    def hub_recent():
+        return JSONResponse({"recent": _recent()}, headers={"Cache-Control": "no-store"})
 
     @hub.get("/api/hub/status")
     def hub_status():

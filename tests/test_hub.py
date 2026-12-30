@@ -68,7 +68,7 @@ def test_hub_serves_ui_and_handles_offline_ollama(monkeypatch):
 
     status, html, _ = _asgi_call(hub_app, "GET", "/")
     assert status == 200
-    assert b"Mycelium Network Hub" in html
+    assert b"Mycelium Works" in html
 
     status, raw, _ = _asgi_call(hub_app, "GET", "/api/hub/status")
     assert status == 200

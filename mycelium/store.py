@@ -82,6 +82,12 @@ class HalcyonStore:
                     return row["value"]
         return None
 
+    def record_saved_at(self, key: str) -> Optional[float]:
+        """When a record was last written, or None if there is none."""
+        with self.connect() as db:
+            row = db.execute("SELECT updated_at FROM records WHERE key = ?", (key,)).fetchone()
+        return float(row["updated_at"]) if row else None
+
     def delete_records(self, prefix: str) -> None:
         """Remove every record whose key starts with ``prefix``."""
         if not prefix:

@@ -1,684 +1,563 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mycelium Network | Unified Hub</title>
-    <style>
-        :root {
-            --bg: #000000;
-            --dither: #002b00;
-            --panel: #000000;
-            --line: #55ff55;
-            --line-dim: #555555;
-            --text: #c9c9c9;
-            --muted: #999999;
-            --bright: #ffffff;
-            --warn: #ff5555;
-            --highlight: #ffff55;
-            --cyan: #55ffff;
-            --magenta: #ff55ff;
-            --mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Courier New", monospace;
-        }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            background-color: var(--bg);
-            background-image: repeating-conic-gradient(var(--bg) 0% 25%, var(--dither) 0% 50%);
-            background-size: 4px 4px;
-            color: var(--text);
-            font-family: var(--mono);
-            font-size: 14px;
-            line-height: 1.6;
-            padding: 24px 16px 48px;
-        }
-        .shell {
-            max-width: 980px;
-            margin: 0 auto;
-            border: 2px solid var(--line);
-            background: var(--panel);
-            box-shadow: 8px 8px 0 #000;
-        }
-        .topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 10px;
-            padding: 8px 14px;
-            background: #aaaaaa;
-            color: #000;
-            border-bottom: 3px solid #000;
-            font-weight: 700;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-        }
-        .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .badge {
-            padding: 2px 8px;
-            background: #000;
-            color: var(--line);
-            border: 1px solid #000;
-        }
-        .badge.offline { color: var(--warn); }
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 12px;
-            background: #aaaaaa;
-            color: #000;
-            border-top: 2px solid #fff;
-            border-left: 2px solid #fff;
-            border-right: 2px solid #555;
-            border-bottom: 2px solid #555;
-            box-shadow: 2px 2px 0 #000;
-            font: 700 12px/1.2 var(--mono);
-            text-transform: uppercase;
-            text-decoration: none;
-            cursor: pointer;
-        }
-        .btn:hover { background: var(--highlight); color: #000; }
-        .btn.primary {
-            background: #00aa00;
-            border-top-color: #55ff55;
-            border-left-color: #55ff55;
-            border-right-color: #000;
-            border-bottom-color: #000;
-        }
-        .btn.primary:hover { background: var(--highlight); }
-        .body { padding: 24px; }
-        h1 {
-            margin: 0 0 8px;
-            color: var(--bright);
-            font-size: clamp(22px, 4vw, 34px);
-            text-transform: uppercase;
-            line-height: 1.1;
-        }
-        h2 {
-            margin: 0 0 10px;
-            color: var(--highlight);
-            font-size: 15px;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-        }
-        .lede { margin: 0 0 20px; color: var(--text); max-width: 72ch; }
-        .panel {
-            border: 1px dashed var(--line-dim);
-            padding: 16px;
-            margin-bottom: 18px;
-        }
-        .row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .status-line { font-size: 13px; }
-        .ok { color: var(--line); }
-        .err { color: var(--warn); }
-        .dim { color: var(--muted); font-size: 12px; }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 14px;
-        }
-        .card {
-            border: 2px solid var(--line-dim);
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 12px;
-        }
-        .card.core { border-color: var(--line); }
-        .card.lichen { border-color: var(--cyan); }
-        .card.muscaria { border-color: var(--magenta); }
-        .card.spore { border-color: var(--highlight); }
-        .card h3 {
-            margin: 0 0 4px;
-            color: var(--bright);
-            font-size: 16px;
-            text-transform: uppercase;
-        }
-        .card p { margin: 0; font-size: 13px; color: var(--text); }
-        .model-tag {
-            display: inline-block;
-            margin-top: 8px;
-            padding: 2px 6px;
-            border: 1px solid var(--line-dim);
-            color: var(--line);
-            font-size: 12px;
-        }
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px;
-            margin-top: 12px;
-        }
-        .field {
-            border: 1px solid var(--line-dim);
-            padding: 12px;
-        }
-        .field label {
-            display: block;
-            color: var(--bright);
-            font-weight: 700;
-            margin-bottom: 6px;
-            text-transform: uppercase;
-            font-size: 12px;
-        }
-        select, input[type="text"] {
-            width: 100%;
-            background: #080808;
-            color: var(--bright);
-            border: 1px solid var(--line-dim);
-            padding: 7px 8px;
-            font: 13px var(--mono);
-        }
-        select:focus, input[type="text"]:focus {
-            outline: 2px dashed var(--highlight);
-            border-color: var(--line);
-        }
-        .check {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-top: 8px;
-            font-size: 12px;
-            color: var(--muted);
-            cursor: pointer;
-        }
-        .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
-        code { color: var(--cyan); }
-        @media (max-width: 720px) {
-            .grid, .form-grid { grid-template-columns: 1fr; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mycelium Works 98</title>
+<link rel="stylesheet" href="api/ui/works98.css">
+<style>
+#hub { position: relative; height: 100%; overflow: auto; padding: 22px; display: flex; gap: 26px; align-items: flex-start; }
+#threads { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.icons { display: grid; gap: 14px; width: 92px; flex: none; }
+.icons > * { background: none; border: 0; color: #fff; cursor: pointer; display: grid; justify-items: center; gap: 5px; padding: 6px 2px; text-align: center; line-height: 1.2; text-decoration: none; }
+.icons span { padding: 1px 4px; }
+.icons > :is(:hover, :focus-visible) span { background: var(--hub1); }
+.icons > :focus-visible { outline: 1px dotted #fff; outline-offset: 0; }
+#launcher { width: min(760px, 100%); margin: 0 auto; }
+.masthead { display: flex; align-items: center; gap: 16px; background: var(--paper); box-shadow: var(--in); margin: 3px; padding: 14px 18px; }
+.masthead h1 { margin: 0; font: 400 34px/1 var(--prose); letter-spacing: -.5px; }
+.masthead h1 b { font-weight: 700; color: var(--hub1); }
+.masthead h1 i { font-style: normal; color: #a5281b; }
+.masthead p { margin: 6px 0 0; }
+.tabpanel > p { margin: 0 0 9px; }
+.prog { display: grid; grid-template-columns: 48px 1fr auto; gap: 4px 14px; align-items: center; padding: 10px 6px; }
+.prog + .prog { box-shadow: inset 0 1px 0 var(--mid), inset 0 2px 0 var(--lite); }
+.prog h2 { font-size: 15px; margin: 0; }
+.prog p { margin: 2px 0 0; max-width: 56ch; }
+.prog small { font-size: 13px; color: var(--quiet); overflow-wrap: anywhere; }
+.list { background: var(--paper); box-shadow: var(--in); padding: 3px; }
+.list a { display: flex; align-items: center; gap: 10px; padding: 7px 8px; color: inherit; text-decoration: none; }
+.list a span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.list a small { font-size: 13px; opacity: .85; white-space: nowrap; }
+.list a:hover, .list a:focus-visible { background: var(--hub1); color: #fff; }
+.list p { margin: 0; padding: 7px 8px; }
+fieldset { border: 0; box-shadow: var(--well); margin: 0 0 14px; padding: 10px 12px 12px; min-width: 0; }
+legend { padding: 0 5px; font-weight: bold; }
+.line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.line .field { flex: 1 1 200px; }
+.models { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px 12px; align-items: center; margin-top: 8px; }
+.models .note { grid-column: 2 / -1; margin-top: -5px; font-size: 13px; }
+.models .note:empty { display: none; }
+.split { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; }
+.split .art { background: linear-gradient(170deg, #20452b, #0f241a); box-shadow: var(--in); display: grid; place-items: center; min-height: 240px; }
+.split ul { margin: 0 0 12px; padding-left: 20px; }
+.backup { padding: 8px 0; box-shadow: inset 0 1px 0 var(--mid), inset 0 2px 0 var(--lite); }
+.backup .line { margin-top: 6px; }
+.backup .field { flex: 0 1 110px; }
+table.mon { border-collapse: collapse; width: 100%; background: var(--paper); box-shadow: var(--in); margin: 0 0 14px; }
+table.mon th, table.mon td { text-align: left; vertical-align: top; padding: 6px 9px; }
+table.mon td:last-child { overflow-wrap: anywhere; }
+table.mon :is(th, td):not(:last-child) { overflow-wrap: normal; }
+table.mon th { background: var(--face); box-shadow: var(--out); font-weight: normal; }
+#d-monitor { width: min(680px, calc(100vw - 20px)); }
+@media (max-width: 760px) {
+    #hub { flex-direction: column; padding: 12px; gap: 14px; }
+    .icons { grid-template-columns: repeat(3, 1fr); width: 100%; gap: 6px; }
+    #launcher { flex: none; }
+    .masthead { padding: 10px 12px; }
+    .masthead h1 { font-size: 26px; }
+    .tabs button, .tabs button[aria-selected="true"] { padding: 7px 8px; }
+    .prog { grid-template-columns: 48px 1fr; }
+    .prog .btn { grid-column: 2; justify-self: start; }
+    .split { grid-template-columns: minmax(0, 1fr); }
+    .split .art { display: none; }
+    .models { grid-template-columns: minmax(0, 1fr); }
+    .models .note { grid-column: 1; }
+}
+</style>
 </head>
-<body>
-    <main class="shell">
-        <div class="topbar">
-            <span>~MYCELIUM/HUB</span>
-            <div class="topbar-right">
-                <span id="ollama-badge" class="badge">Checking Ollama...</span>
-                <button id="toggle-diag" class="btn" type="button">Diagnostics</button>
-                <button id="toggle-setup" class="btn" type="button">Setup / Models</button>
-                <button id="toggle-reset" class="btn" type="button">Reset</button>
+<body data-view="hub">
+
+<main id="hub">
+    <svg id="threads" aria-hidden="true"></svg>
+    <nav class="icons" id="desktop" aria-label="Desktop"></nav>
+
+    <div class="window" id="launcher">
+        <div class="title"><i data-icon="works" data-size="16"></i><span>Mycelium Works</span></div>
+        <div class="masthead">
+            <i data-icon="works" data-size="56"></i>
+            <div>
+                <h1><b>Mycelium</b> Works <i>98</i></h1>
+                <p>Four programs, grown from one root.</p>
             </div>
         </div>
-
-        <div class="body">
-            <h1>Mycelium Network Hub</h1>
-            <p class="lede">One local Uvicorn entry point for Core Chat and the fruiting bodies. Choose which Ollama models power each app below—or switch models live inside any fruiting body.</p>
-
-            <section id="onboarding-view" hidden>
-                <div class="panel">
-                    <h2>1. Ollama Substrate</h2>
-                    <div class="row">
-                        <div id="substrate-status" class="status-line">Checking local Ollama...</div>
-                        <button id="recheck-btn" class="btn" type="button">Re-check Ollama</button>
-                    </div>
-                    <div style="margin-top: 10px;">
-                        <label for="ollama-host" class="dim">Ollama host</label>
-                        <input id="ollama-host" type="text" value="http://127.0.0.1:11434">
-                    </div>
-                    <p id="pull-hint" class="dim" style="margin: 10px 0 0;" hidden>
-                        No local models found. Mycelium ships without a model: pull one with <code>ollama pull &lt;model&gt;</code>, then click Re-check Ollama.
-                    </p>
-                </div>
-
-                <div class="panel">
-                    <h2>2. Choose a Default Model</h2>
-                    <div style="margin-bottom: 14px;">
-                        <label for="default-model-select" class="dim">Every app uses this model unless you pick another for it below.</label>
-                        <select id="default-model-select"></select>
-                    </div>
-
-                    <div id="model-fields" class="form-grid"></div>
-
-                    <div class="actions">
-                        <button id="save-onboard-btn" class="btn primary" type="button">Save &amp; Enter Hub</button>
-                        <button id="cancel-setup-btn" class="btn" type="button" hidden>Cancel</button>
-                        <span id="onboard-msg" class="dim"></span>
-                    </div>
-                </div>
-            </section>
-
-            <section id="dashboard-view" hidden>
-                <div id="app-cards" class="grid"></div>
-                <p id="config-note" class="dim" style="margin-top: 16px;"></p>
-            </section>
-
-            <section id="reset-view" class="panel" hidden style="margin-top: 16px;">
-                <div class="row" style="margin-bottom: 10px;">
-                    <h2 style="margin: 0;">Factory Reset</h2>
-                    <button id="close-reset-btn" class="btn" type="button">Close</button>
-                </div>
-                <p style="margin: 0 0 10px;">Erases everything saved in the apps you tick: chats, saved facts, pictures and adventures. Your model settings, installed models and Spore workspace files stay. A backup is made and checked first.</p>
-                <div id="reset-apps"></div>
-                <div class="actions"><button id="review-reset-btn" class="btn" type="button" disabled>Review</button></div>
-                <div id="reset-confirm" class="field" hidden style="margin-top: 12px; border-color: var(--warn);">
-                    <strong class="err">This will erase:</strong>
-                    <ul id="reset-losses" style="margin: 8px 0;"></ul>
-                    <label for="reset-word">Type RESET to confirm</label>
-                    <input id="reset-word" type="text" autocomplete="off" spellcheck="false">
-                    <div class="actions">
-                        <button id="do-reset-btn" class="btn" type="button" disabled>Back up and erase</button>
-                        <button id="cancel-reset-btn" class="btn" type="button">Cancel</button>
-                    </div>
-                </div>
-                <p id="reset-msg" role="status" style="margin: 12px 0;"></p>
-                <h2>Backups</h2>
-                <p class="dim" style="margin: 0 0 8px;">A backup still holds what was erased. Delete it if you want that gone for good.</p>
-                <div id="backup-list"></div>
-                <p id="backup-dir" class="dim"></p>
-            </section>
-
-            <section id="diag-view" class="panel" hidden style="margin-top: 16px;">
-                <div class="row" style="margin-bottom: 10px;">
-                    <h2 style="margin: 0;">Substrate Doctor &amp; Receipt Ledger</h2>
-                    <div style="display:flex; gap:8px;">
-                        <button id="run-doctor-btn" class="btn" type="button">Refresh</button>
-                        <button id="close-diag-btn" class="btn" type="button">Close</button>
-                    </div>
-                </div>
-                <pre id="diag-output" style="margin:0; white-space:pre-wrap; font-size:12px; color:var(--text);">Click Refresh to run diagnostics.</pre>
-            </section>
+        <div class="tabs" role="tablist" aria-label="Launcher" id="launcher-tabs">
+            <button role="tab" type="button" id="t-programs" aria-controls="p-programs" aria-selected="true">Programs</button>
+            <button role="tab" type="button" id="t-tasks" aria-controls="p-tasks" aria-selected="false">What would you like to do?</button>
+            <button role="tab" type="button" id="t-recent" aria-controls="p-recent" aria-selected="false">Recent</button>
         </div>
-    </main>
+        <div class="tabpanel" role="tabpanel" id="p-programs" aria-labelledby="t-programs"><p>Looking for your programs…</p></div>
+        <div class="tabpanel" role="tabpanel" id="p-tasks" aria-labelledby="t-tasks" hidden>
+            <p>Pick a job and the right program opens, ready to go.</p>
+            <div class="list" id="jobs"></div>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="p-recent" aria-labelledby="t-recent" hidden>
+            <p>Where you left off.</p>
+            <div class="list" id="recent"></div>
+        </div>
+    </div>
+</main>
 
-    <script>
-        const ollamaBadge = document.getElementById('ollama-badge');
-        const toggleDiagBtn = document.getElementById('toggle-diag');
-        const diagView = document.getElementById('diag-view');
-        const diagOutput = document.getElementById('diag-output');
-        const runDoctorBtn = document.getElementById('run-doctor-btn');
-        const closeDiagBtn = document.getElementById('close-diag-btn');
-        const toggleSetupBtn = document.getElementById('toggle-setup');
-        const onboardingView = document.getElementById('onboarding-view');
-        const dashboardView = document.getElementById('dashboard-view');
-        const substrateStatus = document.getElementById('substrate-status');
-        const ollamaHostInput = document.getElementById('ollama-host');
-        const pullHint = document.getElementById('pull-hint');
-        const recheckBtn = document.getElementById('recheck-btn');
-        const defaultModelSelect = document.getElementById('default-model-select');
-        const modelFields = document.getElementById('model-fields');
-        const saveOnboardBtn = document.getElementById('save-onboard-btn');
-        const cancelSetupBtn = document.getElementById('cancel-setup-btn');
-        const onboardMsg = document.getElementById('onboard-msg');
-        const appCards = document.getElementById('app-cards');
-        const configNote = document.getElementById('config-note');
+<footer id="taskbar"></footer>
 
-        const APP_ORDER = ['core', 'lichen', 'muscaria', 'spore'];
-        let currentStatus = null;
+<dialog id="d-panel" aria-labelledby="h-panel">
+    <div class="title"><i data-icon="panel" data-size="16"></i><span id="h-panel">Control Panel: Models</span><button type="button" data-close aria-label="Close">×</button></div>
+    <form id="panel-form">
+        <div class="dbody">
+            <p id="panel-welcome" class="warnbox" hidden>Welcome. Mycelium comes without a model, so choose one of yours to begin.</p>
+            <fieldset>
+                <legend>Model server</legend>
+                <div class="line">
+                    <label for="host">Address</label>
+                    <input class="field" id="host" type="text" autocomplete="off" spellcheck="false">
+                    <button class="btn" type="button" id="recheck">Check again</button>
+                </div>
+                <p id="server-state" role="status" style="margin: 9px 0 0"></p>
+            </fieldset>
+            <fieldset>
+                <legend>Models</legend>
+                <label class="check"><input type="checkbox" id="same"> Use one model for every program</label>
+                <div class="models" id="models"></div>
+            </fieldset>
+            <p id="config-path" class="quiet"></p>
+            <p id="panel-message" role="alert" class="bad" style="margin: 0"></p>
+        </div>
+        <div class="dfoot"><button class="btn default" type="submit" id="panel-save">OK</button><button class="btn" type="button" data-close>Cancel</button></div>
+    </form>
+</dialog>
 
-        function populateSelect(selectEl, models, selectedValue) {
-            selectEl.replaceChildren();
-            const list = [...models];
-            if (selectedValue && !list.includes(selectedValue)) {
-                list.unshift(selectedValue);
-            }
-            for (const name of list) {
-                selectEl.add(new Option(name, name, false, name === selectedValue));
-            }
+<dialog id="d-monitor" aria-labelledby="h-monitor">
+    <div class="title"><i data-icon="monitor" data-size="16"></i><span id="h-monitor">System Monitor</span><button type="button" data-close aria-label="Close">×</button></div>
+    <div class="dbody"><p id="monitor-summary" role="status"></p><div id="monitor-tables"></div></div>
+    <div class="dfoot"><button class="btn" type="button" id="monitor-refresh">Refresh</button><button class="btn default" type="button" data-close autofocus>OK</button></div>
+</dialog>
+
+<dialog id="d-backup" aria-labelledby="h-backup">
+    <div class="title"><i data-icon="floppy" data-size="16"></i><span id="h-backup">Backup &amp; Reset Wizard</span><button type="button" data-close aria-label="Close">×</button></div>
+    <div class="dbody split">
+        <div class="art"><i data-icon="floppy" data-size="80"></i></div>
+        <div>
+            <div id="wizard"></div>
+            <p id="wizard-message" role="status" style="margin: 12px 0 0"></p>
+        </div>
+    </div>
+    <div class="dfoot"><button class="btn" type="button" id="w-back">Back</button><button class="btn default" type="button" id="w-next">Next</button><button class="btn" type="button" id="w-cancel" data-close>Cancel</button></div>
+</dialog>
+
+<script src="api/ui/works98.js"></script>
+<script>
+const {PROGRAMS, el, icon, message} = Works98;
+const $ = (id) => document.getElementById(id);
+const KEYS = Object.keys(PROGRAMS);
+let status = null;
+
+async function call(path, body) {
+    const response = await fetch(path, body && {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error ?? 'The request failed. Reload the page to see where things stand.');
+    return data;
+}
+
+/* ---------- Desktop and launcher ---------- */
+// A program with no model cannot answer, so its link leads to the Control Panel until it has one.
+function enter(event, key) {
+    if (status && !status.apps[key].model) {
+        event.preventDefault();
+        Works98.closed(key);
+        openPanel();
+    } else {
+        Works98.opened(key);
+    }
+}
+const programLink = (key, props, ...inside) => el('a', {href: PROGRAMS[key].path, onclick: (event) => enter(event, key), ...props}, ...inside);
+
+const TOOLS = [
+    {title: 'Control Panel', icon: 'panel', run: () => openPanel()},
+    {title: 'System Monitor', icon: 'monitor', run: () => openMonitor()},
+    {title: 'Backup & Reset', icon: 'floppy', run: () => openWizard()},
+];
+$('desktop').append(
+    ...KEYS.map((key) => programLink(key, {}, icon(key, 40), el('span', {textContent: PROGRAMS[key].title}))),
+    ...TOOLS.map((tool) => el('button', {type: 'button', onclick: tool.run}, icon(tool.icon, 40), el('span', {textContent: tool.title}))));
+
+$('jobs').append(...[
+    ['muscaria', 'story', 'Start a story'],
+    ['muscaria', 'picture', 'Write about a picture'],
+    ['core', 'checkin', 'Have a short, private check-in'],
+    ['lichen', 'adventure', 'Begin a new adventure'],
+    ['spore', 'tests', "Run a project's tests"],
+].map(([key, job, words]) => programLink(key, {href: `${PROGRAMS[key].path}#job=${job}`}, icon(key, 24), el('span', {textContent: words}))));
+
+const serverName = () => (status.llm_backend === 'ollama' ? 'Ollama' : 'Model server');
+
+function drawPrograms() {
+    $('p-programs').replaceChildren(...KEYS.map((key) => {
+        const app = status.apps[key];
+        return el('div', {className: 'prog'}, icon(key, 48),
+            el('div', {}, el('h2', {textContent: app.title}), el('p', {textContent: app.description}),
+                el('small', {textContent: app.model || 'No model chosen'})),
+            programLink(key, {className: 'btn', 'aria-label': `Open ${app.title}`}, 'Open'));
+    }));
+    tray.status(status.ollama_ok, `${serverName()} ${status.ollama_ok ? 'ready' : 'offline'}`);
+}
+
+/* Core Chat's list of chats lives in this browser, not on the server, so its part of Recent is added here. */
+const CHAT_SAVED = 'mycelium-chat-saved.', CHAT_ACTIVE = 'mycelium-chat-active';
+async function recentChats() {
+    const chats = Object.keys(localStorage).filter((name) => name.startsWith(CHAT_SAVED))
+        .map((name) => ({id: name.slice(CHAT_SAVED.length), saved_at: Number(localStorage.getItem(name)) / 1000}))
+        .sort((a, b) => b.saved_at - a.saved_at).slice(0, 5);
+    if (!chats.length) return [];
+    const {chats: titles} = await call('chat/api/chat/saved', {session_ids: chats.map((chat) => chat.id)});
+    return titles.map(({session_id: id, title}) => ({app: 'core', id, title, saved_at: chats.find((chat) => chat.id === id)?.saved_at || 0}));
+}
+
+function day(seconds) {
+    const then = new Date(seconds * 1000), midnight = new Date().setHours(0, 0, 0, 0);
+    if (then >= midnight) return 'Today';
+    if (then >= midnight - 864e5) return 'Yesterday';
+    return then.toLocaleDateString([], {day: 'numeric', month: 'long', ...(then.getFullYear() === new Date().getFullYear() ? {} : {year: 'numeric'})});
+}
+
+async function drawRecent() {
+    // One program's trouble should not hide the others.
+    const parts = await Promise.allSettled([call('api/hub/recent').then((data) => data.recent), recentChats()]);
+    const items = parts.flatMap((part) => (part.status === 'fulfilled' ? part.value : [])).sort((a, b) => b.saved_at - a.saved_at);
+    const rows = items.map((item) => {
+        const row = programLink(item.app, {}, icon(item.app, 24), el('span', {textContent: item.title}), el('small', {textContent: day(item.saved_at)}));
+        if (item.id) row.addEventListener('click', () => sessionStorage.setItem(CHAT_ACTIVE, item.id));
+        return row;
+    });
+    if (parts.some((part) => part.status === 'rejected')) rows.push(el('p', {textContent: 'Some recent work could not be read.'}));
+    else if (!rows.length) rows.push(el('p', {textContent: 'Nothing yet. Open a program and your work will be listed here.'}));
+    $('recent').replaceChildren(...rows);
+}
+
+/* ---------- Control Panel ---------- */
+const REASONING = [['model', 'Thinks if it wants'], ['on', 'Thinks first'], ['off', 'No thinking']];
+
+function pickModel(id, chosen, blank) {
+    const names = [...status.available_models];
+    // A saved model stays on the list even when the server is off or no longer has it.
+    if (chosen && !names.includes(chosen)) names.unshift(chosen);
+    const box = el('select', {id, className: 'field'});
+    if (blank) box.add(new Option(blank, '', false, !chosen));
+    for (const name of names) box.add(new Option(name, name, false, name === chosen));
+    return box;
+}
+
+// Behind one shared row, programs can still differ in how they think. That is kept until someone changes it.
+const MIXED = 'mixed';
+let drawn = null;
+
+function modelRow(key, label, chosen, reasoning, blank, note) {
+    const model = pickModel(`model-${key}`, chosen, blank);
+    const thinking = el('select', {id: `reasoning-${key}`, className: 'field', 'aria-label': `${label}: thinking`});
+    for (const [value, words] of [...(reasoning === MIXED ? [[MIXED, 'As each is set']] : []), ...REASONING]) thinking.add(new Option(words, value, false, value === reasoning));
+    const about = el('div', {className: 'note quiet', role: 'status'});
+    const describe = () => {
+        const name = model.value || $('model-default')?.value;
+        const can = status.reasoning_models[name];
+        const said = can === false && thinking.value === 'on' ? `${name} cannot think first, so this is skipped.`
+            : can && thinking.value === 'model' ? `${name} thinks before replying unless told not to.` : '';
+        about.textContent = [said, note].filter(Boolean).join(' ');
+    };
+    // The default's row speaks for every program that follows it.
+    $('models').addEventListener('change', describe);
+    $('models').append(el('label', {htmlFor: model.id, textContent: label}), model, thinking, about);
+    return describe;
+}
+
+/** What the rows say now, so ticking the box does not throw away choices not yet saved. */
+function panelChoices() {
+    const value = (id) => $(id)?.value;
+    const shared = value('reasoning-default');
+    return {
+        fallback: value('model-default') ?? '',
+        apps: Object.fromEntries(KEYS.map((key) => [key, {
+            model: value(`model-${key}`) ?? drawn[key].model,
+            reasoning: value(`reasoning-${key}`) ?? (shared && shared !== MIXED ? shared : drawn[key].reasoning),
+        }])),
+    };
+}
+
+function drawModels({fallback, apps}) {
+    drawn = apps;
+    const fresh = el('div', {id: 'models', className: 'models'});
+    $('models').replaceWith(fresh);
+    const pick = 'Choose a model…';
+    const notes = [];
+    if ($('same').checked) {
+        const ways = new Set(KEYS.map((key) => apps[key].reasoning));
+        notes.push(modelRow('default', 'Every program', fallback, ways.size > 1 ? MIXED : [...ways][0], fallback ? '' : pick));
+    } else {
+        fresh.append(el('label', {htmlFor: 'model-default', textContent: 'Usual model'}), pickModel('model-default', fallback, fallback ? '' : pick), el('span'));
+        for (const key of KEYS) {
+            const tested = status.apps[key].tested_with;
+            notes.push(modelRow(key, PROGRAMS[key].title, apps[key].model, apps[key].reasoning, 'Usual model', tested && `Its instructions were tested with ${tested}.`));
         }
+    }
+    notes.forEach((describe) => describe());
+}
 
-        function renderOnboarding(status) {
-            ollamaHostInput.value = status.ollama_host;
-            if (status.ollama_ok) {
-                substrateStatus.innerHTML = `<span class="ok">Online</span> — ${status.available_models.length} local model(s) detected at <code>${status.ollama_host}</code>.`;
-                pullHint.hidden = status.available_models.length > 0;
-            } else {
-                substrateStatus.innerHTML = `<span class="err">Offline</span> — Could not reach Ollama at <code>${status.ollama_host}</code>. Start Ollama to see your installed models.`;
-                pullHint.hidden = false;
-            }
+function drawServer() {
+    const count = status.available_models.length;
+    const said = $('server-state');
+    said.className = status.ollama_ok ? '' : 'bad';
+    said.textContent = status.ollama_ok
+        ? (count ? `${serverName()} is running, with ${count} model${count === 1 ? '' : 's'}.`
+            : `${serverName()} is running but has no models yet.${status.llm_backend === 'ollama' ? ' Get one with “ollama pull <model>”, then check again.' : ''}`)
+        : `${serverName()} did not answer at ${status.ollama_host}. Start it, then check again.`;
+}
 
-            // No built-in names: only installed models (plus any already saved) are offered.
-            const allModels = status.available_models;
-            populateSelect(defaultModelSelect, allModels, status.default_model);
-            if (!status.default_model) {
-                defaultModelSelect.add(new Option('Choose a model…', '', true, true), 0);
-            }
+function drawPanel() {
+    const apps = Object.fromEntries(KEYS.map((key) => {
+        const app = status.apps[key];
+        // Naming the usual model outright is the same as following it.
+        return [key, {model: app.override === status.default_model ? '' : app.override, reasoning: app.reasoning}];
+    }));
+    $('same').checked = Object.values(apps).every((app) => !app.model);
+    $('host').value = status.ollama_host;
+    $('panel-welcome').hidden = !status.needs_setup;
+    $('panel-message').textContent = '';
+    $('config-path').textContent = `Saved in ${status.config_path}`;
+    drawServer();
+    drawModels({fallback: status.default_model, apps});
+}
 
-            modelFields.replaceChildren();
-            for (const key of APP_ORDER) {
-                const appInfo = status.apps[key];
-                const wrap = document.createElement('div');
-                wrap.className = 'field';
+function openPanel() {
+    if (!status) return void message('Control Panel', 'Mycelium is still starting, or has stopped. Reload the page in a moment.', {pic: 'warn'});
+    drawPanel();
+    if (!$('d-panel').open) $('d-panel').showModal();
+    $('model-default').focus();
+}
 
-                const label = document.createElement('label');
-                label.htmlFor = `model-${key}`;
-                label.textContent = appInfo.title;
+$('same').addEventListener('change', () => drawModels(panelChoices()));
+$('recheck').addEventListener('click', async () => {
+    const button = $('recheck'), choices = panelChoices();
+    button.disabled = true;
+    $('server-state').className = '';
+    $('server-state').textContent = 'Checking…';
+    try {
+        await loadStatus();
+        drawServer();
+        drawModels(choices);
+    } catch (error) {
+        $('server-state').className = 'bad';
+        $('server-state').textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+$('panel-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const {fallback, apps} = panelChoices();
+    const say = $('panel-message');
+    if (!fallback) { say.textContent = 'Choose a model first.'; $('model-default').focus(); return; }
+    // One model for every program means exactly that: no program keeps an older choice of its own.
+    if ($('same').checked) for (const app of Object.values(apps)) app.model = '';
+    say.textContent = '';
+    $('panel-save').disabled = true;
+    try {
+        status = await call('api/hub/onboard', {ollama_host: $('host').value.trim(), default_model: fallback, models: apps});
+        drawPrograms();
+        $('d-panel').close();
+    } catch (error) {
+        say.textContent = error.message;
+    } finally {
+        $('panel-save').disabled = false;
+    }
+});
 
-                const select = document.createElement('select');
-                select.id = `model-${key}`;
-                select.dataset.app = key;
-                populateSelect(select, allModels, appInfo.override);
-                select.add(new Option('Use the default model', '', false, !appInfo.override), 0);
+/* ---------- System Monitor ---------- */
+function table(heads, rows) {
+    return el('table', {className: 'mon'}, el('thead', {}, el('tr', {}, ...heads.map((head) => el('th', {scope: 'col', textContent: head})))),
+        el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((cell) => el('td', {textContent: cell}))))));
+}
 
-                const note = document.createElement('div');
-                note.className = 'dim';
-                note.style.fontSize = '12px';
-                note.textContent = appInfo.tested_with ? `Prompt tested with ${appInfo.tested_with}.` : '';
-
-                // P10-07: three states, so "the model decides" is a choice rather than an unticked box.
-                const reasonLabel = document.createElement('label');
-                reasonLabel.htmlFor = `reasoning-${key}`;
-                reasonLabel.className = 'dim';
-                reasonLabel.textContent = 'Reasoning';
-                const reasoning = document.createElement('select');
-                reasoning.id = `reasoning-${key}`;
-                for (const [value, text] of [['model', 'Model decides'], ['on', 'On'], ['off', 'Off']]) {
-                    reasoning.add(new Option(text, value, false, value === (appInfo.reasoning || 'model')));
-                }
-                const reasonNote = document.createElement('div');
-                reasonNote.className = 'dim';
-                reasonNote.style.fontSize = '12px';
-                const describe = () => {
-                    const chosen = select.value || defaultModelSelect.value;
-                    const supported = (status.reasoning_models || {})[chosen];
-                    reasonNote.textContent = supported === false
-                        ? `${chosen} has no reasoning mode; On would be skipped.`
-                        : (supported && reasoning.value === 'model' ? `${chosen} reasons unless set to Off.` : '');
-                };
-                select.addEventListener('change', describe);
-                reasoning.addEventListener('change', describe);
-                defaultModelSelect.addEventListener('change', describe);
-                describe();
-                const checkWrap = document.createElement('div');
-                checkWrap.append(reasonLabel, reasoning, reasonNote);
-
-                wrap.append(label, select, note, checkWrap);
-                modelFields.append(wrap);
-            }
-            cancelSetupBtn.hidden = status.needs_setup;
-        }
-
-        function renderDashboard(status) {
-            appCards.replaceChildren();
-            for (const key of APP_ORDER) {
-                const appInfo = status.apps[key];
-                const card = document.createElement('article');
-                card.className = `card ${key}`;
-
-                const top = document.createElement('div');
-                const title = document.createElement('h3');
-                title.textContent = appInfo.title;
-                const desc = document.createElement('p');
-                desc.textContent = appInfo.description;
-                const tag = document.createElement('span');
-                tag.className = 'model-tag';
-                tag.textContent = appInfo.model
-                    ? `Model: ${appInfo.model}${appInfo.override ? '' : ' (default)'}`
-                    : 'Model: none chosen';
-                top.append(title, desc, tag);
-
-                const foot = document.createElement('div');
-                const link = document.createElement('a');
-                link.className = 'btn primary';
-                link.href = appInfo.path;
-                link.textContent = `Open ${appInfo.title} ↗`;
-                foot.append(link);
-
-                card.append(top, foot);
-                appCards.append(card);
-            }
-            configNote.textContent = `Saved configuration: ${status.config_path}`;
-        }
-
-        function showView(setupMode) {
-            onboardingView.hidden = !setupMode;
-            dashboardView.hidden = setupMode;
-        }
-
-        async function loadStatus(forceSetup = false) {
-            const res = await fetch('api/hub/status');
-            const status = await res.json();
-            currentStatus = status;
-
-            if (status.ollama_ok) {
-                ollamaBadge.textContent = `Ollama: ${status.available_models.length} model(s)`;
-                ollamaBadge.className = 'badge';
-            } else {
-                ollamaBadge.textContent = 'Ollama: Offline';
-                ollamaBadge.className = 'badge offline';
-            }
-
-            renderOnboarding(status);
-            renderDashboard(status);
-            showView(forceSetup || status.needs_setup);
-        }
-
-        async function loadDiagnostics() {
-            diagOutput.textContent = 'Running doctor and reading receipt ledgers...';
-            try {
-                const [docRes, diagRes] = await Promise.all([
-                    fetch('api/hub/doctor'),
-                    fetch('api/hub/diag'),
-                ]);
-                const doc = await docRes.json();
-                const diag = await diagRes.json();
-                const lines = ['[DOCTOR]'];
-                for (const c of doc.checks || []) {
-                    lines.push(`  [${c.status}] ${c.name}: ${c.detail}`);
-                }
-                lines.push('', '[RECEIPT LEDGERS]');
-                for (const key of APP_ORDER) {
-                    const sc = diag.apps?.[key];
-                    if (!sc) continue;
-                    const silent = (sc.silent || []).join(', ') || 'none';
-                    const deg = (sc.chronic_degraded || []).join(', ') || 'none';
-                    lines.push(`  ${key.toUpperCase()}: turns=${sc.turns} recorded=${sc.recorded} silent=${silent} degraded=${deg}`);
-                }
-                diagOutput.textContent = lines.join('\n');
-            } catch {
-                diagOutput.textContent = 'Could not load diagnostics.';
-            }
-        }
-
-        toggleDiagBtn.addEventListener('click', () => {
-            diagView.hidden = !diagView.hidden;
-            if (!diagView.hidden) void loadDiagnostics();
+async function openMonitor() {
+    if (!$('d-monitor').open) $('d-monitor').showModal();
+    const summary = $('monitor-summary');
+    summary.textContent = 'Checking…';
+    $('monitor-refresh').disabled = true;
+    try {
+        const [doctor, diag] = await Promise.all([call('api/hub/doctor'), call('api/hub/diag')]);
+        const WORDS = {OK: 'Fine', INFO: 'Note', WARN: 'Look at this', FAIL: 'Broken'};
+        const parts = (names) => names.map((name) => name.replaceAll('_', ' ')).join(', ');
+        const programs = KEYS.filter((key) => diag.apps[key]).map((key) => {
+            const card = diag.apps[key];
+            // Before the first reply every part is silent, which is not a problem.
+            const silent = card.turns ? card.silent : [];
+            const trouble = [silent.length && `No word from: ${parts(silent)}`, card.chronic_degraded.length && `Struggling: ${parts(card.chronic_degraded)}`];
+            return [PROGRAMS[key].title, String(card.turns), String(card.recorded), trouble.filter(Boolean).join('. ') || 'None'];
         });
-        runDoctorBtn.addEventListener('click', () => void loadDiagnostics());
-        closeDiagBtn.addEventListener('click', () => { diagView.hidden = true; });
+        const wrong = doctor.checks.filter((check) => ['WARN', 'FAIL'].includes(check.status)).length + programs.filter((row) => row[3] !== 'None').length;
+        summary.textContent = wrong ? `${wrong} thing${wrong === 1 ? '' : 's'} to look at.` : 'Everything is healthy.';
+        $('monitor-tables').replaceChildren(
+            table(['Program', 'Replies since start', 'Receipts', 'Problems'], programs),
+            table(['Check', 'Result', 'Details'], doctor.checks.map((check) => [check.name.replace('pkg:', '').replaceAll('_', ' '), WORDS[check.status] ?? check.status, [check.detail, check.fix].filter(Boolean).join(' ')])));
+    } catch (error) {
+        summary.textContent = `The checks could not be read. ${error.message}`;
+        $('monitor-tables').replaceChildren();
+    } finally {
+        $('monitor-refresh').disabled = false;
+    }
+}
+$('monitor-refresh').addEventListener('click', () => void openMonitor());
 
-        toggleSetupBtn.addEventListener('click', () => {
-            if (!currentStatus) return;
-            showView(onboardingView.hidden);
+/* ---------- Backup & Reset Wizard: look, type the word, done. The server checks every step again (D-026). ---------- */
+const wizard = {step: 'pick', review: null, busy: false};
+const held = (contents) => Object.entries(contents).map(([label, count]) => `${label} (${count})`).join(', ') || 'nothing saved';
+const ticked = () => [...$('wizard').querySelectorAll('input[name=erase]:checked')].map((box) => box.value);
+
+function wizardButtons() {
+    const {step, busy} = wizard;
+    $('w-back').disabled = busy || step === 'pick';
+    $('w-next').textContent = {pick: 'Next', confirm: 'Back up and erase', done: 'Finish'}[step];
+    $('w-next').disabled = busy || (step === 'pick' && !ticked().length) || (step === 'confirm' && $('erase-word').value !== 'RESET');
+    $('w-cancel').hidden = step === 'done';
+    for (const control of $('wizard').querySelectorAll('button, input')) control.disabled = busy || control.dataset.off === '1';
+}
+
+/** One request at a time. On any refusal, go back to the start: what was reviewed may no longer be true. */
+async function wizardAct(work) {
+    if (wizard.busy) return;
+    wizard.busy = true;
+    const said = $('wizard-message');
+    said.className = '';
+    said.textContent = 'Working…';
+    wizardButtons();
+    try {
+        said.textContent = (await work()) ?? '';
+    } catch (error) {
+        await drawPick().catch(() => {});
+        said.className = 'bad';
+        said.textContent = error.message;
+    } finally {
+        wizard.busy = false;
+        wizardButtons();
+    }
+}
+
+async function drawPick() {
+    wizard.step = 'pick';
+    wizard.review = null;
+    const {apps, backups, backup_dir: folder} = await call('api/hub/reset');
+    const boxes = KEYS.map((key) => {
+        const empty = !Object.keys(apps[key].contents).length;
+        const box = el('input', {type: 'checkbox', name: 'erase', value: key, disabled: empty, onchange: wizardButtons});
+        if (empty) box.dataset.off = '1';
+        return el('label', {className: 'check'}, box, el('span', {textContent: `${apps[key].title}: ${held(apps[key].contents)}`}));
+    });
+    $('wizard').replaceChildren(
+        el('p', {}, el('b', {textContent: 'What should be erased?'})), ...boxes,
+        el('p', {className: 'quiet', style: 'margin: 10px 0 16px', textContent: 'A backup is made and checked first. Your models, settings and Spore project files are never touched.'}),
+        el('p', {}, el('b', {textContent: 'Backups'})),
+        ...(backups.length ? backups.map(backupRow) : [el('p', {textContent: 'None yet.'})]),
+        el('p', {className: 'quiet', style: 'margin: 10px 0 0', textContent: `${backups.length ? 'A backup still holds what was erased, until you delete it. ' : ''}Kept in ${folder}`}));
+}
+
+function backupRow(backup) {
+    const names = Object.values(backup.apps).map((app) => app.title).join(', ');
+    const when = new Date(backup.created_at * 1000).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'});
+    const buttons = el('div', {className: 'line'});
+    const reset = () => buttons.replaceChildren(
+        el('button', {type: 'button', className: 'btn', textContent: 'Restore', 'aria-label': `Restore the backup of ${when}`, onclick: () => void restore()}),
+        el('button', {type: 'button', className: 'btn', textContent: 'Delete', 'aria-label': `Delete the backup of ${when}`, onclick: ask}));
+    async function restore() {
+        if (!await message('Restore a backup', `Return ${names} to ${when}?\n\nWhat is there now is backed up first.`, {pic: 'floppy', yes: 'Restore'})) return;
+        void wizardAct(async () => {
+            await call('api/hub/reset/restore', {backup_id: backup.id});
+            await drawPick();
+            void drawRecent();
+            return `Restored ${names}. Reload any program you have open.`;
         });
-
-        cancelSetupBtn.addEventListener('click', () => showView(false));
-        recheckBtn.addEventListener('click', () => loadStatus(true));
-
-        saveOnboardBtn.addEventListener('click', async () => {
-            if (!defaultModelSelect.value) {
-                onboardMsg.textContent = 'Choose a default model first.';
-                return;
-            }
-            onboardMsg.textContent = 'Saving...';
-            const models = {};
-            for (const key of APP_ORDER) {
-                const modelVal = document.getElementById(`model-${key}`).value;
-                const reasoning = document.getElementById(`reasoning-${key}`).value;
-                models[key] = { model: modelVal, reasoning };
-            }
-            const res = await fetch('api/hub/onboard', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    ollama_host: ollamaHostInput.value.trim(),
-                    default_model: defaultModelSelect.value,
-                    models,
-                }),
-            });
-            const data = await res.json();
-            if (!res.ok) {
-                onboardMsg.textContent = data.error || 'Could not save settings.';
-                return;
-            }
-            onboardMsg.textContent = '';
-            currentStatus = data;
-            renderOnboarding(data);
-            renderDashboard(data);
-            showView(false);
+    }
+    function ask() {
+        const word = el('input', {type: 'text', className: 'field', autocomplete: 'off', 'aria-label': 'Type DELETE to erase this backup for good'});
+        const go = el('button', {type: 'button', className: 'btn', textContent: 'Delete for good', disabled: true, onclick: () => void wizardAct(async () => {
+            await call('api/hub/reset/delete-backup', {backup_id: backup.id, word: word.value});
+            await drawPick();
+            return 'Backup deleted.';
+        })});
+        go.dataset.off = '1';
+        word.addEventListener('input', () => {
+            go.disabled = word.value !== 'DELETE';
+            go.dataset.off = go.disabled ? '1' : '0';
         });
+        buttons.replaceChildren(el('span', {textContent: 'Type DELETE:'}), word, go, el('button', {type: 'button', className: 'btn', textContent: 'Keep it', onclick: reset}));
+        word.focus();
+    }
+    reset();
+    return el('div', {className: 'backup'},
+        el('div', {textContent: `${when} (${backup.reason}). ${Object.values(backup.apps).map((app) => `${app.title}: ${held(app.contents)}`).join('; ')}`}), buttons);
+}
 
-        // Factory reset: tick, review exactly what goes, type the word. The server checks every step again.
-        const $ = (id) => document.getElementById(id);
-        const resetView = $('reset-view'), resetMsg = $('reset-msg'), resetWord = $('reset-word');
-        const reviewBtn = $('review-reset-btn'), doResetBtn = $('do-reset-btn'), resetConfirm = $('reset-confirm');
-        let review = null, resetBusy = false;
+function drawConfirm() {
+    wizard.step = 'confirm';
+    const word = el('input', {type: 'text', id: 'erase-word', className: 'field', autocomplete: 'off', spellcheck: false, style: 'width: 100%; margin-top: 5px', oninput: wizardButtons});
+    word.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !$('w-next').disabled) $('w-next').click(); });
+    $('wizard').replaceChildren(
+        el('p', {}, el('b', {textContent: 'This will erase:'})),
+        el('ul', {}, ...Object.values(wizard.review.apps).map((app) => el('li', {textContent: `${app.title}: ${held(app.contents)}`}))),
+        el('div', {className: 'warnbox', textContent: 'A backup is made and checked first. You can restore it from this wizard.'}),
+        el('label', {htmlFor: 'erase-word', textContent: 'Type RESET to go ahead'}), word);
+}
 
-        const describe = (held) => Object.entries(held).map(([label, count]) => `${label} (${count})`).join(', ') || 'nothing saved';
-        const ticked = () => [...document.querySelectorAll('#reset-apps input:checked')].map((box) => box.value);
+function openWizard() {
+    if (!$('d-backup').open) $('d-backup').showModal();
+    $('wizard').replaceChildren();
+    void wizardAct(drawPick).then(() => $('wizard').querySelector('input:enabled')?.focus());
+}
 
-        async function resetCall(path, body) {
-            const res = await fetch(`api/hub/reset${path}`, body && {
-                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.error ?? 'The request failed. Reload the page to see where things stand.');
-            return data;
-        }
-
-        function resetControls() {
-            reviewBtn.disabled = resetBusy || !ticked().length;
-            resetConfirm.hidden = !review;
-            doResetBtn.disabled = resetBusy || !review || resetWord.value !== 'RESET';
-            for (const box of document.querySelectorAll('#reset-view button.backup, #reset-apps input')) box.disabled = resetBusy || box.dataset.empty === '1';
-        }
-
-        function dropReview() {
-            review = null;
-            resetWord.value = '';
-            resetControls();
-        }
-
-        async function resetAct(work) {
-            if (resetBusy) return;
-            resetBusy = true;
-            resetMsg.className = '';
-            resetControls();
-            try {
-                resetMsg.textContent = (await work()) ?? '';
-            } catch (error) {
-                resetMsg.className = 'err';
-                resetMsg.textContent = error.message;
-                dropReview();
-            } finally {
-                resetBusy = false;
-                resetControls();
-            }
-        }
-
-        async function loadReset() {
-            const {apps, backups, backup_dir: dir} = await resetCall('');
-            $('reset-apps').replaceChildren(...APP_ORDER.map((key) => {
-                const row = document.createElement('label');
-                row.className = 'check';
-                const box = document.createElement('input');
-                box.type = 'checkbox';
-                box.value = key;
-                box.dataset.empty = Object.keys(apps[key].contents).length ? '0' : '1';
-                box.addEventListener('change', dropReview);
-                row.append(box, `${apps[key].title}: ${describe(apps[key].contents)}`);
-                return row;
-            }));
-            $('backup-list').replaceChildren(...backups.map((backup) => {
-                const row = document.createElement('div');
-                row.className = 'row field';
-                row.style.marginBottom = '8px';
-                const about = document.createElement('div');
-                const names = Object.values(backup.apps).map((app) => `${app.title}: ${describe(app.contents)}`).join(' · ');
-                about.textContent = `${new Date(backup.created_at * 1000).toLocaleString()} (${backup.reason}) · ${names}`;
-                const buttons = document.createElement('div');
-                buttons.className = 'actions';
-                buttons.style.marginTop = '0';
-                for (const [text, act] of [['Restore', () => restoreBackup(backup)], ['Delete', () => deleteBackup(backup, buttons)]]) {
-                    const button = document.createElement('button');
-                    button.className = 'btn backup';
-                    button.type = 'button';
-                    button.textContent = text;
-                    button.onclick = act;
-                    buttons.append(button);
-                }
-                row.append(about, buttons);
-                return row;
-            }));
-            if (!backups.length) $('backup-list').textContent = 'No backups yet.';
-            $('backup-dir').textContent = `Kept in ${dir}`;
-            dropReview();
-        }
-
-        function restoreBackup(backup) {
-            const names = Object.values(backup.apps).map((app) => app.title).join(', ');
-            if (!window.confirm(`Return ${names} to this backup? What is there now is backed up first.`)) return;
-            void resetAct(async () => {
-                await resetCall('/restore', {backup_id: backup.id});
-                await loadReset();
-                return `Restored ${names}. Reload any open app pages.`;
-            });
-        }
-
-        // Typed on the page, because some embedded browsers have no prompt().
-        function deleteBackup(backup, buttons) {
-            const label = document.createElement('label');
-            label.textContent = 'Delete for good? Type DELETE';
-            const word = document.createElement('input');
-            word.type = 'text';
-            word.autocomplete = 'off';
-            word.style.width = '110px';
-            label.append(' ', word);
-            const go = document.createElement('button');
-            go.className = 'btn';
-            go.type = 'button';
-            go.textContent = 'Delete backup';
-            go.disabled = true;
-            word.addEventListener('input', () => { go.disabled = word.value !== 'DELETE'; });
-            go.onclick = () => void resetAct(async () => {
-                await resetCall('/delete-backup', {backup_id: backup.id, word: word.value});
-                await loadReset();
-                return 'Backup deleted.';
-            });
-            const stop = document.createElement('button');
-            stop.className = 'btn';
-            stop.type = 'button';
-            stop.textContent = 'Keep it';
-            stop.onclick = () => void resetAct(loadReset);
-            buttons.replaceChildren(label, go, stop);
-            word.focus();
-        }
-
-        reviewBtn.addEventListener('click', () => void resetAct(async () => {
-            review = await resetCall('/look', {apps: ticked()});
-            $('reset-losses').replaceChildren(...Object.values(review.apps).map((app) => {
-                const item = document.createElement('li');
-                item.textContent = `${app.title}: ${describe(app.contents)}`;
-                return item;
-            }));
-            resetWord.value = '';
-            resetConfirm.hidden = false;
-            resetWord.focus();
-        }));
-        resetWord.addEventListener('input', resetControls);
-        $('cancel-reset-btn').addEventListener('click', dropReview);
-        doResetBtn.addEventListener('click', () => void resetAct(async () => {
-            const names = Object.values(review.apps).map((app) => app.title).join(', ');
-            await resetCall('', {apps: Object.keys(review.apps), token: review.token, word: resetWord.value});
-            await loadReset();
-            return `Erased ${names}. The backup is listed below. Reload any open app pages.`;
-        }));
-        $('toggle-reset').addEventListener('click', () => {
-            resetView.hidden = !resetView.hidden;
-            if (!resetView.hidden) void resetAct(loadReset);
+$('w-back').addEventListener('click', () => void wizardAct(drawPick));
+$('w-next').addEventListener('click', async () => {
+    if (wizard.step === 'done') return $('d-backup').close();
+    if (wizard.step === 'pick') {
+        const apps = ticked();
+        await wizardAct(async () => {
+            wizard.review = await call('api/hub/reset/look', {apps});
+            drawConfirm();
         });
-        $('close-reset-btn').addEventListener('click', () => { dropReview(); resetView.hidden = true; });
+        $('erase-word')?.focus();
+        return;
+    }
+    const {review} = wizard, word = $('erase-word').value;
+    await wizardAct(async () => {
+        await call('api/hub/reset', {apps: Object.keys(review.apps), token: review.token, word});
+        const names = Object.values(review.apps).map((app) => app.title).join(', ');
+        wizard.step = 'done';
+        $('wizard').replaceChildren(el('p', {}, el('b', {textContent: 'All done.'})),
+            el('p', {textContent: `Erased ${names}. The backup is on this wizard's first page if you want it back.`}),
+            el('p', {textContent: 'Reload any program you have open.'}));
+        void drawRecent();
+    });
+});
+// Nothing reviewed or typed outlives the window.
+$('d-backup').addEventListener('close', () => { wizard.step = 'pick'; wizard.review = null; $('wizard').replaceChildren(); });
 
-        void loadStatus(false);
-    </script>
+/* ---------- Start ---------- */
+async function loadStatus() {
+    status = await call('api/hub/status');
+    drawPrograms();
+}
+
+Works98.paintIcons();
+Works98.wallpaper($('threads'));
+Works98.tabs($('launcher-tabs'));
+const tray = Works98.taskbar({here: 'hub', root: './', extras: TOOLS});
+$('taskbar').addEventListener('click', (event) => {
+    const link = event.target.closest('a[data-program]');
+    if (link) enter(event, link.dataset.program);
+});
+loadStatus().then(() => { if (status.needs_setup) openPanel(); }, () => {
+    tray.status(false, 'Mycelium has stopped');
+    $('p-programs').replaceChildren(el('p', {textContent: 'Mycelium did not answer. Check that it is still running, then reload this page.'}));
+});
+// Also runs when the browser brings this page back from memory.
+window.addEventListener('pageshow', () => void drawRecent());
+</script>
 </body>
 </html>

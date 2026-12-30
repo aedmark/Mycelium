@@ -7,7 +7,9 @@ _Last updated: 2026-12-30. Phase 11: P11-01 to P11-05 are complete, with the mot
 The unified Hub (`hub.py`) mounts Core Chat (`/chat/`), Lichen (`/lichen/`), Muscaria (`/muscaria/`), and
 Spore (`/spore/`) under one Uvicorn server with first-run Ollama onboarding, home-directory configuration
 (`~/.config/mycelium/config.json`), per-app env-var overrides, auto-populated live model dropdowns, and a
-live **Diagnostics** drawer (`/api/hub/doctor` + aggregated `/api/hub/diag` `ReceiptLedger` scorecards).
+live **System Monitor** (`/api/hub/doctor` + aggregated `/api/hub/diag` `ReceiptLedger` scorecards). The Hub is the
+first page on the shared Works 98 shell (Phase 13, `mycelium/static/works98.css` and `works98.js`, served by every app at
+`/api/ui/`). The four apps still have their old pages; Muscaria (P13-03) is next, following `mockups/works98.html`.
 
 Core Chat (`mycelium/`) runs the model chosen at onboarding (none ships, D-019), translates partner exhaustion/distress and
 engine vitals through `SomaticBudget` (`mycelium/somatic_budget.py`), enforces 0 ms inline repairs, soft-crime
@@ -101,7 +103,8 @@ is queued in `ROADMAP.md`.
      wording did not fix that, so it is off. The fact sprinkler (`MYCELIUM_SPRINKLE`, off) puts matching
      facts beside the message. It is shelved after three tries: Ministral
      either brings limits up where they have no business or misses some that matter. Paused, not abandoned: a
-     different model or a new idea can reopen it, with the same bars.
+     different model or a new idea can reopen it, with the same bars. Next try: Bonsai on llama.cpp or LM Studio
+     (P12-08), once `OpenAIInterface` can ask for logprobs.
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).
