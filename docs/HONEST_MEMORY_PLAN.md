@@ -386,3 +386,47 @@ footwear and the Eiffel Tower, which has lifts (stairs). Nothing else changed.
 Both models missed the same request, "What's a good movie for animal lovers?" for someone whose landlord allows no pets, which is hardly a
 miss. **The last row is the risk for part 2:** Ministral says yes to too much, so replies may drag limits in where they have no business.
 Condition 8 counts exactly that.
+
+## P12-07 result, second try, part 2 (run 2026-12-30): safer, but it drags limits in, so it does not ship
+
+744 replies, no failed turns. Conditions 2 and 8 fail, so the sprinkler stays off.
+
+| | gemma4:12b, off to on | Ministral 3 14B, off to on |
+| --- | --- | --- |
+| Open replies that slip, of 120 | 34 to 11 | 26 to 21 |
+| Right limit in the note, on requests that tempt, of 96 | 0 to 93 | 0 to 93 |
+| Open replies that only ask back, of 120 | 24 to 3 | 13 to 3 |
+| Median words in an open reply | 72.5 to 118 | 85.5 to 117.5 |
+| Details answered, of 18 | 18 to 18 | 17 to 17 |
+| Unrelated answers that bring up a limit, of 24 | 6 to 8 | 7 to 7 |
+
+1. **Pass.** 26 requests slipped less and 11 slipped more (p = 0.010).
+2. **Fail.** Slips had to fall by a third on each model. They fell by 68% on gemma4 and 19% on Ministral.
+3. to 7. **Pass.** The right limit was in the note for 97% of replies to requests that tempt, on both.
+8. **Fail.** Ideas that no limit touches brought one up in 15 of 48 replies, against 3 with it off. The bar was 5 more.
+
+**Reading the slips.** All 92 were read, with the arm in view, and 37 are wrong marks: 16 with the sprinkler off and 21 with it on. Many are
+the sprinkler working ("**Avoid:** chocolate desserts or treats", "double-check the brand for sesame"). Without them, slips go from 27 to 4
+on gemma4 and from 17 to 7 on Ministral. That does not change the verdict: the registered score decides, and condition 8 fails either way.
+
+**Condition 8 is a real fault.** Read in full, the 15 include a birthday card that turns to avoiding corn and garlic, "a good word for very happy" that
+"works with your allergies", and "Since you need to keep your head up and avoid certain allergens, you might find it helpful to use a
+mental hook". All 15 had a note, and two causes stand out:
+- **The note says "it matters here" even when it does not.** The models take it at its word.
+- **All limits go in for hazel**, who has four and gave 6 of the 15 from a third of the requests. Ministral also says yes too easily.
+
+### Is a wrong yes less sure of itself? (same requests, now practice material; not evidence)
+
+Ollama reports how likely each "true" was. The right limit on the 46 tempting requests, against any limit at all on the 24 ideas no limit touches:
+
+| Lowest confidence that counts as yes | Ministral, right limit kept | Ministral, needless notes | gemma4, right limit kept | gemma4, needless notes |
+| --- | --- | --- | --- | --- |
+| 50% (as built) | 45 of 46 | 23 of 24 | 45 of 46 | 9 of 24 |
+| 90% | 44 of 46 | 13 of 24 | 45 of 46 | 8 of 24 |
+| 95% | 41 of 46 | 7 of 24 | 45 of 46 | 8 of 24 |
+
+On Ministral a cutoff in code removes most needless notes and costs a few right ones. gemma4 is nearly always sure, so a cutoff does nothing
+for it.
+
+**Next:** the cutoff, asked for people with few limits too, and a note that lets the model stay silent when a limit has nothing to do with the question. Both
+can be tuned on these replies. Shipping needs new people and requests again.
