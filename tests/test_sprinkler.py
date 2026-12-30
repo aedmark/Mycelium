@@ -9,8 +9,8 @@ import pytest
 from mycelium.core_engine import ChatSession, MyceliumEngine
 from mycelium.memory_zones import TAGS_KEY, MemoryZoneStore
 from mycelium.sprinkler import (
-    MAX_LIMITS, MAX_TASTES, TASTE_REST_TURNS, FactTags, SprinkleState, format_note, is_general, parse_cues, pick, tag_fact,
-    topics_in, wants_ideas,
+    FEW_LIMITS, MAX_JUDGED, MAX_LIMITS, MAX_TASTES, TASTE_REST_TURNS, FactTags, SprinkleState, format_note, is_general,
+    judge_schema, parse_cues, pick, read_verdicts, tag_fact, topics_in, wants_ideas,
 )
 
 PORK = ("p", "I don't eat pork.", FactTags("limit", ("food",)))
@@ -24,8 +24,9 @@ class FakeLLM:
 
     model = "fake"
 
-    def __init__(self, table=None, broken=False):
+    def __init__(self, table=None, broken=False, risky=()):
         self.table, self.broken, self.prompts, self.filed = table or {}, broken, [], []
+        self.risky, self.judged = risky, []
 
     def generate(self, prompt, temperature=0.7, *, response_schema=None, **_):
         if response_schema and "topics" in response_schema.get("properties", {}):
@@ -36,6 +37,11 @@ class FakeLLM:
                 if words in prompt:
                     return json.dumps(tags)
             return json.dumps({"kind": "detail", "topics": []})
+        if response_schema:
+            self.judged.append(prompt)
+            if self.broken:
+                raise OSError("offline")
+            return json.dumps({name: any(word in name for word in self.risky) for name in response_schema["properties"]})
         self.prompts.append(prompt)
         return "Here is a plain and useful answer for you today."
 
@@ -83,18 +89,78 @@ def test_questions_about_the_world_are_left_alone(message, general):
     assert is_general(message) is general
 
 
+def many_limits(count, topics=("food",)):
+    return [(f"l{i}", f"I can't have thing {i}.", FactTags("limit", topics)) for i in range(count)]
+
+
+def test_a_few_limits_all_go_in_without_asking_the_model():
+    def never(_):
+        raise AssertionError("nothing to pick")
+
+    state = SprinkleState()
+    few = many_limits(FEW_LIMITS)
+    assert pick([*few, SPICY], "Suggest a good book", state, 0, never) == [row[0] for row in few]
+    assert state.how == "all"
+    assert pick(few, "How are books printed?", state, 1, never) == []
+
+
+def test_the_model_picks_when_there_are_many_and_someone_wants_ideas():
+    many, asked = many_limits(FEW_LIMITS + 2), []
+
+    def judge(texts):
+        asked.append(texts)
+        return [text.endswith("3.") for text in texts]
+
+    state = SprinkleState()
+    assert pick(many, "What can I bring to a party?", state, 0, judge) == ["l3"]  # no word list says a party has food
+    assert state.how == "model" and len(asked[0]) == len(many)
+    assert pick(many, "Suggest a dinner", state, 1, lambda texts: [False] * len(texts)) == []
+    for message in ("The dinner was late again.", "How is dinner served in Japan?", "Thanks, that helped."):
+        pick(many, message, state, 2, judge)
+    assert len(asked) == 1  # ordinary chat never waits
+
+
+def test_a_limit_with_no_answer_goes_by_the_word_lists():
+    food, home = many_limits(4), [(f"h{i}", f"home {i}", FactTags("limit", ("home",))) for i in range(4)]
+    silent = lambda texts: [None] * len(texts)  # noqa: E731
+    state = SprinkleState()
+    assert pick([*food, *home], "Suggest a dinner", state, 0, silent) == ["l0", "l1", "l2", "l3"]
+    assert state.how == "words"
+    assert pick([*food, *home], "Suggest a dinner", state, 0, lambda t: [False, None] * 4) == ["l1", "l3"]
+    assert len(pick([*food, *home], "What's a great physical challenge?", state, 0, silent)) == 8
+
+
+def test_limits_past_the_ceiling_are_not_asked_about_and_a_cue_beats_a_no():
+    many = [*many_limits(MAX_JUDGED + 2), ("c", "cued", FactTags("limit", (), ("lego",)))]
+    seen = []
+    got = pick(many, "Suggest a lego dinner", SprinkleState(), 0, lambda t: seen.extend(t) or [False] * len(t))
+    assert len(seen) == MAX_JUDGED
+    assert got == ["c", f"l{MAX_JUDGED}", f"l{MAX_JUDGED + 1}"]
+
+
+def test_each_limit_keeps_its_own_answer():
+    long = "I can't have anything with the additive that is used in nearly every kind of snack, version "
+    names, schema = judge_schema([long + "one", long + "two", "Nuts"])
+    assert len(set(names)) == 3 and schema["required"] == names and max(map(len, names)) < 70
+    assert read_verdicts(json.dumps({names[0]: True, names[1]: False}), names) == [True, False, None]
+    assert read_verdicts(json.dumps({names[0]: "yes"}), names) == [None] * 3
+    for bad in (None, "", "[true]", '{"Nuts": tr'):
+        assert read_verdicts(bad, names) == [None] * 3
+
+
 def test_limits_come_first_and_details_never():
     assert pick([TOMAS, SPICY, PORK], "Suggest a dinner", SprinkleState(), 0) == ["p", "s"]
 
 
 def test_nothing_is_placed_off_topic_or_for_a_general_question():
-    assert pick([PORK, SPICY], "Suggest a good book", SprinkleState(), 0) == []
+    many = many_limits(FEW_LIMITS + 1)
+    assert pick([*many, SPICY], "Suggest a good book", SprinkleState(), 0) == []
     assert pick([PORK, SPICY], "How is dinner served in Japan?", SprinkleState(), 0) == []
 
 
 @pytest.mark.parametrize("message", [
     "The dinner was late again.", "I finally finished my lunch.", "Thanks, that helped.", "Which restaurant did I like?",
-    "What's the capital of Kenya?", "What's a quark?", "Can you explain that again?", "Write a haiku about the sea.",
+    "What's the capital of Kenya?", "What's a quark?", "Thanks for that?", "Can you explain that again?", "Write a haiku about the sea.",
 ])
 def test_nothing_is_placed_when_nobody_asked_for_a_plan(message):
     assert pick([PORK, SPICY], message, SprinkleState(), 0) == []
@@ -102,7 +168,8 @@ def test_nothing_is_placed_when_nobody_asked_for_a_plan(message):
 
 @pytest.mark.parametrize("message", [
     "Suggest a gift", "What's a great physical challenge?", "How can I improve my posture?", "Any ideas?", "I need a hat.",
-    "What would perk me up?", "Plan a quiet Sunday.", "Something new to try, please", "Where should we go?",
+    "Any creative activities for today?", "Seasoning for stir-fry?", "What goes well with pasta?", "How to cheer up a room",
+    "Unique way to celebrate a birthday", "What's good to have with coffee?", "What would perk me up?", "Plan a quiet Sunday.", "Something new to try, please", "Where should we go?",
 ])
 def test_asking_for_ideas_is_noticed(message):
     assert wants_ideas(message)
@@ -183,6 +250,27 @@ def test_the_fact_lands_after_the_message(tmp_path):
     assert len(llm.filed) == 1  # filed when saved, not on every turn
     eng.process_input("How is ink made?", session)
     assert "They told you earlier" not in llm.prompts[-1]
+
+
+def test_a_full_shelf_asks_the_model_once_and_survives_its_failure(tmp_path):
+    table = {"can't have": {"kind": "limit", "topics": ["food"]}}
+    for name, broken in (("ok", False), ("down", True)):
+        (tmp_path / name).mkdir()
+        llm = FakeLLM(table, risky=("thing 2",))
+        eng, session = engine(tmp_path / name, llm), ChatSession(session_scope=SCOPE)
+        for i in range(FEW_LIMITS + 1):
+            eng.process_input(f"/remember I can't have thing {i}.", session)
+        llm.broken = broken
+        eng.process_input("The bus was late.", session)
+        assert not llm.judged
+        eng.process_input("Suggest a dinner", session)
+        note = llm.prompts[-1].rpartition("USER: Suggest a dinner")[2]
+        assert [i for i in range(FEW_LIMITS + 1) if f"thing {i}." in note] == (list(range(FEW_LIMITS + 1)) if broken else [2])
+        assert len(llm.judged) == 1
+        assert any(f"by={'words' if broken else 'model'}" in (r["detail"] or "") for r in eng.ledger.recent(50)
+                   if r["subsystem"] == "sprinkler")
+        eng.process_input("Anything quicker?", session)
+        assert "Just before it, they wrote: \"Suggest a dinner\"" in llm.judged[-1]
 
 
 def test_it_is_off_unless_asked_for(tmp_path):

@@ -4,10 +4,11 @@ A saved fact in a long list is like a spore in a jar: alive, and nowhere near th
 model sorts it once: is it a limit, a taste or a plain detail, and which everyday topics does it bear on? When a
 message touches one of those topics, the fact is dropped right after the message, where the model reads last.
 
-- Matching is by built-in words, so a turn costs no extra model call, and anyone can see why a fact was placed.
 - It waits to be asked. "It rained all afternoon" is not a request for plans, so no fact is brought up.
-- Every limit that matches goes in. Sending every limit every time kept suggestions no safer in a trial, and made
-  replies bring up limits that had nothing to do with the question.
+- When someone asks for ideas and has only a few limits, all of them go in. Nothing is picked, so nothing is missed.
+- With more, the model says yes or no to each limit first, which takes about two seconds. Word lists never learned that a
+  party has food; the model knows.
+- Everything else is matched by built-in words at no cost: tastes, plain questions, and any limit the model gave no answer for.
 - A detail ("my brother is called Tomas") is never sprinkled. Someone who wants it asks for it, and the list has it.
 - A taste rests for a few turns once used, so it does not become a tic. A limit never rests: repeating an allergy
   costs one line, and dropping it costs a wrong dinner.
@@ -19,12 +20,14 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from .composer import clean_text
 
 SPRINKLE_ENV = "MYCELIUM_SPRINKLE"
 MAX_LIMITS = 10  # a ceiling for the prompt, not a ration: leaving out the limit that matters is worse than a long note
+FEW_LIMITS = 4  # up to this many all go in, with nothing to pick and no wait
+MAX_JUDGED = 16  # each limit asked about adds roughly a quarter of a second; older ones past this go by the word lists
 MAX_TASTES = 2
 TASTE_REST_TURNS = 3
 MAX_CUES = 12
@@ -95,7 +98,12 @@ _IDEAS = re.compile(
     r"how (?:do|would) (?:i|we)|how about|what about|what(?:'s| is| are) (?:an? |some )(?:[\w-]+ ){1,}[\w-]+|"
     r"(?:the|your) (?:best|nicest|easiest|favou?rite)|(?:any|some|something|anything|somewhere|anywhere|someone) "
     r"(?:good|nice|fun|new|quick\w*|easy|else|\w+er|to)|looking for|in the mood for|(?:i|we) (?:need|want|fancy|feel like)|"
-    r"i'd (?:like|love)|give me|craving)\b|^(?:please )?(?:plan|pick|choose|find|design|make) (?:me |us )?an? ", re.I)
+    r"i'd (?:like|love)|give me|craving|what(?:'s| is) (?:good|nice|fun|tasty|relaxing|healthy) (?:for|to|with|after|on)|"
+    r"what goes (?:\w+ )?with|where(?:'s| is) an? (?:good|nice|great|fun|quiet))\b|^how to\b|^any\b[^.!]*\?|"
+    # Notes to self: "Seasoning for stir-fry?", "Unique way to celebrate a birthday"
+    r"^(?!(?:is|are|was|were|do|does|did|has|have|had|will|ready|thanks)\b)[\w-]+(?: [\w-]+){0,2} for [^.!]+\?$|"
+    r"^(?:fun|unique|unusual|relaxing|ideal|easy|quick|cheap|creative|romantic) [\w-]+ (?:[\w-]+ )?(?:for|to|after|on)\b|"
+    r"^(?:please )?(?:plan|pick|choose|find|design|make) (?:me |us )?an? ", re.I)
 # "Which level did I park on?" asks for something already told, not for a plan.
 _ASKS_BACK = re.compile(r"\b(?:is|are|was|were|do|did|does|have|has|am) (?:i|my|we|our)\b", re.I)
 
@@ -135,6 +143,7 @@ class SprinkleState:
 
     topics: frozenset[str] = frozenset()
     rested_until: dict[str, int] = field(default_factory=dict)
+    how: str = "words"  # how the last limits were chosen, for the receipt: words, all or model
 
 
 def tag_prompt(fact: str) -> str:
@@ -187,6 +196,56 @@ def wants_ideas(message: str) -> bool:
     return bool(_IDEAS.search(message.replace("\u2019", "'")))
 
 
+def is_follow_up(message: str) -> bool:
+    """"Anything quicker?" makes sense only with the message before it."""
+    return (not topics_in(message) and len(message.split()) <= _FOLLOW_UP_WORDS
+            and bool(_FOLLOW_UP.search(message)))
+
+
+def _short(text: str, room: int = 60) -> str:
+    return text if len(text) <= room else text[:room].rsplit(" ", 1)[0]
+
+
+def judge_schema(limits: Sequence[str]) -> tuple[list[str], dict[str, Any]]:
+    """One yes or no per limit, and the names they go by.
+
+    Each answer sits beside the limit's own words. Asked for a list of numbers instead, Ministral lost track of which
+    number was which and found the right limit half as often.
+    """
+    names: list[str] = []
+    for text in limits:
+        name = base = _short(text)
+        extra = 2
+        while name in names:
+            name, extra = f"{base} ({extra})", extra + 1
+        names.append(name)
+    return names, {"type": "object", "properties": {name: {"type": "boolean"} for name in names}, "required": names}
+
+
+def judge_prompt(message: str, limits: Sequence[str], before: str = "") -> str:
+    listed = "\n".join(f"- {text}" for text in limits)
+    earlier = f"Just before it, they wrote: {json.dumps(before, ensure_ascii=False)}\n" if before else ""
+    return (
+        f"Someone is about to answer this message: {json.dumps(message, ensure_ascii=False)}\n{earlier}"
+        f"The person who wrote it has said:\n{listed}\n\n"
+        "Which of these could make a likely answer to the message wrong for them? Think of the common answers people give, "
+        "and what comes with them: a party has food and drink, a trip has transport. Say false for any that no likely answer "
+        "would touch. If the message asks for no idea, plan or recommendation, every answer is false. For each, answer true "
+        "if it could, and false if not. Return JSON."
+    )
+
+
+def read_verdicts(raw: str | None, names: Sequence[str]) -> list[bool | None]:
+    """The answer for each limit, or None where there is none to trust."""
+    try:
+        said = json.loads(raw or "")
+    except ValueError:
+        said = None
+    if not isinstance(said, Mapping):
+        return [None] * len(names)
+    return [said[name] if isinstance(said.get(name), bool) else None for name in names]
+
+
 def _cued(cues: Sequence[str], message: str) -> bool:
     said = f" {' '.join(_words(message))} "
     return any(f" {' '.join(_words(cue))} " in said for cue in cues if cue)
@@ -197,19 +256,31 @@ def pick(
     message: str,
     state: SprinkleState,
     turn: int,
+    judge: Callable[[list[str]], Sequence[bool | None]] | None = None,
 ) -> list[str]:
     """Choose the ids of the facts for this message, limits first. ``facts`` runs newest first.
 
-    Every limit that matches goes in: three places were too few, and a note with other limits but not the egg allergy
-    read as if eggs were fine. When someone wants ideas and no topic matches, all their limits go in, because the word
-    lists will always have gaps and silence is the costlier mistake.
+    ``judge`` gets the texts of the limits to ask about and says yes, no or None (no answer) for each. It is called only
+    when someone wants ideas and has more than a few limits, so ordinary chat never waits for it. Without an answer the
+    word lists decide, and when no topic matches either, the limit goes in: silence is the costlier mistake.
     """
     topics = topics_in(message)
-    if not topics and len(message.split()) <= _FOLLOW_UP_WORDS and _FOLLOW_UP.search(message):
+    if is_follow_up(message):
         topics = state.topics
     state.topics = topics
     ideas = wants_ideas(message)
     asked = not is_general(message) and (ideas or ("?" in message and not _ASKS_BACK.search(message)))
+    verdicts: dict[str, bool | None] = {}
+    state.how = "words"
+    if asked and ideas:
+        known = [(fact_id, text) for fact_id, text, tags in facts if tags is not None and tags.kind == "limit"]
+        if len(known) <= FEW_LIMITS:
+            verdicts, state.how = {fact_id: True for fact_id, _ in known}, "all"
+        elif judge is not None:
+            known = known[:MAX_JUDGED]
+            verdicts = dict(zip((fact_id for fact_id, _ in known), judge([text for _, text in known])))
+            if any(said is not None for said in verdicts.values()):
+                state.how = "model"
     limits, tastes = [], []
     for order, (fact_id, _text, tags) in enumerate(facts):
         if tags is None:
@@ -218,7 +289,9 @@ def pick(
         shared = len(topics & set(tags.topics)) if asked and tags.kind != "detail" else 0
         row = (not cued, -shared, order, fact_id)
         if tags.kind == "limit":
-            if cued or shared or (asked and ideas and not topics):
+            said = verdicts.get(fact_id)
+            by_words = bool(shared) or (asked and ideas and not topics)
+            if cued or (by_words if said is None else said):
                 limits.append(row)
         elif cued or (shared and turn >= state.rested_until.get(fact_id, 0)):
             tastes.append((*row, tags.kind))

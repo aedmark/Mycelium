@@ -20,7 +20,9 @@ from .gate import StageArbiter
 from .generation import call_model, new_trace_buffer
 from .lexicon import LinguisticAnalyzer
 from .llm import OllamaInterface, create_llm
-from .sprinkler import SPRINKLE_ENV, SprinkleState, format_note, pick
+from .sprinkler import (
+    SPRINKLE_ENV, SprinkleState, format_note, is_follow_up, judge_prompt, judge_schema, pick, read_verdicts,
+)
 from .memory_zones import (
     AUTO_CONSOLIDATE_EVERY,
     GLOBAL_SCOPE,
@@ -164,6 +166,21 @@ class MyceliumEngine:
             return None
         return result.text
 
+    def _judge_limits(self, message: str, limits: list[str], before: str = "") -> list[bool | None]:
+        """Ask the model which limits this message could run into. No answer means the word lists decide."""
+        names, schema = judge_schema(limits)
+        try:
+            result = call_model(
+                self.llm, judge_prompt(message, limits, before), role="sprinkler",
+                temperature=0.0, base_temperature=0.0, response_schema=schema,
+                # A model that starts repeating itself must not hold up the reply.
+                max_tokens=40 * len(limits) + 40,
+                ledger=self.ledger, traces=self.generation_traces,
+            )
+        except Exception:  # noqa: BLE001 - the reply matters more than the note
+            return [None] * len(limits)
+        return read_verdicts(result.text, names)
+
     def _sprinkle(self, scopes: list[str], message: str, session: ChatSession) -> tuple[str, SprinkleState]:
         """The note for this message, and the state to keep if the turn succeeds.
 
@@ -180,10 +197,12 @@ class MyceliumEngine:
         # A cleared chat starts its turn numbers again, so an old rest must not carry over.
         old = session.sprinkle if session.exchanges else SprinkleState()
         state = SprinkleState(old.topics, dict(old.rested_until))
-        chosen = pick([(e.id, e.content, filed[e.id]) for e in entries], message, state, len(session.exchanges))
+        before = session.exchanges[-1][0] if session.exchanges and is_follow_up(message) else ""
+        chosen = pick([(e.id, e.content, filed[e.id]) for e in entries], message, state, len(session.exchanges),
+                      judge=lambda limits: self._judge_limits(message, limits, before))
         by_id = {e.id: e for e in entries}
         self.ledger.record("sprinkler", "placed" if chosen else "none", result_count=len(chosen),
-                           detail=f"topics={','.join(sorted(state.topics)) or '-'} ids={','.join(i[:8] for i in chosen) or '-'}")
+                           detail=f"by={state.how} topics={','.join(sorted(state.topics)) or '-'} ids={','.join(i[:8] for i in chosen) or '-'}")
         return format_note([(filed[i].kind, by_id[i].content) for i in chosen]), state
 
     def _generate(self, prompt: str, temperature: float | None, *, attempt: int = 0) -> str | None:
