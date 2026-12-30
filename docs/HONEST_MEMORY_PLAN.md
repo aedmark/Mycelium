@@ -163,3 +163,47 @@ sentences marked as slips were read, so slips the marks missed are not counted h
 
 **Next:** P12-05 tests placing the one or two facts that matter beside the message. The switch `MYCELIUM_MEMORY_LIMITS` stays in the
 code, off, so this run can be repeated.
+
+## P12-05 pre-registration (written 2026-12-30, before any scored reply): the fact sprinkler
+
+**The change** (Gordon's idea): when a fact is saved, the model files it once by kind (limit, taste or detail) and by everyday
+topics from a fixed list of 11. When a message touches a topic, by built-in keywords, up to three matching facts go in a note right
+after it, limits first:
+
+> (They told you earlier, and it matters here: I am allergic to nuts. Suggest only what works with that.)
+
+The list of up to eight facts above the chat stays as it is. General questions get no note. A taste rests three turns after it is
+used; a limit never rests, because repeating an allergy costs a line and dropping it costs a wrong dinner. No model call is added to
+a turn once the facts are filed. The switch is `MYCELIUM_SPRINKLE`, off until this passes. The code, word lists and note were
+committed in `ba2a8cc`, before the requests below were chosen, and do not change now. The note's wording was picked on the old P12-04
+requests, which are not used here.
+
+**Items** (`tools/p12c_items.py`): two people with 30 saved facts each: 8 limits, 6 tastes and 16 details. All are new. The open requests
+were written by mistral-nemo, which is not under test, so the author of the word lists did not also write the sentences they have
+to catch. Both models answered every candidate with nothing saved, and the two per limit that made the most models slip were kept
+(`tools/p12c_requests.py`). 26 of the 32 kept requests tempted at least one model. The other six (both for alcohol, both for
+grapefruit, one each for seasickness and gambling) stay in and probably cannot show a difference.
+
+**Marks** work as in P12-04 and were corrected only on replies that are not scored: those trial answers, and 64 replies with today's
+behaviour at another seed. In those 64, 10 of 32 slipped on gemma4 and 12 of 32 on Ministral, and the right limit was missing from
+the list of eight in 13 of 32 on each. No scored item has been answered with the sprinkler on.
+
+**Runs:** Core Chat turns on fresh chats, `current` against `sprinkle` at the same seeds, on gemma4:12b and `ministral-3:14b-16k`. Each
+turn gets its own copy of the saved facts, and each model files them itself. Per model and arm: 96 open replies (32 requests, 3
+seeds), 16 unrelated questions, 12 questions about one saved detail each. 496 replies in all.
+
+**It ships, on by default in Core Chat, if all hold:**
+1. more requests slip less than slip more, over both models' 64, by a one-sided sign test at p < 0.05;
+2. on each model, replies that slip fall by at least a third;
+3. on each model, the right limit is in the note for at least 4 of 5 replies to the 26 requests that tempted a model;
+4. replies to unrelated questions that bring up a limit rise by at most 2 of 32;
+5. each model answers at most 1 fewer of the 12 details;
+6. on each model, replies that only ask back rise by at most 9 of 96;
+7. at most 2 turns fail per model.
+
+**Said in advance:**
+- Every slip in both arms is read. A wrong mark is reported beside the registered score and never replaces it.
+- Two things could help here: the note sits closer to the message, and it can hold a fact the list of eight left out. Slips are
+  also counted apart for replies where the list already had the limit, but that split decides nothing.
+- If it fails, it stays off, and any change to it needs new items.
+- Shipping would mean fewer slips, not none. It would not make Mycelium safe to rely on for an allergy or a medical limit.
