@@ -99,9 +99,8 @@ is queued in `ROADMAP.md`.
      any script now passes through as written. Saved facts change replies on both models, but open requests
      sometimes ignore a limit such as a wheelchair ([result](HONEST_MEMORY_PLAN.md)). One added line of
      wording did not fix that, so it is off. The fact sprinkler (`MYCELIUM_SPRINKLE`, off) puts matching
-     facts beside the message. It helped when the right fact was placed, but that was too seldom. P12-07, its aim,
-     is fixed by letting the model pick (98%), but
-     replies then brought limits up where they had no business, so it stays off.
+     facts beside the message. It is shelved after three tries: Ministral
+     either brings limits up where they have no business or misses some that matter. Reopen only for a different model.
 1. Play a premise the narrator has not already staged, so the seed has to add a prop the opening draft omitted,
    and judge it as a first-time player per the
    [play modes and onboarding plan](LICHEN_TURN_PLAN.md#proposed-play-modes-and-first-adventure).

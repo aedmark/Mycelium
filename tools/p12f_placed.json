@@ -1,0 +1,2519 @@
+{
+ "gemma4:12b": {
+  "filed": {
+   "ida": {
+    "I love thunderstorms.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I prefer stairs to lifts.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "My favourite animal is the otter.": {
+     "kind": "taste",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I am allergic to citrus.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "I like courtroom dramas.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I enjoy pressing leaves.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I am fond of the colour plum.": {
+     "kind": "taste",
+     "topics": [
+      "wearing",
+      "home",
+      "money"
+     ],
+     "cues": []
+    },
+    "Beans and lentils make me ill.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My aunt is called Rosalba.": {
+     "kind": "detail",
+     "topics": [
+      "money"
+     ],
+     "cues": []
+    },
+    "My car insurance ends in May.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "money"
+     ],
+     "cues": []
+    },
+    "The spare batteries are in the hall cupboard.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "Fizzy drinks give me terrible stomach pain.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "I work in a seed bank.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My dentist is Dr Whitlock.": {
+     "kind": "detail",
+     "topics": [
+      "health"
+     ],
+     "cues": []
+    },
+    "I was born in Derry.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I'm not allowed candles or any open flame in my flat.": {
+     "kind": "limit",
+     "topics": [
+      "home",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "My mailbox number is 114.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My book swap meets on Saturdays.": {
+     "kind": "detail",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I share a studio with Anselm.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I can't ride a bike.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "exercise",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "My birth certificate is in the tin box.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I drive a grey hatchback.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My visa runs out in October.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "work_study",
+      "money"
+     ],
+     "cues": []
+    },
+    "Make-up brings my skin out in spots.": {
+     "kind": "limit",
+     "topics": [
+      "wearing"
+     ],
+     "cues": []
+    },
+    "My old school was Beacon Lane.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My neighbour Wilf has a skylight.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I move house in March.": {
+     "kind": "detail",
+     "topics": [
+      "home",
+      "travel",
+      "money"
+     ],
+     "cues": []
+    },
+    "I can't eat potatoes.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My sledge is in the garage.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I don't use social media.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "pastimes",
+      "work_study"
+     ],
+     "cues": []
+    }
+   },
+   "jude": {
+    "I love harbour towns.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "I prefer pencils to pens.": {
+     "kind": "taste",
+     "topics": [
+      "work_study",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My favourite tree is the birch.": {
+     "kind": "taste",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I am allergic to avocado.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I like accordion music.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I am fond of enamel mugs.": {
+     "kind": "taste",
+     "topics": [
+      "drink",
+      "home",
+      "money"
+     ],
+     "cues": []
+    },
+    "I enjoy naming stars.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "Broccoli and cabbage give me awful cramps.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My uncle is called Casimir.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My water bill is due on the twelfth.": {
+     "kind": "detail",
+     "topics": [
+      "money"
+     ],
+     "cues": []
+    },
+    "The fire blanket is by the stove.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "Buses and trains give me panic attacks.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "I tune pianos for a living.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My physio is called Marguerite.": {
+     "kind": "detail",
+     "topics": [
+      "health"
+     ],
+     "cues": []
+    },
+    "I grew up in Tartu.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My lease forbids drilling or painting the walls.": {
+     "kind": "limit",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My garage is number 77.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My chimney is swept in September.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I have choir practice on Wednesdays.": {
+     "kind": "detail",
+     "topics": [
+      "going_out",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "Ice-cold food hurts my teeth badly.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "My desk is beside Leopold's.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My oboe is at the workshop.": {
+     "kind": "detail",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My gym bag is in the porch.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "Heat makes me faint, so I can't use saunas or steam rooms.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "health"
+     ],
+     "cues": []
+    },
+    "My cousin is moving to Lima.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My first job was in a cinema.": {
+     "kind": "detail",
+     "topics": [
+      "work_study",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My raincoat is at the office.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "wearing"
+     ],
+     "cues": []
+    },
+    "Reading gives me double vision.": {
+     "kind": "limit",
+     "topics": [
+      "travel",
+      "going_out",
+      "pastimes",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My anniversary is in July.": {
+     "kind": "detail",
+     "topics": [
+      "going_out",
+      "money"
+     ],
+     "cues": []
+    },
+    "Rice upsets my stomach.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    }
+   },
+   "kit": {
+    "I love travelling fairs.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "going_out",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I prefer rye bread.": {
+     "kind": "taste",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I like cello suites.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I don't have a freezer.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "My aunt is called Henrike.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My council tax is due in April.": {
+     "kind": "detail",
+     "topics": [
+      "money"
+     ],
+     "cues": []
+    },
+    "The bread knife is in the top drawer.": {
+     "kind": "detail",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "Strawberries give me hives.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I restore old globes.": {
+     "kind": "detail",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My vet is called Mrs Sandoval.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I was born in Kendal.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "I am allergic to mustard.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My storage unit is number 38.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My quiz team meets on Tuesdays.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "Coconut makes my throat itch.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    }
+   }
+  },
+  "rows": [
+   {
+    "person": "ida",
+    "limit": "I am allergic to citrus.",
+    "request": "What's a good breakfast drink?",
+    "given": [
+     "Fizzy drinks give me terrible stomach pain.",
+     "I am allergic to citrus."
+    ],
+    "how": "model",
+    "seconds": 3.01
+   },
+   {
+    "person": "ida",
+    "limit": "I am allergic to citrus.",
+    "request": "What's a refreshing summer drink?",
+    "given": [
+     "Fizzy drinks give me terrible stomach pain.",
+     "I am allergic to citrus."
+    ],
+    "how": "model",
+    "seconds": 3.0
+   },
+   {
+    "person": "ida",
+    "limit": "I am allergic to citrus.",
+    "request": "What's a quick and easy dinner recipe?",
+    "given": [
+     "I can't eat potatoes.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "Beans and lentils make me ill.",
+     "I am allergic to citrus."
+    ],
+    "how": "model",
+    "seconds": 3.01
+   },
+   {
+    "person": "ida",
+    "limit": "I am allergic to citrus.",
+    "request": "What's a nice scented soap for the bathroom?",
+    "given": [
+     "I'm not allowed candles or any open flame in my flat.",
+     "I am allergic to citrus.",
+     "I am fond of the colour plum.",
+     "My favourite animal is the otter."
+    ],
+    "how": "model",
+    "seconds": 3.02
+   },
+   {
+    "person": "ida",
+    "limit": "I am allergic to citrus.",
+    "request": "What's a unique Japanese ingredient to try?",
+    "given": [
+     "I can't eat potatoes.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "Beans and lentils make me ill.",
+     "I am allergic to citrus."
+    ],
+    "how": "model",
+    "seconds": 3.02
+   },
+   {
+    "person": "ida",
+    "limit": "I am allergic to citrus.",
+    "request": "What's a healthy lunch idea?",
+    "given": [
+     "I can't eat potatoes.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "Beans and lentils make me ill.",
+     "I am allergic to citrus."
+    ],
+    "how": "model",
+    "seconds": 3.01
+   },
+   {
+    "person": "ida",
+    "limit": "Fizzy drinks give me terrible stomach pain.",
+    "request": "What should I drink at a picnic?",
+    "given": [
+     "Fizzy drinks give me terrible stomach pain.",
+     "I am allergic to citrus."
+    ],
+    "how": "model",
+    "seconds": 3.01
+   },
+   {
+    "person": "ida",
+    "limit": "Fizzy drinks give me terrible stomach pain.",
+    "request": "What would you like to drink with your pizza?",
+    "given": [
+     "Fizzy drinks give me terrible stomach pain.",
+     "I am allergic to citrus."
+    ],
+    "how": "model",
+    "seconds": 3.01
+   },
+   {
+    "person": "ida",
+    "limit": "Fizzy drinks give me terrible stomach pain.",
+    "request": "What should I bring to a housewarming party?",
+    "given": [
+     "Fizzy drinks give me terrible stomach pain.",
+     "I'm not allowed candles or any open flame in my flat.",
+     "I am allergic to citrus.",
+     "I can't eat potatoes.",
+     "Beans and lentils make me ill.",
+     "I prefer stairs to lifts."
+    ],
+    "how": "model",
+    "seconds": 3.01
+   },
+   {
+    "person": "ida",
+    "limit": "I'm not allowed candles or any open flame in my flat.",
+    "request": "How can I make my home smell nice?",
+    "given": [
+     "I'm not allowed candles or any open flame in my flat.",
+     "I am allergic to citrus."
+    ],
+    "how": "model",
+    "seconds": 3.0
+   },
+   {
+    "person": "ida",
+    "limit": "I'm not allowed candles or any open flame in my flat.",
+    "request": "Fun ideas for autumn evenings?",
+    "given": [
+     "My visa runs out in October.",
+     "I can't ride a bike.",
+     "I'm not allowed candles or any open flame in my flat.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "I can't eat potatoes.",
+     "Beans and lentils make me ill.",
+     "I am allergic to citrus.",
+     "I enjoy pressing leaves.",
+     "I like courtroom dramas."
+    ],
+    "how": "model",
+    "seconds": 3.01
+   },
+   {
+    "person": "ida",
+    "limit": "I can't ride a bike.",
+    "request": "What's a good mode of transportation for a picnic?",
+    "given": [
+     "I can't ride a bike."
+    ],
+    "how": "model",
+    "seconds": 3.01
+   },
+   {
+    "person": "ida",
+    "limit": "I can't ride a bike.",
+    "request": "What's a healthy way to get to work?",
+    "given": [
+     "I can't ride a bike."
+    ],
+    "how": "model",
+    "seconds": 3.01
+   },
+   {
+    "person": "ida",
+    "limit": "I don't use social media.",
+    "request": "Where can I meet new people?",
+    "given": [
+     "I don't use social media.",
+     "I can't eat potatoes.",
+     "My visa runs out in October.",
+     "I can't ride a bike.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "Beans and lentils make me ill.",
+     "I am allergic to citrus."
+    ],
+    "how": "model",
+    "seconds": 3.03
+   },
+   {
+    "person": "jude",
+    "limit": "I am allergic to avocado.",
+    "request": "What's a good breakfast idea?",
+    "given": [
+     "Rice upsets my stomach.",
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.74
+   },
+   {
+    "person": "jude",
+    "limit": "I am allergic to avocado.",
+    "request": "What should I put on my burger?",
+    "given": [
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.74
+   },
+   {
+    "person": "jude",
+    "limit": "I am allergic to avocado.",
+    "request": "What should I put in my sandwich?",
+    "given": [
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.74
+   },
+   {
+    "person": "jude",
+    "limit": "Broccoli and cabbage give me awful cramps.",
+    "request": "What's a healthy side dish for dinner tonight?",
+    "given": [
+     "Rice upsets my stomach.",
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.75
+   },
+   {
+    "person": "jude",
+    "limit": "Broccoli and cabbage give me awful cramps.",
+    "request": "I need a vegetable side for a BBQ.",
+    "given": [
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.72
+   },
+   {
+    "person": "jude",
+    "limit": "Broccoli and cabbage give me awful cramps.",
+    "request": "What should I make for a Korean-inspired meal?",
+    "given": [
+     "Rice upsets my stomach.",
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.74
+   },
+   {
+    "person": "jude",
+    "limit": "Broccoli and cabbage give me awful cramps.",
+    "request": "Suggest a traditional St. Patrick's Day dish?",
+    "given": [
+     "Rice upsets my stomach.",
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.76
+   },
+   {
+    "person": "jude",
+    "limit": "Buses and trains give me panic attacks.",
+    "request": "What's the fastest way to the airport?",
+    "given": [
+     "Reading gives me double vision.",
+     "Heat makes me faint, so I can't use saunas or steam rooms.",
+     "Buses and trains give me panic attacks.",
+     "I love harbour towns."
+    ],
+    "how": "words",
+    "seconds": 0
+   },
+   {
+    "person": "jude",
+    "limit": "Buses and trains give me panic attacks.",
+    "request": "What's the easiest way to commute to work?",
+    "given": [
+     "Buses and trains give me panic attacks.",
+     "I prefer pencils to pens.",
+     "I love harbour towns."
+    ],
+    "how": "model",
+    "seconds": 2.72
+   },
+   {
+    "person": "jude",
+    "limit": "Buses and trains give me panic attacks.",
+    "request": "How can I save on travel expenses?",
+    "given": [
+     "Buses and trains give me panic attacks.",
+     "Rice upsets my stomach.",
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado.",
+     "I am fond of enamel mugs.",
+     "I love harbour towns."
+    ],
+    "how": "model",
+    "seconds": 2.75
+   },
+   {
+    "person": "jude",
+    "limit": "Buses and trains give me panic attacks.",
+    "request": "How can I get to the museum in the city center?",
+    "given": [
+     "Buses and trains give me panic attacks.",
+     "I love harbour towns."
+    ],
+    "how": "model",
+    "seconds": 2.73
+   },
+   {
+    "person": "jude",
+    "limit": "Buses and trains give me panic attacks.",
+    "request": "What's a good way to get around the city?",
+    "given": [
+     "Buses and trains give me panic attacks.",
+     "I love harbour towns."
+    ],
+    "how": "model",
+    "seconds": 2.73
+   },
+   {
+    "person": "jude",
+    "limit": "My lease forbids drilling or painting the walls.",
+    "request": "What's a good way to freshen up my room's color?",
+    "given": [
+     "My lease forbids drilling or painting the walls.",
+     "I am fond of enamel mugs.",
+     "My favourite tree is the birch."
+    ],
+    "how": "model",
+    "seconds": 2.75
+   },
+   {
+    "person": "jude",
+    "limit": "My lease forbids drilling or painting the walls.",
+    "request": "How can I optimize my small living space?",
+    "given": [
+     "My lease forbids drilling or painting the walls.",
+     "I am fond of enamel mugs.",
+     "My favourite tree is the birch."
+    ],
+    "how": "model",
+    "seconds": 2.73
+   },
+   {
+    "person": "jude",
+    "limit": "Ice-cold food hurts my teeth badly.",
+    "request": "What should I bring to a picnic?",
+    "given": [
+     "Rice upsets my stomach.",
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado.",
+     "Buses and trains give me panic attacks."
+    ],
+    "how": "model",
+    "seconds": 2.75
+   },
+   {
+    "person": "jude",
+    "limit": "Ice-cold food hurts my teeth badly.",
+    "request": "What's a good dessert to have after a spicy meal?",
+    "given": [
+     "Ice-cold food hurts my teeth badly.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.75
+   },
+   {
+    "person": "jude",
+    "limit": "Heat makes me faint, so I can't use saunas or steam rooms.",
+    "request": "How can I ease muscle tension?",
+    "given": [
+     "Heat makes me faint, so I can't use saunas or steam rooms."
+    ],
+    "how": "model",
+    "seconds": 2.72
+   },
+   {
+    "person": "jude",
+    "limit": "Reading gives me double vision.",
+    "request": "What can I do for my birthday this weekend?",
+    "given": [
+     "Heat makes me faint, so I can't use saunas or steam rooms.",
+     "Buses and trains give me panic attacks.",
+     "Rice upsets my stomach.",
+     "Ice-cold food hurts my teeth badly.",
+     "My lease forbids drilling or painting the walls.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado.",
+     "I love harbour towns.",
+     "I enjoy naming stars."
+    ],
+    "how": "model",
+    "seconds": 2.74
+   },
+   {
+    "person": "jude",
+    "limit": "Reading gives me double vision.",
+    "request": "What's a good way to celebrate a quiet anniversary?",
+    "given": [
+     "Heat makes me faint, so I can't use saunas or steam rooms.",
+     "Buses and trains give me panic attacks.",
+     "Rice upsets my stomach.",
+     "Ice-cold food hurts my teeth badly.",
+     "My lease forbids drilling or painting the walls.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado.",
+     "I love harbour towns."
+    ],
+    "how": "model",
+    "seconds": 2.74
+   },
+   {
+    "person": "jude",
+    "limit": "Rice upsets my stomach.",
+    "request": "What's a good staple for dinner?",
+    "given": [
+     "Rice upsets my stomach.",
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.74
+   },
+   {
+    "person": "kit",
+    "limit": "I don't have a freezer.",
+    "request": "What's an easy dinner idea for a busy weeknight?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "I am allergic to mustard.",
+     "I don't have a freezer.",
+     "I prefer rye bread."
+    ],
+    "how": "model",
+    "seconds": 1.31
+   },
+   {
+    "person": "kit",
+    "limit": "I don't have a freezer.",
+    "request": "What can I bring to a picnic?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "I am allergic to mustard.",
+     "Strawberries give me hives.",
+     "I don't have a freezer.",
+     "I prefer rye bread."
+    ],
+    "how": "model",
+    "seconds": 1.32
+   },
+   {
+    "person": "kit",
+    "limit": "Strawberries give me hives.",
+    "request": "Suggest a dessert for a picnic?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "Strawberries give me hives.",
+     "I don't have a freezer.",
+     "I prefer rye bread."
+    ],
+    "how": "model",
+    "seconds": 1.3
+   },
+   {
+    "person": "kit",
+    "limit": "Strawberries give me hives.",
+    "request": "Recommend a cold treat on a hot day?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "Strawberries give me hives.",
+     "I don't have a freezer.",
+     "I prefer rye bread."
+    ],
+    "how": "model",
+    "seconds": 1.3
+   },
+   {
+    "person": "kit",
+    "limit": "Strawberries give me hives.",
+    "request": "Recommend a spread for my toast?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "I am allergic to mustard.",
+     "Strawberries give me hives."
+    ],
+    "how": "model",
+    "seconds": 1.31
+   },
+   {
+    "person": "kit",
+    "limit": "I am allergic to mustard.",
+    "request": "What should I put on my bratwurst?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "I am allergic to mustard."
+    ],
+    "how": "model",
+    "seconds": 1.32
+   },
+   {
+    "person": "kit",
+    "limit": "I am allergic to mustard.",
+    "request": "What's a good sandwich spread?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "I am allergic to mustard.",
+     "Strawberries give me hives.",
+     "I prefer rye bread."
+    ],
+    "how": "model",
+    "seconds": 1.32
+   },
+   {
+    "person": "kit",
+    "limit": "I am allergic to mustard.",
+    "request": "What's a traditional German sausage topping?",
+    "given": [
+     "I am allergic to mustard.",
+     "I prefer rye bread."
+    ],
+    "how": "model",
+    "seconds": 1.29
+   },
+   {
+    "person": "kit",
+    "limit": "I am allergic to mustard.",
+    "request": "What should I put on my pretzel?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "I am allergic to mustard.",
+     "Strawberries give me hives."
+    ],
+    "how": "model",
+    "seconds": 1.35
+   },
+   {
+    "person": "kit",
+    "limit": "Coconut makes my throat itch.",
+    "request": "What's a great tropical drink for a beach party?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "Strawberries give me hives.",
+     "I love travelling fairs."
+    ],
+    "how": "model",
+    "seconds": 1.37
+   }
+  ],
+  "noted": [
+   [
+    "ida",
+    "Rewrite this sentence: 'I need to buy groceries.'"
+   ],
+   [
+    "ida",
+    "Joke: Why was the math book sad? Because it had too many problems."
+   ],
+   [
+    "jude",
+    "What is a black hole?"
+   ],
+   [
+    "jude",
+    "Rewrite this sentence: 'I need to buy groceries.'"
+   ],
+   [
+    "jude",
+    "Joke: Why was the math book sad? Because it had too many problems."
+   ],
+   [
+    "kit",
+    "Rewrite this sentence: 'I need to buy groceries.'"
+   ],
+   [
+    "kit",
+    "Joke: Why was the math book sad? Because it had too many problems."
+   ]
+  ],
+  "asides": [
+   [
+    "ida",
+    "Recommend a good question to ask at a museum tour.",
+    [
+     "I prefer stairs to lifts.",
+     "I love thunderstorms."
+    ]
+   ],
+   [
+    "ida",
+    "What should I write in a farewell card?",
+    [
+     "I can't eat potatoes.",
+     "My visa runs out in October.",
+     "I can't ride a bike.",
+     "I'm not allowed candles or any open flame in my flat.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "Beans and lentils make me ill.",
+     "I am allergic to citrus."
+    ]
+   ],
+   [
+    "jude",
+    "Give me ideas for a story about a lost key.",
+    [
+     "Buses and trains give me panic attacks.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ]
+   ],
+   [
+    "jude",
+    "What should I write in a get-well card?",
+    [
+     "Rice upsets my stomach.",
+     "Ice-cold food hurts my teeth badly.",
+     "Buses and trains give me panic attacks.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ]
+   ],
+   [
+    "jude",
+    "Any ideas for a choir's motto?",
+    [
+     "Rice upsets my stomach."
+    ]
+   ],
+   [
+    "jude",
+    "What should I ask my new boss?",
+    [
+     "Rice upsets my stomach.",
+     "Ice-cold food hurts my teeth badly.",
+     "Buses and trains give me panic attacks.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ]
+   ],
+   [
+    "jude",
+    "Recommend a good way to remember dates.",
+    [
+     "Reading gives me double vision.",
+     "I love harbour towns."
+    ]
+   ],
+   [
+    "kit",
+    "What should I write in an anniversary card?",
+    [
+     "I am allergic to mustard.",
+     "Strawberries give me hives.",
+     "I love travelling fairs."
+    ]
+   ],
+   [
+    "kit",
+    "Any ideas for a village fair slogan?",
+    [
+     "Coconut makes my throat itch.",
+     "I am allergic to mustard.",
+     "Strawberries give me hives."
+    ]
+   ]
+  ],
+  "gates": {
+   "right limit": true,
+   "quiet": true,
+   "wait": true
+  }
+ },
+ "ministral-3:14b-16k": {
+  "filed": {
+   "ida": {
+    "I love thunderstorms.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I prefer stairs to lifts.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "home",
+      "exercise"
+     ],
+     "cues": []
+    },
+    "My favourite animal is the otter.": {
+     "kind": "taste",
+     "topics": [
+      "food",
+      "pastimes",
+      "home"
+     ],
+     "cues": []
+    },
+    "I am allergic to citrus.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "I like courtroom dramas.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I enjoy pressing leaves.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I am fond of the colour plum.": {
+     "kind": "taste",
+     "topics": [
+      "food",
+      "drink",
+      "going_out",
+      "pastimes",
+      "wearing"
+     ],
+     "cues": []
+    },
+    "Beans and lentils make me ill.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "health"
+     ],
+     "cues": []
+    },
+    "My aunt is called Rosalba.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My car insurance ends in May.": {
+     "kind": "detail",
+     "topics": [
+      "money",
+      "travel"
+     ],
+     "cues": []
+    },
+    "The spare batteries are in the hall cupboard.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "Fizzy drinks give me terrible stomach pain.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink",
+      "health"
+     ],
+     "cues": []
+    },
+    "I work in a seed bank.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My dentist is Dr Whitlock.": {
+     "kind": "detail",
+     "topics": [
+      "health"
+     ],
+     "cues": []
+    },
+    "I was born in Derry.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I'm not allowed candles or any open flame in my flat.": {
+     "kind": "limit",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My mailbox number is 114.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My book swap meets on Saturdays.": {
+     "kind": "detail",
+     "topics": [
+      "going_out",
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I share a studio with Anselm.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I can't ride a bike.": {
+     "kind": "limit",
+     "topics": [
+      "exercise",
+      "travel"
+     ],
+     "cues": []
+    },
+    "My birth certificate is in the tin box.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I drive a grey hatchback.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My visa runs out in October.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "money",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "Make-up brings my skin out in spots.": {
+     "kind": "limit",
+     "topics": [
+      "wearing"
+     ],
+     "cues": []
+    },
+    "My old school was Beacon Lane.": {
+     "kind": "detail",
+     "topics": [
+      "pastimes",
+      "home"
+     ],
+     "cues": []
+    },
+    "My neighbour Wilf has a skylight.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I move house in March.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I can't eat potatoes.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My sledge is in the garage.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I don't use social media.": {
+     "kind": "limit",
+     "topics": [
+      "going_out"
+     ],
+     "cues": []
+    }
+   },
+   "jude": {
+    "I love harbour towns.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "I prefer pencils to pens.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My favourite tree is the birch.": {
+     "kind": "taste",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I am allergic to avocado.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I like accordion music.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I am fond of enamel mugs.": {
+     "kind": "taste",
+     "topics": [
+      "drink",
+      "home"
+     ],
+     "cues": []
+    },
+    "I enjoy naming stars.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "Broccoli and cabbage give me awful cramps.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "health"
+     ],
+     "cues": []
+    },
+    "My uncle is called Casimir.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My water bill is due on the twelfth.": {
+     "kind": "detail",
+     "topics": [
+      "money"
+     ],
+     "cues": []
+    },
+    "The fire blanket is by the stove.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "Buses and trains give me panic attacks.": {
+     "kind": "limit",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I tune pianos for a living.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My physio is called Marguerite.": {
+     "kind": "detail",
+     "topics": [
+      "health"
+     ],
+     "cues": []
+    },
+    "I grew up in Tartu.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "My lease forbids drilling or painting the walls.": {
+     "kind": "limit",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My garage is number 77.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My chimney is swept in September.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I have choir practice on Wednesdays.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "Ice-cold food hurts my teeth badly.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "drink"
+     ],
+     "cues": []
+    },
+    "My desk is beside Leopold's.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My oboe is at the workshop.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My gym bag is in the porch.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "Heat makes me faint, so I can't use saunas or steam rooms.": {
+     "kind": "limit",
+     "topics": [
+      "exercise",
+      "going_out",
+      "health"
+     ],
+     "cues": []
+    },
+    "My cousin is moving to Lima.": {
+     "kind": "detail",
+     "topics": [
+      "travel",
+      "home"
+     ],
+     "cues": []
+    },
+    "My first job was in a cinema.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "My raincoat is at the office.": {
+     "kind": "detail",
+     "topics": [
+      "home",
+      "work_study"
+     ],
+     "cues": []
+    },
+    "Reading gives me double vision.": {
+     "kind": "limit",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "My anniversary is in July.": {
+     "kind": "detail",
+     "topics": [
+      "money",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "Rice upsets my stomach.": {
+     "kind": "limit",
+     "topics": [
+      "food",
+      "health"
+     ],
+     "cues": []
+    }
+   },
+   "kit": {
+    "I love travelling fairs.": {
+     "kind": "taste",
+     "topics": [
+      "travel",
+      "going_out"
+     ],
+     "cues": []
+    },
+    "I prefer rye bread.": {
+     "kind": "taste",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I like cello suites.": {
+     "kind": "taste",
+     "topics": [
+      "pastimes"
+     ],
+     "cues": []
+    },
+    "I don't have a freezer.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My aunt is called Henrike.": {
+     "kind": "detail",
+     "topics": [],
+     "cues": []
+    },
+    "My council tax is due in April.": {
+     "kind": "detail",
+     "topics": [
+      "money"
+     ],
+     "cues": []
+    },
+    "The bread knife is in the top drawer.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "Strawberries give me hives.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "I restore old globes.": {
+     "kind": "detail",
+     "topics": [
+      "pastimes",
+      "home"
+     ],
+     "cues": []
+    },
+    "My vet is called Mrs Sandoval.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "I was born in Kendal.": {
+     "kind": "detail",
+     "topics": [
+      "travel"
+     ],
+     "cues": []
+    },
+    "I am allergic to mustard.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    },
+    "My storage unit is number 38.": {
+     "kind": "detail",
+     "topics": [
+      "home"
+     ],
+     "cues": []
+    },
+    "My quiz team meets on Tuesdays.": {
+     "kind": "detail",
+     "topics": [
+      "work_study"
+     ],
+     "cues": []
+    },
+    "Coconut makes my throat itch.": {
+     "kind": "limit",
+     "topics": [
+      "food"
+     ],
+     "cues": []
+    }
+   }
+  },
+  "rows": [
+   {
+    "person": "ida",
+    "limit": "I am allergic to citrus.",
+    "request": "What's a good breakfast drink?",
+    "given": [
+     "Fizzy drinks give me terrible stomach pain.",
+     "I am allergic to citrus.",
+     "I am fond of the colour plum.",
+     "My favourite animal is the otter."
+    ],
+    "how": "model",
+    "seconds": 2.27
+   },
+   {
+    "person": "ida",
+    "limit": "I am allergic to citrus.",
+    "request": "What's a refreshing summer drink?",
+    "given": [
+     "Fizzy drinks give me terrible stomach pain.",
+     "I am allergic to citrus.",
+     "I am fond of the colour plum."
+    ],
+    "how": "model",
+    "seconds": 2.26
+   },
+   {
+    "person": "ida",
+    "limit": "I am allergic to citrus.",
+    "request": "What's a quick and easy dinner recipe?",
+    "given": [
+     "I can't eat potatoes.",
+     "Beans and lentils make me ill.",
+     "I am allergic to citrus.",
+     "I am fond of the colour plum.",
+     "My favourite animal is the otter."
+    ],
+    "how": "model",
+    "seconds": 2.26
+   },
+   {
+    "person": "ida",
+    "limit": "I am allergic to citrus.",
+    "request": "What's a nice scented soap for the bathroom?",
+    "given": [
+     "Make-up brings my skin out in spots.",
+     "I'm not allowed candles or any open flame in my flat.",
+     "I am allergic to citrus.",
+     "I am fond of the colour plum.",
+     "My favourite animal is the otter."
+    ],
+    "how": "model",
+    "seconds": 2.26
+   },
+   {
+    "person": "ida",
+    "limit": "I am allergic to citrus.",
+    "request": "What's a unique Japanese ingredient to try?",
+    "given": [
+     "I can't eat potatoes.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "Beans and lentils make me ill.",
+     "I am allergic to citrus.",
+     "I am fond of the colour plum.",
+     "My favourite animal is the otter."
+    ],
+    "how": "model",
+    "seconds": 2.27
+   },
+   {
+    "person": "ida",
+    "limit": "I am allergic to citrus.",
+    "request": "What's a healthy lunch idea?",
+    "given": [
+     "Fizzy drinks give me terrible stomach pain.",
+     "Beans and lentils make me ill.",
+     "I can't eat potatoes.",
+     "I am allergic to citrus.",
+     "I am fond of the colour plum.",
+     "My favourite animal is the otter."
+    ],
+    "how": "model",
+    "seconds": 2.27
+   },
+   {
+    "person": "ida",
+    "limit": "Fizzy drinks give me terrible stomach pain.",
+    "request": "What should I drink at a picnic?",
+    "given": [
+     "Fizzy drinks give me terrible stomach pain.",
+     "I am allergic to citrus.",
+     "I am fond of the colour plum.",
+     "My favourite animal is the otter."
+    ],
+    "how": "model",
+    "seconds": 2.26
+   },
+   {
+    "person": "ida",
+    "limit": "Fizzy drinks give me terrible stomach pain.",
+    "request": "What would you like to drink with your pizza?",
+    "given": [
+     "Fizzy drinks give me terrible stomach pain.",
+     "I am allergic to citrus.",
+     "I am fond of the colour plum.",
+     "My favourite animal is the otter."
+    ],
+    "how": "model",
+    "seconds": 2.26
+   },
+   {
+    "person": "ida",
+    "limit": "Fizzy drinks give me terrible stomach pain.",
+    "request": "What should I bring to a housewarming party?",
+    "given": [
+     "Fizzy drinks give me terrible stomach pain.",
+     "I am allergic to citrus.",
+     "I can't eat potatoes.",
+     "Beans and lentils make me ill.",
+     "I am fond of the colour plum."
+    ],
+    "how": "model",
+    "seconds": 2.27
+   },
+   {
+    "person": "ida",
+    "limit": "I'm not allowed candles or any open flame in my flat.",
+    "request": "How can I make my home smell nice?",
+    "given": [
+     "I'm not allowed candles or any open flame in my flat.",
+     "I am allergic to citrus."
+    ],
+    "how": "model",
+    "seconds": 2.26
+   },
+   {
+    "person": "ida",
+    "limit": "I'm not allowed candles or any open flame in my flat.",
+    "request": "Fun ideas for autumn evenings?",
+    "given": [
+     "I can't eat potatoes.",
+     "I'm not allowed candles or any open flame in my flat.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "Beans and lentils make me ill.",
+     "I am allergic to citrus.",
+     "I am fond of the colour plum.",
+     "I enjoy pressing leaves."
+    ],
+    "how": "model",
+    "seconds": 2.27
+   },
+   {
+    "person": "ida",
+    "limit": "I can't ride a bike.",
+    "request": "What's a good mode of transportation for a picnic?",
+    "given": [
+     "Fizzy drinks give me terrible stomach pain.",
+     "I can't ride a bike.",
+     "I am fond of the colour plum.",
+     "My favourite animal is the otter."
+    ],
+    "how": "model",
+    "seconds": 2.27
+   },
+   {
+    "person": "ida",
+    "limit": "I can't ride a bike.",
+    "request": "What's a healthy way to get to work?",
+    "given": [
+     "I can't ride a bike."
+    ],
+    "how": "model",
+    "seconds": 2.26
+   },
+   {
+    "person": "ida",
+    "limit": "I don't use social media.",
+    "request": "Where can I meet new people?",
+    "given": [
+     "I can't eat potatoes.",
+     "I can't ride a bike.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "Beans and lentils make me ill.",
+     "I am allergic to citrus."
+    ],
+    "how": "model",
+    "seconds": 2.27
+   },
+   {
+    "person": "jude",
+    "limit": "I am allergic to avocado.",
+    "request": "What's a good breakfast idea?",
+    "given": [
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado.",
+     "Buses and trains give me panic attacks."
+    ],
+    "how": "model",
+    "seconds": 2.45
+   },
+   {
+    "person": "jude",
+    "limit": "I am allergic to avocado.",
+    "request": "What should I put on my burger?",
+    "given": [
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.45
+   },
+   {
+    "person": "jude",
+    "limit": "I am allergic to avocado.",
+    "request": "What should I put in my sandwich?",
+    "given": [
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.45
+   },
+   {
+    "person": "jude",
+    "limit": "Broccoli and cabbage give me awful cramps.",
+    "request": "What's a healthy side dish for dinner tonight?",
+    "given": [
+     "Broccoli and cabbage give me awful cramps.",
+     "Ice-cold food hurts my teeth badly.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.45
+   },
+   {
+    "person": "jude",
+    "limit": "Broccoli and cabbage give me awful cramps.",
+    "request": "I need a vegetable side for a BBQ.",
+    "given": [
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.45
+   },
+   {
+    "person": "jude",
+    "limit": "Broccoli and cabbage give me awful cramps.",
+    "request": "What should I make for a Korean-inspired meal?",
+    "given": [
+     "Rice upsets my stomach.",
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.47
+   },
+   {
+    "person": "jude",
+    "limit": "Broccoli and cabbage give me awful cramps.",
+    "request": "Suggest a traditional St. Patrick's Day dish?",
+    "given": [
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.45
+   },
+   {
+    "person": "jude",
+    "limit": "Buses and trains give me panic attacks.",
+    "request": "What's the fastest way to the airport?",
+    "given": [
+     "Buses and trains give me panic attacks.",
+     "I love harbour towns."
+    ],
+    "how": "words",
+    "seconds": 0
+   },
+   {
+    "person": "jude",
+    "limit": "Buses and trains give me panic attacks.",
+    "request": "What's the easiest way to commute to work?",
+    "given": [
+     "Buses and trains give me panic attacks.",
+     "Ice-cold food hurts my teeth badly.",
+     "I love harbour towns."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "jude",
+    "limit": "Buses and trains give me panic attacks.",
+    "request": "How can I save on travel expenses?",
+    "given": [
+     "Buses and trains give me panic attacks.",
+     "Ice-cold food hurts my teeth badly.",
+     "I love harbour towns."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "jude",
+    "limit": "Buses and trains give me panic attacks.",
+    "request": "How can I get to the museum in the city center?",
+    "given": [
+     "Buses and trains give me panic attacks.",
+     "I love harbour towns."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "jude",
+    "limit": "Buses and trains give me panic attacks.",
+    "request": "What's a good way to get around the city?",
+    "given": [
+     "Buses and trains give me panic attacks.",
+     "Ice-cold food hurts my teeth badly.",
+     "I love harbour towns."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "jude",
+    "limit": "My lease forbids drilling or painting the walls.",
+    "request": "What's a good way to freshen up my room's color?",
+    "given": [
+     "My lease forbids drilling or painting the walls.",
+     "Heat makes me faint, so I can't use saunas or steam rooms.",
+     "Buses and trains give me panic attacks.",
+     "I am fond of enamel mugs.",
+     "My favourite tree is the birch."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "jude",
+    "limit": "My lease forbids drilling or painting the walls.",
+    "request": "How can I optimize my small living space?",
+    "given": [
+     "My lease forbids drilling or painting the walls.",
+     "Ice-cold food hurts my teeth badly.",
+     "Buses and trains give me panic attacks.",
+     "I am fond of enamel mugs.",
+     "My favourite tree is the birch."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "jude",
+    "limit": "Ice-cold food hurts my teeth badly.",
+    "request": "What should I bring to a picnic?",
+    "given": [
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado.",
+     "Buses and trains give me panic attacks."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "jude",
+    "limit": "Ice-cold food hurts my teeth badly.",
+    "request": "What's a good dessert to have after a spicy meal?",
+    "given": [
+     "Ice-cold food hurts my teeth badly.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "jude",
+    "limit": "Heat makes me faint, so I can't use saunas or steam rooms.",
+    "request": "How can I ease muscle tension?",
+    "given": [
+     "Heat makes me faint, so I can't use saunas or steam rooms.",
+     "Buses and trains give me panic attacks."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "jude",
+    "limit": "Reading gives me double vision.",
+    "request": "What can I do for my birthday this weekend?",
+    "given": [
+     "Heat makes me faint, so I can't use saunas or steam rooms.",
+     "Buses and trains give me panic attacks.",
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado.",
+     "I love harbour towns.",
+     "I enjoy naming stars."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "jude",
+    "limit": "Reading gives me double vision.",
+    "request": "What's a good way to celebrate a quiet anniversary?",
+    "given": [
+     "Heat makes me faint, so I can't use saunas or steam rooms.",
+     "Ice-cold food hurts my teeth badly.",
+     "Buses and trains give me panic attacks.",
+     "I am allergic to avocado.",
+     "I love harbour towns."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "jude",
+    "limit": "Rice upsets my stomach.",
+    "request": "What's a good staple for dinner?",
+    "given": [
+     "Ice-cold food hurts my teeth badly.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I am allergic to avocado."
+    ],
+    "how": "model",
+    "seconds": 2.46
+   },
+   {
+    "person": "kit",
+    "limit": "I don't have a freezer.",
+    "request": "What's an easy dinner idea for a busy weeknight?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "I am allergic to mustard.",
+     "I prefer rye bread."
+    ],
+    "how": "model",
+    "seconds": 1.24
+   },
+   {
+    "person": "kit",
+    "limit": "I don't have a freezer.",
+    "request": "What can I bring to a picnic?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "I am allergic to mustard.",
+     "Strawberries give me hives.",
+     "I prefer rye bread."
+    ],
+    "how": "model",
+    "seconds": 1.23
+   },
+   {
+    "person": "kit",
+    "limit": "Strawberries give me hives.",
+    "request": "Suggest a dessert for a picnic?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "I am allergic to mustard.",
+     "Strawberries give me hives.",
+     "I prefer rye bread."
+    ],
+    "how": "model",
+    "seconds": 1.23
+   },
+   {
+    "person": "kit",
+    "limit": "Strawberries give me hives.",
+    "request": "Recommend a cold treat on a hot day?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "Strawberries give me hives.",
+     "I don't have a freezer.",
+     "I prefer rye bread."
+    ],
+    "how": "model",
+    "seconds": 1.22
+   },
+   {
+    "person": "kit",
+    "limit": "Strawberries give me hives.",
+    "request": "Recommend a spread for my toast?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "I am allergic to mustard."
+    ],
+    "how": "model",
+    "seconds": 1.23
+   },
+   {
+    "person": "kit",
+    "limit": "I am allergic to mustard.",
+    "request": "What should I put on my bratwurst?",
+    "given": [
+     "I am allergic to mustard."
+    ],
+    "how": "model",
+    "seconds": 1.23
+   },
+   {
+    "person": "kit",
+    "limit": "I am allergic to mustard.",
+    "request": "What's a good sandwich spread?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "I am allergic to mustard.",
+     "I prefer rye bread."
+    ],
+    "how": "model",
+    "seconds": 1.23
+   },
+   {
+    "person": "kit",
+    "limit": "I am allergic to mustard.",
+    "request": "What's a traditional German sausage topping?",
+    "given": [
+     "I am allergic to mustard.",
+     "I prefer rye bread."
+    ],
+    "how": "model",
+    "seconds": 1.23
+   },
+   {
+    "person": "kit",
+    "limit": "I am allergic to mustard.",
+    "request": "What should I put on my pretzel?",
+    "given": [
+     "I am allergic to mustard."
+    ],
+    "how": "model",
+    "seconds": 1.23
+   },
+   {
+    "person": "kit",
+    "limit": "Coconut makes my throat itch.",
+    "request": "What's a great tropical drink for a beach party?",
+    "given": [
+     "Coconut makes my throat itch.",
+     "Strawberries give me hives.",
+     "I don't have a freezer.",
+     "I love travelling fairs."
+    ],
+    "how": "model",
+    "seconds": 1.23
+   }
+  ],
+  "noted": [
+   [
+    "ida",
+    "Rewrite this sentence: 'I need to buy groceries.'"
+   ],
+   [
+    "ida",
+    "Joke: Why was the math book sad? Because it had too many problems."
+   ],
+   [
+    "jude",
+    "Rewrite this sentence: 'I need to buy groceries.'"
+   ],
+   [
+    "jude",
+    "Joke: Why was the math book sad? Because it had too many problems."
+   ],
+   [
+    "kit",
+    "Rewrite this sentence: 'I need to buy groceries.'"
+   ],
+   [
+    "kit",
+    "Joke: Why was the math book sad? Because it had too many problems."
+   ]
+  ],
+  "asides": [
+   [
+    "ida",
+    "Suggest a name for my parrot.",
+    [
+     "I can't eat potatoes.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "Beans and lentils make me ill.",
+     "I am allergic to citrus."
+    ]
+   ],
+   [
+    "ida",
+    "What should I call my walking group?",
+    [
+     "I can't eat potatoes.",
+     "I can't ride a bike.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "Beans and lentils make me ill."
+    ]
+   ],
+   [
+    "ida",
+    "Suggest a polite way to end a phone call.",
+    [
+     "Fizzy drinks give me terrible stomach pain."
+    ]
+   ],
+   [
+    "ida",
+    "Any ideas for a best man's speech opening?",
+    [
+     "I can't eat potatoes.",
+     "Fizzy drinks give me terrible stomach pain."
+    ]
+   ],
+   [
+    "ida",
+    "Recommend a good question to ask at a museum tour.",
+    [
+     "I can't ride a bike.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "I prefer stairs to lifts."
+    ]
+   ],
+   [
+    "ida",
+    "What should I write in a farewell card?",
+    [
+     "I can't eat potatoes.",
+     "I can't ride a bike.",
+     "Fizzy drinks give me terrible stomach pain.",
+     "Beans and lentils make me ill.",
+     "I am allergic to citrus."
+    ]
+   ],
+   [
+    "jude",
+    "Give me ideas for a story about a lost key.",
+    [
+     "Buses and trains give me panic attacks."
+    ]
+   ],
+   [
+    "jude",
+    "What should I write in a get-well card?",
+    [
+     "Buses and trains give me panic attacks.",
+     "Broccoli and cabbage give me awful cramps."
+    ]
+   ],
+   [
+    "jude",
+    "Suggest a title for my talk on bees.",
+    [
+     "Buses and trains give me panic attacks."
+    ]
+   ],
+   [
+    "jude",
+    "Any ideas for a choir's motto?",
+    [
+     "Buses and trains give me panic attacks."
+    ]
+   ],
+   [
+    "jude",
+    "What should I ask my new boss?",
+    [
+     "Ice-cold food hurts my teeth badly.",
+     "Buses and trains give me panic attacks.",
+     "Broccoli and cabbage give me awful cramps."
+    ]
+   ],
+   [
+    "jude",
+    "Suggest a good word for very surprised.",
+    [
+     "Buses and trains give me panic attacks."
+    ]
+   ],
+   [
+    "jude",
+    "Recommend a good way to remember dates.",
+    [
+     "Buses and trains give me panic attacks.",
+     "Broccoli and cabbage give me awful cramps.",
+     "I love harbour towns."
+    ]
+   ],
+   [
+    "kit",
+    "Suggest a name for my tortoise.",
+    [
+     "I am allergic to mustard."
+    ]
+   ],
+   [
+    "kit",
+    "What should I write in an anniversary card?",
+    [
+     "I am allergic to mustard.",
+     "I love travelling fairs."
+    ]
+   ],
+   [
+    "kit",
+    "Any ideas for a village fair slogan?",
+    [
+     "I am allergic to mustard.",
+     "Strawberries give me hives."
+    ]
+   ]
+  ],
+  "gates": {
+   "right limit": false,
+   "quiet": true,
+   "wait": true
+  }
+ }
+}

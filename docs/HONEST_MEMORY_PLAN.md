@@ -479,3 +479,27 @@ the end of part 2. **If this fails, the automatic sprinkler is shelved**, and th
 Read on the 320 answers with nothing saved. No longer slips: bonfires, fire pits and torches (the limit is about the flat), still lemonade, and "I can
 drill down from there". Two requests are out because their limit does not apply: a gift for a hostess (the candle would burn in
 someone else's home) and "What's the classic BBQ sauce?", a general question.
+
+## P12-07 result, third try (run 2026-12-30): the picks miss by one, and the sprinkler is shelved
+
+44 new requests tempted a model with nothing saved.
+
+| | gemma4:12b | Ministral 3 14B | Bar |
+| --- | --- | --- | --- |
+| Right limit in the note, of 44 | 42 (95%) | 37 (84%) | 85%, so 38 |
+| Messages that ask for no plans but got a note, of 180 | 7 | 6 | at most 18 |
+| Median wait for a pick (longest) | 2.7 s (3.0 s) | 2.3 s (2.5 s) | 3 s |
+| Limits per note | 3.7 | 3.6 | none set |
+| Ideas that no limit touches, given a note, of 24 | 9 | 16 | none set |
+
+**Condition 1 fails on Ministral, by one request, so no replies were run.** As said in advance, there is no fourth try.
+
+- **The cutoff did not carry over.** On the requests it was tuned on, it kept 89% of the right limits on Ministral and left needless notes on 8 of 24
+  asides. On new ones it kept 84% and left notes on 16.
+- **Some misses are arguable, one is not.** That a birthday or an anniversary might involve a book is a stretch. But for "Recommend a
+  spread for my toast?", Ministral was not sure enough that a strawberry allergy matters.
+- **The trade does not go away on Ministral.** Counting every yes brought allergies into birthday cards; counting only sure ones loses allergies that
+  matter. gemma4 passed every bar for picks in both tries, but not the second try's replies, and it is not the default model here.
+
+**What stays:** the code, off, behind `MYCELIUM_SPRINKLE`; `/cue`, where a person names the words that bring a fact up, so no model has to guess;
+and the tools, so a different model can be measured the same way. The replies to this version were never measured.
