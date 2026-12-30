@@ -6,14 +6,10 @@
 <title>Muscaria</title>
 <link rel="stylesheet" href="api/ui/works98.css">
 <style>
-#desk { flex: 1; min-height: 90px; overflow-y: scroll; background: #918b7b; box-shadow: var(--in); padding: 0 14px 20px; position: relative; }
+#desk { flex: 1; min-height: 90px; overflow-y: scroll; background: #918b7b; box-shadow: var(--in); padding: 20px 14px; position: relative; }
 #desk:focus-visible { outline: 1px dotted var(--ink); outline-offset: -4px; }
-/* Decoration, as wide as the page below it: eighths of an inch, from the edge of the writing. */
-#ruler { position: sticky; top: 0; z-index: 5; width: min(720px, 100%); height: 21px; margin: 0 auto 18px; }
-#ruler > div { position: relative; height: 100%; overflow: hidden; background: repeating-linear-gradient(90deg, var(--dark) 0 1px, transparent 1px 12px) 60px 13px / 100% 4px no-repeat var(--paper); box-shadow: 0 1px 0 var(--ink); }
-#ruler span { position: absolute; top: 3px; width: 20px; margin-left: -10px; font-size: 11px; line-height: 15px; text-align: center; background: var(--paper); }
-#page { width: min(720px, 100%); min-height: calc(100% - 39px); margin: 0 auto; background: var(--paper); box-shadow: 0 0 0 1px var(--ink), 4px 4px 0 rgba(0,0,0,.35); padding: 44px 60px 40px; font: 18px/1.62 var(--prose); overflow-wrap: anywhere; }
-.turn { scroll-margin: 44px 0 44px; }
+#page { width: min(720px, 100%); min-height: 100%; margin: 0 auto; background: var(--paper); box-shadow: 0 0 0 1px var(--ink), 4px 4px 0 rgba(0,0,0,.35); padding: 44px 60px 40px; font: 18px/1.62 var(--prose); overflow-wrap: anywhere; }
+.turn { scroll-margin: 24px 0 44px; }
 .turn + .turn { margin-top: 26px; }
 .ask { font: 14px/1.45 var(--ui); color: #17406f; margin: 0 0 10px -34px; padding-left: 34px; position: relative; white-space: pre-wrap; }
 .ask::before { content: "¶"; position: absolute; left: 6px; top: -3px; font: 20px/1.2 var(--prose); color: #6a8fb8; }
@@ -49,9 +45,8 @@
 #model-name { background: none; border: 0; padding: 0; cursor: pointer; }
 #model-box .field { width: 100%; }
 @media (max-width: 760px) {
-    #ruler { display: none; }
     #desk { padding: 8px 8px 14px; }
-    #page { min-height: 100%; padding: 22px 20px 22px 34px; font-size: 17px; }
+    #page { padding: 22px 20px 22px 34px; font-size: 17px; }
     .ask { margin-left: -26px; padding-left: 26px; }
     .ask::before { left: 2px; }
     .again button { min-height: 38px; }
@@ -88,7 +83,6 @@
         <div class="tools" id="style-tools" role="group" aria-label="Style of the next reply"><span>Next reply:</span></div>
     </div>
     <div id="desk" tabindex="0" role="region" aria-label="Your piece">
-        <div id="ruler" aria-hidden="true"><div></div></div>
         <article id="page" aria-live="polite"><p class="quiet" id="blank" hidden>A blank page. Ask the Muse for something below.</p></article>
     </div>
     <form id="composer">
@@ -445,7 +439,6 @@ for (const [code, style] of Object.entries(STYLES)) {
     $('style-menu').append(el('button', {type: 'button', 'data-style': code, 'aria-checked': 'false', title: style.help, textContent: style.name}));
     $('style-tools').append(el('button', {type: 'button', className: 'btn', 'data-style': code, 'aria-pressed': 'false', title: style.help}, Works98.icon(style.icon), style.name));
 }
-for (let inch = 1; inch < 8; inch++) $('ruler').firstElementChild.append(el('span', {textContent: inch, style: `left:${60 + inch * 96}px`}));
 Works98.paintIcons();
 Works98.tabIcon('muscaria');
 // In a window the desktop draws the title bar. In a tab of its own, the way back is there only if the Hub is.

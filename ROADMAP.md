@@ -128,7 +128,7 @@ Rules for the whole phase: every control in today's pages keeps a home; typed co
 - [ ] P13-10 Morrie the Morel, who asks whether a saved fact applies to this piece. The fact sprinkler he was to rely on is off until a model passes its test (P12-08), so for now he would speak only for facts given their own trigger words with `/cue`, and stays away for good once told to.
 - [ ] P13-11 Retire the old pages, after a walk through every feature in the README on the new ones.
 
-Left out: a working ruler. Draggable windows were first left out as awkward in a browser; that was wrong, and P13-12 has them. The mockup's numbers, replies and history are made up.
+Nothing on screen is there only for looks (Gordon): it shows something true or does something, or it goes. That took out the mockup's ruler. Draggable windows were first left out as awkward in a browser; that was wrong, and P13-12 has them. The mockup's numbers, replies and history are made up.
 
 ## Phase 14: Ask in Plain Words (Planned)
 Goal: nobody has to learn a command to use one. A person says "Can you remember that I'm allergic to peanut butter whenever we discuss cooking or things I will be eating?", and Mycelium works out `/remember I'm allergic to peanut butter` and `/cue cooking, eating`. It then offers them, or runs them if the person has switched that on. Typed commands stay as they are. (Gordon's idea.)
