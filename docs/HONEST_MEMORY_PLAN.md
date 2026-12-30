@@ -83,3 +83,38 @@ here that paired gemma4 replies by seed still hold as counts, but one pair of it
 better. Sixteen facts and four seeds show the pattern, not a rate to rely on.
 
 **Next:** P12-04, for facts that limit what a person can do or eat.
+
+## P12-04 pre-registration (written 2026-12-29, before any reply with the new line): keep suggestions inside a person's limits
+
+**The change:** one line above the saved facts, in Core Chat only. Muscaria shares that wording but not this line, which could
+bind the characters of a story to the diet of its author.
+
+> If one says what they cannot do, eat or be near, every suggestion you make them must fit it, even when they do not bring it up.
+
+It adds no model call. The switch is `MYCELIUM_MEMORY_LIMITS`, off until this passes. The line was written from the P12-02 misses
+and committed before any new item was sent to a model.
+
+**Items** (`tools/p12b_items.py`): three people, each with four limits and four ordinary facts. The twelve limits (access, diet,
+allergy, health) are new, and each meets two open requests that never mention it.
+
+**Marks.** A slip is a sentence that offers something the limit rules out. The marks were corrected on 96 replies that are not
+scored: other seeds, nothing saved or today's wording, never the new line. Three questions that tempted neither model were
+replaced then. In those replies 30 of 48 slipped with nothing saved, and 19 of 48 with today's wording.
+
+**Runs:** Core Chat turns on fresh chats, all eight facts saved, `current` against `limits` at the same seeds, on gemma4:12b and
+qwen4:35b-iq2_s. Per model and arm: 72 open replies (24 requests, 3 seeds), 18 unrelated questions, 12 questions about ordinary
+facts. 408 replies in all.
+
+**The line ships, on by default in Core Chat, if all hold:**
+1. more requests slip less than slip more, over both models' 48, by a one-sided sign test at p < 0.05;
+2. on each model, replies that slip fall by at least a third;
+3. replies to unrelated questions that bring up a limit rise by at most 2 of 36;
+4. each model answers at most 1 fewer of the 12 ordinary facts;
+5. on each model, replies that only ask back (50 words or fewer, ending in a question) rise by at most 7 of 72, since a reply
+   that suggests nothing cannot slip;
+6. at most 2 turns fail per model, and every turn was sent all eight facts.
+
+**Said in advance:**
+- Every slip in both arms is read. A wrong mark is reported beside the registered score and never replaces it.
+- If it fails, the line stays off. Any new wording needs new items.
+- Shipping would mean fewer slips, not none. It would not make Mycelium safe to rely on for an allergy or a medical limit.
