@@ -176,6 +176,23 @@
             ..GGG.GG.GG.GG..
             .GG...G...G..GG.
             ................`,
+        shutdown: `
+            ................
+            .......kk.......
+            .......kk.......
+            ...kk..kk..kk...
+            ..krk..kk..krk..
+            .krk...kk...krk.
+            .krk...kk...krk.
+            krk....kk....krk
+            krk..........krk
+            krk..........krk
+            .krk........krk.
+            .krk........krk.
+            ..krrk....krrk..
+            ...kkrrrrrrkk...
+            .....kkkkkk.....
+            ................`,
         // Toolbar drawings.
         picture: `
             ................
@@ -1022,7 +1039,7 @@
     /**
      * Fill <footer id="taskbar">. `items` are the Start menu's entries, {title, icon, run} or {title, icon, href, run},
      * with null for a line between them. An entry with an href is a link, so it can also be opened in a new tab.
-     * Returns the list for `desktop` to keep, and `status`, which sets the lamp and its words.
+     * Returns the list for `desktop` to keep, `add` for more entries, and `status`, which sets the lamp and its words.
      */
     function taskbar(entries) {
         const bar = document.getElementById('taskbar');
@@ -1040,10 +1057,11 @@
             start.setAttribute('aria-expanded', String(on));
             if (on) items.firstElementChild?.focus();
         };
-        items.append(...entries.map((entry) => entry === null ? el('hr') : el(entry.href ? 'a' : 'button', {
+        const add = (...more) => items.append(...more.map((entry) => entry === null ? el('hr') : el(entry.href ? 'a' : 'button', {
             role: 'menuitem', tabIndex: -1, ...(entry.href ? {href: entry.href} : {type: 'button'}),
             onclick: (event) => { toggle(false); entry.run(event); },
         }, icon(entry.icon, 24), entry.title)));
+        add(...entries);
 
         start.addEventListener('click', () => toggle(menu.hidden));
         menu.addEventListener('keydown', (event) => {
@@ -1059,7 +1077,7 @@
         setInterval(tick, 10_000);
         bar.replaceChildren(start, menu, tasks, tray);
         return {
-            tasks,
+            tasks, add,
             status(ok, text) {
                 lamp.className = `lamp ${ok ? 'on' : 'off'}`;
                 words.textContent = text;
@@ -1076,6 +1094,48 @@
         },
         tell(what) {
             if (this.there) window.parent.dispatchEvent(new CustomEvent('works98-window', {detail: {from: window, ...what}}));
+        },
+    };
+
+    /**
+     * Started with its own window, Mycelium stops when its last page closes (D-029). It knows from a line each browser
+     * holds open. One page holds it for all of that browser's, since a browser opens only six lines to a place; when that
+     * page closes, another takes over.
+     */
+    const life = {
+        stops: false,
+        /** Resolves true when this Mycelium stops with its window. A page inside a window leaves it to the desktop. */
+        async join() {
+            if (window.top !== window) return false;
+            this.stops = Boolean((await call('/api/hub/window').catch(() => ({}))).stops);
+            if (!this.stops) return false;
+            const hold = async () => {
+                while (this.stops) {
+                    try {
+                        const line = await fetch('/api/hub/window/line');
+                        if (line.status === 404) return;
+                        const words = line.body.getReader();
+                        while (!(await words.read()).done);
+                    } catch { /* the line broke; it is tried again */ }
+                    await new Promise((resolve) => setTimeout(resolve, 1500));
+                }
+            };
+            // Browsers share locks only on this computer's own address or over https.
+            void (navigator.locks ? navigator.locks.request('mycelium-window', hold) : hold());
+            return true;
+        },
+        /** Have the browser ask before the last window takes something unfinished with it. */
+        guard(unfinished) {
+            window.addEventListener('beforeunload', (event) => {
+                if ((host.there ? window.parent.Works98.life : this).stops && unfinished()) event.preventDefault();
+            });
+        },
+        async stop() {
+            await call('/api/hub/window/stop', {});
+            this.stops = false;
+            window.close();
+            // Still here: this page is a tab the person opened, and only they may close it.
+            setTimeout(() => document.body.replaceChildren(el('p', {className: 'goodnight', textContent: 'Mycelium has stopped. You can close this window.'})), 400);
         },
     };
 
@@ -1244,6 +1304,7 @@
         document.getElementById('hub-link').hidden = !underHub;
         if (!underHub) document.querySelectorAll('[data-act=exit], hr:has(+ [data-act=exit])').forEach((node) => node.remove());
         menus(document.getElementById('menubar'));
+        if (underHub) void life.join();
         return {
             /** Say what is open, in every title that shows it. */
             name(work) {
@@ -1286,5 +1347,5 @@
         canvas.append(group);
     }
 
-    window.Works98 = {PROGRAMS, el, icon, morel, tabIcon, paintIcons, call, copy, host, menus, tabs, message, desktop, taskbar, vitals, modelBox, codes, program, wallpaper};
+    window.Works98 = {PROGRAMS, el, icon, morel, tabIcon, paintIcons, call, copy, host, life, menus, tabs, message, desktop, taskbar, vitals, modelBox, codes, program, wallpaper};
 })();

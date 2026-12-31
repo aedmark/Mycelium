@@ -668,6 +668,8 @@ const meters = Works98.vitals($('status')), model = Works98.modelBox($('status')
 const codes = Works98.codes($('composer'), async () => (chatId ? call('api/chat/prompt', {session_id: chatId}) : {parts: []}));
 window.addEventListener('keydown', (event) => { if (event.key === 'F8') { event.preventDefault(); ACTS.codes(); } });
 const frame = Works98.program('core');
+// A check-in is held in memory only, so it ends with Mycelium unless it was kept.
+Works98.life.guard(isPrivate);
 // Ready to type whenever this window has the keyboard. Never take it from another window: several may be opening at once.
 const settle = () => { if (document.activeElement === document.body) inp.focus(); };
 if (document.hasFocus()) settle();

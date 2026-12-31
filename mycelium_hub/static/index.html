@@ -564,6 +564,13 @@ const tray = Works98.taskbar([LAUNCHER,
     ...KEYS.map((key) => ({title: PROGRAMS[key].title, icon: key, href: PROGRAMS[key].path, run: (event) => enter(event, key)})), null, ...TOOLS]);
 const screen98 = Works98.desktop($('hub'), tray.tasks);
 
+// Only a Mycelium that was started with its window can be stopped from it.
+async function shutDown() {
+    const sure = await message('Shut Down', 'Stop Mycelium and close this window?\n\nYour work is saved. A private check-in you have not kept, and a change waiting in Spore, are not.', {pic: 'shutdown', yes: 'Shut down'});
+    if (sure) await Works98.life.stop().catch((error) => message('Shut Down', error.message, {pic: 'shutdown'}));
+}
+void Works98.life.join().then((stops) => { if (stops) tray.add(null, {title: 'Shut Down...', icon: 'shutdown', run: () => void shutDown()}); });
+
 screen98.add({key: 'launcher', title: 'Mycelium Works', icon: 'works', node: $('launcher'), width: 760, onfocus: () => void drawRecent()});
 for (const key of KEYS) screen98.add({key, title: PROGRAMS[key].title, icon: key, url: PROGRAMS[key].path, width: 860, height: 600});
 screen98.add({key: 'panel', title: 'Control Panel: Models', icon: 'panel', node: $('panel'), tool: true});

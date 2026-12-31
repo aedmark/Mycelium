@@ -113,6 +113,7 @@ def create_app(
 
     app.state.database = resolved_db
     app.state.exclusive = exclusive
+    app.state.busy = lambda: bool(active_turns)
     app.state.reload = forget_open_chats
 
     def attach_ephemeral(session_id: UUID, session: ChatSession) -> None:

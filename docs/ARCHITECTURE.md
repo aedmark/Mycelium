@@ -237,6 +237,12 @@ program is a same-origin frame, raised by z-index and hidden by visibility, beca
 direction, a program calls `Works98.host.tell` to name or close its window, and the desktop acts only on the frame that asked. The Hub's **Recent** list reads when each app last
 saved (`HalcyonStore.record_saved_at`); Core Chat's part comes from the browser, which alone knows its own chats.
 
+[window.py](../mycelium/window.py) runs the Hub with its window (P13-13, [D-029](DECISIONS.md#d-029-the-window-is-the-persons-own-browser-2026-12-31-accepted)).
+`app.state.window` is a `WindowLife` then, and None under plain `mycelium` or `uvicorn`. One page in each browser holds
+`GET /api/hub/window/line` open, chosen with a browser lock, because a browser opens only six lines to a place. The server stops 8
+seconds after the last line closes, or 2 minutes after starting if no page ever came, but never while a reply is being written
+(`app.state.busy`). A second launch finds the first by `GET /api/hub/window` and only opens another window.
+
 `Works98.program` dresses a page as a program, and `Works98.modelBox` gives it the model picker. Muscaria and Core Chat use both.
 
 Core Chat saves, for each reply, the ids and save times of the facts that were in its prompt (`cards` in the chat's saved state).

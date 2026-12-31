@@ -427,3 +427,24 @@ programs unless the player asks. One click asks just as plainly, and the file wa
 - **It goes to the chat that is open,** in place of any scene there, with **Remove** beside it. It waits for a reply under way.
 - **A private check-in turns it down.** A check-in saves nothing, so nothing is saved into its chat behind it.
 - **Files stay for an app run by itself,** and a saved file can still be dropped on Core Chat.
+
+## D-029 The window is the person's own browser (2026-12-31, accepted)
+
+P13-13 asked for Mycelium outside the browser, and who starts and stops the Python and model servers behind it.
+
+- **An installed web app (PWA) cannot start Python.** Its icon opens a dead page whenever Mycelium is not running, so it is not offered.
+- **Tauri, Electron and Neutralino could, but would come up empty.** Core Chat's list of chats lives in the person's browser
+  ([boundaries](SECURITY.md)), and each of these brings one of its own. They would also add a build for every system, for a frame around the same page.
+- **So `mycelium window` starts the server and opens the default browser without its tabs and address bar.** It never picks another
+  browser just because that one can hide them, for the same reason: the chats would not be there.
+- **The window stops what it started, and nothing else.** A Hub that was already running is left running. The model server belongs
+  to the person and often serves other programs, so it is never started or stopped.
+- **Pages say they are open; the browser's process is not watched.** Chrome hands a new window to the copy already running and
+  leaves at once, so its exit says nothing.
+
+If the list of chats ever moves to the server, the second point falls away and this can be looked at again.
+
+**Evidence:** real Chrome on a hidden Wayland screen, with a throwaway profile: opened in 2.3 s, outlived reloads and one of two
+windows closing, stopped 8.2 s after the last, shut down from the Start menu in 0.4 s with the window closing itself, asked before
+ending a check-in, let go of an open window on Ctrl+C in 1.1 s, and finished and saved a reply whose window was closed on it. Firefox
+held it open and stopped it the same way, from ordinary tabs. Not tried on a Mac.

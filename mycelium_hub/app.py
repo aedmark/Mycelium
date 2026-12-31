@@ -33,6 +33,7 @@ from mycelium.llm import list_models, ollama_reasoning_supported
 from mycelium.model_routes import attach_ui_files
 from mycelium.reset import FactoryReset, ResetRefused, ResetTarget
 from mycelium.same_origin import SameOriginOnly
+from mycelium.window import attach_window_routes
 from spore.api import app as spore_app, engine as spore_engine, turns as spore_turns
 from spore.engine import SESSION_KEY as SPORE_KEY
 
@@ -196,6 +197,8 @@ def create_hub_app() -> FastAPI:
     hub.add_middleware(SameOriginOnly)
 
     attach_ui_files(hub)
+    attach_window_routes(hub)
+    hub.state.busy = lambda: core_app.state.busy() or any(t.is_busy for t in (lichen_turns, muscaria_turns, spore_turns))
 
     @hub.get("/api/hub/recent")
     def hub_recent():

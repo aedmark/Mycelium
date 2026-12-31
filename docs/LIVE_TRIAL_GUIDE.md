@@ -39,6 +39,8 @@ mycelium --workspace .
 
 *(Without editable install, run `SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 42069` with the env var **before** the binary.)*
 
+To try it in a window of its own instead, run `mycelium window --workspace .`. **Expect:** a window with no tabs or address bar, **Shut Down** at the foot of the Start menu, and `Stopped.` in the terminal about 8 seconds after you close the window.
+
 Open [http://127.0.0.1:42069](http://127.0.0.1:42069) in your browser.
 
 1. On first run (or open **Control Panel**), choose `gemma4:12b` for every program and pick **No thinking** for fast, direct replies.

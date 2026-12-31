@@ -64,6 +64,7 @@ jobs:
               "mycelium/static/works98.js",
               "mycelium/static/works98_guest.js",
               "mycelium/static/works98.css",
+              "mycelium/static/works98.svg",
               "mycelium/static/reasoning_switch.js",
               "lichen/static/scenes.js",
               "lichen/lore/structured_turn.txt",

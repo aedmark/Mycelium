@@ -6,7 +6,8 @@ The Core Chat database stores completed messages and vitals as local SQLite data
 
 Mycelium has no login, so being on this computer is the whole key. Requests that change something are refused
 when the browser says they came from another website's page. This does not stop other programs on the computer.
-[Guard](../mycelium/same_origin.py)
+[Guard](../mycelium/same_origin.py) The same guard covers the one request that stops Mycelium, which works only when it was
+started with `mycelium window`.
 
 A factory reset overwrites the erased rows, but its backup in `mycelium-backups/` still holds them, unencrypted and
 readable only by your user account, until you delete it in the Hub. Deleting a backup unlinks its files and does not

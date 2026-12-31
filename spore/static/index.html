@@ -686,6 +686,7 @@ document.addEventListener('click', (event) => {
 /* ---------- Start ---------- */
 const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Spore answers with');
 const frame = Works98.program('spore');
+Works98.life.guard(() => Boolean(staged()));
 
 function show(saved) {
     learn(saved.workspace);

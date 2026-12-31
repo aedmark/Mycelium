@@ -48,6 +48,8 @@ mycelium --workspace .
 
 *(You can also install with `pip install -r requirements.txt` and run `uvicorn hub:app --host 127.0.0.1 --port 42069` directly, or launch any single mode via `mycelium core`, `mycelium lichen`, `mycelium muscaria`, or `mycelium spore`.)*
 
+**In a window of its own:** `mycelium window` starts Mycelium and opens it without tabs or an address bar, and closing the window stops it. On Linux, `mycelium shortcut` puts it in your app menu (add the same options you would give `mycelium`, such as `--workspace PATH`; `--remove` takes it out). It needs Chrome, Chromium, Brave, Edge or Vivaldi as your default browser; with any other, or on a Mac, you get an ordinary browser window. The model server is never started or stopped for you.
+
 Open [http://127.0.0.1:42069](http://127.0.0.1:42069). On first launch, the Hub checks Ollama, asks for a default model from the ones you have installed (or one for each app, and whether it thinks before replying), and saves your choices to `~/.config/mycelium/config.json`. You can switch models live in any app (click the model's name in the status bar, or **Tools > Model**), override via env vars (`MYCELIUM_MODEL`, `LICHEN_MODEL`, `MUSCARIA_MODEL`, `SPORE_MODEL`), or change them later in the Hub's **Control Panel**. **System Monitor** shows whether everything is healthy.
 
 ### Using a llama.cpp server (OpenAI-compatible)

@@ -14,6 +14,7 @@ from typing import Callable, Sequence
 
 TARGET_APPS: dict[str, str] = {
     "hub": "mycelium_hub.app:app",
+    "window": "mycelium_hub.app:app",
     "serve": "mycelium_hub.app:app",
     "core": "mycelium.api:app",
     "lichen": "lichen.api:app",
@@ -31,8 +32,9 @@ def build_parser() -> argparse.ArgumentParser:
         "command",
         nargs="?",
         default="hub",
-        choices=["hub", "serve", "core", "lichen", "muscaria", "spore", "doctor"],
-        help="What to run (default: hub).",
+        choices=["hub", "serve", "window", "shortcut", "core", "lichen", "muscaria", "spore", "doctor"],
+        help="What to run (default: hub). 'window' opens the Hub in a window of its own and stops when you close it. "
+             "'shortcut' puts that in your app menu.",
     )
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1).")
     parser.add_argument("--port", type=int, default=42069, help="Bind port (default: 42069).")
@@ -54,6 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="For 'doctor': skip the live 8-token Ollama chat probe.",
     )
+    parser.add_argument("--remove", action="store_true", help="For 'shortcut': take it out of the app menu again.")
     return parser
 
 
@@ -76,6 +79,7 @@ def main(
     *,
     run_server: Callable[[str, str, int], None] | None = None,
     run_doctor_fn: Callable[[bool], int] | None = None,
+    run_window_fn: Callable[[str, str, int], int] | None = None,
 ) -> int:
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
@@ -94,11 +98,27 @@ def main(
     if args.verify_cmd is not None:
         os.environ["SPORE_VERIFY_CMD"] = args.verify_cmd.strip()
 
+    if args.command == "shortcut":
+        from .window import make_shortcut
+
+        # What was asked for here is asked for again each time the icon is used.
+        extra = [word for flag, value, usual in (
+            ("--host", args.host, parser.get_default("host")), ("--port", args.port, parser.get_default("port")),
+            ("--workspace", os.environ.get("SPORE_WORKSPACE") if args.workspace is not None else None, None),
+            ("--verify-cmd", args.verify_cmd, None),
+        ) if value != usual for word in (flag, str(value))]
+        return make_shortcut(extra, remove=args.remove)
+
     target = TARGET_APPS[args.command]
     url = f"http://{args.host}:{args.port}"
-    print(f"[mycelium] Starting {args.command} ({target}) at {url}")
+    if args.command != "window":  # it may find Mycelium running already, and says so itself
+        print(f"[mycelium] Starting {args.command} ({target}) at {url}")
     if os.environ.get("SPORE_WORKSPACE"):
         print(f"[mycelium] Spore sandbox jailed to: {os.environ['SPORE_WORKSPACE']}")
+    if args.command == "window":
+        from .window import run_window
+
+        return (run_window_fn or run_window)(target, args.host, args.port)
     runner = run_server or _default_run_server
     runner(target, args.host, args.port)
     return 0

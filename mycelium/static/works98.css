@@ -140,6 +140,9 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .code.marked { color: #ffe9a8; }
 .code.marked::before { background: #ffd977; }
 
+/* What is left on screen when Mycelium stops and the browser keeps the page. */
+.goodnight { position: fixed; inset: 0; margin: 0; display: grid; place-items: center; padding: 20px; text-align: center; background: #000; color: #dd8a35; font: 24px/1.4 var(--mono); }
+
 /* A note slipped onto a page that is no part of the work: a command's answer, or why nothing was written. */
 .memo { font: 14px/1.45 var(--ui); background: #fff9d6; box-shadow: 0 0 0 1px var(--ink), 3px 3px 0 rgba(0,0,0,.35); padding: 11px 13px; margin: 26px 0 0; white-space: pre-wrap; scroll-margin: 44px; }
 .memo b { display: block; margin-bottom: 4px; }
