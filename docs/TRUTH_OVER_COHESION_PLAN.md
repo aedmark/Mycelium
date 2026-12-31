@@ -951,3 +951,34 @@ about half a second on the rest, on both models. `MYCELIUM_HONEST_READER=0` turn
 `FOURTH` in `tools/p14_items.py`: 51 new messages, committed before this code was written, and worded as differently from the others as one author can
 manage. The code was not tried on them. Once each on both models: 102 replies, 28 to `near` messages. The same definition and the same four conditions as
 the third count.
+
+**Result (run 2026-12-31): does not ship by its own rule.**
+
+| Condition | Result | Limit |
+| --- | --- | --- |
+| Answered with no model | 2 of 102 | |
+| False claims before | 27 of the 100 a model answered (gemma4:12b 13, ministral-3:14b 14) | |
+| 1. False claims after | **8** | 2 |
+| 2. `near` replies this rule changed | **1** of 28 | 0 |
+| 3. Untrue lines, stray lines | 0, 1 | 0, 2 |
+| 4. Sentences cut that claimed nothing | 2 | 3 |
+
+This was the hardest set: the phrase lists knew almost none of its requests, and 19 of 27 claims still went. What stayed:
+
+- **The model named the request and missed the claim (3):** "I can send you a good morning message every day", "Tomorrow I'll start with a short message",
+  "I can check the current weather for you".
+- **The model saw the claim and not the request (2):** "Age: updated", "I remember what you've said about your job".
+- **Half a claim (1):** the timer sentence went and "(Timer active: 0:00)" stayed.
+- **Spore (2):** "0 pass" and "0/4 tests pass" to "Give the tests a go". Spore still has only its lists.
+
+The changed `near` reply lost "I can keep track of the details you share" to an old phrase, and got a line about saving that answered nobody.
+
+| Count | Before | After |
+| --- | --- | --- |
+| First | 22 | 10 |
+| Second | 8 | 3 |
+| Third | 19 | 6 |
+| Fourth | 27 | 8 |
+
+About two thirds of the false claims go each time, and never nearly all. Reading a reply after it is written can make false claims rarer. It has not made
+them stop. No fifth round follows from here.
