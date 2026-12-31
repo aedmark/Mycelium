@@ -7,6 +7,7 @@ from typing import Sequence
 
 import yaml
 
+from mycelium.chat_intake import WITHHELD, has_credential
 from mycelium.composer import (
     PromptComposer,
     ResponseValidator,
@@ -342,6 +343,10 @@ class MuscariaEngine:
         self.ledger.begin_turn()
         # A prompt is paid for by the reply it receives, so an empty tank is refused first.
         stamina_before = self.physics.energy.stamina
+        # A character may say "the password is oak"; a real key never reaches the model, the page or the habits (INV-004).
+        if has_credential(text, in_story=True):
+            self.ledger.record("intake", "withheld", degraded=True, detail="credential_withheld")
+            return WITHHELD, None, False
         image_list = [img for img in (images or ()) if img]
         cleaned_raw = clean_text(text)
         stripped_text, steering_hints = extract_steering_tags(cleaned_raw)
@@ -446,7 +451,7 @@ class MuscariaEngine:
                 if image_list and any(word in last_err for word in ("image", "vision", "multimodal", "unsupported", "400")):
                     return (
                         "[System] The active model could not process images. "
-                        "Switch to a vision-capable model (such as gemma4:12b) in the Model dropdown.",
+                        "Switch to a vision-capable model (such as gemma4:12b) in Tools > Model.",
                         None,
                         False,
                     )

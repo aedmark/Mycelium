@@ -193,7 +193,7 @@ def test_last_table_keeps_departure_open_letter_and_possession_through_restart(t
     assert entries["Letter"]["detail"] == "The letter warns about a hooded man."
     assert entries["Courier"]["entry_id"] == courier_id
     assert entries["Courier"]["status"] == "away"
-    assert post_chat(api.app, "/api/adventure/new", confirmed=True)[0] == 200
+    assert post_chat(api.app, "/api/adventure/start", mode="text", opening="preset", replace=True)[0] == 200
     assert post_chat(api.app, "/api/adventure/open", **saved)[1]["inventory"] == ["Letter"]
 
 
@@ -1018,8 +1018,7 @@ def test_play_history_survives_clear_new_and_import(tmp_path, monkeypatch):
     first_save = checkpoint.capture(engine)
     post_chat(api.app, "/api/adventure/clear", confirmed=True)
     assert json.loads(asyncio.run(api.adventure_history()).body)["transcript"] == first_log
-    assert post_chat(api.app, "/api/adventure/new", confirmed=True)[0] == 200
-    engine.start_adventure("text", None)
+    assert post_chat(api.app, "/api/adventure/start", mode="text", opening="preset", replace=True)[0] == 200
     assert post_chat(api.app, "/api/adventure/open", **first_save)[0] == 200
     monkeypatch.setattr(api, "engine", LichenEngine(database))
     history = json.loads(asyncio.run(api.adventure_history()).body)

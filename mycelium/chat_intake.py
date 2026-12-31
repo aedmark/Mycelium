@@ -24,6 +24,12 @@ _HOMOGLYPHS = str.maketrans({
     "\u03b1": "a", "\u03bf": "o", "\u03c1": "p", "\u03ba": "k", "\u03bd": "v",
 })
 
+# What the programs without error codes answer in place of a reply. Their pages put the message back in the box.
+WITHHELD = (
+    "[System] That looks like a password or a key. It was not sent to the model, and it was not saved. "
+    "Take it out, then send the rest."
+)
+
 _CREDENTIAL_SHAPE = re.compile(
     r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"
     r"|\b(?:sk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}"
@@ -123,22 +129,28 @@ def credential_key(key: str) -> bool:
     return bool(_SENSITIVE_KEY_RE.search(clean))
 
 
-def has_credential(text: str, *, in_story: bool = False) -> bool:
-    """Detect credentials in text. Pass ``in_story=True`` in Adventure to allow puzzle passwords."""
+def has_credential(text: str, *, in_story: bool = False, in_code: bool = False) -> bool:
+    """Detect credentials in text. Pass ``in_story=True`` in fiction to allow puzzle passwords.
+
+    ``in_code=True`` keeps to known key formats and cards. Talk about code is full of commit hashes, long names with
+    digits and lines like ``password = ask()``, and refusing those would make Spore useless.
+    """
     if not text:
         return False
     # Read as written and undisguised, so callers can pass on the text they were given.
     plain = clean_invisible_and_homoglyphs(text)
-    return _finds_credential(text, in_story) or (plain != text and _finds_credential(plain, in_story))
+    return _finds_credential(text, in_story, in_code) or (plain != text and _finds_credential(plain, in_story, in_code))
 
 
-def _finds_credential(text: str, in_story: bool) -> bool:
+def _finds_credential(text: str, in_story: bool, in_code: bool = False) -> bool:
     if _CREDENTIAL_SHAPE.search(text):
         return True
     for match in _CARD_CANDIDATE.finditer(text):
         digits = re.sub(r"[ -]", "", match.group(1))
         if _luhn_valid(digits):
             return True
+    if in_code:
+        return False
     for match in _HEX_SECRET.finditer(text):
         if _is_mixed_hex_secret(match.group(1)):
             return True

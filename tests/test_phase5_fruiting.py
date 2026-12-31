@@ -44,7 +44,7 @@ def test_lichen_in_story_password_observation_stall_and_diag(tmp_path, monkeypat
     reply = engine.process_input("I whisper the password is oak.")
     assert "sentry nods" in reply
     blocked = engine.process_input("My key is sk-" + "x" * 24)
-    assert "credential" in blocked.lower()
+    assert "not sent to the model" in blocked
 
     # Observation stall guard detects permission-asking stalls on explicit inspection actions.
     assert _leaves_observation_pending("inspect the sealed letter", "Would you like to look closer at the seal?")

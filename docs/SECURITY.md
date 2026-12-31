@@ -12,7 +12,10 @@ A factory reset overwrites the erased rows, but its backup in `mycelium-backups/
 readable only by your user account, until you delete it in the Hub. Deleting a backup unlinks its files and does not
 overwrite the disk. [Reset](ARCHITECTURE.md#clearing-and-factory-reset)
 
-The fruiting bodies have their own entry points and turn handling. The Core Chat intake and recovery checks cover the Core Chat path. [Verification](TESTING.md)
+The fruiting bodies have their own entry points and turn handling. All four refuse a message with a detected
+credential before their model sees it. Lichen and Muscaria allow a story's own passwords ("the password is oak").
+Spore looks only for known key formats and card numbers, because code talk is full of commit hashes and lines like
+`password = ask()`, so it misses a plain password. Core Chat's recovery checks cover the Core Chat path. [Verification](TESTING.md)
 
 Lichen stores its active Adventure world and up to six recent exchanges in its local database. Its
 turn path screens input and drafts for detected credentials before retaining dialogue or world state.

@@ -367,3 +367,28 @@ def test_with_the_juggle_off_nothing_is_remembered(tmp_path):
     engine.motif_mode = "off"
     engine.process_input("Describe a hill.")
     assert engine.store.get_record("muscaria.gravity_wells.v1") is None
+
+
+KEY = "sk-" + "a1" * 12
+
+
+def test_a_real_key_never_reaches_the_muse_but_a_storys_password_does(tmp_path):
+    engine = MuscariaEngine(db_path=str(tmp_path / "muse.db"))
+    engine.motif_mode = "off"
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "The door sighs open."
+    before = engine.physics.to_dict()
+    for text in (f"My api key is {KEY}", f"[!k] /wells avoid {KEY}"):
+        reply = engine.process_input(text)
+        assert "not sent to the model" in reply and KEY not in reply
+    engine.llm.generate.assert_not_called()
+    assert engine.exchanges == [] and engine.physics.to_dict() == before
+    assert engine.process_input("The password is oak. Write the door opening.") == "The door sighs open."
+
+
+def test_half_of_wasnt_is_no_worn_out_image(tmp_path):
+    from mycelium.motif_ledger import image_words, marked
+
+    assert image_words("The rain wasn’t falling. It couldn't, and the kettle’s lid wasn't warm.") == {"rain", "falling", "kettle", "lid", "warm"}
+    # The page looks its words up with straight apostrophes, whichever kind the model wrote.
+    assert marked("Tea.", "The kettle’s lid.", ["kettle"]) == {"kettle's": "kettle"}

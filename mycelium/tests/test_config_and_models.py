@@ -91,3 +91,10 @@ def test_list_ollama_models_and_core_model_switch(tmp_path, monkeypatch):
     assert status == 200
     assert switched["current"] == "mistral-nemo:latest"
     assert load_config()["models"]["core"]["model"] == "mistral-nemo:latest"
+
+
+def test_a_model_that_cannot_write_is_not_offered(monkeypatch):
+    tags = (b'{"models": [{"name": "gemma4:12b", "capabilities": ["completion", "vision"]},'
+            b' {"name": "nomic-embed-text:latest", "capabilities": ["embedding"]}, {"name": "older:latest"}]}')
+    monkeypatch.setattr("mycelium.llm.urllib.request.urlopen", lambda request, *, timeout: BytesIO(tags))
+    assert list_ollama_models()[1] == ["gemma4:12b", "older:latest"]

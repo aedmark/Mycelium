@@ -231,3 +231,23 @@ def test_the_gate_and_apply_boxes_default_to_no():
     assert "ask(`/confirm ${held.text}`" in PAGE and "ask('/confirm', {patch: patch.id})" in PAGE
     shell = (Path(api.__file__).parent.parent / "mycelium" / "static" / "works98.js").read_text(encoding="utf-8")
     assert "safe.focus()" in shell and "textContent: yes ? no : 'OK'" in shell
+
+
+def test_a_key_is_turned_away_everywhere_but_talk_about_code_is_not(tmp_path):
+    from unittest.mock import Mock
+
+    engine = SporeEngine(db_path=str(tmp_path / "spore.db"))
+    engine.llm = Mock()
+    engine.llm.generate.return_value = "It reads the value once."
+    key = "sk-" + "a1" * 12
+    for text in (f"Why does {key} fail?", f"/patch use {key}", f"/confirm drop table users with {key}"):
+        reply = engine.process_input(text)
+        assert "not sent to the model" in reply and key not in reply
+    engine.llm.generate.assert_not_called()
+    assert engine.exchanges == []
+    for text in (
+        "What changed in commit 9fceb02d0ae598e95dc970b74767f19372d61af8?",
+        "Why does password = ask() block?",
+        "Rename TestSha256DigestRoundTripFailure to something shorter.",
+    ):
+        assert engine.process_input(text) == "It reads the value once."

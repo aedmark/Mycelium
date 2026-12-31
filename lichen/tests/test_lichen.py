@@ -401,13 +401,18 @@ def test_adventure_controls_round_trip(tmp_path, monkeypatch):
     engine.process_input("look")
     engine.process_input("take key")
     save = json.loads(asyncio.run(api.download_adventure()).body)
+    from lichen import checkpoint
     confirmed = {"confirmed": True}
     assert post_chat(api.app, "/api/adventure/clear", **confirmed)[1]["history"] == []
     resumed = LichenEngine()
     assert resumed.visible_from == len(resumed.transcript) == 2
     assert resumed.inventory.has("Key")
-    assert post_chat(api.app, "/api/adventure/new", **confirmed)[1]["room"] is None
-    assert LichenEngine().transcript == []
+    # A save from before there were modes has none, and starting something else must still keep it.
+    engine.mode = None
+    status, state = post_chat(api.app, "/api/adventure/start", mode="text", opening="preset")
+    assert (status, state["room"]["name"]) == (200, "The Lantern Station")
+    assert [past["scene"] for past in checkpoint.archived_adventures(engine)] == ["Workshop"]
+    assert len(LichenEngine().transcript) == 1
     state = post_chat(api.app, "/api/adventure/open", **save)[1]
     assert state["room"]["name"] == "Workshop"
     assert state["history"] == save["transcript"]
@@ -452,8 +457,9 @@ def test_saved_opening_resumes_in_the_selected_mode(tmp_path, monkeypatch, mode)
     assert resumed.visible_from == len(resumed.transcript)
 
     save = json.loads(asyncio.run(api.download_adventure()).body)
-    assert post_chat(api.app, "/api/adventure/new", confirmed=True)[1]["mode"] is None
-    assert LichenEngine().mode is None
+    other = "free" if mode == "text" else "text"
+    assert post_chat(api.app, "/api/adventure/start", mode=other, opening="preset", replace=True)[1]["mode"] == other
+    assert LichenEngine().mode == other
     assert post_chat(api.app, "/api/adventure/open", **save)[1]["mode"] == mode
     assert LichenEngine().mode == mode
 

@@ -159,11 +159,11 @@ def test_workspace_endpoint_reports_last_test(engine, monkeypatch):
             msgs.append(m)
 
         await api.app(
-            {"type": "http", "method": "GET", "path": "/api/workspace", "query_string": b"", "headers": []},
+            {"type": "http", "method": "GET", "path": "/api/state", "query_string": b"", "headers": []},
             recv,
             send,
         )
-        return msgs[0]["status"], json.loads(msgs[1]["body"])
+        return msgs[0]["status"], json.loads(msgs[1]["body"])["workspace"]
 
     status, payload = asyncio.run(get_ws())
     assert status == 200

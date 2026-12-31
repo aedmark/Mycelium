@@ -6,11 +6,11 @@ _Last updated: 2026-12-30. Phase 11: P11-01 to P11-05 are complete, with the mot
 
 The unified Hub (`hub.py`) mounts Core Chat (`/chat/`), Lichen (`/lichen/`), Muscaria (`/muscaria/`), and
 Spore (`/spore/`) under one Uvicorn server with first-run Ollama onboarding, home-directory configuration
-(`~/.config/mycelium/config.json`), per-app env-var overrides, auto-populated live model dropdowns, and a
+(`~/.config/mycelium/config.json`), per-app env-var overrides, a live model choice in every app, and a
 live **System Monitor** (`/api/hub/doctor` + aggregated `/api/hub/diag` `ReceiptLedger` scorecards). The Hub is the
 first page on the shared Works 98 shell (Phase 13, `mycelium/static/works98.css` and `works98.js`, served by every app at
 `/api/ui/`). Programs run in frames inside its windows (P13-12), so raising or hiding a window must
-never move or remove its frame. All four programs are on the shell (P13-03, P13-06, P13-07, P13-08):
+never move or remove its frame. All four programs are on the shell (P13-03, P13-06, P13-07, P13-08), and every README feature was walked on them (P13-11):
 `mockups/works98.html` shows them, and `Works98.program` and `Works98.modelBox` do what every program page needs. `Works98.codes` is the Reveal Codes pane (P13-04), for a program that keeps a `SentPrompt`. Muscaria's cliché underlines (P13-05) are marked on the page from `engine.habits()`, never guessed there. Lichen's
 picture, map and click words all come from `lichen/stage.py` and `lichen/atlas.py`, from recorded state only and never from narration, so to draw a new
 thing add its noun to `DRAWINGS` and its shape to `lichen/static/scenes.js`; a test holds the two together. Spore's page sends

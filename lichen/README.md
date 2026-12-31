@@ -60,7 +60,7 @@ a used-up object remains in history and leaves inventory and the scene. In an ol
 `/review` immediately after the last narrated turn to apply the same reading to it.
 Its carrying rules match Text Adventure: `put … in …`, `take … from …`, `unpack …`, and
 `set … down on …` apply to the objects the story records, so a packed flask lists what it holds in
-**Inventory** and the sidebar and can be set down in the scene again.
+**Pockets** and can be set down in the scene again.
 The GM resolves travel and other attempts. A narrated arrival changes the active scene, and a
 completed pickup appears in **Inventory**. The narrator uses a bounded view of the scene, two
 recent exchanges, and relevant notes and earlier exchanges retrieved from the saved adventure.

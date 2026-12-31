@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from mycelium.chat_intake import has_credential
+from mycelium.chat_intake import WITHHELD, has_credential
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.physics import PhysicsPacket
 from mycelium.composer import PromptComposer, ResponseValidator
@@ -270,7 +270,7 @@ class LichenEngine:
         # blocking real API keys, PEM blocks, Luhn cards, SSNs, and high-entropy blobs.
         if has_credential(text, in_story=True):
             self.ledger.record("intake", "withheld", degraded=True, detail="credential_withheld")
-            return "[System] This message appears to contain a credential."
+            return WITHHELD
         self.ledger.record("intake", "ok", result_count=1)
         if request_id is not None and request_id in self.turn_receipts:
             original, reply = self.transcript[self.turn_receipts[request_id]]
@@ -431,6 +431,8 @@ class LichenEngine:
 
     def _direct_reply(self, text: str) -> str | None:
         action = text.casefold().rstrip(" ?.!")
+        if action == "/review" and self.story is None and self.mode == "text":
+            return "[System] Only a Free Adventure has story beats to review. Here the map and your pockets keep the facts."
         if self.story is not None and action == "/review":
             turn = self.story.last_beat_turn
             if not turn or turn > len(self.transcript) or self.story.reviewed_turn == turn:

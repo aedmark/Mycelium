@@ -14,4 +14,4 @@
 
 ## INV-004 Core Chat retention and credential intake
 
-**Contract.** Keep completed conversations and vitals recoverable across server restarts. A new chat preserves the earlier conversation for reopening. Reject messages with detected credentials before model generation. [Retention decision](DECISIONS.md#q-001-conversation-retention-and-credential-handling-2026-11-26-decided-for-p4-03)
+**Contract.** Keep completed conversations and vitals recoverable across server restarts. A new chat preserves the earlier conversation for reopening. Reject messages with detected credentials before model generation. Muscaria, Spore and Lichen reject them too, each with allowances for its own work ([boundaries](SECURITY.md)). [Retention decision](DECISIONS.md#q-001-conversation-retention-and-credential-handling-2026-11-26-decided-for-p4-03)

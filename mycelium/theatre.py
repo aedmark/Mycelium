@@ -57,12 +57,14 @@ MIRROR_OPENING = re.compile(
 
 
 def words(text: str) -> list[str]:
-    return _WORD.findall(text.casefold())
+    # Models write "wasn’t" with a curly apostrophe. Split there, its front half once passed for an image of its own.
+    return _WORD.findall(text.casefold().replace("’", "'"))
 
 
 def content_words(text: str) -> list[str]:
-    """Words that can carry an image or a claim: not function words, longer than two letters."""
-    return [w.strip("'") for w in words(text) if w not in STOPWORDS and len(w.strip("'")) > 2]
+    """Words that can carry an image or a claim: not function words or "wasn't" and its kin, longer than two letters."""
+    bare = (w.strip("'") for w in words(text) if w not in STOPWORDS)
+    return [w for w in bare if len(w) > 2 and not w.endswith("n't")]
 
 
 def first_sentence(text: str) -> str:

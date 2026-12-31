@@ -49,7 +49,7 @@ Open [http://127.0.0.1:42069](http://127.0.0.1:42069) in your browser.
 
 ## 2. Core Chat (`/chat/`) — Bounded `/checkin`, Safety, Recall & Memory Zones
 
-Open **Core Chat** from the Hub dashboard.
+Open **Core Chat** from its desktop icon or the launcher.
 
 ### A. Ephemeral Bounded Check-in
 1. Click **Check-in**, enter 3 and press **Begin** (or type `/checkin 3`).
@@ -63,7 +63,7 @@ Open **Core Chat** from the Hub dashboard.
 
 ### B. Credential Intake Boundary
 1. Send a dummy token shape: `sk-test1234567890abcdef123456` or `Card 4532-0151-1283-0366`.
-   - **Expect:** A dialog saying it looks like a password or a key, with your message back in the box (HTTP 422 underneath), no vitals change, nothing sent to Ollama.
+   - **Expect:** A dialog saying it looks like a password or a key, with your message back in the box (HTTP 422 underneath), no vitals change, nothing sent to Ollama. The other three apps refuse it too, with a note on the page.
 
 ### C. Long-Window Recall (`ordvec` + Word-Stem) & Natural Cadence
 1. Click **New** and mention a concrete fact on turn 1 (e.g., `My bicycle is a teal commuter named Kettle.`).
@@ -97,7 +97,7 @@ Open **Lichen** from the Hub. Choose **Game > New adventure**, pick **Free Adven
 3. **Test verbatim Journal & inline tags:**
    Send:
    > I read the folded dispatch word for word.
-   - **Expect:** Any quoted text appears verbatim in the **Journal** sidebar (`DOCS` / `QUOTES` / `CLUES` filters) with **no** raw `[[...]]` markup in the story text.
+   - **Expect:** Any quoted text appears verbatim in the **Journal** (with **Docs** / **Quotes** / **Clues** / **Pacts** buttons once it holds more than one kind) and **no** raw `[[...]]` markup in the story text.
    - Turn on **View > Mark what the narrator tagged** to inspect which Core-6 tags (`npc`, `item`, `doc`, `quote`, `clue`, `place`) the narrator emitted.
 4. **Test snapshot handoff to Core Chat:**
    Choose **Tools > Save this scene for Core Chat**, switch to **Core Chat** (`/chat/`), pick **File > Attach Lichen scene**, select the JSON, and ask `Where am I right now?`
@@ -106,7 +106,7 @@ Open **Lichen** from the Hub. Choose **Game > New adventure**, pick **Free Adven
 
 ## 4. Muscaria (`/muscaria/`) — Posture, Steering Micro-Tags & Vision
 
-Open **Muscaria** from the Hub (make sure `gemma4:12b` is selected in the Model dropdown for vision).
+Open **Muscaria** from the Hub (make sure `gemma4:12b` is chosen in **Tools > Model** for vision).
 
 1. **Exploratory vs. Directive posture:**
    - Exploratory: `Ideas for a short story set inside an abandoned subway greenhouse` → expect 2–3 distinct, divergent directions.
@@ -118,8 +118,8 @@ Open **Muscaria** from the Hub (make sure `gemma4:12b` is selected in the Model 
    - Try `[!s] Slow down and ground it in smell and temperature.` (concrete sensory)
    - **Expect:** Tags are stripped from saved history and steer the prose cleanly.
 3. **Multi-modal vision:**
-   - Click **+ Image** (or copy an image and press `Ctrl+V` in the input box), add `What mood does this image evoke?`, and send.
-   - **Expect:** `gemma4:12b` describes the actual image; refresh the page to confirm the picture is still shown with its turn. Attach a different image and ask the same question; the reply should describe only the new one. Click **New Session** to verify clean reset.
+   - Click **Picture** (or drop a file, or copy an image and press `Ctrl+V` in the input box), add `What mood does this image evoke?`, and send.
+   - **Expect:** `gemma4:12b` describes the actual image; refresh the page to confirm the picture is still shown with its turn. Attach a different image and ask the same question; the reply should describe only the new one. Choose **File > New session** to verify a clean reset.
 
 ---
 

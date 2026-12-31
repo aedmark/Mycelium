@@ -61,7 +61,8 @@ def list_ollama_models(
 ) -> tuple[bool, list[str], str | None]:
     """Query ``GET /api/tags`` on a local Ollama instance.
 
-    Returns ``(ok, sorted_model_names, error_message)``.
+    Returns ``(ok, sorted_model_names, error_message)``. A model Ollama lists as unable to write, such as the one
+    semantic recall uses, is left out: whoever picked it to talk with would never get a reply.
     """
     url = f"{host.rstrip('/')}/api/tags"
     req = urllib.request.Request(url, method="GET")
@@ -75,7 +76,8 @@ def list_ollama_models(
     for item in payload.get("models", []):
         if isinstance(item, dict):
             name = item.get("name") or item.get("model")
-            if isinstance(name, str) and name.strip():
+            can = item.get("capabilities")
+            if isinstance(name, str) and name.strip() and (not can or "completion" in can):
                 models.append(name.strip())
     return True, sorted(dict.fromkeys(models)), None
 

@@ -263,8 +263,7 @@ def test_core_chats_are_erased_and_come_back(live):
 
 def test_lichen_loses_past_adventures_too_and_gets_them_back(live):
     assert call("POST", "/lichen/api/adventure/start", {"mode": "text", "opening": "preset"})[0] == 200
-    assert call("POST", "/lichen/api/adventure/new", {"confirmed": True})[0] == 200
-    assert call("POST", "/lichen/api/adventure/start", {"mode": "text", "opening": "preset"})[0] == 200
+    assert call("POST", "/lichen/api/adventure/start", {"mode": "text", "opening": "preset", "replace": True})[0] == 200
     held = call("GET", "/api/hub/reset")[1]["apps"]["lichen"]["contents"]
     assert held == {"current adventure": 1, "past adventures": 1}
     look = call("POST", "/api/hub/reset/look", {"apps": ["lichen"]})[1]

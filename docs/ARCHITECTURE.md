@@ -178,7 +178,7 @@ passes stay separate.
 
 Free Adventure captures verbatim written text, key dialogue, clues, and pacts in an append-only `journal`
 ledger ([story_journal.py](../lichen/story_journal.py)) fed back to the narrator as `Journal (verbatim record)`
-in `narrator_context()` and displayed in the filterable sidebar Journal panel.
+in `narrator_context()` and displayed in the page's Journal, which can be filtered by kind.
 
 `StoryTurn` places `narration` before structured `object_changes`, `scene`, and `updates`, and instructs the
 narrator to mark newly introduced or notable elements inline (`[[npc:...]]`, `[[item:...]]`, `[[doc:Source|...]]`,
@@ -250,7 +250,8 @@ Phase 5 harvests BoneAmanita's proven single-pass guards into `mycelium/` while 
   repeated 6+-word reply openers, and salvages soft-crime sentences (≤ 50% cut) on the final attempt while
   rejecting hard scaffold leaks and credentials. `chat_intake.py` adds Luhn card checks, SSN, mixed hex,
   high-entropy token blobs (with UUID-safe boundaries), `redact()`, `scrub_all()`, and `in_story=True` so
-  Lichen allows in-fiction puzzle passwords while still blocking real keys and cards.
+  Lichen and Muscaria allow in-fiction passwords while still blocking real keys and cards. Spore (`in_code=True`)
+  checks known key formats and cards only.
 - **StageArbiter, Bounded `/checkin`, & Crisis Protection ([gate.py](../mycelium/gate.py), [checkin.py](../mycelium/checkin.py), [distress.py](../mycelium/distress.py)):**
   `StageArbiter` enforces `MAX_CONSECUTIVE_HOLDS = 2`, a 5-turn post-hold grace window, and a distress shield
   (`distress >= 0.4` suppresses non-safety holds). Core Chat's `/checkin [2-12]` runs a 3-phase arc
@@ -327,7 +328,7 @@ tooling ([sandbox.py](../spore/sandbox.py), [patches.py](../spore/patches.py)) w
   `SPORE_PATCH_MODEL` sends `/patch` proposals and repairs to their own model. An anchor whose only difference is
   blank lines past the end of the file is accepted. A hard kill of the server mid-apply can
   still leave files patched ([D-015](DECISIONS.md#d-015-land-a-patch-set-whole-or-not-at-all-2026-12-09-accepted)).
-  `GET /api/workspace` surfaces jail, staged-set, last-test, verify-error, and pending-restore state to the
+  `GET /api/state` (`workspace`) surfaces jail, staged-set, last-test, verify-error, and pending-restore state to the
   Spore page.
 - **The workshop page (`P13-08`):** every button posts a typed command to `POST /api/chat`. `GET /api/files` and `GET /api/file`
   are for the person's eyes: they use the jail and redaction of `/ls` and `/read` but add nothing to the inspected context.

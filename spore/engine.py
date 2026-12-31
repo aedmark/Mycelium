@@ -8,6 +8,7 @@ from typing import Callable
 
 import yaml
 
+from mycelium.chat_intake import WITHHELD, has_credential
 from mycelium.composer import (
     PromptComposer,
     ResponseValidator,
@@ -633,6 +634,10 @@ class SporeEngine:
         self.ledger.begin_turn()
         # A command is paid for by the reply it receives, so an empty tank is refused first.
         stamina_before = self.physics.energy.stamina
+        # Commands too: /patch goes to the model, and what /grep looked for is shown to it later (INV-004).
+        if has_credential(text, in_code=True):
+            self.ledger.record("intake", "withheld", degraded=True, detail="credential_withheld")
+            return WITHHELD, None, False
         cleaned = clean_text(text)
         stripped = cleaned.strip()
         self.ledger.record("intake", "ok", result_count=1)

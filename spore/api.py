@@ -85,11 +85,6 @@ def file(path: str):
     return _look(lambda sandbox: sandbox.view_file(path))
 
 
-@app.get("/api/workspace")
-def workspace():
-    return JSONResponse(engine.workspace_status(), headers={"Cache-Control": "no-store"})
-
-
 @app.post("/api/session/new")
 def new_session():
     try:

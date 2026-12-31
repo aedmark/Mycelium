@@ -144,13 +144,18 @@ def capture(engine: "LichenEngine") -> dict:
 def switch_adventure(engine: "LichenEngine", previous: dict, next_save: dict | None) -> str | None:
     """Atomically archive the outgoing play log and change the active save. Returns the archive's key, if it made one."""
     archive = ARCHIVE_PREFIX + str(uuid4()) if previous["transcript"] and previous != next_save else None
+    outgoing = json.dumps(previous)
     with engine.store.connect() as db:
         db.execute("BEGIN IMMEDIATE")
         now = time.time()
+        # Taken up again and left without a move, an adventure is the one already filed, not another like it.
+        if archive and db.execute(
+            "UPDATE records SET updated_at = ? WHERE key GLOB ? AND value = ?", (now, ARCHIVE_PREFIX + "*", outgoing)
+        ).rowcount:
+            archive = None
         if archive:
             db.execute(
-                "INSERT INTO records (key, value, updated_at) VALUES (?, ?, ?)",
-                (archive, json.dumps(previous), now),
+                "INSERT INTO records (key, value, updated_at) VALUES (?, ?, ?)", (archive, outgoing, now),
             )
         if next_save is None:
             db.execute("DELETE FROM records WHERE key = ?", (CHECKPOINT_KEY,))

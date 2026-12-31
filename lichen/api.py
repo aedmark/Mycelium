@@ -267,35 +267,25 @@ def start_adventure(request: AdventureStart):
 def _open_on(mode: PlayMode, premise: str | None) -> JSONResponse:
     """Start an adventure in place of any under way, which comes back untouched if the new one cannot open."""
     before, archive = checkpoint.capture(engine), None
+    # Saves from before there were modes have a story to keep too.
+    under_way = engine.mode is not None or bool(engine.transcript)
     try:
-        if engine.mode is not None:
+        if under_way:
             # Into Play history before the model is asked, so even a crash while it writes loses nothing.
             archive = checkpoint.switch_adventure(engine, before, None)
             engine.reset_world()
         engine.start_adventure(mode, premise)
     except (UnresolvedTurn, sqlite3.Error):
         checkpoint.restore(engine, before)
-        if archive:
+        if under_way:
             engine.store.put_record(checkpoint.CHECKPOINT_KEY, before)
+        if archive:
             engine.store.delete_records(archive)
         return JSONResponse(
             {"error": "Could not start this adventure. Try again or choose a ready-made opening."},
             status_code=503,
         )
     return saved_adventure()
-
-
-@app.post("/api/adventure/new")
-def new_adventure(request: AdventureAction):
-    try:
-        with turns.exclusive():
-            checkpoint.switch_adventure(engine, checkpoint.capture(engine), None)
-            engine.reset_world()
-            return saved_adventure()
-    except TurnBusy:
-        return _busy()
-    except sqlite3.Error:
-        return JSONResponse({"error": "Could not save the outgoing adventure."}, status_code=503)
 
 
 @app.post("/api/adventure/clear")

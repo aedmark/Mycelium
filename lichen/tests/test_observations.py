@@ -216,3 +216,20 @@ def test_scene_arrival_registers_entering_npc_without_capturing_scenery():
     names = [person["name"] for person in updated.scene_payload()["characters"]]
     assert names == ["Courier", "Burly man"]
 
+
+
+def test_a_rambling_check_is_cut_short_and_not_asked_again():
+    from lichen.story import Story
+    from mycelium.generation import GenerationResult
+
+    calls = []
+
+    class Rambler:
+        def generate_detailed(self, prompt, **kwargs):
+            calls.append(kwargs)
+            return GenerationResult(text='{"identifications": [', backend="ollama", model="m", done_reason="length")
+
+    story = Story(scene="Clockgate Alley", entries=[])
+    with pytest.raises(ValueError, match="unavailable"):
+        classify(Rambler(), story, "I read the dispatch.", "You read the dispatch.", None, 1)
+    assert len(calls) == 1 and 0 < calls[0]["max_tokens"] <= 2000

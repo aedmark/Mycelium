@@ -163,9 +163,9 @@ function markReply(reply, forms) {
     const texts = [], walk = document.createTreeWalker(reply, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('.md-code-wrap, code')) texts.push(walk.currentNode);
     for (const text of texts) {
-        // The same words the engine counts: letters, digits and straight apostrophes.
-        const parts = text.data.split(/([a-z0-9']+)/i).map((word) => {
-            const bare = word.toLowerCase().replace(/^'+|'+$/g, '');
+        // The same words the engine counts: letters, digits and apostrophes, curly ones read as straight.
+        const parts = text.data.split(/([a-z0-9'’]+)/i).map((word) => {
+            const bare = word.toLowerCase().replaceAll('’', "'").replace(/^'+|'+$/g, '');
             return Object.hasOwn(forms, bare)
                 ? el('span', {className: 'worn', role: 'button', tabIndex: 0, 'aria-haspopup': 'dialog', 'data-image': forms[bare], textContent: word}) : word;
         });

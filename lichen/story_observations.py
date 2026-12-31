@@ -10,6 +10,7 @@ from pydantic import Field
 
 from mycelium.adventure_snapshot import Label
 from mycelium.chat_intake import has_credential
+from mycelium.generation import call_model
 from .inventory import item_name_key
 from .story_journal import JournalCategory, JournalEntry, append_journal_entry, merge_document_detail
 from .story_objects import ObjectEvent, entity_references
@@ -20,6 +21,10 @@ from .turn import Description, TurnRecord, ollama_schema
 if TYPE_CHECKING:
     from mycelium.llm import OllamaInterface
     from .story import Story
+
+# Room for a full reading of a busy turn. A small model can fall into listing the same finding without end, and the turn
+# it is checking is already written: without a limit, the player waits two minutes for a check that is then dropped.
+READING_TOKENS = 1500
 
 ObservationKind = Literal["appeared", "departed", "identified", "consumed", "destroyed"]
 
@@ -113,8 +118,13 @@ def classify(llm: "OllamaInterface", story: "Story", action: str, narration: str
                 schema["properties"]["identifications"] = {"type": "array", "maxItems": 0,
                                                           "items": {"$ref": "#/$defs/Identification"}}
     for attempt in range(2):
-        raw = llm.generate(prompt, temperature=0, response_schema=schema)
-        if not raw or has_credential(raw):
+        result = call_model(
+            llm, prompt, role="continuity", temperature=0, response_schema=schema,
+            max_tokens=READING_TOKENS, want_logprobs=False,
+        )
+        raw = result.text
+        # Cut off means it was rambling, and asking the same again would only ramble again.
+        if not raw or result.done_reason == "length" or has_credential(raw):
             raise ValueError("The continuity reading was unavailable.")
         try:
             reading = Reading.model_validate_json(raw)

@@ -223,7 +223,7 @@ def test_a_new_adventure_keeps_the_old_one_and_a_failed_one_changes_nothing(engi
 def test_the_world_is_not_swapped_under_a_turn(engine):
     engine.start_adventure("text", None)
     with api.turns.exclusive():
-        for path, body in (("start", {"mode": "text", "opening": "preset", "replace": True}), ("new", {"confirmed": True}), ("clear", {"confirmed": True})):
+        for path, body in (("start", {"mode": "text", "opening": "preset", "replace": True}), ("clear", {"confirmed": True})):
             assert post_chat(api.app, f"/api/adventure/{path}", **body)[0] == 409
     assert engine.mode == "text" and engine.transcript
 
@@ -240,4 +240,39 @@ def test_the_page_offers_words_the_engine_knows(engine):
     assert "play(now.mode === 'text' ? 'Look' : 'Look around')" in page and "play('Check my pockets')" in page
     engine.start_adventure("text", None)
     assert "The Lantern Station" in engine.process_input("Look") and "Compass" in engine.process_input("Check my pockets")
+    engine.llm.generate.assert_not_called()
+
+
+def test_an_adventure_only_looked_at_again_is_filed_once(engine):
+    post_chat(api.app, "/api/adventure/start", mode="text", opening="preset")
+    engine.process_input("Take the brass key")
+    post_chat(api.app, "/api/adventure/start", mode="free", opening="preset", replace=True)
+    [station] = checkpoint.archived_adventures(engine)
+    saved = engine.store.get_record(checkpoint.ARCHIVE_PREFIX + station["id"])
+    for _ in range(2):
+        assert post_chat(api.app, "/api/adventure/open", **saved)[0] == 200
+        post_chat(api.app, "/api/adventure/start", mode="free", opening="preset", replace=True)
+    scenes = [past["scene"] for past in checkpoint.archived_adventures(engine)]
+    assert scenes.count("The Lantern Station") == 1
+    # One more move makes it another story, so both are kept.
+    post_chat(api.app, "/api/adventure/open", **saved)
+    engine.process_input("Go east")
+    post_chat(api.app, "/api/adventure/start", mode="free", opening="preset", replace=True)
+    assert len([past for past in checkpoint.archived_adventures(engine) if past["mode"] == "text"]) == 2
+
+
+def test_a_failed_start_puts_back_an_adventure_that_was_already_filed(engine):
+    post_chat(api.app, "/api/adventure/start", mode="text", opening="preset")
+    post_chat(api.app, "/api/adventure/start", mode="free", opening="preset", replace=True)
+    [station] = checkpoint.archived_adventures(engine)
+    post_chat(api.app, "/api/adventure/open", **engine.store.get_record(checkpoint.ARCHIVE_PREFIX + station["id"]))
+    engine.llm.generate.return_value = "not an opening"
+    assert post_chat(api.app, "/api/adventure/start", mode="text", opening="custom", premise="A quiet mill.", replace=True)[0] == 503
+    assert LichenEngine().cartographer.current_room == "lantern_station"
+    assert station["id"] in [past["id"] for past in checkpoint.archived_adventures(engine)]
+
+
+def test_review_in_a_text_adventure_says_where_it_belongs(engine):
+    engine.start_adventure("text", None)
+    assert "Free Adventure" in engine.process_input("/review")
     engine.llm.generate.assert_not_called()

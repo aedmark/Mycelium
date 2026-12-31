@@ -190,8 +190,8 @@ def test_sandbox_disabled_by_default_and_workspace_endpoint(monkeypatch):
         msgs = []
         async def recv(): return {"type": "http.request", "body": b"", "more_body": False}
         async def send(m): msgs.append(m)
-        await api.app({"type": "http", "method": "GET", "path": "/api/workspace", "query_string": b"", "headers": []}, recv, send)
-        return msgs[0]["status"], json.loads(msgs[1]["body"])
+        await api.app({"type": "http", "method": "GET", "path": "/api/state", "query_string": b"", "headers": []}, recv, send)
+        return msgs[0]["status"], json.loads(msgs[1]["body"])["workspace"]
 
     status, payload = asyncio.run(get_ws())
     assert status == 200
