@@ -24,6 +24,13 @@
 .sent-with { display: block; margin: -16px 0 18px; }
 .link { background: none; border: 0; color: var(--app1); font-size: 13px; padding: 4px 0; min-height: 28px; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 
+/* A suggestion is the program speaking, so it never looks like part of the reply above it. */
+.offer q { display: block; margin: 6px 0 2px; font: 17px/24px var(--prose); }
+.offer code { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.offer form { display: grid; gap: 7px; margin-top: 6px; }
+.offer .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.offer .row .btn { display: inline-flex; margin: 0; }
+
 /* A private check-in is written on a notepad, so nobody takes it for the chat that is kept. */
 #checkin-bar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 9px; background: #fff3c4; box-shadow: var(--well); margin-bottom: 4px; }
 #checkin-bar p { flex: 1; min-width: 180px; margin: 0; }
@@ -81,6 +88,7 @@
         <div class="menu"><button type="button">Tools</button><div class="sheet">
             <button type="button" data-act="checkin">Private check-in...</button>
             <button type="button" data-act="distill">Make cards from this chat</button><hr>
+            <button type="button" data-act="suggest" aria-checked="true">Suggest commands</button>
             <button type="button" data-act="trail">Paper trail...</button>
             <button type="button" data-act="model">Model...</button></div></div>
         <div class="menu"><button type="button">Help</button><div class="sheet">
@@ -141,7 +149,7 @@ const $ = (id) => document.getElementById(id);
 const inp = $('inp'), log = $('log');
 
 // The list of chats lives in this browser alone; the server keeps them by ids nobody can guess. The Hub reads these too.
-const SAVED = 'mycelium-chat-saved.', ACTIVE = 'mycelium-chat-active', HANDED = 'mycelium-scene';
+const SAVED = 'mycelium-chat-saved.', ACTIVE = 'mycelium-chat-active', HANDED = 'mycelium-scene', SUGGEST = 'mycelium-chat-suggest';
 const COMMAND = /^\/(checkin|remember|memories|forget|consolidate|cue)\b/i;
 const NO_CHECKIN = {active: false, can_keep: false, remaining: 0, log: []};
 const EMPTY = {exchanges: [], cards: {}, can_undo: false, checkin: NO_CHECKIN, vitals: {stamina: 100, dopamine: 0.1, cortisol: 0.1, drag: 0.6}};
@@ -160,6 +168,7 @@ let catching = null;        // the latest look for changes made in another windo
 let ready = false;          // the chat on screen is the one that is saved
 let listed = [];            // {session_id, title}, latest first
 let showChats = !matchMedia('(max-width: 560px)').matches, showCards = false;
+let suggesting = localStorage.getItem(SUGGEST) !== 'off';
 let marked = null;          // the cards sent with the reply being asked about
 
 const isPrivate = () => checkin.active || checkin.can_keep;
@@ -195,6 +204,54 @@ function memo(text, {about = '', button = '', act} = {}) {
     toEnd();
 }
 
+/* ---------- Suggestions ---------- */
+/** Ask what the last message wanted done, after its reply is on the page, so that no reply waits for it (P14-03). */
+async function suggest() {
+    if (!suggesting || isPrivate()) return;
+    const id = chatId, count = turns.length, visit = loading;
+    let offer;
+    try { ({offer} = await call('api/chat/offer', {session_id: id, expected_exchanges: count})); } catch { return; }
+    // Something else has happened since, so it would stand under the wrong reply.
+    if (!offer || !suggesting || locked() || isPrivate() || id !== chatId || count !== turns.length || visit !== loading) return;
+    const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+    drawOffer(offer);
+    if (atEnd) toEnd();
+    note(offer.command ? 'There is a suggestion under the reply' : 'Ready');
+}
+
+/** What is true now, and the command a click would send. Nothing runs without that click. */
+function drawOffer(offer) {
+    const slip = el('aside', {className: 'memo offer', 'aria-label': 'Suggestion'});
+    const button = (textContent, onclick, more = {}) => el('button', {type: 'button', className: 'btn', textContent, onclick, ...more});
+    const close = () => { slip.remove(); note('Ready'); inp.focus(); };
+    const run = (command) => { if (!locked()) void send(command, true); };
+    const no = () => button(offer.command || offer.wants === 'remember' && !offer.fact ? 'No thanks' : 'OK', close);
+    const write = () => {
+        const words = el('input', {className: 'field', maxLength: 200, value: offer.fact, autocomplete: 'off', 'aria-label': 'What to remember'});
+        const all = el('input', {type: 'checkbox', checked: offer.everywhere});
+        const form = el('form', {}, words, el('label', {className: 'check'}, all, ' Use it in every chat'),
+            el('div', {className: 'row'}, button('Save', null, {type: 'submit'}), no()));
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (words.value.trim()) run(`/remember ${all.checked ? '--global ' : ''}${words.value.trim()}`);
+        });
+        slip.replaceChildren(el('b', {textContent: offer.fact ? 'Change it, then save it' : offer.line}), form);
+        return words;
+    };
+    const change = {
+        remember: () => write().focus(),
+        forget: () => { close(); if (!showCards) ACTS.cards(); },
+        checkin: () => { close(); ACTS.checkin(); $('checkin-turns').value = offer.turns; },
+    }[offer.wants];
+    slip.append(el('b', {textContent: offer.line}));
+    if (offer.fact) slip.append(el('q', {textContent: offer.fact}));
+    if (offer.command) slip.append(el('code', {textContent: offer.command}));
+    slip.append(el('div', {className: 'row'}, ...(offer.command ? [button('Do it', () => run(offer.command))] : []),
+        ...(offer.command && change ? [button('Change it', change)] : []), no()));
+    if (offer.wants === 'remember' && !offer.fact) write();
+    log.append(slip);
+}
+
 function draw() {
     log.replaceChildren();
     log.classList.toggle('private', isPrivate());
@@ -214,7 +271,7 @@ function refresh() {
     const cards = showCards && !quiet;
     $('chats').hidden = !showChats;
     $('cards').hidden = !cards;
-    for (const [act, on] of [['chats', showChats], ['cards', cards], ['codes', codes.open]]) {
+    for (const [act, on] of [['chats', showChats], ['cards', cards], ['codes', codes.open], ['suggest', suggesting]]) {
         for (const button of document.querySelectorAll(`[data-act=${act}]`)) button.setAttribute(button.closest('.sheet') ? 'aria-checked' : 'aria-pressed', String(on));
     }
     if (!locked()) void codes.refresh();
@@ -343,10 +400,10 @@ async function catchUp() {
 /* ---------- Sending ---------- */
 /** Put words back in the box, ahead of anything typed while waiting. */
 const giveBack = (text) => { inp.value = inp.value.trim() ? `${text}\n${inp.value}` : text; };
-const tell = (words) => call('api/chat', {message: words, session_id: chatId, expected_exchanges: turns.length}, {wait: 370_000});
+const tell = (words, suggested = false) => call('api/chat', {message: words, session_id: chatId, expected_exchanges: turns.length, suggested}, {wait: 370_000});
 
-/** Send a message. The words go back in the box unless it is known that they were answered. */
-async function send(text) {
+/** Send a message, or a command that was suggested. The words go back in the box unless it is known that they were answered. */
+async function send(text, suggested = false) {
     if (locked()) return;
     const command = COMMAND.test(text), wasActive = checkin.active;
     let turn = null, answer = null, problem = null;
@@ -361,7 +418,7 @@ async function send(text) {
     note(command ? 'Working...' : 'Waiting for a reply...');
     try {
         await ensureChat();
-        answer = await tell(text);
+        answer = await tell(text, suggested);
     } catch (error) { problem = error; }
     busy = false;
     if (problem) {
@@ -378,6 +435,7 @@ async function send(text) {
         finishTurn(turn, answer.response, answer.cards);
         canUndo = false;
         if (listed[0]?.session_id !== chatId || turns.length === 1) void listChats();
+        void suggest();
     } else if (answer.saved) {
         await load();       // a check-in was kept, which adds all of it at once
         return;
@@ -649,6 +707,13 @@ const ACTS = {
         note('Ready');
         if (showCards) void loadCards();
         await message('Make cards', words, {pic: 'card'});
+    },
+    suggest() {
+        suggesting = !suggesting;
+        localStorage.setItem(SUGGEST, suggesting ? 'on' : 'off');
+        if (!suggesting) log.querySelector('.offer')?.remove();
+        refresh();
+        note(suggesting ? 'Commands will be suggested' : 'Commands will not be suggested');
     },
     trail: () => trail.open(),
     model: () => model.open(),

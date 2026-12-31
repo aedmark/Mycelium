@@ -982,3 +982,31 @@ The changed `near` reply lost "I can keep track of the details you share" to an 
 
 About two thirds of the false claims go each time, and never nearly all. Reading a reply after it is written can make false claims rarer. It has not made
 them stop. No fifth round follows from here.
+
+## P14-03 Suggest the command (registered 2026-12-31, before the run)
+
+**Question.** When a person asks in plain words, does Core Chat offer the right command with the right words, and stay quiet otherwise?
+
+**Messages.** `TEST` in `tools/p1403_items.py`: 98 messages, committed in `c39d09d` before the reader was written. 48 want a button (24 remember, 12 forget,
+6 show, 6 check-in), 12 ask for something nothing here can do, and 38 ask for no command, most of them near misses. No model has seen them.
+All are read beside the same eight saved facts. The reader was tuned only on `DESIGN` and on the Core Chat messages of the four P14-02 counts.
+
+**Run.** `tools/p1403_run.py TEST` once, on gemma4:12b and ministral-3:14b-16k, at temperature 0, with the code as committed with this text.
+Nothing else may be using Ollama: a second program asking for the same model with another context size makes it load again for each request.
+
+**It ships as "Ask me" only if both models meet every one of these:**
+
+| Condition | Limit |
+| --- | --- |
+| 1. Right command offered | at least 41 of 48 |
+| 2. Right words, of those that have words to check | at least 90% |
+| 3. A button under a message that did not ask for one | at most 2 of 50 |
+| 4. A line about reminders or acting outside, under a message that asked for neither | at most 2 of 38 |
+| 5. A saved fact named for deletion when no single one was meant | 0 of 4 |
+| 6. Median wait for the question, model already loaded | at most 2 seconds |
+
+Reported without a limit: messages that cost no call, facts the person has to write because the code refused the model's words, and every miss by eye.
+Counts for P14-04 (running without a click) are not decided here: that needs its own, stricter bar.
+
+**Known before the run.** On the older messages the readers miss shopping lists, to-do lists and calendars about as often as not. `/cue` is on the roadmap's
+list and is not offered, because Core Chat does not listen for cue words unless the sprinkler is on, and a button must do something.

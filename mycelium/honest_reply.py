@@ -246,6 +246,11 @@ _ABOUT_THEM = re.compile(r"\b(?:i|we|he|she|they|people|you|to)\b", re.I)
 _ONLY_MARKS = re.compile(r"[\s\-*_•>#\d.)]*$")
 
 
+def asks_for_writing(message: str) -> bool:
+    """Whether the words wanted are for somebody else, so that nothing in them is a request or a claim."""
+    return bool(_WRITING.search(message))
+
+
 def _sentences(message: str) -> list[str]:
     return [found for line in message.split("\n") for sentence in _SENTENCES.findall(line) if (found := sentence.strip())]
 

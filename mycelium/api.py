@@ -20,10 +20,11 @@ from .core_engine import MAX_MESSAGE_CHARS, ChatSession, ChatTurnError, Mycelium
 from .gate import StageArbiter
 from .memory_zones import GLOBAL_SCOPE, MAX_SUTRA_CHARS, MemoryZoneStore, NotesUnread
 from .model_routes import attach_model_routes
-from .paper_trail import attach_check_route
+from .paper_trail import APPROVED, PERSON, TrailUnwritable, attach_check_route
 from .receipts import attach_diag_route
 from .same_origin import SameOriginOnly
 from .somatic_budget import PartnerState
+from .suggest import may_be_offered
 from .turn_guard import TurnBusy
 
 
@@ -39,10 +40,17 @@ class ChatRequest(BaseModel):
     message: str = Field(max_length=MAX_MESSAGE_CHARS)
     session_id: UUID | None = None
     expected_exchanges: int | None = Field(default=None, ge=0)
+    # True when this command was suggested under a reply and the person said yes.
+    suggested: bool = False
 
 
 class ResumeRequest(BaseModel):
     session_id: UUID
+
+
+class OfferRequest(ResumeRequest):
+    # The offer is for the reply the page is showing, and for no other.
+    expected_exchanges: int = Field(ge=1)
 
 
 class LogRequest(BaseModel):
@@ -186,6 +194,11 @@ def create_app(
             422,
         )
 
+    @app.exception_handler(TrailUnwritable)
+    async def unlogged(_: Request, _error: TrailUnwritable):
+        # Nobody typed this command, so it does not run without its line in the paper trail (D-030).
+        return chat_error("storage_unavailable", "The paper trail could not be written, so nothing was done.", 503)
+
     @app.exception_handler(sqlite3.Error)
     async def storage_error(_: Request, _error: sqlite3.Error):
         return chat_error("storage_unavailable", "Chat storage is unavailable. Reconnect and try again.", 503)
@@ -232,6 +245,26 @@ def create_app(
                 if state is not None and state["sent"] is sent:
                     state["sent"] = None
         return JSONResponse(shown, headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/chat/offer")
+    def offer(request: OfferRequest):
+        """What to show under the last reply, if its message asked for a command in plain words (P14-03).
+
+        Only a look: it runs nothing and never holds the chat, so a message sent meanwhile is not turned away.
+        """
+        saved = store.load(request.session_id)
+        if saved is None:
+            return chat_error("session_expired", "This chat could not be found.", 404)
+        session = saved[0]
+        if len(session.exchanges) != request.expected_exchanges:
+            return JSONResponse({"offer": None}, headers={"Cache-Control": "no-store"})
+        session.session_scope = f"chat:{request.session_id}"
+        with ephemeral_lock:
+            state = ephemeral_state.get(request.session_id)
+            if state is not None:
+                session.checkin = state["checkin"]  # type: ignore[assignment]
+        message, reply = session.exchanges[-1]
+        return JSONResponse({"offer": engine.suggest(message, reply, session)}, headers={"Cache-Control": "no-store"})
 
     @app.post("/api/chat/log")
     def paper_trail(request: LogRequest):
@@ -477,6 +510,9 @@ def create_app(
         text = request.message.strip()
         if not text:
             return chat_error("empty_message", "Enter a message to continue.", 422)
+        if request.suggested and not may_be_offered(text):
+            return chat_error("not_offered", "That command cannot be suggested. Type it if you want it.", 422)
+        by = APPROVED if request.suggested else PERSON
 
         def answer(session_id: UUID, session: ChatSession, response: str, before: int) -> dict:
             count = len(session.exchanges)
@@ -501,7 +537,7 @@ def create_app(
                 active_turns.add(prospective_id)
             try:
                 # A new chat has no check-in to keep, so nothing here waits to be written.
-                response = engine.process_input(text, session)
+                response = engine.process_input(text, session, by=by)
                 store.create(prospective_id, session)
             except ChatTurnError as error:
                 return chat_error(error.code, str(error), error.status, session)
@@ -525,7 +561,7 @@ def create_app(
                     written = True
 
                 try:
-                    response = engine.process_input(text, session, save=save)
+                    response = engine.process_input(text, session, save=save, by=by)
                 except ChatTurnError as error:
                     if error.code != "credential_withheld" and not store.save(session_id, session, revision):
                         return chat_error("transcript_changed", "This chat changed. Reconnecting…", 409)

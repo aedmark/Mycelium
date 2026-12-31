@@ -34,8 +34,9 @@ from .memory_zones import (
     MemoryZoneStore,
     auto_consolidate_enabled,
     format_sutras,
+    same_fact,
 )
-from .paper_trail import ENGINE, PaperTrail, TrailUnwritable
+from .paper_trail import ENGINE, PERSON, PaperTrail, TrailUnwritable
 from .physics import PhysicsPacket
 from .receipts import ReceiptLedger
 from .recall import format_recall, recalled_turns, rewrite_prompt
@@ -47,6 +48,7 @@ from .somatic_budget import (
     trim_to_sentence_cap,
     trim_to_word_cap,
 )
+from .suggest import FORM, form_prompt, might_want, offer_for, read_form
 from .vector_index import OllamaEmbedder
 
 
@@ -268,8 +270,28 @@ class MyceliumEngine:
         """The log kept with the facts. Without a memory store there is nowhere to keep one."""
         return self.memory_zones.trail if self.memory_zones is not None else PaperTrail(None)
 
-    def process_input(self, text: str, session: ChatSession, *, save: Callable[[], None] | None = None) -> str:
-        """Answer one message. ``save`` writes the chat, for a command that is not done until it is written."""
+    def suggest(self, message: str, reply: str, session: ChatSession) -> dict | None:
+        """What to show under a reply when the message asked for a command in plain words (P14-03). It runs nothing."""
+        if session.checkin.active or session.checkin.pending_keep or reply == CRISIS_LINE or not might_want(message):
+            return None
+        scopes = [session.session_scope or "chat:default", GLOBAL_SCOPE]
+        facts = self.memory_zones.list_entries(scopes, zone="sutra", limit=30) if self.memory_zones is not None else []
+        saved = [(entry.id, entry.content) for entry in facts]
+        try:
+            result = call_model(
+                self.llm, form_prompt(message, [fact for _, fact in saved]), role="suggest", temperature=0.0, base_temperature=0.0,
+                response_schema=FORM, max_tokens=160, ledger=self.ledger, traces=self.generation_traces,
+            )
+        except Exception:  # noqa: BLE001 - the reply is there already, and commands can still be typed
+            return None
+        wish = read_form(result.text, message, [fact for _, fact in saved])
+        return offer_for(wish, saved, reply, same=same_fact)
+
+    def process_input(self, text: str, session: ChatSession, *, save: Callable[[], None] | None = None, by: str = PERSON) -> str:
+        """Answer one message. ``save`` writes the chat, for a command that is not done until it is written.
+
+        ``by`` is whose word a command runs on, for the paper trail.
+        """
         self.ledger.begin_turn()
         cleaned_text = clean_text(text)
         chat_scope = session.session_scope or "chat:default"
@@ -289,7 +311,7 @@ class MyceliumEngine:
 
         # Handle `/checkin [turns|end|keep]` before touching physics or model.
         if checkin := session.checkin.command_name(cleaned_text):
-            with self.trail.step(checkin, scope=chat_scope) as step:
+            with self.trail.step(checkin, scope=chat_scope, by=by) as step:
                 cmd = session.checkin.handle_command(cleaned_text)
                 # The last prompt may repeat a check-in that this just ended.
                 session.sent = None
@@ -320,6 +342,7 @@ class MyceliumEngine:
                 embedder=self.embedder,
                 checkin_active=session.checkin.active,
                 sprinkle=self.sprinkle,
+                by=by,
             )
             if mem_cmd.handled:
                 self.ledger.record("budget", "memory_command", result_count=1)

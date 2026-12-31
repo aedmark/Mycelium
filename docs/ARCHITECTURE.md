@@ -296,6 +296,19 @@ A new command that saves, deletes or schedules something should get its line in 
 `MYCELIUM_HONEST_READER=0` turns off the two questions to the model. The `honesty` receipt says what was cut or answered.
 `tools/p14_run.py` repeats a count, and `tools/p14_reads.json` holds the readings by eye.
 
+## Suggested commands
+
+[suggest.py](../mycelium/suggest.py) finds the command a plain request is asking for (P14-03). It runs nothing.
+
+1. The page shows the reply, then asks `/api/chat/offer`, so no reply waits for a suggestion. `might_want` lets most messages through without a model call.
+2. The model fills in a form (`FORM`). `read_form` decides what counts: quoted and pasted lines are removed first, a fact has to be in the person's own
+   words with no "not" dropped, and only one saved fact at a time can be named for forgetting.
+3. `offer_for` writes the line that is true now and the command a click would send. **Do it** sends it to `/api/chat` with `suggested`, through the same
+   handler as a typed command. `may_be_offered` refuses anything off the list, and the paper trail records it as `approved`.
+
+Nothing is offered in a private check-in or after the crisis reply. Tools, Suggest commands turns it off in that browser.
+`tools/p1403_run.py` counts how often it is right.
+
 ## Clearing and factory reset
 
 `POST /api/chat/clear` in Core Chat, Muscaria and Spore empties one conversation, and `/api/chat/unclear` brings it back until

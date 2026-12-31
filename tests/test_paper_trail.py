@@ -198,7 +198,7 @@ def fact_id(path):
 # Every route that can change something. A new one has to be put on one of these two lists.
 QUIET = {
     "core": {"/api/model", "/api/chat/resume", "/api/chat/prompt", "/api/chat/log", "/api/chat/session", "/api/chat/snapshot",
-             "/api/chat/snapshot/remove", "/api/chat/saved", "/api/chat"},
+             "/api/chat/snapshot/remove", "/api/chat/saved", "/api/chat/offer", "/api/chat"},
     "lichen": {"/api/model", "/api/chat"},
     "muscaria": {"/api/model", "/api/facts/here", "/api/morrie", "/api/morrie/shown", "/api/chat"},
     "spore": {"/api/model", "/api/chat"},

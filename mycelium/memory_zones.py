@@ -110,6 +110,10 @@ def _fact_key(text: str) -> str:
     return " ".join(text.casefold().split()).rstrip(" .!")
 
 
+def same_fact(one: str, other: str) -> bool:
+    return _fact_key(one) == _fact_key(other)
+
+
 def _quote_key(text: str) -> str:
     straight = text.translate(str.maketrans("\u2018\u2019\u201c\u201d", "''\"\""))
     return " ".join(straight.casefold().split())
