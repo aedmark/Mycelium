@@ -33,7 +33,7 @@ from mycelium.vector_index import OllamaEmbedder
 
 from .patches import PatchStager, RepairableRefusal, StagedPatchSet, parse_verify_cmd
 from .runner import TestResult, TestRunner
-from .sandbox import SandboxViolation, WorkspaceSandbox, resolve_configured_workspace
+from .sandbox import MAX_CONTEXT_CHARS, MAX_READ_LINES, SandboxViolation, WorkspaceSandbox, resolve_configured_workspace
 
 # A low tank shortens the answer; an empty tank stops work until the kernel rests.
 LOW_STAMINA = 30.0
@@ -233,6 +233,28 @@ class SporeEngine:
         self._restore_session()
         print("[Spore] Kernel Active. Ready for input.\n")
 
+    def held(self) -> dict[str, str] | None:
+        """The irreversible request waiting for the person's word, and the part of it that was caught."""
+        text = self.pending_confirmation
+        match = POINT_OF_NO_RETURN.search(text) if text else None
+        return {"text": text, "danger": match.group(0)} if text and match else None
+
+    def staged_id(self) -> str | None:
+        staged = self.stager.staged if self.stager is not None else None
+        return staged.id if staged is not None else None
+
+    def _check_name(self) -> str | None:
+        """What runs after a change is applied, or None when nothing does."""
+        if self.sandbox is None or self.stager is None:
+            return None
+        if self.stager.verify_fn is not None:
+            return "The configured check"
+        try:
+            command = parse_verify_cmd(self.sandbox)
+        except SandboxViolation:
+            return None  # verify_error already says that every change will be put back.
+        return command.display if command is not None else None
+
     def workspace_status(self) -> dict[str, object]:
         if self.sandbox is None:
             return {
@@ -243,6 +265,8 @@ class SporeEngine:
                 "last_test": None,
                 "verify_error": None,
                 "pending_restore": [],
+                "check": None,
+                "look": None,
             }
         staged = self.stager.staged if self.stager is not None else None
         return {
@@ -254,6 +278,17 @@ class SporeEngine:
                     "files": staged.rel_paths,
                     "rationale": staged.rationale,
                     "diff": staged.diff,
+                    "id": staged.id,
+                    "repaired": staged.repaired,
+                    "changes": [
+                        {
+                            "path": f.rel_path,
+                            "added": sum(row[0] == "add" for row in f.rows),
+                            "removed": sum(row[0] == "del" for row in f.rows),
+                            "rows": f.rows,
+                        }
+                        for f in staged.files
+                    ],
                 }
                 if staged is not None
                 else None
@@ -272,6 +307,9 @@ class SporeEngine:
             ),
             "verify_error": self.verify_error,
             "pending_restore": [snap.rel_path for snap in self.stager.pending_restore] if self.stager else [],
+            "check": self._check_name(),
+            # How much of a file one /read puts before the model, so the page can say which lines it will see.
+            "look": {"chars": MAX_CONTEXT_CHARS // 2, "lines": MAX_READ_LINES},
         }
 
     def _restore_session(self) -> None:
@@ -317,6 +355,10 @@ class SporeEngine:
         self._save_session()
         self._cleared = (exchanges, self.memory_zones.detach_turns("spore"))
         return True
+
+    @property
+    def can_undo(self) -> bool:
+        return self._cleared is not None and not self.exchanges
 
     def undo_clear(self) -> bool:
         """Bring back the chat last cleared, as long as nothing has been said since."""
@@ -618,6 +660,12 @@ class SporeEngine:
         if (sandbox_reply := self._handle_sandbox_command(stripped, aborted)) is not None:
             # Sandbox commands are free, but a repair pass spent ATP, and that has to be saved.
             return sandbox_reply, None, self._repair_paid
+
+        if stripped.casefold() == "/cancel":
+            # Saying no must not leave the request waiting for a later /confirm that was meant for something else.
+            had, self.pending_confirmation = self.pending_confirmation, None
+            self.ledger.record("gate", "cancelled" if had else "nothing_pending", result_count=int(bool(had)))
+            return "[System] Cancelled. The model was not asked." if had else "[System] Nothing is waiting to be cancelled.", None, False
 
         # /confirm applies a staged workspace patch first, or else unlocks a pending irreversible command.
         confirmed = False

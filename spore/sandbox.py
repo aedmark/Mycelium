@@ -189,7 +189,8 @@ class WorkspaceSandbox:
             raise SandboxViolation(f"'{rel_path}' is a directory. Use /ls {rel_path} to list it.")
         return resolved
 
-    def list_dir(self, rel_path: str = ".") -> str:
+    def entries(self, rel_path: str = ".") -> tuple[str, list[str], list[str]]:
+        """The folder's own path and what may be seen in it. Tells the model nothing."""
         target = self.root if rel_path.strip() in {"", "."} else self.resolve_safe_path(rel_path, allow_dir=True)
         if not target.is_dir():
             raise SandboxViolation(f"'{rel_path}' is not a directory.")
@@ -206,14 +207,13 @@ class WorkspaceSandbox:
                 continue
             if not resolved.is_relative_to(self.root):
                 continue
-            if resolved.is_dir():
-                dirs.append(f"{name}/")
-            else:
-                files.append(name)
+            (dirs if resolved.is_dir() else files).append(name)
+        return "." if target == self.root else str(target.relative_to(self.root)), dirs, files
 
-        combined = dirs + files
+    def list_dir(self, rel_path: str = ".") -> str:
+        header_path, dirs, files = self.entries(rel_path)
+        combined = [f"{name}/" for name in dirs] + files
         shown = combined[:MAX_LIST_ENTRIES]
-        header_path = "." if target == self.root else str(target.relative_to(self.root))
         lines = [f"[ls {header_path}] ({len(combined)} entries)"]
         lines.extend(f"  {item}" for item in shown)
         if len(combined) > MAX_LIST_ENTRIES:
@@ -222,7 +222,7 @@ class WorkspaceSandbox:
         self.push_context(f"ls {header_path}", result)
         return result
 
-    def read_file(self, rel_path: str, *, start_line: int = 1, end_line: int | None = None) -> str:
+    def _all_lines(self, rel_path: str) -> tuple[str, list[str]]:
         target = self.resolve_safe_path(rel_path, allow_dir=False)
         size = target.stat().st_size
         if size > MAX_FILE_BYTES:
@@ -231,11 +231,23 @@ class WorkspaceSandbox:
         if _is_binary(raw_bytes):
             raise SandboxViolation(f"File '{rel_path}' appears to be binary.")
 
-        text = raw_bytes.decode("utf-8", errors="replace")
-        all_lines = text.splitlines()
+        return str(target.relative_to(self.root)), raw_bytes.decode("utf-8", errors="replace").splitlines()
+
+    def view_file(self, rel_path: str) -> dict[str, object]:
+        """A whole file for the person's own eyes: the same jail and withheld credentials as `/read`, but it tells
+        the model nothing, so looking around never pushes out what Spore was shown on purpose."""
+        rel_str, all_lines = self._all_lines(rel_path)
+        lines: list[list[object]] = []
+        for line in redact("\n".join(f"{idx}: {text}" for idx, text in enumerate(all_lines, start=1))).split("\n"):
+            numbered = re.match(r"(\d+): (.*)", line, re.S)
+            # Something withheld may have swallowed a line's number with it.
+            lines.append([int(numbered[1]), numbered[2]] if numbered else [None, line])
+        return {"path": rel_str, "lines": lines if all_lines else []}
+
+    def read_file(self, rel_path: str, *, start_line: int = 1, end_line: int | None = None) -> str:
+        rel_str, all_lines = self._all_lines(rel_path)
         start = max(1, int(start_line))
         stop = min(len(all_lines), start + MAX_READ_LINES - 1 if end_line is None else min(int(end_line), start + MAX_READ_LINES - 1))
-        rel_str = str(target.relative_to(self.root))
         body = "\n".join(f"{idx:>4}: {all_lines[idx - 1]}" for idx in range(start, stop + 1))
         safe_body = redact(body)
         header = f"[read {rel_str} L{start}-L{stop} of {len(all_lines)}]"

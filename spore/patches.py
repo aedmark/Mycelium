@@ -24,6 +24,7 @@ import re
 import shlex
 import tempfile
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Callable
 
@@ -92,6 +93,33 @@ class StagedFile:
     diff: str
     edit_count: int
 
+    @cached_property
+    def rows(self) -> list[list[object]]:
+        """What will change, for the person who decides: ``[mark, old line, new line, text]`` with a little around it.
+
+        The unified diff is for the model. It runs the last two lines together when a file ends without a line
+        break, and hides a changed line ending, neither of which someone should have to guess at before applying.
+        """
+        before, after = self.original_bytes.decode("utf-8").split("\n"), self.updated_content.split("\n")
+        # A last line break leaves an empty piece behind it, which is not a line.
+        ended = [lines[-1] == "" for lines in (before, after)]
+        for lines, had in zip((before, after), ended):
+            if had:
+                lines.pop()
+        rows: list[list[object]] = []
+        for group in difflib.SequenceMatcher(None, before, after).get_grouped_opcodes(3):
+            if rows:
+                rows.append(["gap", None, None, ""])
+            for tag, i1, i2, j1, j2 in group:
+                if tag == "equal":
+                    rows += [["", i + 1, j1 + i - i1 + 1, before[i]] for i in range(i1, i2)]
+                    continue
+                rows += [["del", i + 1, None, before[i]] for i in range(i1, i2)]
+                rows += [["add", None, j + 1, after[j]] for j in range(j1, j2)]
+        if ended[0] != ended[1]:
+            rows.append(["note", None, None, f"The line break at the end of the file is {'removed' if ended[0] else 'added'}."])
+        return rows
+
     @property
     def updated_bytes(self) -> bytes:
         return self.updated_content.encode("utf-8")
@@ -114,6 +142,12 @@ class StagedPatchSet:
     instruction: str = ""
     # Staged by a verify repair (P10-06): such a set is never repaired again, which bounds the loop.
     repaired: bool = False
+
+    @cached_property
+    def id(self) -> str:
+        """Names this exact change to these exact files, so an approval can say which change was looked at."""
+        parts = [part for f in self.files for part in (f.rel_path, f.base_sha256, _sha256(f.updated_bytes))]
+        return _sha256("\0".join(parts).encode())[:16]
 
     @property
     def rel_paths(self) -> list[str]:

@@ -328,4 +328,11 @@ tooling ([sandbox.py](../spore/sandbox.py), [patches.py](../spore/patches.py)) w
   blank lines past the end of the file is accepted. A hard kill of the server mid-apply can
   still leave files patched ([D-015](DECISIONS.md#d-015-land-a-patch-set-whole-or-not-at-all-2026-12-09-accepted)).
   `GET /api/workspace` surfaces jail, staged-set, last-test, verify-error, and pending-restore state to the
-  Spore sidebar.
+  Spore page.
+- **The workshop page (`P13-08`):** every button posts a typed command to `POST /api/chat`. `GET /api/files` and `GET /api/file`
+  are for the person's eyes: they use the jail and redaction of `/ls` and `/read` but add nothing to the inspected context.
+  Before a question or `/patch` the page sends `/read` for the open file, cut to what one snippet holds (`look` in the workspace
+  state). `staged_patch.changes` gives each changed line as it will be written, which the unified diff cannot when a file
+  ends without a line break. Apply sends `/confirm` with the `id` of the change on the page, and a different one waiting is
+  refused. A held request comes back as `held`; its dialog answers with `/confirm <the request>`, since a bare `/confirm`
+  applies a waiting change first, or with `/cancel`.

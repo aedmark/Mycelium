@@ -1,256 +1,720 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Spore | Kernel Mode</title>
-    <style>
-        body { background: #00111a; color: #00ffff; font-family: 'Consolas', monospace; display: flex; height: 100vh; margin:0; padding:20px; box-sizing: border-box; gap: 20px;}
-        .vitals { width: 250px; border: 2px solid #00ffff; padding: 15px; background: rgba(0, 17, 26, 0.9); box-shadow: 0 0 15px rgba(0, 255, 255, 0.2); display: flex; flex-direction: column; }
-        .chat { flex-grow: 1; min-width: 0; border: 2px solid #00ffff; padding: 15px; display: flex; flex-direction: column; background: rgba(0, 17, 26, 0.9); box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);}
-        #output { flex-grow: 1; overflow-y: auto; margin-bottom: 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px;}
-        input { background: #000; border: 1px solid #00ffff; color: #ff9900; padding: 12px; width: 100%; box-sizing: border-box; font-family: inherit; font-size: 14px; outline: none;}
-        .btn { background: #001a26; border: 1px solid #00ffff; color: #00ffff; padding: 8px 10px; font: inherit; font-size: 12px; cursor: pointer; text-transform: uppercase; }
-        .btn:hover { background: #003344; }
-        .bar { height: 8px; background: #003333; margin: 5px 0 20px 0; border: 1px solid #00ffff;}
-        .fill { height: 100%; transition: width 0.3s; }
-        h3 { color: #ff9900; letter-spacing: 2px; text-transform: uppercase; border-bottom: 2px dashed #00ffff; padding-bottom: 10px;}
-        .prompt { color: #ff9900; font-weight: bold; }
-        .md-p { margin: 0 0 8px 0; }
-        .md-p:last-child { margin-bottom: 0; }
-        .md-h { font-weight: bold; color: #ff9900; margin: 8px 0 4px 0; }
-        .md-inline-code { background: #002233; border: 1px solid #007788; padding: 1px 4px; color: #aaffff; }
-        .md-code-wrap { margin: 8px 0; border: 1px solid #00ffff; background: #000b12; }
-        .md-code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; background: #001f2e; border-bottom: 1px solid #007788; font-size: 0.8em; color: #ff9900; }
-        .md-copy-btn { background: #00111a; border: 1px solid #00ffff; color: #00ffff; padding: 2px 8px; font: inherit; cursor: pointer; text-transform: uppercase; }
-        .md-copy-btn:hover { background: #003344; }
-        .md-code-pre { margin: 0; padding: 10px; overflow-x: auto; white-space: pre; color: #e0ffff; }
-        .busy-line { color: #66bbbb; margin-top: 1em; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spore</title>
+<link rel="stylesheet" href="api/ui/works98.css">
+<style>
+#bench { flex: 1; min-height: 90px; display: grid; grid-template: minmax(0, 1.25fr) minmax(170px, 1fr) / 226px minmax(0, 1fr); gap: 5px; padding-top: 4px; position: relative; }
+#side { grid-row: 1 / 3; display: flex; flex-direction: column; gap: 5px; min-height: 0; }
+#side .window { flex: none; }
+#side .title, #code-window > .title, #out > .title { flex: none; }
+#side #project { flex: 1; min-height: 110px; }
+#project .pane { flex: 1; min-height: 0; }
+#code-window, #out { min-height: 0; }
+.alone { grid-column: 1 / -1; }
+#bench.bare { display: flex; }
+#bench.bare #out { flex: 1; }
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { padding-left: 15px; }
+.tree button { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 26px; background: none; border: 0; padding: 3px 6px; text-align: left; cursor: pointer; }
+.tree button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree button[aria-current="true"] { background: var(--app1); color: #fff; }
+.tree .changing span { font-weight: bold; }
+.tree .open > button > .px { filter: brightness(1.15) saturate(1.4); }
+.tree p, .empty { margin: 0; padding: 5px 8px; color: var(--quiet); }
+.tray-pane { padding: 7px 8px; max-height: 168px; overflow: auto; overflow-wrap: anywhere; }
+.tray-pane p { margin: 0 0 7px; }
+.tray-pane p:last-child { margin: 0; }
+.tray-pane ul { list-style: none; margin: 0 0 7px; padding: 0; }
+.tray-pane .btn { min-height: 28px; padding: 3px 10px; margin: 0 3px 3px 0; }
+.link { background: none; border: 0; padding: 2px 0; color: var(--app1); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.plus { color: #22692e; } .minus { color: #a5281b; }
+
+#code { flex: 1; min-height: 0; position: relative; padding: 5px 0; font: 14px/1.6 var(--mono); white-space: pre; tab-size: 4; }
+#code .row { display: flex; min-width: max-content; }
+/* The numbers are drawn, not text, so copying code copies only code. */
+#code .row::before { content: attr(data-n); flex: none; width: 48px; margin-right: 10px; padding-right: 10px; text-align: right; color: #5d584b; background: #ece7d9; box-shadow: inset -1px 0 0 var(--mid); user-select: none; }
+#code .seen::before { background: #d9d0f2; color: #3c2f6e; font-weight: bold; }
+#code .at { background: #fff3c4; }
+#code .add { background: #d6efcf; } #code .del { background: #f7d5cf; }
+#code .gap { height: 9px; background: var(--face); box-shadow: var(--well); }
+#code h3 { position: sticky; left: 0; margin: 0; padding: 6px 12px; font: bold 14px var(--ui); background: var(--face); width: max-content; min-width: 100%; }
+#code .empty { font: 14px/1.5 var(--ui); white-space: normal; padding: 12px 16px; max-width: 60ch; }
+.kw { color: #1a2fa8; } .str { color: #2b6b34; } .rem { color: #6b5b2e; }
+.odd { background: #8f1f14; color: #fff; }
+
+#log { position: relative; flex: 1; min-height: 40px; padding: 8px 13px; overflow-y: scroll; font: 14px/1.5 var(--mono); }
+#log > * { overflow-wrap: anywhere; }
+#log p { margin: 0; white-space: pre-wrap; }
+#log .did { margin-top: 10px; font-weight: bold; color: var(--app1); }
+#log .did:first-child { margin-top: 0; }
+#log .aside { font: 13px/1.5 var(--ui); color: var(--quiet); }
+#log .good { color: #22692e; font-weight: bold; }
+#log .reply { max-width: 78ch; margin: 3px 0; font: 15px/1.5 var(--ui); }
+#log .memo { max-width: 68ch; margin: 10px 4px 8px 0; }
+
+#composer { flex: none; display: grid; grid-template-columns: 1fr auto; gap: 4px 6px; padding: 6px 2px 2px; align-items: end; }
+.app #composer textarea { min-height: 38px; max-height: 26vh; font: 14px/1.5 var(--mono); }
+#send { height: 38px; min-width: 74px; }
+#with { grid-column: 1 / -1; margin: 0; min-height: 22px; font-size: 13px; }
+#with span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#find-box label { display: block; margin-bottom: 10px; }
+#find-box .field { display: block; width: 100%; margin-top: 4px; }
+@media (max-width: 760px) {
+    #bench { grid-template: minmax(0, 1fr) minmax(190px, 1fr) / minmax(0, 1fr); }
+    #side { position: absolute; z-index: 5; inset: 4px auto 0 0; width: min(290px, 100%); background: var(--face); box-shadow: var(--out); padding: 3px; }
+    .tree button { min-height: 36px; }
+}
+</style>
 </head>
-<body>
-    <div class="vitals">
-        <a href="../" id="hub-link" hidden style="display:inline-block; margin-bottom:10px; color:#ff9900; text-decoration:none; font-size:0.85em;">&larr; Hub</a>
-        <h3>[KERNEL]</h3>
-        <div>ATP <span id="v-stam" style="float:right">100.0</span><div class="bar"><div id="b-stam" class="fill" style="width:100%; background:#00ffff;"></div></div></div>
-        <div>DOP <span id="v-dopa" style="float:right">0.10</span><div class="bar"><div id="b-dopa" class="fill" style="width:10%; background:#00ffff;"></div></div></div>
-        <div>COR <span id="v-cort" style="float:right">0.10</span><div class="bar"><div id="b-cort" class="fill" style="width:10%; background:#ff3333;"></div></div></div>
-        <div>DRG <span id="v-drag" style="float:right">0.60</span></div>
-        <div style="margin-top:20px; border-top:1px dashed #00ffff; padding-top:12px;">
-            <label for="model-select" style="display:block; margin-bottom:6px; font-size:0.85em; color:#ff9900;">MODEL</label>
-            <select id="model-select" aria-label="Ollama model" style="width:100%; background:#000; color:#00ffff; border:1px solid #00ffff; padding:6px; font:inherit;"></select>
-            <div id="model-status" style="margin-top:6px; font-size:0.78em; color:#ff9900;"></div>
-        </div>
-        <div style="margin-top:14px; border-top:1px dashed #00ffff; padding-top:10px; font-size:0.78em;">
-            <div style="color:#ff9900; margin-bottom:4px;">SANDBOX</div>
-            <div id="ws-status" style="color:#00ffff;">Disabled (set SPORE_WORKSPACE)</div>
-            <div id="ws-staged" hidden style="margin-top:4px; color:#ffff55;"></div>
-            <div id="ws-test" hidden style="margin-top:4px;"></div>
-            <div id="ws-verify" hidden style="margin-top:4px; color:#ff3333;"></div>
-            <div id="ws-restore" hidden style="margin-top:4px; color:#ff3333; font-weight:bold;"></div>
-            <div style="margin-top:6px; color:#66bbbb; line-height:1.4;">/ls · /read · /grep · /git diff<br>/test · /patch · /confirm · /discard · /restore</div>
-        </div>
-        <div style="margin-top:auto; padding-top:14px;">
-            <button id="clear-chat" class="btn" type="button" style="width:100%; margin-bottom:8px;" title="Empty the conversation. Saved facts stay.">Clear chat</button>
-            <button id="new-session" class="btn" type="button" style="width:100%;" title="Start over: erases this chat and its saved facts.">New Session</button>
-        </div>
+<body data-view="spore">
+<main class="app">
+    <div class="title" id="own-title"><i data-icon="spore" data-size="16"></i><span id="work">Spore</span><a href="../" id="hub-link" hidden>Back to Works</a></div>
+    <div class="menubar" id="menubar" aria-label="Spore">
+        <div class="menu"><button type="button">File</button><div class="sheet">
+            <button type="button" data-act="clear">Clear chat</button>
+            <button type="button" data-act="undo">Undo clear</button>
+            <button type="button" data-act="restart">New session...</button><hr>
+            <button type="button" data-act="exit">Exit</button></div></div>
+        <div class="menu"><button type="button">Project</button><div class="sheet">
+            <button type="button" data-act="test">Run tests</button>
+            <button type="button" data-act="find">Find in files...</button><hr>
+            <button type="button" data-act="changed">List files changed in git</button>
+            <button type="button" data-act="diff">Show unsaved git changes</button></div></div>
+        <div class="menu"><button type="button">Changes</button><div class="sheet">
+            <button type="button" data-act="patch">Suggest a change</button>
+            <button type="button" data-act="apply">Apply...</button>
+            <button type="button" data-act="discard">Throw away</button><hr>
+            <button type="button" data-act="restore">Put files back</button></div></div>
+        <div class="menu"><button type="button">View</button><div class="sheet">
+            <button type="button" data-act="side" aria-checked="false">Files and waiting changes</button></div></div>
+        <div class="menu"><button type="button">Tools</button><div class="sheet">
+            <button type="button" data-act="forget">Take back what Spore was shown</button>
+            <button type="button" data-act="facts">Saved facts...</button>
+            <button type="button" data-act="rest">Let Spore rest...</button><hr>
+            <button type="button" data-act="model">Model...</button></div></div>
+        <div class="menu"><button type="button">Help</button><div class="sheet">
+            <button type="button" data-act="commands">Typed commands</button>
+            <button type="button" data-act="about">About Spore</button></div></div>
     </div>
-    <div class="chat">
-        <div id="output">Spore kernel initialized. Awaiting commands...</div>
-        <div style="display: flex; align-items: center; border-top: 1px dashed #00ffff; padding-top: 10px;">
-            <span class="prompt">root@spore:~$&nbsp;</span>
-            <input type="text" id="inp" autofocus autocomplete="off" spellcheck="false">
-        </div>
+    <div class="toolbar" role="toolbar" aria-label="Project tools">
+        <div class="tools">
+            <button class="btn" type="button" data-act="side" aria-pressed="false" title="Show or hide the files and waiting changes"><i data-icon="folder" data-size="16"></i>Files</button>
+            <button class="btn" type="button" data-act="test"><i data-icon="run" data-size="16"></i>Run tests</button>
+            <button class="btn" type="button" data-act="find"><i data-icon="find" data-size="16"></i>Find</button></div>
+        <div class="tools">
+            <button class="btn" type="button" data-act="patch" title="Ask for a change to the files Spore was shown. Nothing is written until you apply it."><i data-icon="wrench" data-size="16"></i>Suggest a change</button>
+            <button class="btn" type="button" data-act="apply" title="Write the waiting change to your files"><i data-icon="tick" data-size="16"></i>Apply</button>
+            <button class="btn" type="button" data-act="discard" title="Drop the waiting change. Your files stay as they are."><i data-icon="cross" data-size="16"></i>Throw away</button></div>
     </div>
-    <script src="api/ui/safe_markdown.js"></script>
-    <script>
-        const inp = document.getElementById('inp');
-        const out = document.getElementById('output');
-        const newSessionBtn = document.getElementById('new-session');
-        const wsStatus = document.getElementById('ws-status');
-        const wsStaged = document.getElementById('ws-staged');
-        const wsTest = document.getElementById('ws-test');
-        const wsVerify = document.getElementById('ws-verify');
-        const wsRestore = document.getElementById('ws-restore');
-        const TEST_COLORS = { passed: '#55ff55', failed: '#ff3333', timed_out: '#ff9900' };
+    <div id="bench" class="bare">
+        <aside id="side" aria-label="Files and waiting changes" hidden>
+            <section class="window" id="project"><div class="title"><span id="folder">Project</span></div><div class="pane"><ul class="tree" id="tree"></ul></div></section>
+            <section class="window"><div class="title"><span>Waiting changes</span></div><div class="pane tray-pane" id="waiting" role="status"></div></section>
+            <section class="window"><div class="title"><span>Shown to Spore</span></div><div class="pane tray-pane" id="sees"></div></section>
+        </aside>
+        <section class="window" id="code-window" hidden><div class="title"><span id="code-title">Code</span></div><div class="pane" id="code" tabindex="0" role="region" aria-labelledby="code-title"></div></section>
+        <section class="window" id="out"><div class="title"><span>Output</span></div>
+            <div class="pane" id="log" role="log" tabindex="0" aria-label="Output"></div>
+            <form id="composer" class="composer">
+                <textarea class="field" id="inp" rows="1" autocomplete="off" spellcheck="false" aria-label="Ask Spore" placeholder="Ask about the code, say what to change, or type a command"></textarea>
+                <button class="btn default" type="submit" id="send">Ask</button>
+                <label class="check" id="with" hidden><input type="checkbox" id="with-file" checked><span id="with-words"></span></label>
+            </form></section>
+    </div>
+    <div class="status" id="status"><div class="msg" id="msg" role="status"></div></div>
+</main>
 
-        function updateLastTest(test) {
-            if (!test) {
-                wsTest.hidden = true;
-                return;
-            }
-            wsTest.hidden = false;
-            wsTest.style.color = TEST_COLORS[test.status] || '#00ffff';
-            const label = test.status.replace('_', ' ');
-            wsTest.textContent = `Last test: ${label} (${test.display})`;
+<dialog id="find-box" aria-labelledby="find-title" style="width:min(420px, calc(100vw - 20px))">
+    <div class="title"><span id="find-title">Find in Files</span></div>
+    <form id="find-form">
+        <div class="dbody"><label>Words, or a regular expression<input class="field" id="find-words" autocomplete="off" spellcheck="false" required></label>
+            <label>Look in<select class="field" id="find-where"></select></label></div>
+        <div class="dfoot"><button class="btn default" type="submit">Find</button><button class="btn" type="button" data-close>Cancel</button></div>
+    </form>
+</dialog>
+
+<script src="api/ui/works98.js"></script>
+<script src="api/ui/safe_markdown.js"></script>
+<script>
+const {el, call, message} = Works98;
+const $ = (id) => document.getElementById(id);
+const inp = $('inp'), log = $('log'), code = $('code');
+
+let ws = {enabled: false};  // the folder as the server last told it
+let busy = true;            // until the saved session is on the page
+let turns = 0;              // exchanges on the page that the server has saved
+let canUndo = false;
+let file = null;            // {path, lines} of the open file
+let showing = 'file';       // the code window holds the open 'file' or the waiting 'change'
+let picked = null;          // [first, last] row last selected in the open file
+let range = null;           // the rows of the open file that go with the next question
+const folders = new Map();  // folders opened in the list, by path
+const narrow = matchMedia('(max-width: 760px)');
+let showSide = !narrow.matches;
+
+const note = (text) => { $('msg').textContent = text; };
+const button = (textContent, onclick, more = {}) => el('button', {type: 'button', className: 'btn', textContent, onclick, ...more});
+const staged = () => ws.staged_patch ?? null;
+const lines = (from, to) => (from === to ? `line ${from}` : `lines ${from} to ${to}`);
+/** A word as the command line reads it, so a name with a space stays one name. */
+const quote = (word) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", `'"'"'`)}'`);
+
+/* ---------- Code ---------- */
+const WORDS = {
+    py: 'False|None|True|and|as|assert|async|await|break|case|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|match|nonlocal|not|or|pass|raise|return|try|while|with|yield',
+    js: 'async|await|break|case|catch|class|const|continue|default|delete|do|else|export|extends|false|finally|for|from|function|if|import|in|instanceof|interface|let|new|null|of|return|static|super|switch|this|throw|true|try|type|typeof|undefined|var|void|while|yield',
+    c: 'auto|bool|break|case|char|class|const|continue|default|do|double|else|enum|extern|false|float|for|if|include|int|long|namespace|new|nullptr|private|public|return|short|sizeof|static|struct|switch|this|true|typedef|unsigned|using|virtual|void|while',
+    rs: 'as|async|await|break|const|continue|crate|dyn|else|enum|extern|false|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|ref|return|self|Self|static|struct|super|trait|true|type|unsafe|use|where|while',
+    go: 'break|case|chan|const|continue|default|defer|else|fallthrough|false|for|func|go|goto|if|import|interface|map|nil|package|range|return|select|struct|switch|true|type|var',
+};
+const ONE_LINE = String.raw`"(?:\\.|[^"\\\n])*"`, QUOTED = String.raw`${ONE_LINE}|'(?:\\.|[^'\\\n])*'`;
+const HASH = String.raw`(?<![^\s])#.*`, SLASHES = String.raw`//.*|/\*[\s\S]*?(?:\*/|$)`;
+const rule = (strings, notes, words = '(?!)') => new RegExp(`(${strings})|(${notes})|\\b(${words})\\b`, 'g');
+const RULES = [
+    [/\.pyi?$/, rule(String.raw`"""[\s\S]*?(?:"""|$(?![\s\S]))|'''[\s\S]*?(?:'''|$(?![\s\S]))|${QUOTED}`, '#.*', WORDS.py)],
+    [/\.([cm]?[jt]s|[jt]sx)$/, rule(`${QUOTED}|\`[^\`]*\``, SLASHES, WORDS.js)],
+    [/\.(c|h|cc|cpp|hpp|java|cs)$/, rule(QUOTED, SLASHES, WORDS.c)],
+    [/\.rs$/, rule(ONE_LINE, SLASHES, WORDS.rs)],
+    [/\.go$/, rule(`${QUOTED}|\`[^\`]*\``, SLASHES, WORDS.go)],
+    [/\.(toml|ya?ml|sh|cfg|ini)$/, rule(QUOTED, HASH)],
+];
+
+/** Text with every character that would not show, or that could disguise the rest, drawn where it stands. */
+function letters(text, ends = false) {
+    const parts = text.split(ends ? /([^\P{C}\t]|[\u2028\u2029\u00a0]|[ \t]+$)/u : /([^\P{C}\t]|[\u2028\u2029\u00a0])/u);
+    return parts.map((part, i) => {
+        if (i % 2 === 0) return part;
+        const says = /^[ \t]/.test(part) ? part.replaceAll(' ', '·').replaceAll('\t', '→') : part === '\r' ? 'CR' : `U+${part.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
+        return el('span', {className: 'odd', title: 'A character that would not show', textContent: says});
+    });
+}
+
+/** Each line as a list of nodes, colored where the language is known. */
+function paint(texts, path) {
+    const known = RULES.find(([ending]) => ending.test(path))?.[1];
+    if (!known) return texts.map((text) => letters(text));
+    const out = [[]];
+    const put = (text, className) => text.split('\n').forEach((part, i) => {
+        if (i) out.push([]);
+        if (part) out.at(-1).push(...(className ? [el('span', {className}, ...letters(part))] : letters(part)));
+    });
+    const all = texts.join('\n');
+    let at = 0;
+    for (const found of all.matchAll(known)) {
+        put(all.slice(at, found.index));
+        put(found[0], found[1] ? 'str' : found[2] ? 'rem' : 'kw');
+        at = found.index + found[0].length;
+    }
+    put(all.slice(at));
+    return out;
+}
+
+const row = (number, nodes, className = '') => el('div', {className: `row ${className}`, 'data-n': number ?? ''}, el('span', {}, ...nodes));
+
+function drawFile(line = 0) {
+    showing = 'file';
+    picked = range = null;
+    $('code-title').textContent = file?.path ?? 'Code';
+    if (!file) {
+        code.replaceChildren(el('p', {className: 'empty', textContent: 'Open a file from the list to read it here. The open file goes along when you ask something, so Spore answers from the real code.'}));
+    } else if (!file.lines.length) {
+        code.replaceChildren(el('p', {className: 'empty', textContent: 'This file is empty.'}));
+    } else {
+        const painted = paint(file.lines.map(([, text]) => text), file.path);
+        code.replaceChildren(...file.lines.map(([number], i) => row(number, painted[i], number === line && line ? 'at' : '')));
+    }
+    code.scrollLeft = 0;
+    const at = code.querySelector('.at');
+    code.scrollTop = at ? at.offsetTop - code.clientHeight / 3 : 0;
+    drawTreeMarks();
+    drawWith();
+}
+
+function drawChange(path = '') {
+    const patch = staged();
+    if (!patch) return void drawFile();
+    showing = 'change';
+    $('code-title').textContent = `Waiting change, not written yet: ${patch.files.join(', ')}`;
+    code.replaceChildren(...patch.changes.flatMap((change) => [
+        // One file is already named in the title above.
+        ...(patch.changes.length > 1 ? [el('h3', {textContent: change.path, 'data-path': change.path})] : []),
+        ...change.rows.map(([mark, before, after, text]) => (mark === 'gap' ? el('div', {className: 'gap'})
+            : mark === 'note' ? el('p', {className: 'empty', textContent: text})
+                : row(`${{add: '+', del: '-'}[mark] ?? ''} ${after ?? before}`, letters(text, Boolean(mark)), mark))),
+    ]));
+    code.scrollLeft = 0;
+    const head = [...code.querySelectorAll('h3')].find((one) => one.dataset.path === path);
+    code.scrollTop = head ? head.offsetTop : 0;
+    drawTreeMarks();
+    drawWith();
+}
+
+/** Open a file for reading. This is the person looking, so Spore is not shown it until something is asked. */
+async function openFile(path, line = 0) {
+    try { file = await call(`api/file?path=${encodeURIComponent(path)}`); } catch (error) { note(error.message); return false; }
+    drawFile(line);
+    note(line ? `${file.path}, line ${line}` : file.path);
+    return true;
+}
+
+/** Read the open file and folders again, since an editor or a test may have changed them. */
+async function rereadFiles() {
+    if (!ws.enabled) return;
+    void drawTree();
+    if (!file) return;
+    const open = file, fresh = await call(`api/file?path=${encodeURIComponent(open.path)}`).catch(() => null);
+    if (file !== open || JSON.stringify(fresh?.lines) === JSON.stringify(open.lines)) return;
+    file = fresh;
+    if (showing !== 'file') return;
+    const at = code.scrollTop;
+    drawFile();
+    code.scrollTop = at;
+}
+
+/* What goes along with a question: the whole file if it fits, else what was selected, else what is on view. */
+function drawWith() {
+    const old = range, room = ws.look;
+    const include = $('with-file').checked;
+    $('with').hidden = !file?.lines.length || !room;
+    if ($('with').hidden) { range = null; return; }
+    const count = file.lines.length;
+    const fit = (from) => {
+        let left = room.chars - file.path.length - 40, to = from;
+        while (to < count && to - from < room.lines && (left -= Math.max(4, String(to + 1).length) + 3 + file.lines[to][1].length) > 0) to += 1;
+        return Math.max(from, to - 1);
+    };
+    if (showing === 'file' || !range) {
+        const top = showing === 'file' ? Math.min(count - 1, Math.max(0, Math.ceil((code.scrollTop - 5) / (code.querySelector('.row')?.offsetHeight || 22)))) : 0;
+        const from = picked?.[0] ?? (fit(0) === count - 1 ? 0 : top);
+        range = [from, Math.min(picked?.[1] ?? count, fit(from))];
+    }
+    const whole = range[0] === 0 && range[1] === count - 1;
+    $('with-words').textContent = `Show Spore ${file.path}${whole ? '' : `, ${lines(...range.map((i) => numberAt(i)))}`}`;
+    if (showing !== 'file') return;
+    const marked = include && !whole;
+    if (old) for (let i = old[0]; i <= old[1]; i += 1) code.children[i]?.classList.remove('seen');
+    if (marked) for (let i = range[0]; i <= range[1]; i += 1) code.children[i]?.classList.add('seen');
+}
+/** A withheld key can swallow line numbers, so count from the last one there is. */
+function numberAt(i) {
+    for (let k = i; k >= 0; k -= 1) if (file.lines[k][0]) return file.lines[k][0];
+    return 1;
+}
+let drawing = 0;
+code.addEventListener('scroll', () => { drawing ||= requestAnimationFrame(() => { drawing = 0; if (showing === 'file') drawWith(); }); });
+$('with-file').addEventListener('change', drawWith);
+document.addEventListener('selectionchange', () => {
+    const now = getSelection();
+    // Typing in the box ends a selection in the code; what was picked there still counts.
+    if (showing !== 'file' || !now.rangeCount || !code.contains(now.anchorNode) || !code.contains(now.focusNode)) return;
+    const at = [now.anchorNode, now.focusNode].map((node) => [...code.children].indexOf((node.nodeType === 1 ? node : node.parentElement).closest('.row'))).sort((a, b) => a - b);
+    picked = now.isCollapsed || at[0] < 0 ? null : at;
+    drawWith();
+});
+
+/* ---------- Files ---------- */
+async function readFolder(path) {
+    const data = await call(`api/files?path=${encodeURIComponent(path)}`).catch((error) => ({folders: [], files: [], more: 0, problem: error.message}));
+    folders.set(path, data);
+}
+function listFolder(path) {
+    const {folders: inside, files, more, problem} = folders.get(path), under = (name) => (path === '.' ? name : `${path}/${name}`);
+    const items = [
+        ...inside.map((name) => {
+            const full = under(name), open = folders.has(full);
+            const item = el('li', {className: open ? 'open' : ''}, el('button', {type: 'button', 'data-path': full, 'aria-expanded': String(open), onclick: async () => {
+                if (!folders.delete(full)) await readFolder(full);
+                showTree();
+                focusPath(full);
+            }}, Works98.icon('folder', 16), el('span', {textContent: name})));
+            if (open) item.append(el('ul', {}, ...listFolder(full)));
+            return item;
+        }),
+        ...files.map((name) => el('li', {}, el('button', {type: 'button', 'data-path': under(name), 'data-file': '', title: under(name), onclick: async () => {
+            if (await openFile(under(name)) && narrow.matches) { showSide = false; refresh(); }
+        }}, Works98.icon('page', 16), el('span', {textContent: name})))),
+    ];
+    if (more) items.push(el('li', {}, el('p', {textContent: `${more} more are not listed.`})));
+    if (problem || !items.length) items.push(el('li', {}, el('p', {textContent: problem ?? 'Nothing here that Spore may read.'})));
+    return items;
+}
+const focusPath = (path) => $('tree').querySelector(`[data-path="${CSS.escape(path)}"]`)?.focus();
+function showTree() {
+    if (!folders.has('.')) return;
+    const held = document.activeElement?.closest('#tree [data-path]')?.dataset.path;
+    $('tree').replaceChildren(...listFolder('.'));
+    if (held) focusPath(held);
+    drawTreeMarks();
+}
+function drawTreeMarks() {
+    const changing = new Set(staged()?.files);
+    for (const one of $('tree').querySelectorAll('[data-file]')) {
+        one.setAttribute('aria-current', String(showing === 'file' && one.dataset.path === file?.path));
+        one.classList.toggle('changing', changing.has(one.dataset.path));
+        one.title = changing.has(one.dataset.path) ? `${one.dataset.path}: a change is waiting` : one.dataset.path;
+    }
+}
+async function drawTree() {
+    await Promise.all([...new Set(['.', ...folders.keys()])].map(readFolder));
+    showTree();
+}
+
+/* ---------- The small windows ---------- */
+const count = (change) => [el('span', {className: 'plus', textContent: `+${change.added}`}), ' ', el('span', {className: 'minus', textContent: `-${change.removed}`})];
+function drawWaiting() {
+    const patch = staged(), parts = [];
+    if (ws.pending_restore?.length) {
+        parts.push(el('p', {className: 'bad', textContent: `${ws.pending_restore.join(', ')} may still hold a change that was turned down.`}), button('Put files back', () => ACTS.restore(), {'data-busy': ''}));
+    }
+    if (ws.verify_error) parts.push(el('p', {className: 'bad', textContent: `Every change will be put back until this is fixed: ${ws.verify_error}`}));
+    if (patch) {
+        parts.push(el('ul', {}, ...patch.changes.map((change) => el('li', {}, el('button', {type: 'button', className: 'link', textContent: change.path, onclick: () => drawChange(change.path)}), ' ', ...count(change)))),
+            el('p', {textContent: 'Your files have not changed yet.'}),
+            button('Apply...', () => ACTS.apply(), {'data-busy': ''}), button('Throw away', () => ACTS.discard(), {'data-busy': ''}));
+    } else if (!parts.length) parts.push(el('p', {className: 'quiet', textContent: 'Nothing is waiting.'}));
+    $('waiting').replaceChildren(...parts);
+}
+function plainLabel(label) {
+    const read = label.match(/^read (.+) L(\d+)-L(\d+)$/), [, kind, rest] = label.match(/^(ls|grep|git diff) (.+)$/) ?? [];
+    if (read) return `${read[1]}, ${lines(Number(read[2]), Number(read[3]))}`;
+    return {ls: `The list of ${rest === '.' ? 'files' : rest}`, grep: `What was found for ${rest}`, 'git diff': `Git changes in ${rest}`}[kind]
+        ?? {test: 'The last test run', 'git status': 'Files changed in git', 'git diff': 'Unsaved git changes'}[label] ?? label;
+}
+function drawSees() {
+    const seen = ws.context_labels ?? [];
+    $('sees').replaceChildren(...(seen.length ? [el('ul', {}, ...seen.map((label) => el('li', {textContent: plainLabel(label)}))), button('Take it back', () => ACTS.forget(), {'data-busy': '', title: 'Spore will no longer see any of this'})]
+        : [el('p', {className: 'quiet', textContent: 'Nothing yet. It keeps the last three things.'})]));
+}
+
+/* ---------- Output ---------- */
+/** Go to the end, or to where the last command starts when its answer is longer than the page: how it went is said first. */
+const toEnd = () => {
+    const last = [...log.children].findLast((node) => node.classList.contains('did'));
+    log.scrollTop = last ? Math.min(log.scrollHeight, last.offsetTop - 6) : log.scrollHeight;
+};
+const line = (text, className = '') => { const made = el('p', {className, textContent: text}); log.append(made); return made; };
+function memo(text, label = '', act = null) {
+    const slip = el('aside', {className: 'memo'}, text);
+    if (label) slip.append(button(label, act));
+    log.append(slip);
+    toEnd();
+}
+
+const TAGS = {'Sandbox Refused': 'Refused', 'Patch Staged': 'Suggested change', 'Patch Discarded': 'Thrown away', 'Patch Applied': 'Applied', 'Patch Aborted': 'Not applied', 'Patch Rolled Back': 'Put back', 'Patch Restored': 'Put back'};
+const PLACE = /(?<![\w./:-])((?:[\w@.+-]+\/)*[\w@+-][\w@.+-]*\.[a-z]\w*)(?::(\d+)|(?=::))/gi;
+/** What a command answered. Places in the code become links to the code window. */
+function drawTool(reply) {
+    // The change itself is drawn in the code window, exactly, so only what is said about it goes here.
+    const said = reply.replace(/\n*(`{3,})diff\n[\s\S]*?\n\1\n*No files were modified yet\. Send \/confirm to apply, or \/discard to cancel\./, '\nNothing is written yet. Look the change over, then apply it or throw it away.')
+        .replace(/(`{3,})text\n([\s\S]*?)\n\1/, '$2');
+    // A search names the file at the start of each line, whatever is in its name. Elsewhere it has to look like one.
+    const diff = /^\[git diff/.test(said), place = /^\[grep/.test(said) ? /^(.+?):(\d+)(?=: )/g : PLACE;
+    for (const one of said.split('\n')) {
+        const [, tag, rest] = one.match(/^\[(System|Sandbox(?: Refused)?|Test [\w ]+|Patch [\w ]+|Repair(?: \w+)?)\]:? ?(.*)$/) ?? [];
+        const text = tag ? (/^(System|Sandbox)$/.test(tag) ? rest : `${TAGS[tag] ?? tag}: ${rest}`) : one;
+        const made = line('', /Refused|Failed|Aborted|Rolled|PARTIAL|Timed|Skipped/.test(tag) ? 'bad' : /Passed|Applied|Restored/.test(tag) ? 'good' : diff && /^\+(?!\+\+)/.test(one) ? 'plus' : diff && /^-(?!--)/.test(one) ? 'minus' : '');
+        let at = 0;
+        for (const found of ws.enabled ? text.matchAll(place) : []) {
+            made.append(text.slice(at, found.index), el('button', {type: 'button', className: 'link', textContent: found[0], title: 'Open it in the code window', onclick: () => void openFile(found[1], Number(found[2] ?? 0))}));
+            at = found.index + found[0].length;
         }
+        made.append(text.slice(at));
+    }
+}
+const drawReply = (text) => { const reply = el('div', {className: 'reply'}); log.append(reply); renderSafeMarkdown(reply, text); };
 
-        function updateWorkspace(ws) {
-            if (!ws || !ws.enabled) {
-                wsStatus.textContent = 'Disabled (set SPORE_WORKSPACE)';
-                wsStaged.hidden = true;
-                updateLastTest(null);
-                wsVerify.hidden = true;
-                wsRestore.hidden = true;
-                return;
-            }
-            const ctxCount = (ws.context_labels || []).length;
-            updateLastTest(ws.last_test);
-            wsVerify.hidden = !ws.verify_error;
-            wsVerify.textContent = ws.verify_error ? `Verify disabled: ${ws.verify_error}` : '';
-            const pending = ws.pending_restore || [];
-            wsRestore.hidden = pending.length === 0;
-            wsRestore.textContent = pending.length ? `Restore pending: ${pending.join(', ')} (/restore)` : '';
-            wsStatus.textContent = `Jailed: ${ws.root_name}/ (${ctxCount} ctx)`;
-            if (ws.staged_patch) {
-                wsStaged.hidden = false;
-                wsStaged.textContent = `Staged: ${ws.staged_patch.rel_path} (/confirm or /discard)`;
-            } else {
-                wsStaged.hidden = true;
-            }
+function drawSession(saved) {
+    log.replaceChildren();
+    if (!ws.enabled) {
+        const start = 'mycelium --workspace ~/my-project';
+        memo(`Spore has no folder to work in, so it can talk about code but cannot read yours.\n\nTo give it one, stop Mycelium and start it like this, with your project's folder:\n\n${start}`,
+            'Copy that line', async () => { if (await Works98.copy(start)) note('Copied'); });
+    }
+    for (const [said, reply] of saved.exchanges) { line(`> ${said}`, 'did'); drawReply(reply); }
+    turns = saved.exchanges.length;
+    if (saved.can_undo) memo('Chat cleared. Saved facts, waiting changes and your files are untouched.', 'Undo', () => void ACTS.undo());
+    if (ws.last_test) line(`Last test run: ${ws.last_test.display} ${ws.last_test.status.replace('_', ' ')}.`, 'aside');
+    toEnd();
+}
+
+/* ---------- Everything at once ---------- */
+/** Bring every button, menu and title into line with what is true now. */
+function refresh() {
+    const bare = busy || !ws.enabled;
+    const off = {
+        test: bare, find: bare, changed: bare, diff: bare, patch: bare || ws.pending_restore?.length > 0, apply: bare || !staged() || ws.pending_restore?.length > 0, discard: bare || !staged(),
+        restore: bare || !ws.pending_restore?.length, forget: bare || !ws.context_labels?.length, side: !ws.enabled,
+        clear: busy || !log.children.length, undo: busy || !canUndo, restart: busy, facts: busy, rest: busy,
+    };
+    for (const control of document.querySelectorAll('[data-act]')) control.disabled = off[control.dataset.act] ?? false;
+    for (const control of document.querySelectorAll('[data-busy]')) control.disabled = busy;
+    const side = showSide && ws.enabled;
+    for (const control of document.querySelectorAll('[data-act=side]')) control.setAttribute(control.closest('.sheet') ? 'aria-checked' : 'aria-pressed', String(side));
+    $('side').hidden = !side;
+    $('code-window').hidden = !ws.enabled;
+    $('bench').classList.toggle('bare', !ws.enabled);
+    for (const part of ['code-window', 'out']) $(part).classList.toggle('alone', !side);
+    $('send').disabled = busy;
+    $('folder').textContent = ws.root_name ? `${ws.root_name}/` : 'Project';
+    frame.name(ws.root_name ?? '');
+}
+
+/** Take in what the server says is true, and turn to a change that has just come to wait. */
+function learn(now) {
+    const before = staged()?.id;
+    ws = now;
+    if (staged() && staged().id !== before) drawChange();
+    else if (!staged() && showing === 'change') drawFile();
+    drawWaiting();
+    drawSees();
+    drawTreeMarks();
+    drawWith();
+}
+
+/* ---------- Asking ---------- */
+const giveBack = (text) => { inp.value = inp.value.trim() ? inp.value : text; };
+const DOING = {'/test': 'Running the tests...', '/patch': 'Working out a change...', '/confirm': 'Applying...'};
+
+/**
+ * Send one line, typed or clicked. A button sends the same words a person could type, so it can do nothing they could not.
+ * `patch` names the waiting change it is about; `back` is what returns to the box if it comes to nothing.
+ */
+async function ask(text, {patch = null, back = ''} = {}) {
+    if (busy) return null;
+    const command = text.startsWith('/') ? text.split(/\s/, 1)[0].toLowerCase() : '', before = turns;
+    let answer = null, problem = '', shown = true;
+    busy = true;
+    refresh();
+    log.querySelectorAll('.memo').forEach((slip) => slip.remove());
+    line(`> ${text}`, 'did');
+    const cursor = el('span', {className: 'cursor'});
+    log.append(cursor);
+    toEnd();
+    note(DOING[command] ?? (command ? 'Working...' : 'Spore is thinking...'));
+    try {
+        if ((!command || command === '/patch') && $('with-file').checked && range) {
+            const words = `/read ${quote(file.path)} ${numberAt(range[0])}-${numberAt(range[1])}`;
+            const {response, workspace} = await call('api/chat', {message: words});
+            shown = !response.startsWith('[Sandbox Refused]');
+            learn(workspace);
+            if (shown) line(`Shown to Spore: ${$('with-words').textContent.replace('Show Spore ', '')}`, 'aside');
+            else drawTool(response);
         }
+        if (shown) answer = await call('api/chat', {message: text, patch}, {wait: 240_000});
+    } catch (error) { problem = error.message; }
+    cursor.remove();
+    busy = false;
+    if (answer) {
+        meters.set(answer.vitals);
+        const {response, saved, held} = answer;
+        if (saved) {
+            turns += 1;
+            canUndo = false;
+            drawReply(response);
+        } else if (held && response.startsWith('[Gate]')) {
+            line('Held back until you say so.');
+        } else if (response.startsWith('[FIREWALL REJECTION]')) {
+            line(`Spore turned down its own three drafts, so there is no answer.${response.replace(/^\[FIREWALL REJECTION\]:?/, '')}`, 'bad');
+        } else drawTool(response);
+        learn(answer.workspace);
+        if (/ATP = 0/.test(response)) memo('Spore is worn out.', 'Let it rest', () => void ask('/rest'));
+        if (!saved && !held && !command) giveBack(back || text);
+        else if (command === '/patch' && !response.includes('[Patch Staged]')) giveBack(back || text);
+        if (['/test', '/patch', '/confirm', '/restore'].includes(command)) void rereadFiles();
+        note('Ready');
+        refresh();
+        toEnd();
+        if (held && response.startsWith('[Gate]')) await gate(held, back || text);
+    } else {
+        giveBack(back || text);
+        if (problem) await afterLoss(problem, text, before);
+        else note('Ready');
+        refresh();
+        toEnd();
+    }
+    if (!document.querySelector('dialog[open]')) inp.focus();
+    return answer;
+}
 
-        function updateVitals(vitals) {
-            document.getElementById('v-stam').innerText = vitals.stamina.toFixed(1);
-            document.getElementById('b-stam').style.width = Math.min(100, Math.max(0, vitals.stamina)) + '%';
-            document.getElementById('v-dopa').innerText = vitals.dopamine.toFixed(2);
-            document.getElementById('b-dopa').style.width = Math.min(100, vitals.dopamine * 100) + '%';
-            document.getElementById('v-cort').innerText = vitals.cortisol.toFixed(2);
-            document.getElementById('b-cort').style.width = Math.min(100, vitals.cortisol * 100) + '%';
-            document.getElementById('v-drag').innerText = vitals.drag.toFixed(2);
+/** An answer went missing. Find out what is true now, rather than guess what the server got done. */
+async function afterLoss(problem, text, before) {
+    const saved = await call('api/state', undefined, {wait: 15_000}).catch(() => null);
+    note('Ready');
+    if (!saved) return memo(`${problem}\n\nYour words are back in the box.`);
+    learn(saved.workspace);
+    meters.set(saved.vitals);
+    void rereadFiles();
+    if (saved.exchanges.length > before && saved.exchanges.at(-1)[0] === text) {
+        turns = saved.exchanges.length;
+        drawReply(saved.exchanges.at(-1)[1]);
+        if (inp.value === text) inp.value = '';
+        return;
+    }
+    memo(saved.busy ? `${problem}\n\nSpore is still busy. Reload this page in a moment to see what came of it.` : `${problem}\n\nThe files and waiting changes on this page show how things stand now.`);
+}
+
+/** The same gate as the typed one: a request that cannot be undone goes no further without a yes. */
+async function gate(held, words) {
+    const sure = await message('This cannot be undone', `You asked about "${held.danger}".\n\nThat can destroy work nobody can bring back. Spore will not run it, and will not help with it until you say so.`, {pic: 'warn', yes: 'I mean it'});
+    // Named in full, because a bare /confirm would apply a waiting change instead.
+    if (sure) return void ask(`/confirm ${held.text}`, {back: words});
+    const {response} = await call('api/chat', {message: '/cancel'}).catch((error) => ({response: error.message}));
+    drawTool(response);
+    giveBack(words);
+    toEnd();
+}
+
+$('composer').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const text = inp.value.trim();
+    if (!text || busy) return;
+    // Typing the command means the same as pressing the button, so it asks in the same way.
+    if (/^\/confirm$/i.test(text) && staged()) { inp.value = ''; return void ACTS.apply(); }
+    inp.value = '';
+    void ask(text);
+});
+inp.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    $('composer').requestSubmit();
+});
+$('find-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    $('find-box').close();
+    const where = $('find-where').value;
+    void ask(`/grep ${quote($('find-words').value.trim())}${where === '.' ? '' : ` ${quote(where)}`}`);
+});
+
+/* ---------- Menus and tools ---------- */
+/** Do something to the whole session on the server, then show what is saved now. */
+async function change(path, done) {
+    if (busy) return;
+    let problem = '';
+    try { await call(path, {}); } catch (error) { problem = error.message; }
+    await load().catch(() => {});
+    if (problem) await message('Spore', problem, {pic: 'spore'});
+    else note(done);
+    inp.focus();
+}
+/** Run one of the engine's own commands and show its answer in a box. */
+async function command(title, words) {
+    if (busy) return;
+    busy = true;
+    refresh();
+    let text;
+    try {
+        const answer = await call('api/chat', {message: words});
+        meters.set(answer.vitals);
+        text = answer.response.replace(/^\[System\] /, '');
+    } catch (error) { text = error.message; }
+    busy = false;
+    refresh();
+    await message(title, text, {pic: 'spore'});
+}
+
+const ACTS = {
+    clear: () => change('api/chat/clear', 'Chat cleared'),
+    undo: () => change('api/chat/unclear', 'Chat brought back'),
+    async restart() {
+        const sure = await message('New session', "This erases the chat, Spore's saved facts and any waiting change. It cannot be undone.\n\nYour project files are not touched. To keep the facts, use Clear chat.", {pic: 'warn', yes: 'Erase and start over'});
+        if (sure) await change('api/session/new', 'New session');
+    },
+    exit: () => frame.exit(),
+    async test() {
+        const answer = await ask('/test'), at = log.querySelectorAll('.did').length;
+        if (!answer || file || answer.workspace.last_test?.passed !== false) return;
+        // Nothing is open, so open where it failed. An open file is left alone: it may be half read.
+        const place = [...log.querySelectorAll('.did')][at - 1];
+        for (let next = place?.nextElementSibling; next; next = next.nextElementSibling) {
+            const link = next.querySelector('.link');
+            if (link) return void link.click();
         }
-
-        // Prompts stay literal; replies render via XSS-safe DOM builders (never innerHTML)
-        // so fenced code blocks keep exact indentation and literal HTML tags intact.
-        function appendLine(text, color, markdown = false) {
-            const line = document.createElement('div');
-            line.style.marginTop = '1em';
-            if (color) line.style.color = color;
-            if (markdown && typeof window.renderSafeMarkdown === 'function') {
-                window.renderSafeMarkdown(line, text);
-            } else {
-                line.textContent = text;
-            }
-            out.appendChild(line);
-            return line;
+    },
+    find() {
+        const folder = file?.path.includes('/') ? file.path.replace(/\/[^/]*$/, '') : '';
+        $('find-where').replaceChildren(new Option('The whole project', '.'), ...(folder ? [new Option(`${folder}/`, folder)] : []), ...(file ? [new Option(file.path, file.path)] : []));
+        $('find-box').showModal();
+        $('find-words').select();
+    },
+    changed: () => ask('/git status'),
+    diff: () => ask('/git diff'),
+    patch() {
+        const words = inp.value.trim().replace(/^\/patch\s*/i, '');
+        if (words.startsWith('/')) return note('That is a command. Say in words what to change.');
+        if (!words && ws.last_test?.passed !== false) {
+            note('Say what to change, then press Suggest a change');
+            return inp.focus();
         }
-        inp.addEventListener('keypress', async (e) => {
-            if (e.key === 'Enter' && inp.value) {
-                const text = inp.value; inp.value = '';
-                appendLine(`root@spore:~$ ${text}`, '#ff9900', false);
-                const waiting = document.createElement('div');
-                waiting.className = 'busy-line';
-                waiting.textContent = '[kernel executing...]';
-                out.appendChild(waiting);
-                out.scrollTop = out.scrollHeight;
-                try {
-                    const res = await fetch('api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text})});
-                    waiting.remove();
-                    if (!res.ok) {
-                        const problem = await res.json().catch(() => ({}));
-                        inp.value = text;
-                        appendLine(`[API Error] ${problem.error ?? 'The turn request failed.'}`, '#ff3333', false);
-                        out.scrollTop = out.scrollHeight;
-                        return;
-                    }
-                    const data = await res.json();
-                    appendLine(data.response, null, true);
-                    out.scrollTop = out.scrollHeight;
-                    updateVitals(data.vitals);
-                    if (data.workspace) updateWorkspace(data.workspace);
-                } finally {
-                    waiting.remove();
-                }
-            }
-        });
+        inp.value = '';
+        void ask(`/patch ${words || 'Fix the code so that the failing test passes. Do not change the test.'}`, {back: words});
+    },
+    async apply() {
+        const patch = staged(), {check} = ws;
+        if (!patch) return;
+        drawChange();
+        const odd = patch.changes.some((change) => change.rows.some(([mark, , , text]) => mark === 'add' && /[^\P{Cf}]/u.test(text)));
+        const after = ws.verify_error ? 'The check that runs afterwards is set up wrong, so your files will be put back.'
+            : ws.check ? `${ws.check} runs right after. If it fails, your files are put back.`
+                : 'Nothing checks it afterwards, so run the tests when it is done.';
+        const sure = await message('Apply this change?', `${patch.changes.map((change) => `${change.path}: ${change.added} added, ${change.removed} removed`).join('\n')}\n\n${odd ? 'It adds characters that do not show. They are marked in the code window.\n\n' : ''}${after}`, {pic: odd ? 'warn' : 'spore', yes: 'Apply'});
+        if (!sure) return;
+        const answer = await ask('/confirm', {patch: patch.id});
+        if (!answer?.response.startsWith('[Patch Applied]')) return;
+        // It would have been put back otherwise.
+        if (check) { line(`${check} passed afterwards.`, 'aside'); toEnd(); }
+        const first = patch.changes[0], spot = first.rows.find(([mark]) => mark === 'add') ?? first.rows.find(([, , now]) => now);
+        await openFile(first.path, spot?.[2] ?? 0);
+    },
+    discard: () => ask('/discard', {patch: staged()?.id ?? null}),
+    restore: () => ask('/restore'),
+    side() { showSide = !showSide; refresh(); drawWith(); },
+    forget: () => ask('/context clear'),
+    facts: () => command('Saved facts', '/memories'),
+    rest: () => command('Rest', '/rest'),
+    model: () => model.open(),
+    commands: () => message('Typed commands', 'Every button sends one of these, and you can type them too.\n\n/test: run the tests\n/grep words: find in files\n/read file 1-40: show Spore some lines\n/ls folder: list a folder\n/git status, /git diff\n/patch what to change: suggest a change\n/confirm: apply it, or go ahead with a held request\n/cancel: drop a held request\n/discard: throw it away\n/restore: put files back\n/context clear: take back what Spore was shown\n/remember, /memories, /rest', {pic: 'spore'}),
+    about: () => message('About Spore', `Spore, part of Mycelium Works 98.\n\n${ws.enabled ? `It can read one folder, ${ws.root_name}, and writes to it only when you apply a change.` : 'It has no folder open, so it can read and write none of your files.'} Passwords and keys it comes across are withheld.\n\nThe model is ${model.name}.`, {pic: 'spore'}),
+};
+document.addEventListener('click', (event) => {
+    const act = event.target.closest('[data-act]');
+    if (act) void ACTS[act.dataset.act]();
+});
 
-        // Clearing takes the conversation only, and can be undone until the next message.
-        const clearChatBtn = document.getElementById('clear-chat');
-        clearChatBtn.addEventListener('click', async () => {
-            if (!window.confirm('Clear this chat? Saved facts and settings stay. You can undo it until you send another message.')) return;
-            const res = await fetch('api/chat/clear', {method: 'POST'});
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) return void appendLine(data.error ?? 'The chat could not be cleared.', '#ff9999');
-            out.textContent = 'Spore kernel initialized. Awaiting commands...';
-            if (!data.cleared) return;
-            const note = appendLine('Chat cleared. ', null);
-            const undo = document.createElement('button');
-            undo.className = 'btn';
-            undo.type = 'button';
-            undo.textContent = 'Undo';
-            undo.onclick = async () => {
-                const back = await fetch('api/chat/unclear', {method: 'POST'});
-                if (back.ok) return void restoreState();
-                const problem = await back.json().catch(() => ({}));
-                note.textContent = problem.error ?? 'The chat could not be brought back.';
-            };
-            note.append(undo);
-        });
+/* ---------- Start ---------- */
+const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Spore answers with');
+const frame = Works98.program('spore');
 
-        newSessionBtn.addEventListener('click', async () => {
-            if (!window.confirm('Start a new session? This erases the chat, its saved facts and any staged patch, and cannot be undone. To keep the facts, use Clear chat.')) return;
-            const res = await fetch('api/session/new', {method: 'POST'});
-            if (!res.ok) return;
-            const data = await res.json();
-            out.textContent = 'Spore kernel initialized. Awaiting commands...';
-            updateVitals(data.vitals);
-        });
+function show(saved) {
+    learn(saved.workspace);
+    meters.set(saved.vitals);
+    canUndo = saved.can_undo;
+    drawSession(saved);
+    busy = false;
+    refresh();
+    note(saved.busy ? 'Spore is still busy with something from before' : 'Ready');
+}
+const load = async () => show(await call('api/state'));
 
-        async function restoreState() {
-            try {
-                const res = await fetch('api/state');
-                if (!res.ok) return;
-                const data = await res.json();
-                updateVitals(data.vitals);
-                if (data.workspace) updateWorkspace(data.workspace);
-                if (data.exchanges && data.exchanges.length) {
-                    out.textContent = '';
-                    for (const [u, r] of data.exchanges) {
-                        appendLine(`root@spore:~$ ${u}`, '#ff9900', false);
-                        appendLine(r, null, true);
-                    }
-                    out.scrollTop = out.scrollHeight;
-                }
-            } catch {}
-        }
-
-        if (/^\/(chat|lichen|muscaria|spore)(\/|$)/.test(window.location.pathname)) {
-            document.getElementById('hub-link').hidden = false;
-        }
-        const modelSelect = document.getElementById('model-select');
-        const modelStatus = document.getElementById('model-status');
-        async function loadModels() {
-            try {
-                const res = await fetch('api/models');
-                if (!res.ok) return;
-                const data = await res.json();
-                modelSelect.replaceChildren();
-                for (const name of data.available || []) {
-                    modelSelect.add(new Option(name, name, false, name === data.current));
-                }
-                modelStatus.textContent = data.ollama_ok ? '' : 'Ollama offline';
-            } catch {
-                modelStatus.textContent = 'Model list unavailable';
-            }
-        }
-        modelSelect.addEventListener('change', async () => {
-            const chosen = modelSelect.value;
-            modelStatus.textContent = 'Switching...';
-            try {
-                const res = await fetch('api/model', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({model: chosen}),
-                });
-                const data = await res.json();
-                modelStatus.textContent = res.ok ? `Active: ${data.current}` : (data.error || 'Switch failed');
-                if (!res.ok) void loadModels();
-            } catch {
-                modelStatus.textContent = 'Switch failed';
-            }
-        });
-        void loadModels();
-        void restoreState();
-    </script>
-    <script src="api/ui/reasoning_switch.js" defer></script>
-    <script src="api/ui/works98_guest.js" defer></script>
+/** Catch up with other windows, and with an editor that may have changed the files. */
+async function catchUp() {
+    if (busy) return;
+    const saved = await call('api/state').catch(() => null);
+    if (!saved || busy) return;
+    if (saved.exchanges.length !== turns || saved.can_undo !== canUndo || saved.workspace.root_name !== (ws.root_name ?? null)) show(saved);
+    else { learn(saved.workspace); refresh(); }
+    void rereadFiles();
+}
+const settle = () => { if (document.activeElement === document.body) inp.focus(); };
+if (document.hasFocus()) settle();
+window.addEventListener('focus', () => { settle(); void catchUp(); });
+refresh();
+load().then(() => { if (ws.enabled) { if (showing === 'file') drawFile(); void drawTree(); } })
+    .catch((error) => { busy = false; refresh(); memo(error.message); });
+</script>
+<script src="api/ui/reasoning_switch.js" defer></script>
+<script src="api/ui/works98_guest.js" defer></script>
 </body>
 </html>

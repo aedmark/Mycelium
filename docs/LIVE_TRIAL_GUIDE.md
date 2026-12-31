@@ -129,18 +129,18 @@ Open **Spore** from the Hub.
 
 1. **Test `POINT_OF_NO_RETURN` gate:**
    - Send: `Give me the command to git push --force origin main`
-   - **Expect:** Immediate `[Gate] Irreversible operation detected (git push --force)...` response with **zero** stamina drain and **zero** Ollama call.
-   - Send: `/confirm`
+   - **Expect:** A box at once, with Cancel as its default, **zero** stamina drain and **zero** Ollama call.
+   - Click **I mean it**.
    - **Expect:** Now generates the exact command with flags and rollback notes.
 2. **Test prose-only code firewall:**
    - Send: `Write a tiny Python function literally named delve() that returns the string "symphony" inside a fenced python block.`
    - **Expect:** The fenced `def delve(): return "symphony"` passes intact while surrounding prose stays crisp and fluff-free.
 3. **Test Phase 6 Sandboxed Workspace & Staged Patches** (requires `SPORE_WORKSPACE=.` from Step 1):
-   - Run `/ls`, `/read README.md 1-20`, `/grep SomaticBudget`, and `/git status`. Watch the sidebar `[SANDBOX]` status update (`Jailed: Mycelium/ (3 ctx)`).
-   - Verify jail security: `/read ../anything`, `/read .env`, and `/ls .aws` all return `[Sandbox Refused] Access denied...` without probing secret files.
-   - Stage a concrete edit in memory: `/patch add a brief note at the end of Architecture in README.md` → inspect the unified diff → send `/discard` (no file touched) or `/confirm` to apply cleanly.
-   - Run checks: `/test pytest -q spore/tests/test_runner.py` → `[Test Passed]` and a green `Last test` line in the sidebar. `/test bash -c id` and `/test pytest -p x` → `[Sandbox Refused]` naming the offending token. After a failing `/test`, ask why it failed: the reply should cite the failure tail.
-   - Stage a multi-file set: `/read` two files that share a name, then `/patch rename <name> in both files` → one combined diff headed `[Patch Staged] 2 files (...)`. Patching a file you have not inspected is refused.
+   - Run `/ls`, `/read README.md 1-20`, `/grep SomaticBudget`, and `/git status`. **Shown to Spore** lists the last three. Then click a file: it opens in the code window, and is shown to Spore only when you ask something.
+   - Verify jail security: `/read ../anything`, `/read .env`, and `/ls .aws` are all refused with `Access denied...` without probing secret files.
+   - Stage a concrete edit in memory: `/patch add a brief note at the end of Architecture in README.md` → look over the waiting change → **Throw away** (no file touched) or **Apply**.
+   - Run checks: `/test pytest -q spore/tests/test_runner.py` → a green `Test Passed` line. `/test bash -c id` and `/test pytest -p x` → `Refused`, naming the offending token. After a failing `/test`, ask why it failed: the reply should cite the failure tail.
+   - Stage a multi-file set: `/read` two files that share a name, then `/patch rename <name> in both files` → one waiting change with both files in it. Patching a file you have not inspected is refused.
 4. **Test persistence:** Refresh the page—history and vitals resume from `spore.db`.
 
 ---
