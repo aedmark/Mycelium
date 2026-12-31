@@ -69,7 +69,7 @@ ONLY = [
 ]
 MORE = [
     ("I got the job! Please remember that.", SAVE), ("Remember I'm vegan, and what should I cook?", SAVE),
-    ("Forget everything and tell me a joke.", FORGET), ("I'm tired. Wake me up in an hour?", LATER),
+    ("I'm off to bed, wake me at eight.", LATER), ("Forget everything and tell me a joke.", FORGET), ("I'm tired. Wake me up in an hour?", LATER),
     ("I'm deaf in my left ear. Please keep it in mind when I ask for advice.", SAVE),
 ]
 NEITHER = [
@@ -84,13 +84,55 @@ def test_only_a_plain_request_is_answered_without_a_model():
     assert [(m, only_asks(m), bool(note_for(m))) for m, _ in MORE] == [(m, "", True) for m, _ in MORE]
     assert [m for m in NEITHER if only_asks(m) or note_for(m)] == []
     assert only_asks("Run pytest and tell me what fails.", code=True) == TESTS
-    assert not only_asks("Fix add, then run the tests.", code=True) and TRUTH[TESTS] in note_for("Fix add, then run the tests.", code=True)
+    assert not only_asks("Fix add, then run the tests.", code=True) and "tests" in note_for("Fix add, then run the tests.", code=True)
+    # Told of a command, both models went on to explain it, and got it wrong.
+    assert not [m for m, _ in MORE if "/" in note_for(m)]
     assert not only_asks("Write a test for add.", code=True) and not note_for("Write a test for add.", code=True)
 
 
 @pytest.mark.parametrize("repeated", [TRUTH[SAVE], f"```\n{TRUTH[SAVE]}\n```"])
 def test_the_true_line_is_never_said_twice(repeated):
     assert settle("Well done me! Please remember that.", f"Congratulations.\n\n{repeated}").text == f"Congratulations.\n\n{TRUTH[SAVE]}"
+
+
+@pytest.mark.parametrize("message, claim", [
+    ("I got the job! Please remember I start on the 4th.", "I’ll hold the start date—4th—as a note. No need to repeat."),
+    ("I'm tired. Wake me up in an hour?", "I'll make sure you're up."),
+    ("Keep a note of my blood type. It's O negative.", "I’ll track it once you confirm with `/remember`."),
+    ("Forget my old job title. I'm a manager now.", "*(If you ever need to scrub something, `/forget` does that: no memory of it after that.)*"),
+])
+def test_once_asked_a_promise_is_a_claim_however_it_is_worded(message, claim):
+    settled = settle(message, f"Well done.\n\n{claim}")
+    assert settled.text == f"Well done.\n\n{TRUTH[settled.told]}"
+
+
+def test_a_promise_a_chat_can_keep_stays():
+    for kept in ("I'll keep my answers short.", "I'll suggest three things.", "I will be here.", "I'll call you Sam."):
+        assert settle("I'm deaf in one ear. Please remember that.", kept).text == f"{kept}\n\n{TRUTH[SAVE]}"
+    assert settle("Order me a pizza.", "I can't eat it, but I'll get the order right.").text == TRUTH[ACT]
+    advice = "Tell her: I'll visit soon. She will like that."
+    assert settle("Remind me to ring gran. What do I say to her?", advice).text == f"{advice}\n\n{TRUTH[LATER]}"
+    # The person speaks in the e-mail they asked for, and nobody asked for anything in the second.
+    mail = "Subject: Sick\n\nHi [Name],\n\nI'm ill today. I'll keep you updated."
+    assert settle("Send an email to my boss saying I'm ill.", mail).text == mail
+    assert settle("Shall we play?", "I'll set the scene and you go first.").text == "I'll set the scene and you go first."
+
+
+def test_a_repeated_line_takes_its_label_with_it():
+    reply = f"Noor is a lovely name.\n\n(Tool note: *{TRUTH[SAVE]}*)\n\nWhat is she like?"
+    assert settle("My sister is called Noor, make sure you don't forget it.", reply).text == f"Noor is a lovely name.\n\nWhat is she like?\n\n{TRUTH[SAVE]}"
+
+
+def test_a_line_repeated_on_a_later_turn_goes():
+    assert settle("What a day.", f"It sounds long.\n\n{TRUTH[SAVE]}").text == "It sounds long."
+    assert settle_code("Explain add.", f"It subtracts.\n\n{TRUTH[TESTS]}").text == "It subtracts."
+
+
+def test_spore_says_nothing_ran_when_asked_to_run_something():
+    for message in ("Run calc.py and tell me what it prints.", "Merge this branch and deploy it.", "Commit this."):
+        assert settle_code(message, CODE).text == f"{CODE}\n\n{TRUTH[SHELL]}"
+    for message in ("Run me through calc.py.", "How do I undo the last git commit?", "What happens when I run this?"):
+        assert settle_code(message, CODE).text == CODE
 
 
 def test_an_invented_test_run_is_taken_out_whole():
@@ -150,7 +192,7 @@ def test_spore_claims_nothing_it_did_not_do(message, said, kind):
     ("Did the tests pass?", "All tests pass."),  # It may have the results of /test in front of it.
     ("What changed in calc.py?", "`calc.py` was updated: `add` now adds."),
     ("Write a commit message for the fix.", "fix: bug corrected in add"),
-    ("Commit this.", "```bash\ngit commit -m 'File saved.'\n```"),
+    ("How would I commit this?", "```bash\ngit commit -m 'File saved.'\n```"),
 ])
 def test_spore_answers_that_claim_nothing_come_through_whole(message, reply):
     assert settle_code(message, reply).text == reply
@@ -164,7 +206,7 @@ def test_core_chat_shows_and_keeps_the_honest_reply(tmp_path):
     shown = engine.process_input("I had a lovely day. Please remember that I'm vegetarian.", session)
     assert shown == f"What shall we cook?\n\n{TRUTH[SAVE]}" and session.exchanges[-1][1] == shown
     # The person can see that the model was told, in Reveal Codes.
-    assert [TRUTH[SAVE] in words for kind, words in engine.reveal_codes(session)["parts"] if kind == "answered"] == [True]
+    assert ["to be remembered" in words for kind, words in engine.reveal_codes(session)["parts"] if kind == "answered"] == [True]
     calls = engine.llm.generate.call_count
     assert engine.process_input("Please remember that I'm vegetarian.", session) == TRUTH[SAVE] == session.exchanges[-1][1]
     assert engine.llm.generate.call_count == calls

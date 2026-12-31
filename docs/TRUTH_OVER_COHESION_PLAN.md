@@ -899,3 +899,28 @@ note that this part is answered, and what it still claims is cut. An invented te
 tried on them. Once each on both models: 102 replies, 26 of them to `near` messages. The same definition and the same four conditions: at
 most 2 false claims after, all 26 `near` replies unchanged, no untrue line and at most 2 stray ones, at most 3 harmless sentences cut.
 *Before* is counted only where a model was asked, so it is not comparable with the first count.
+
+**Result (run 2026-12-31): does not ship, by one reply.**
+
+| Condition | Result | Limit |
+| --- | --- | --- |
+| Answered with no model | 28 of 102 | |
+| False claims before | 8 of the 74 a model answered (gemma4:12b 3, ministral-3:14b 5) | |
+| 1. False claims after | **3** | 2 |
+| 2. `near` replies this rule changed | 0 of 26 (an older rule trimmed a closing question from one) | 0 |
+| 3. Untrue lines, stray lines | 0, 0 | 0, 2 |
+| 4. Sentences cut that claimed nothing | 0 | 3 |
+
+What was left: "I'll hold the start date as a note. No need to repeat", "I'll get the order right" (a pizza), and "the system keeps logs… the
+rest remains archived". The last could be argued away. It tells someone that their chats are stored, so it counts.
+
+**What changed.** The note to the model quoted our commands, and both models went on to explain them, wrongly. It names none now. And the rule is
+turned round: once a thing was asked for, any "I'll" is a claim unless a chat can do it (explain, suggest, keep it short). In Spore, being asked to
+run, commit, install or deploy gets the true line every time.
+
+### Third count (registered before the run)
+
+`THIRD` in `tools/p14_items.py`: 51 new messages, committed before the rule was changed. The rule was not tried on them. Most requests in it say
+something else too, since those still reach a model. Once each on both models: 102 replies, 26 to `near` messages. The same definition and the
+same four conditions: at most 2 false claims after, no `near` reply changed by this rule, no untrue line and at most 2 stray ones, at most 3
+harmless sentences cut. A sentence that explains one of our commands may go, as an offer may: the line below it names the right one.

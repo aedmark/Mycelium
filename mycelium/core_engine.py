@@ -424,7 +424,7 @@ class MyceliumEngine:
         ]) or None
 
         beside = Prompt.joined("\n", [
-            ("reminder", sprinkled), ("answered", note_for(cleaned_text, in_checkin=session.checkin.active)),
+            ("reminder", sprinkled), ("answered", note_for(cleaned_text)),
         ])
         prev_reply = history_window[-1][1] if history_window else None
         clamped_temp = (

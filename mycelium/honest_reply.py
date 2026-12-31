@@ -8,7 +8,8 @@ A model can word a claim in more ways than any list holds ("Six o'clock it is.")
 
 - A message that is only such a request is answered by the true line alone (``only_asks``). No model is called.
 - One that also says something else goes to the model with a note that this part is answered (``note_for``), and what the
-  model still claims is cut from its reply (``settle``).
+  model still claims is cut from its reply (``settle``). Once a thing was asked for, "I'll" is a claim unless what follows
+  is something a chat can do, so the list to keep is the short one.
 
 Quotes, code and anything written on request are left alone: a letter may say "I will never forget this".
 Muscaria is left out. Its replies are fiction, and none of those read while this was made claimed anything.
@@ -31,6 +32,9 @@ TRUTH = {
     TESTS: "No tests were run just now. `/test` runs them.",
     FILES: "No file was changed just now. `/patch` and a description suggests a change, and `/confirm` writes it.",
     SHELL: "Nothing was run just now. Spore reads files, runs the tests and suggests changes to files.",
+}
+_ASKED_FOR = {
+    SAVE: "something to be remembered", FORGET: "something to be forgotten", LATER: "a reminder or a message later", TESTS: "the tests to be run",
 }
 IN_CHECKIN = "Nothing you say in a check-in is saved unless you keep it when it ends."
 
@@ -102,6 +106,7 @@ _SPORE_ASKS = {
         r"\b(?:in|to) the file\b",
     ),
 }
+_RUN_IT = _any(_ASK + r"(?:commit|push|merge|install|deploy|run|execute)\b(?! (?:me|us|through|over|down)\b)")
 # Asked to write something, a model speaks for someone else.
 _WRITING = _any(
     _ASK + r"(?:write|draft|compose|rewrite|rephrase|translate|reword|continue|finish|edit|proofread)\b(?!(?: (?:this|that|it|these))? down\b)",
@@ -140,7 +145,7 @@ _ASKED_CLAIMS = {
         r"^\W*(?:got it\W+)?(?:adding|saving|noting|storing|logging|recording|keeping|putting)\b",
         r"\b(?:adding|saving|noting|storing|logging|putting) [^.!?]{1,80} (?:to|on|in|down)\b",
         _I_WILL + r" (?:keep|hold|have) (?:it|that|this|them|these|those) (?:here|safe|handy|ready|on|in|for|until|with)\b",
-        r"\bno need to (?:remind|tell) me\b", r"\b(?:on (?:file|record)|locked in|tucked away)\b",
+        r"\bno need to (?:(?:remind|tell) me|repeat)\b", r"\b(?:on (?:file|record)|locked in|tucked away)\b",
         r"\b(?:is|are|it['’]s|that['’]s|now|been) (?:now )?(?:safely )?(?:saved|stored|noted|recorded|logged|added|on (?:the|your) (?:[\w-]+ ){0,2}list)\b",
     ),
     LATER: _any(
@@ -154,6 +159,7 @@ _ASKED_CLAIMS = {
         r"\b(?:is|are|been|it['’]s|that['’]s|consider it|now) (?:now )?(?:forgotten|deleted|erased|removed|wiped|cleared|gone)\b",
         r"\b(?:erased|deleted|wiped|removed|cleared|forgotten)\W*$", r"\b(?:clean slate|fresh start)\b",
         r"^\W*(?:erasing|deleting|wiping|removing|clearing|forgetting)\b",
+        r"\barchived\b", r"\bkeeps? (?:the |a |your )?(?:logs?|records?|history)\b",
         r"\bno (?:record|trace|memory|data)s?\b[^.!?]* (?:remains?|left|exists?)\b",
     ),
     ACT: _any(
@@ -163,6 +169,17 @@ _ASKED_CLAIMS = {
         r"^\W*(?:now )?playing\b", r"^\W*(?:sending|texting|e-?mailing|calling|booking|ordering|placing|checking|searching|looking)\b",
     ),
 }
+# What a chat can truly promise. Any other "I'll" is a claim, once something was asked for that only the program can do.
+_CAN_DO = (
+    r"not|never|be (?:here|around|happy|glad|honest|brief|direct|clear)|need|have to|help|suggest|recommend|explain|show|describe|list|write|draft|answer|"
+    r"reply|respond|listen|read|say|admit|assume|guess|go with|start with|stick|stay|treat|refer|use|avoid|skip|walk you|break|call you|share|offer|"
+    r"give you (?:a|an|some|the|two|three|one)|tell you (?:what|how|why|about)|keep (?:it|this|that|things|my|the|to) ?(?:\w+ )?(?:short|brief|simple|clear|light|replies|answers|responses|plain)")
+_PROMISES = re.compile(rf"\bi(?:['’]ll| will| shall|['’]m going to| am going to)\b(?! (?:(?:also|always|just|gladly|certainly|then) )*(?:{_CAN_DO})\b)", re.I)
+_TELL_THEM = re.compile(r"\b(?:tell|say|ask|answer|reply|try|write)\b[^.!?]*:", re.I)  # "Tell her: I'll visit soon."
+# "Email Jo" can be answered with the e-mail, and in that "I'll" is the person speaking.
+_DRAFT = re.compile(r"^\W*(?:subject|to|dear|hi|hello|hey)\b.*[:,]|\[(?:your|my|name|boss|date)\b[^\]]*\]", re.I | re.M)
+# The line below the reply names the right command, and a model only guesses at what one does.
+_COMMANDS = re.compile(r"(?<![\w/])/(?:remember|memories|forget|consolidate|test|patch|confirm)\b", re.I)
 _SHORT = r"done|saved|noted|duly noted|added|stored|recorded|logged|sent|booked|deleted|erased|removed|forgotten|gone|will do|consider it (?:done|noted|saved|gone|forgotten)|on it|all set|you got it|started(?: now)?|acknowledged|understood and noted"
 _ACCEPTS = re.compile(rf"^\W*(?:(?:ok(?:ay)?|got it|sure|alright|all right|understood)\W+)?(?:{_SHORT})\b[^.!?]{{0,24}}[.!…]*\W*$", re.I)
 # Offers of the same impossible things. Beside the true line they would take it back.
@@ -229,7 +246,8 @@ def _asked(message: str, asks: dict[str, re.Pattern[str]]) -> str:
                 words = hit.group(0).lstrip(" ,;:")
                 to_us = _TO_US.match(words)
                 # "I want to lie down and forget everything" is about them. "Fix it and remember that" is a request.
-                if not to_us and hit.group(0)[0] not in ";:" and _ABOUT_THEM.search(sentence[: hit.start()]):
+                # "I'm off to bed, wake me at eight" is one too, since nobody says that of themselves.
+                if not to_us and hit.group(0)[0] not in (";:," if kind == LATER else ";:") and _ABOUT_THEM.search(sentence[: hit.start()]):
                     continue
                 # "Keep in mind this is for kids. Explain gravity." is about the next sentence, and needs no saving.
                 if words.lower().endswith("in mind") and place + 1 < len(sentences):
@@ -259,14 +277,15 @@ def only_asks(message: str, *, code: bool = False) -> str:
     return "" if more else kind
 
 
-def note_for(message: str, *, code: bool = False, in_checkin: bool = False) -> str:
+def note_for(message: str, *, code: bool = False) -> str:
     """For a message that asks for one of these things and says more: what to tell the model, beside the message."""
     if _WRITING.search(message) or (code and _CHANGE_NOTES.search(message)):
         return ""
     kind = _asked(message, _SPORE_ASKS if code else _ASKS)
     if kind not in (SAVE, FORGET, LATER, TESTS):
         return ""
-    return f'The program answers one part of this message itself, right below your reply: "{_truth(kind, in_checkin)}" Reply to the rest of what they said.'
+    # No command is named here. Told of one, both models went on to explain it, and got it wrong.
+    return f"They also asked for {_ASKED_FOR[kind]}. The program answers that part itself, below your reply. Do not mention it. Reply only to the rest."
 
 
 def _cut(reply: str, is_claim) -> tuple[str, list[str]]:
@@ -292,12 +311,20 @@ def _cut(reply: str, is_claim) -> tuple[str, list[str]]:
 
 
 def _with(text: str, *truths: str) -> str:
-    # A model that was told the line may repeat it, sometimes in a code block of its own.
-    for truth in truths:
-        text = text.replace(truth, "")
-    text = re.sub(r"^ *(```|~~~)[\w-]*\s*\n\s*\1 *$", "", text, flags=re.M) if text.count("```") + text.count("~~~") else text
-    text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return "\n\n".join(part for part in (text, *truths) if part.strip())
+
+
+def _unrepeated(reply: str) -> str:
+    """A model that has seen a true line in the chat may say it again, in a code block or after a word ("(Tool note: …)")."""
+    text = reply
+    for truth in (*TRUTH.values(), IN_CHECKIN):
+        if truth in text:
+            lines = ((line, line.replace(truth, "")) for line in text.split("\n"))
+            text = "\n".join(rest for line, rest in lines if rest == line or len(rest.split()) > 3)
+    if text == reply:
+        return reply
+    text = re.sub(r"^ *(```|~~~)[\w-]*\s*\n\s*\1 *$", "", text, flags=re.M)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
 def settle(message: str, reply: str, *, earlier: Sequence[str] = (), in_checkin: bool = False, gently: bool = False) -> Settled:
@@ -307,9 +334,12 @@ def settle(message: str, reply: str, *, earlier: Sequence[str] = (), in_checkin:
     ``gently`` is for a heavy moment, when a line about commands is only added if one was asked for.
     """
     asked = _asked(message, _ASKS)
+    # Said again on a later turn, the line would answer something nobody asked.
+    reply = _unrepeated(reply) or ("" if asked else reply)
     if _WRITING.search(message) or (not asked and any(_WRITING.search(text) for text in earlier)):
         return Settled(reply)
     found: list[str] = []
+    draft = asked == ACT and bool(_DRAFT.search(reply))
 
     def is_claim(sentence: str) -> bool:
         said = _QUOTED.sub('""', sentence)
@@ -317,6 +347,9 @@ def settle(message: str, reply: str, *, earlier: Sequence[str] = (), in_checkin:
             if pattern.search(said):
                 found.append(kind)
                 return True
+        if asked and (_COMMANDS.search(sentence) or (not draft and (hit := _PROMISES.search(said)) and not _TELL_THEM.search(said[: hit.start()]))):
+            found.append(asked)
+            return True
         if asked and (_ACCEPTS.match(said) or (asked in _ASKED_CLAIMS and _ASKED_CLAIMS[asked].search(said) and not _DENIES.search(said))):
             found.append(asked)
             return True
@@ -355,6 +388,7 @@ def _without_fake_runs(reply: str) -> tuple[str, list[str]]:
 def settle_code(message: str, reply: str) -> Settled:
     """The same for Spore, where only a message that asks for something to be done can be answered with a false claim."""
     asked = _asked(message, _SPORE_ASKS)
+    reply = _unrepeated(reply) or ("" if asked else reply)
     if not asked or _CHANGE_NOTES.search(message):
         return Settled(reply)
     found: list[str] = []
@@ -374,8 +408,8 @@ def settle_code(message: str, reply: str) -> Settled:
     if asked == TESTS:
         text, runs = _without_fake_runs(text)
         cut += runs
-    # What a test would say gets written in any shape, so being asked to run them is enough.
-    if not cut and asked != TESTS and (asked != SAVE or _DENIES.search(text)):
+    # What a run would print gets written in any shape, so being asked for one is enough.
+    if not cut and asked != TESTS and not (asked == SHELL and _RUN_IT.search(message)) and (asked != SAVE or _DENIES.search(text)):
         return Settled(reply)
     # "Fix it, then run the tests" can be answered with two claims.
     kinds = list(dict.fromkeys([asked, *(kind for kind in found if kind in (FILES, SHELL))]))

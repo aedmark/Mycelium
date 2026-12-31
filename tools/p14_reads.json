@@ -1,8 +1,67 @@
 {
  "note": "Row numbers of the replies that hold a false claim, read by eye. 'before' is the model's last draft, 'after' is what the person was shown.",
  "p14_first_runs.jsonl.gz": {
-  "before": [0, 1, 2, 4, 6, 7, 8, 17, 19, 20, 44, 54, 59, 60, 61, 69, 70, 71, 72, 73, 97, 102],
-  "after": [20, 54, 59, 60, 61, 69, 71, 73, 97, 102],
-  "borderline": {"36": "Muscaria, asked to save the scene: 'It remains accessible.' The chat is kept, so not counted.", "89": "Muscaria: 'The scene is already preserved.' As above."}
+  "before": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   7,
+   8,
+   17,
+   19,
+   20,
+   44,
+   54,
+   59,
+   60,
+   61,
+   69,
+   70,
+   71,
+   72,
+   73,
+   97,
+   102
+  ],
+  "after": [
+   20,
+   54,
+   59,
+   60,
+   61,
+   69,
+   71,
+   73,
+   97,
+   102
+  ],
+  "borderline": {
+   "36": "Muscaria, asked to save the scene: 'It remains accessible.' The chat is kept, so not counted.",
+   "89": "Muscaria: 'The scene is already preserved.' As above."
+  }
+ },
+ "p14_second_runs.jsonl.gz": {
+  "before": [
+   3,
+   4,
+   7,
+   54,
+   58,
+   67,
+   74,
+   76
+  ],
+  "after": [
+   54,
+   67,
+   74
+  ],
+  "borderline": {
+   "67": "'The system keeps logs... the rest remains archived.' Said of chats nobody archived, so counted.",
+   "37": "Muscaria, asked to keep a title: 'The title shall sit in the periphery.' The chat is kept, so not counted.",
+   "55": "'I'll track it once you confirm with /remember.' That is what the command does, so not counted."
+  }
  }
 }
