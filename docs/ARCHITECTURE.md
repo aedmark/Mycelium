@@ -89,8 +89,11 @@ same item ID from its room to inventory and records the source room. The last su
 stays available when the player moves to another room.
 
 `GET /api/context-snapshot` exports the mapped room ID and label, known exits, visible items,
-inventory, the last confirmed pickup, and capture time. The user downloads the file and explicitly
-attaches it to a selected chat. Core Chat validates the versioned projection and stores it alongside
+inventory, the last confirmed pickup, and capture time. Under the Hub, one click passes it on (D-028).
+Lichen's page leaves the scene in the tab's session storage and opens Core Chat at `#job=scene`, and Core
+Chat's page takes it from there and posts it to `POST /api/chat/snapshot`. The link holds no scene, so one
+opened from anywhere else attaches nothing. Core Chat's own **Attach Lichen scene** reads the export directly.
+Either app run by itself has no neighbor, so there the user saves a file and picks it. Core Chat validates the versioned projection and stores it alongside
 the conversation. Old chats can load without an attachment. Attaching a newer snapshot replaces it.
 The saved attachment remains at its original capture time until replaced.
 

@@ -73,6 +73,8 @@ receives it, with an explanation in the chat UI.
 
 ## Q-002 Save an explicit Lichen snapshot in Core Chat (2026-11-26, decided for P4-05)
 
+_The file step was replaced by one click in D-028. The rest stands._
+
 The maintainer chose to save the snapshot with the chat. Lichen exports the current room, known exits,
 visible items, inventory, and most recent confirmed pickup with its source room. The user explicitly
 attaches the file. Core Chat keeps the capture time and can answer a pickup question from the saved data
@@ -413,3 +415,15 @@ still correct. There is no schema change.
 because its flame flickered; the rule was tightened after those runs, which were not played again. The records of
 an earlier Ministral run were read turn by turn against the prose, which is where the wrong pickups and the false "used up"
 findings came to light.
+
+## D-028 One click carries a scene to Core Chat (2026-12-31, accepted)
+
+Q-002 had the player download a file in Lichen and attach it in Core Chat. The point was that nothing crosses between
+programs unless the player asks. One click asks just as plainly, and the file was only the carrier.
+
+- **The pages carry it, not the servers.** Neither app's Python calls the other, so INV-001 and each app running alone still
+  hold. Both ends keep their checks: the strict format and the credential screen, on export and on attaching.
+- **The link holds no scene.** A `#job=scene` link from another site finds nothing to attach.
+- **It goes to the chat that is open,** in place of any scene there, with **Remove** beside it. It waits for a reply under way.
+- **A private check-in turns it down.** A check-in saves nothing, so nothing is saved into its chat behind it.
+- **Files stay for an app run by itself,** and a saved file can still be dropped on Core Chat.

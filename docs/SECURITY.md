@@ -21,7 +21,9 @@ Lichen stores its active Adventure world and up to six recent exchanges in its l
 turn path screens input and drafts for detected credentials before retaining dialogue or world state.
 The checkpoint is local to Lichen. [Native Adventure](ARCHITECTURE.md#native-lichen-adventure)
 
-Lichen snapshots travel through a user-selected JSON file. The versioned format accepts only selected
+A Lichen snapshot reaches a chat only when the user clicks for it, in Lichen or in Core Chat, or picks a saved
+JSON file. Between the two pages it waits in the browser tab's session storage, and Core Chat removes it on
+arrival. The versioned format accepts only selected
 game fields and is screened for detected credentials when exporting and attaching. The format does not
 authenticate edited files. Core Chat treats snapshot values as user-shared data, and storing an attachment
 adds it to the chosen chat's local record. Deleting the chat removes the stored attachment.

@@ -104,7 +104,7 @@ mark { background: #fff0b0; color: inherit; box-shadow: 0 1px 0 var(--app1); }
             <button type="button" data-act="tags" aria-checked="false">Mark what the narrator tagged</button><hr>
             <button type="button" data-act="clear">Clear the page</button></div></div>
         <div class="menu"><button type="button">Tools</button><div class="sheet">
-            <button type="button" data-act="scene">Save this scene for Core Chat</button><hr>
+            <button type="button" data-act="scene">Send this scene to Core Chat</button><hr>
             <button type="button" data-act="model">Model...</button></div></div>
         <div class="menu"><button type="button">Help</button><div class="sheet">
             <button type="button" data-act="how">How to play</button>
@@ -116,7 +116,8 @@ mark { background: #fff0b0; color: inherit; box-shadow: 0 1px 0 var(--app1); }
             <button class="btn" type="button" data-act="past"><i data-icon="clock" data-size="16"></i>Play history</button></div>
         <div class="tools">
             <button class="btn" type="button" data-act="look"><i data-icon="sensory" data-size="16"></i>Look around</button>
-            <button class="btn" type="button" data-act="side" aria-pressed="false" title="Show or hide the map, pockets and journal"><i data-icon="lichen" data-size="16"></i>Map</button></div>
+            <button class="btn" type="button" data-act="side" aria-pressed="false" title="Show or hide the map, pockets and journal"><i data-icon="lichen" data-size="16"></i>Map</button>
+            <button class="btn" type="button" data-act="scene" title="Attach where you are and what you carry to a chat, so you can talk about it"><i data-icon="core" data-size="16"></i>Send to Core Chat</button></div>
     </div>
     <div id="world">
         <div id="story">
@@ -646,7 +647,13 @@ const ACTS = {
     clear: () => change('clear', {confirmed: true}, 'Clearing...', 'Page cleared. The adventure goes on.'),
     async scene() {
         let scene;
-        try { scene = await call('api/context-snapshot'); } catch (error) { return void message('Scene not saved', error.message, {pic: 'lichen'}); }
+        try { scene = await call('api/context-snapshot'); } catch (error) { return void message('Scene not shared', error.message, {pic: 'lichen'}); }
+        if (frame.hub) {
+            // Left in this tab's storage, which the desktop's windows share and a new tab gets a copy of.
+            sessionStorage.setItem('mycelium-scene', JSON.stringify(scene));
+            if (frame.visit('core', 'scene')) sessionStorage.removeItem('mycelium-scene');
+            return;
+        }
         const link = el('a', {href: URL.createObjectURL(new Blob([JSON.stringify(scene)], {type: 'application/json'})), download: 'lichen-snapshot.json'});
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
@@ -664,6 +671,8 @@ document.addEventListener('click', (event) => {
 /* ---------- Start ---------- */
 const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Lichen is told by');
 const frame = Works98.program('lichen');
+// Started by itself, Lichen has no Core Chat beside it, so the scene travels as a file.
+if (!frame.hub) for (const button of document.querySelectorAll('[data-act=scene]')) button.lastChild.textContent = 'Save scene for Core Chat';
 Works98.tabs($('paper-tabs'));
 // Ready to type whenever this window has the keyboard. Never take it from another window: several may be opening at once.
 const settle = () => { if (document.activeElement === document.body) inp.focus(); };

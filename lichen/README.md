@@ -27,7 +27,7 @@ The server saves one active adventure in `lichen.db`. Restart Lichen from the sa
 or set `LICHEN_DB=another-adventure.db` before starting it to use a separate checkpoint. Use one Lichen
 process per checkpoint. Opening Lichen brings back the mode, visible exchanges, and current world.
 
-Use **Tools > Save this scene for Core Chat** for a separate read-only attachment to Core Chat.
+**Send to Core Chat** attaches a read-only copy of the scene to the chat open there. Run by itself, Lichen saves it as a file instead.
 [Architecture](../docs/ARCHITECTURE.md#native-lichen-adventure) · [Core Chat handoff](../README.md#usage)
 
 **Save adventure to a file** downloads a resumable JSON file with the mode, map, inventory, vitals, and dialogue.

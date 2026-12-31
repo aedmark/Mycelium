@@ -1,7 +1,7 @@
 // What an app's page needs to be a guest on the Hub's desktop (P13-02, P13-12). It does nothing when the app runs alone.
 //
 // "What would you like to do?" opens an app at #job=<name>, and this gets it ready. The link carries only a name from
-// this list, never words, and nothing is ever sent: the person still presses Send.
+// this list, never words, and nothing is ever sent to a model: the person still presses Send.
 (() => {
     const JOBS = {
         story: () => fill('Give me three opening lines for a story set in '),
@@ -9,6 +9,8 @@
         // Opens the box that asks how long; nothing starts until the person presses Begin.
         checkin: () => whenShown('start-checkin', (button) => button.click()),
         tests: () => fill('/test'),
+        // Lichen's button left a scene in this tab's storage. Without one there, this link does nothing.
+        scene: () => window.takeScene?.(),
         // Lichen shows its opening choices by itself unless an adventure is under way; then its own dialog asks first.
         adventure: () => whenShown('new-adventure', (button) => button.click()),
     };

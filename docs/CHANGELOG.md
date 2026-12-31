@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Send a Lichen scene to Core Chat in one click (`P13-09`).** **Send to Core Chat** in Lichen opens Core Chat with the scene attached to the chat you had open, so there is no file to download and pick. In Core Chat, **File > Attach Lichen scene** fetches the scene you are in now. A scene sent during a reply waits for it, and one sent during a private check-in is turned down. When Lichen or Core Chat is started by itself, the scene still travels as a file.
+
 ## 0.5.0 (2026-12-31)
 
 **Mycelium now looks and works like a Windows 98 office suite.** The Hub is a desktop with real windows, and Core Chat, Lichen, Muscaria and Spore are its programs. Free Adventure also gets stuck far less often. Saved data needs no change. **The address has moved to port 42069**; `mycelium --port 8000` still shows chats started on the old one.

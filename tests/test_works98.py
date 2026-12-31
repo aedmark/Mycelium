@@ -101,10 +101,12 @@ def test_one_click_styles_read_as_a_rewrite_of_the_last_piece():
     assert all(builds_on_earlier(ask, history) for _, ask in styles)
 
 
-def test_a_program_can_only_name_or_close_its_own_window():
+def test_a_program_can_only_name_or_close_its_own_window_or_open_a_job():
     shell = (STATIC / "works98.js").read_text(encoding="utf-8")
-    heard = shell[shell.index("window.addEventListener('works98-window'"):][:420]
+    heard = shell[shell.index("window.addEventListener('works98-window'"):][:540]
     assert "contentWindow === detail.from" in heard and "if (!win) return" in heard
+    # What it opens is one of the programs, at a job's name: no address of its own choosing.
+    assert "if (all.get(detail.open)?.url) open(detail.open, {hash: `#job=${detail.job}`})" in heard
 
 
 def test_each_job_exists_and_its_page_has_what_it_needs():
@@ -112,7 +114,8 @@ def test_each_job_exists_and_its_page_has_what_it_needs():
     listed = set(re.findall(r"^        (\w+): \(\) =>", script, re.M))
     table = HUB_PAGE.split("$('jobs').append(", 1)[1].split("].map(", 1)[0]
     jobs = {job: app for app, job in re.findall(r"\['(\w+)', '(\w+)',", table)}
-    assert set(jobs) == listed == {"story", "picture", "checkin", "adventure", "tests"}
+    assert set(jobs) == {"story", "picture", "checkin", "adventure", "tests"}
+    assert listed == set(jobs) | {"scene"}  # Lichen's button sets this one up, not the Hub
     for job, app in jobs.items():
         assert "api/ui/works98_guest.js" in PAGES[app]
         assert ('id="new-adventure"' if job == "adventure" else 'id="inp"') in PAGES[app]
@@ -122,6 +125,37 @@ def test_each_job_exists_and_its_page_has_what_it_needs():
     assert 'id="new-chat"' in PAGES["core"] and "function switchChat(" in PAGES["core"]
     # A job link prepares; only the person sends.
     assert not re.search(r"submit|fetch\(|'send'|send-btn|KeyboardEvent", script)
+
+
+def test_a_scene_goes_to_core_chat_only_from_lichens_button():
+    """The link has no scene in it, so one opened from anywhere else attaches nothing (P13-09)."""
+    core, lichen = PAGES["core"], PAGES["lichen"]
+    assert "sessionStorage.setItem('mycelium-scene'" in lichen and "frame.visit('core', 'scene')" in lichen
+    take = core[core.index("async function takeScene()"):][:420]
+    assert "HANDED = 'mycelium-scene'" in core
+    assert "if (!left) return;" in take and "sessionStorage.removeItem(HANDED)" in take
+    # A private check-in is not saved, so nothing may be saved into its chat behind it.
+    assert "if (isPrivate()) return" in core[core.index("async function takeScene()"):core.index("$('scene-file').addEventListener")]
+
+
+def test_a_scene_from_lichen_attaches_to_a_chat_as_it_is(empty_apps):
+    """Both pages pass the scene on untouched, so what one app gives the other must accept."""
+    app = hub.create_hub_app()
+
+    def post(path, body):
+        status, raw, _ = _asgi_call(app, "POST", path, body)
+        return status, json.loads(raw)
+
+    assert _asgi_call(app, "GET", "/lichen/api/context-snapshot")[0] == 409  # no adventure, nothing to send
+    assert post("/lichen/api/adventure/start", {"mode": "text", "opening": "preset"})[0] == 200
+    status, raw, _ = _asgi_call(app, "GET", "/lichen/api/context-snapshot")
+    assert status == 200
+    scene = json.loads(raw)
+    _, chat = post("/chat/api/chat/session", {})
+    status, attached = post("/chat/api/chat/snapshot", {**chat, "snapshot": scene})
+    assert status == 200 and attached["adventure_snapshot"]["room"] == scene["room"]
+    _, saved = post("/chat/api/chat/resume", chat)
+    assert saved["adventure_snapshot"] == attached["adventure_snapshot"]
 
 
 def test_every_program_and_tool_has_a_window():

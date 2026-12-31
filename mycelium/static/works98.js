@@ -805,12 +805,13 @@
             win.task.setAttribute('aria-label', win.title);
         }
 
-        // A program in a window may name it or close it, and only its own: see `host`.
+        // A program in a window may name it or close it, and only its own, or open another program at a job: see `host`.
         window.addEventListener('works98-window', ({detail}) => {
             const win = [...all.values()].find((one) => one.frame && one.frame.contentWindow === detail.from);
             if (!win) return;
             if (detail.work !== undefined) rename(win, detail.work);
             if (detail.close) close(win.key);
+            if (all.get(detail.open)?.url) open(detail.open, {hash: `#job=${detail.job}`});
         });
 
         const listeners = [];
@@ -1225,6 +1226,19 @@
                 document.title = document.getElementById('work').textContent = work ? `${title} - ${work}` : title;
             },
             exit() { if (host.there) host.tell({close: true}); else location.href = '../'; },
+            /** Whether the other programs are here too. One started by itself has no neighbors. */
+            hub: underHub,
+            /**
+             * Open another program at one of its jobs (works98_guest.js): in its window on the desktop, or in a new tab.
+             * True for a new tab, which has its own copy of this one's session storage.
+             */
+            visit(other, job) {
+                if (host.there) { host.tell({open: other, job}); return false; }
+                const url = `../${PROGRAMS[other].path}#job=${job}`;
+                if (window.open(url)) return true;
+                location.assign(url);
+                return false;
+            },
         };
     }
 

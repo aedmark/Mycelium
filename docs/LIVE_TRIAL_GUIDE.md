@@ -100,7 +100,7 @@ Open **Lichen** from the Hub. Choose **Game > New adventure**, pick **Free Adven
    - **Expect:** Any quoted text appears verbatim in the **Journal** (with **Docs** / **Quotes** / **Clues** / **Pacts** buttons once it holds more than one kind) and **no** raw `[[...]]` markup in the story text.
    - Turn on **View > Mark what the narrator tagged** to inspect which Core-6 tags (`npc`, `item`, `doc`, `quote`, `clue`, `place`) the narrator emitted.
 4. **Test snapshot handoff to Core Chat:**
-   Choose **Tools > Save this scene for Core Chat**, switch to **Core Chat** (`/chat/`), pick **File > Attach Lichen scene**, select the JSON, and ask `Where am I right now?`
+   Press **Send to Core Chat**. Core Chat opens with the scene named above the message box. Ask `Where am I right now?`
 
 ---
 

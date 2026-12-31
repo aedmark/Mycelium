@@ -67,7 +67,7 @@
     <div class="menubar" id="menubar" aria-label="Core Chat">
         <div class="menu"><button type="button">File</button><div class="sheet">
             <button type="button" data-act="fresh">New chat</button>
-            <button type="button" data-act="attach">Attach Lichen scene...</button><hr>
+            <button type="button" data-act="attach">Attach Lichen scene</button><hr>
             <button type="button" data-act="clear">Clear chat</button>
             <button type="button" data-act="remove">Delete chat...</button><hr>
             <button type="button" data-act="exit">Exit</button></div></div>
@@ -140,7 +140,7 @@ const $ = (id) => document.getElementById(id);
 const inp = $('inp'), log = $('log');
 
 // The list of chats lives in this browser alone; the server keeps them by ids nobody can guess. The Hub reads these too.
-const SAVED = 'mycelium-chat-saved.', ACTIVE = 'mycelium-chat-active';
+const SAVED = 'mycelium-chat-saved.', ACTIVE = 'mycelium-chat-active', HANDED = 'mycelium-scene';
 const COMMAND = /^\/(checkin|remember|memories|forget|consolidate|cue)\b/i;
 const NO_CHECKIN = {active: false, can_keep: false, remaining: 0, log: []};
 const EMPTY = {exchanges: [], cards: {}, can_undo: false, checkin: NO_CHECKIN, vitals: {stamina: 100, dopamine: 0.1, cortisol: 0.1, drag: 0.6}};
@@ -155,6 +155,7 @@ let scene = null;           // the Lichen scene attached to this chat
 let canUndo = false;
 let busy = false;           // something of ours is under way, and leaving this chat would lose its answer
 let loading = 0;            // counts the chats opened, so a slow one cannot draw over a later one
+let catching = null;        // the latest look for changes made in another window
 let ready = false;          // the chat on screen is the one that is saved
 let listed = [];            // {session_id, title}, latest first
 let showChats = !matchMedia('(max-width: 560px)').matches, showCards = false;
@@ -516,20 +517,21 @@ $('add-card').addEventListener('submit', async (event) => {
 });
 
 /* ---------- Lichen scene ---------- */
-async function attachScene(file) {
-    if (!file || locked() || isPrivate()) return;
+/** Attach the scene that `read` gives to the open chat. */
+async function attach(read) {
+    if (locked() || isPrivate()) return;
     busy = true;
     refresh();
     let problem = '';
     try {
-        const picked = file.size <= MAX_SCENE_BYTES ? JSON.parse(await file.text()) : null;
+        const picked = await read();
         if (picked?.source !== 'lichen') throw new SyntaxError();
         await ensureChat();
         scene = (await call('api/chat/snapshot', {session_id: chatId, snapshot: picked})).adventure_snapshot;
         note('Scene attached');
     } catch (error) {
         problem = error instanceof SyntaxError || error.code === 'invalid_request'
-            ? 'That is not a scene saved from Lichen. In Lichen, choose Tools, then Save this scene for Core Chat, and pick that file here.' : error.message;
+            ? 'That is not a scene saved from Lichen. In Lichen, use Tools to send or save the scene for Core Chat.' : error.message;
     }
     busy = false;
     refresh();
@@ -537,10 +539,25 @@ async function attachScene(file) {
     if (problem) await message('Scene not attached', problem, {pic: 'lichen'});
     inp.focus();
 }
+const attachFile = (file) => file && attach(async () => (file.size <= MAX_SCENE_BYTES ? JSON.parse(await file.text()) : null));
+
+/** Attach the scene that Lichen's button left in this tab. Global, because the job is set up by works98_guest.js. */
+async function takeScene() {
+    const left = sessionStorage.getItem(HANDED);
+    if (!left) return;
+    sessionStorage.removeItem(HANDED);
+    if (busy) note('The scene goes in once this is done...');
+    // This window was just brought forward, and the look for changes that starts holds the chat for a moment.
+    await catching;
+    while (locked()) await pause(200);
+    if (isPrivate()) return void message('Scene not attached', 'Nothing can be attached during a private check-in. Finish it, then send the scene again.', {pic: 'lichen'});
+    await attach(() => JSON.parse(left));
+}
+
 $('scene-file').addEventListener('change', (event) => {
     const [file] = event.target.files;
     event.target.value = '';
-    void attachScene(file);
+    void attachFile(file);
 });
 // Dropping a file anywhere else would open it in place of this page and lose what is typed.
 const hasFiles = (event) => event.dataTransfer?.types.includes('Files');
@@ -548,7 +565,7 @@ window.addEventListener('dragover', (event) => { if (hasFiles(event)) event.prev
 window.addEventListener('drop', (event) => {
     if (!hasFiles(event)) return;
     event.preventDefault();
-    void attachScene(event.dataTransfer.files[0]);
+    void attachFile(event.dataTransfer.files[0]);
 });
 
 /* ---------- Menus and tools ---------- */
@@ -570,7 +587,8 @@ const onChat = (path) => call(path, {session_id: chatId});
 
 const ACTS = {
     fresh() { if (chatId) switchChat(null); inp.focus(); },
-    attach: () => $('scene-file').click(),
+    // Started by itself, Core Chat has no Lichen beside it to ask, so the scene comes as a file.
+    attach: () => (frame.hub ? attach(() => call('../lichen/api/context-snapshot')) : $('scene-file').click()),
     detach: () => change(() => onChat('api/chat/snapshot/remove'), 'Scene removed'),
     clear: () => change(() => onChat('api/chat/clear'), 'Chat cleared'),
     undo: () => change(() => onChat('api/chat/unclear'), 'Chat brought back'),
@@ -653,7 +671,7 @@ const frame = Works98.program('core');
 // Ready to type whenever this window has the keyboard. Never take it from another window: several may be opening at once.
 const settle = () => { if (document.activeElement === document.body) inp.focus(); };
 if (document.hasFocus()) settle();
-window.addEventListener('focus', () => { settle(); void catchUp(); });
+window.addEventListener('focus', () => { settle(); catching = catchUp(); });
 drawList();
 void load();
 </script>

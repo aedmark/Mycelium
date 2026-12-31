@@ -324,7 +324,7 @@ async def export_snapshot():
     except ValidationError:
         return JSONResponse({"error": "The current room contains labels that cannot be shared."}, status_code=422)
     if snapshot is None:
-        return JSONResponse({"error": "There is no mapped room to share."}, status_code=409)
+        return JSONResponse({"error": "Lichen has no scene to share yet. Start an adventure there first."}, status_code=409)
     if has_credential(snapshot.model_dump_json()):
         return JSONResponse({"error": "The snapshot appears to contain a credential."}, status_code=422)
     return JSONResponse(
