@@ -492,3 +492,21 @@ lines cut from the end, or a log rebuilt from the start, because what is left st
 rebuilding. Forgetting, two programs sharing a database, a reset, a restore, and a process killed at five different moments raise nothing. A real Hub
 whose databases were changed between two runs said which line in the terminal, on the page and in System Monitor. Checking 20,000 lines takes
 about a quarter of a second.
+
+## D-032 The model points, the code decides, and it is only a partial fix (2026-12-31, accepted)
+
+P14-02 asks that a reply never claims what did not happen. A command is answered by the program before any model is called, so when a model's reply
+says something was saved, deleted, timed, sent or run, it was not.
+
+- **A message that is only such a request is not put to a model.** The program knows the answer and gives it.
+- **The true line comes from the code,** never from the model, and says only what is always so.
+- **The model says which sentences claim something, and the code decides what is cut.** Three counts showed that lists of phrases catch every wording they
+  were built on and miss the next one. A denial, and a promise a chat can keep ("I'll keep it short"), stay whatever the model says.
+- **A request only the model saw adds nothing unless there was a claim to cut,** because it sometimes sees a request where there is none.
+- **Muscaria is left alone.** Its replies are fiction. **Spore has only the lists.**
+- **Merged below its own bar.** The registered rule was at most 2 false claims left, and no ordinary reply changed. The fourth count left 8 and changed 1.
+  Gordon chose to merge it as a partial fix. P14-02 stays open, and nothing may say that false claims are gone.
+
+**Evidence:** four registered counts, each on new messages and both models, read by eye: 22 to 10, 8 to 3, 19 to 6, and 27 to 8. No added line was
+untrue. The cost is about half a second on the Core Chat replies where the model is asked
+([counts](TRUTH_OVER_COHESION_PLAN.md)).

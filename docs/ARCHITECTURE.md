@@ -281,6 +281,21 @@ outside checksum, a `mismatch` entry goes in first, so sealing the new line cann
 Core Chat's log is read with a chat's ID (`POST /api/chat/log`), and hides the words and the ID of any other chat; the rest use
 `GET /api/log`. In Free Adventure a typed `/look` is a move in the story, not a command, so only `/pause`, `/review` and `/inventory` are logged there.
 
+## False claims
+
+[honest_reply.py](../mycelium/honest_reply.py) makes it rarer that a reply says something was saved, deleted, timed, sent or run
+(P14-02, [D-032](DECISIONS.md#d-032-the-model-points-the-code-decides-and-it-is-only-a-partial-fix-2026-12-31-accepted)). It does not catch every claim, so
+no feature may rely on it. The paper trail says what was done.
+
+1. `only_asks` finds a message that is nothing but a request. The program answers with the line from `TRUTH`, and no model is called. In Core Chat a heavy message still goes to the model.
+2. `note_for` tells the model that this part is answered, when the message says more. It names no command, because models explained them wrongly.
+3. `settle` (Core Chat) and `settle_code` (Spore) run last, cut what is claimed and add the true line. In Core Chat `might_ask` decides whether
+   the model is worth asking, then `ask_prompt` has it name the request and `claims_prompt` has it point at sentences.
+
+A new command that saves, deletes or schedules something should get its line in `TRUTH` changed too, or the program will deny what it can do.
+`MYCELIUM_HONEST_READER=0` turns off the two questions to the model. The `honesty` receipt says what was cut or answered.
+`tools/p14_run.py` repeats a count, and `tools/p14_reads.json` holds the readings by eye.
+
 ## Clearing and factory reset
 
 `POST /api/chat/clear` in Core Chat, Muscaria and Spore empties one conversation, and `/api/chat/unclear` brings it back until

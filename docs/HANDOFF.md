@@ -107,6 +107,9 @@ is queued in `ROADMAP.md`.
    default model. Open leads: measure mistral-nemo (Spore's shipped
    default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still
    end at the token cap, and a refusal repair at a nonzero temperature is untested.
+   - Phase 14: the paper trail and its tamper check are done (D-030, D-031). P14-02 is a partial fix (D-032): about two thirds of the false claims go, and four sets of messages in
+     `tools/p14_items.py` are now read, so a new count needs a new set. Do not add more phrases to the lists. P14-03 should show under the reply what the
+     program did, and can use `ask_prompt`, which names what a message asks for.
    - Phase 12: saved facts and a model's notes are kept apart (D-025). To check on qwen4 when Gordon is away. Text in
      any script now passes through as written. Saved facts change replies on both models, but open requests
      sometimes ignore a limit such as a wheelchair ([result](HONEST_MEMORY_PLAN.md)). One added line of

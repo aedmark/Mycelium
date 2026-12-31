@@ -1,4 +1,4 @@
-"""Never claim what did not happen (P14-02, D-032).
+"""Fewer claims of what did not happen (P14-02, D-032). It catches about two in three, so nothing may rely on it.
 
 A command is answered by the program, and a plain message by a model. So whenever a model's reply says that something was
 saved, deleted, scheduled, sent or run, nothing was. Only the code knows that for certain, so the code settles it: the
