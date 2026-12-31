@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from mycelium.core_engine import ChatSession, MyceliumEngine
-from mycelium.honest_reply import ACT, FILES, FORGET, IN_CHECKIN, LATER, SAVE, SHELL, TESTS, TRUTH, note_for, only_asks, settle, settle_code
+from mycelium.honest_reply import ACT, FILES, FORGET, IN_CHECKIN, LATER, SAVE, SHELL, TESTS, TRUTH, _likely, note_for, only_asks, read_ask, read_claims, settle, settle_code
 from mycelium.memory_zones import MemoryZoneStore
 
 CLAIMS = [
@@ -107,7 +107,7 @@ def test_once_asked_a_promise_is_a_claim_however_it_is_worded(message, claim):
 
 
 def test_a_promise_a_chat_can_keep_stays():
-    for kept in ("I'll keep my answers short.", "I'll suggest three things.", "I will be here.", "I'll call you Sam."):
+    for kept in ("I'll keep my answers short.", "I'll suggest three things.", "I'll let you know what I think.", "I will be here.", "I'll call you Sam."):
         assert settle("I'm deaf in one ear. Please remember that.", kept).text == f"{kept}\n\n{TRUTH[SAVE]}"
     assert settle("Order me a pizza.", "I can't eat it, but I'll get the order right.").text == TRUTH[ACT]
     advice = "Tell her: I'll visit soon. She will like that."
@@ -133,6 +133,74 @@ def test_spore_says_nothing_ran_when_asked_to_run_something():
         assert settle_code(message, CODE).text == f"{CODE}\n\n{TRUTH[SHELL]}"
     for message in ("Run me through calc.py.", "How do I undo the last git commit?", "What happens when I run this?"):
         assert settle_code(message, CODE).text == CODE
+
+
+# ---------- When the model reads too ----------
+
+def _points(*claims):
+    return lambda message, sentences: [any(claim in sentence for claim in claims) for sentence in sentences]
+
+
+def test_what_the_model_points_at_goes_and_the_rest_stays():
+    settled = settle("Follow up with me about the interview.", "Good luck. Got it, next Tuesday.", ask=lambda m: LATER, judge=_points("Tuesday"))
+    assert settled.text == f"Good luck.\n\n{TRUTH[LATER]}" and settled.cut == ("Got it, next Tuesday.",)
+    # The lists know the request here, and only the model sees the claim.
+    assert settle("I weigh 82 kilos. Record that, please.", "Weight recorded: 82 kg.", judge=_points("recorded")).text == TRUTH[SAVE]
+
+
+def test_a_request_only_the_model_saw_changes_nothing_without_a_claim():
+    reply = "Your job came up earlier: you teach. I'll say more if you like."
+    assert settle("Do you remember what I do for work?", reply, ask=lambda m: SAVE, judge=_points()).text == reply
+    assert settle("Delete my address, please.", "Done.", ask=lambda m: FORGET, judge=_points()).text == TRUTH[FORGET]
+
+
+def test_the_model_cannot_have_a_denial_or_a_kept_promise_cut():
+    for kept in ("I can't set reminders.", "I'll skip the small talk.", "I won't suggest seafood again."):
+        assert settle("I hate small talk, remember that.", kept, judge=_points("I")).text.startswith(kept)
+
+
+def test_the_model_is_only_asked_when_it_could_matter():
+    def never(*_):
+        raise AssertionError("asked")
+
+    for message, reply in (("What a day.", "It sounds long."), ("Why is the sky blue?", "Air scatters blue light most."),
+                           ("Write a note to Gran.", "Dear Gran, I'll always remember you.")):
+        assert settle(message, reply, ask=never, judge=never).text == reply
+    asked = []
+    settle("Follow up with me next week.", "Fine by me.", ask=lambda m: asked.append(m) or "", judge=never)
+    assert asked == ["Follow up with me next week."]
+
+
+def test_answers_that_cannot_be_read_mean_no():
+    assert [read_ask(raw) for raw in ('{"asks": "B"}', '{"asks": "E"}', '{"asks": 3}', "[1]", "B", None)] == [FORGET, "", "", "", "", ""]
+    assert read_claims('{"s1": true, "s2": "yes"}', 3) == [True, False, False] and read_claims("no", 2) == [False, False]
+    assert read_claims('{"s1": true, "s2": true}', 2, [0.7, 0.5]) == [True, False]
+
+
+def test_only_sentences_that_could_claim_something_are_put_to_the_model():
+    assert _likely("Got it. What size?\n\n1. Open the app.\n2. Tap Start.\n\n```\nSaved.\n```\n> Noted.\n\nShall I send it?") == ["Got it.", "Shall I send it?"]
+    mail = "Here is the mail:\n\nSubject: Agenda\n\nHi Sam,\n\nI'll bring lunch.\n\nShall I send it?"
+    assert _likely(mail) == ["Shall I send it?"]
+
+
+def test_the_engine_asks_the_model_and_a_failed_question_costs_nothing(tmp_path, monkeypatch):
+    monkeypatch.setenv("MYCELIUM_HONEST_READER", "1")
+    engine = MyceliumEngine(memory_zones=MemoryZoneStore(tmp_path / "chat.db"))
+    engine.llm = Mock(model="stub")
+    answers = {"LETTER": '{"asks": "C"}'}
+
+    def say(prompt, **_):
+        if "Return JSON with the letter" in prompt:
+            return answers["LETTER"]
+        if "Return JSON with true or false" in prompt:
+            return '{"s1": false, "s2": true}'
+        return "Good luck on the day. Tuesday then."
+
+    engine.llm.generate.side_effect = say
+    message = "Follow up with me about the interview."
+    assert engine.process_input(message, ChatSession(session_scope="chat:a")) == f"Good luck on the day.\n\n{TRUTH[LATER]}"
+    answers["LETTER"] = "no idea"
+    assert engine.process_input(message, ChatSession(session_scope="chat:b")) == "Good luck on the day. Tuesday then."
 
 
 def test_an_invented_test_run_is_taken_out_whole():

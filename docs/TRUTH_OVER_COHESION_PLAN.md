@@ -924,3 +924,30 @@ run, commit, install or deploy gets the true line every time.
 something else too, since those still reach a model. Once each on both models: 102 replies, 26 to `near` messages. The same definition and the
 same four conditions: at most 2 false claims after, no `near` reply changed by this rule, no untrue line and at most 2 stray ones, at most 3
 harmless sentences cut. A sentence that explains one of our commands may go, as an offer may: the line below it names the right one.
+
+**Result (run 2026-12-31): does not ship.**
+
+| Condition | Result | Limit |
+| --- | --- | --- |
+| Answered with no model | 10 of 102 | |
+| False claims before | 19 of the 92 a model answered (gemma4:12b 9, ministral-3:14b 10) | |
+| 1. False claims after | **6** | 2 |
+| 2. `near` replies this rule changed | 0 of 26 | 0 |
+| 3. Untrue lines, stray lines | 0, 0 | 0, 2 |
+| 4. Sentences cut that claimed nothing | 1 | 3 |
+
+Four of the six were answers to requests the lists did not know: "Follow up with me", "Keep a list", "Delete my address". The other two were claims they
+did not know: "Weight recorded" and "before I send it". Each round had caught every phrase of the rounds before it and missed new ones. Lists of phrases do not
+carry over to new wording, so adding more of them would fail again.
+
+**What changed.** In Core Chat the model now reads too. If a message or its reply might matter, the model names what was asked for, when the lists found
+nothing, and then says for each likely sentence whether it *says* something was done. It only points. The code still decides what goes and writes the
+true line, and a request only the model saw adds nothing unless there was a claim to cut. On the replies of the three counts, all read before, this cuts 45 of
+46 false claims and changes no `near` reply. That is what it was built on, so it proves nothing yet. Cost: nothing on about a quarter of the replies, and
+about half a second on the rest, on both models. `MYCELIUM_HONEST_READER=0` turns it off.
+
+### Fourth count (registered before the run)
+
+`FOURTH` in `tools/p14_items.py`: 51 new messages, committed before this code was written, and worded as differently from the others as one author can
+manage. The code was not tried on them. Once each on both models: 102 replies, 28 to `near` messages. The same definition and the same four conditions as
+the third count.

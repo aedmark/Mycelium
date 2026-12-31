@@ -19,11 +19,13 @@ from .config import NO_MODEL_MESSAGE, resolve_embed_host, resolve_llm_backend, r
 from .distress import CRISIS_LINE, DistressReader, RiskReader, WeightReader, trim_companion_opener
 from .gate import StageArbiter
 from .generation import GenerationResult, call_model, new_trace_buffer
-from .honest_reply import TRUTH, note_for, only_asks, settle
+from .honest_reply import (
+    ASK_SCHEMA, HONEST_READER_ENV, TRUTH, ask_prompt, claims_prompt, claims_schema, note_for, only_asks, read_ask, read_claims, settle,
+)
 from .lexicon import LinguisticAnalyzer
 from .llm import OllamaInterface, create_llm
 from .sprinkler import (
-    SPRINKLE_ENV, SprinkleState, format_note, is_follow_up, judge_prompt, judge_schema, pick, read_verdicts,
+    SPRINKLE_ENV, SprinkleState, certainty, format_note, is_follow_up, judge_prompt, judge_schema, pick, read_verdicts,
 )
 from .memory_zones import (
     AUTO_CONSOLIDATE_EVERY,
@@ -191,6 +193,26 @@ class MyceliumEngine:
         except Exception:  # noqa: BLE001 - the reply matters more than the note
             return [None] * len(limits)
         return read_verdicts(result.text, names, result.logprobs)
+
+    def _what_it_asks(self, message: str) -> str:
+        """What a message asks to have done, when the phrase lists see nothing in it."""
+        result = self._put(ask_prompt(message), ASK_SCHEMA, max_tokens=16)
+        return read_ask(result.text) if result else ""
+
+    def _which_claim(self, message: str, sentences: list[str]) -> list[bool]:
+        """Which sentences of a reply say that something was done."""
+        count = len(sentences)
+        result = self._put(claims_prompt(message, sentences), claims_schema(count), max_tokens=16 + 10 * count, want_logprobs=True)
+        return read_claims(result.text, count, certainty(result.logprobs or (), count)) if result else [False] * count
+
+    def _put(self, question: str, schema: dict, **limits) -> GenerationResult | None:
+        try:
+            return call_model(
+                self.llm, question, role="honesty", temperature=0.0, base_temperature=0.0, response_schema=schema,
+                ledger=self.ledger, traces=self.generation_traces, **limits,
+            )
+        except Exception:  # noqa: BLE001 - the phrase lists still work, and the reply is already written
+            return None
 
     def _sprinkle(self, scopes: list[str], message: str, session: ChatSession) -> tuple[str, SprinkleState, list[MemoryEntry]]:
         """The note for this message, the state to keep if the turn succeeds, and the facts in the note.
@@ -497,9 +519,11 @@ class MyceliumEngine:
                 reply = trim_companion_opener(reply)
 
             # Last, so nothing after it can put a claim back. A command never gets this far, so nothing was done (P14-02).
+            reads = os.environ.get(HONEST_READER_ENV, "1").strip() != "0"
             settled = settle(
                 cleaned_text, reply, earlier=[said for said, _ in history_window[-2:]],
                 in_checkin=session.checkin.active, gently=budget.distressed or budget.heavy,
+                ask=self._what_it_asks if reads else None, judge=self._which_claim if reads else None,
             )
             if settled.text != reply:
                 reply = settled.text

@@ -238,7 +238,7 @@ def judge_prompt(message: str, limits: Sequence[str], before: str = "") -> str:
     )
 
 
-def _certainty(tokens: Sequence[Any], count: int) -> list[float] | None:
+def certainty(tokens: Sequence[Any], count: int) -> list[float] | None:
     """How likely "true" was at each answer, in order, or None when the answers cannot be told apart.
 
     Only words outside quotes are answers: "I can't stand true crime" is a limit's own name.
@@ -277,7 +277,7 @@ def read_verdicts(raw: str | None, names: Sequence[str], tokens: Sequence[Any] |
     if not isinstance(said, Mapping):
         return [None] * len(names)
     answers = [said[name] if isinstance(said.get(name), bool) else None for name in names]
-    if tokens and None not in answers and (sure := _certainty(tokens, len(names))) is not None:
+    if tokens and None not in answers and (sure := certainty(tokens, len(names))) is not None:
         return [chance >= SURE for chance in sure]
     return answers
 

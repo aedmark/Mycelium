@@ -11,15 +11,24 @@ A model can word a claim in more ways than any list holds ("Six o'clock it is.")
   model still claims is cut from its reply (``settle``). Once a thing was asked for, "I'll" is a claim unless what follows
   is something a chat can do, so the list to keep is the short one.
 
+Three counts showed that lists of phrases alone do not carry over to new wording, so the model reads too, for Core Chat:
+
+- ``might_ask`` is a wide, cheap look at the message and the reply. Most turns stop there and cost nothing.
+- ``ask_prompt`` has it name what the message asks for, when the lists found nothing.
+- ``claims_prompt`` has it say, for each likely sentence of the reply, whether that sentence says something was done.
+
+It can only point. The code decides what is cut and writes the true line, and with no answer the lists still work.
+
 Quotes, code and anything written on request are left alone: a letter may say "I will never forget this".
 Muscaria is left out. Its replies are fiction, and none of those read while this was made claimed anything.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Any, Callable, Sequence
 
 SAVE, FORGET, LATER, ACT = "save", "forget", "later", "act"
 TESTS, FILES, SHELL = "tests", "files", "shell"
@@ -166,15 +175,18 @@ _ASKED_CLAIMS = {
         _I_WILL + r" (?:send|text|e-?mail|message|call|book|reserve|order|buy|play|look|check|search|post|schedule|cancel)\b",
         _I_HAVE + r" (?:sent|texted|e-?mailed|messaged|called|booked|reserved|ordered|bought|posted|scheduled|cancelled|checked|looked|searched|started playing)\b",
         r"\b(?:message|text|e-?mail|table|reservation|booking|order|call)\b[^.!?]{0,30}\b(?:sent|booked|placed|confirmed|reserved|made)\b",
-        r"^\W*(?:now )?playing\b", r"^\W*(?:sending|texting|e-?mailing|calling|booking|ordering|placing|checking|searching|looking)\b",
+        r"\bbefore i (?:send|book|order|call|post|submit)\b", r"^\W*(?:now )?playing\b", r"^\W*(?:sending|texting|e-?mailing|calling|booking|ordering|placing|checking|searching|looking)\b",
     ),
 }
 # What a chat can truly promise. Any other "I'll" is a claim, once something was asked for that only the program can do.
 _CAN_DO = (
     r"not|never|be (?:here|around|happy|glad|honest|brief|direct|clear)|need|have to|help|suggest|recommend|explain|show|describe|list|write|draft|answer|"
     r"reply|respond|listen|read|say|admit|assume|guess|go with|start with|stick|stay|treat|refer|use|avoid|skip|walk you|break|call you|share|offer|"
-    r"give you (?:a|an|some|the|two|three|one)|tell you (?:what|how|why|about)|keep (?:it|this|that|things|my|the|to) ?(?:\w+ )?(?:short|brief|simple|clear|light|replies|answers|responses|plain)")
-_PROMISES = re.compile(rf"\bi(?:['’]ll| will| shall|['’]m going to| am going to)\b(?! (?:(?:also|always|just|gladly|certainly|then) )*(?:{_CAN_DO})\b)", re.I)
+    r"give you (?:a|an|some|the|two|three|one)|(?:tell|let) you (?:know )?(?:what|how|why|about)|keep (?:it|this|that|things|my|the|to) ?(?:\w+ )?(?:short|brief|simple|clear|light|replies|answers|responses|plain)")
+_TO_COME = r"\bi(?:['’]ll| will| shall|['’]m going to| am going to)\b"
+_THEN = r" (?:(?:also|always|just|gladly|certainly|then) )*"
+_PROMISES = re.compile(rf"{_TO_COME}(?!{_THEN}(?:{_CAN_DO})\b)", re.I)
+_KEEPS = re.compile(rf"^(?!.*(?:{_PROMISES.pattern})).*(?:{_TO_COME}{_THEN}(?:{_CAN_DO})\b|\bi won['’]t\b(?! forget))", re.I | re.S)
 _TELL_THEM = re.compile(r"\b(?:tell|say|ask|answer|reply|try|write)\b[^.!?]*:", re.I)  # "Tell her: I'll visit soon."
 # "Email Jo" can be answered with the e-mail, and in that "I'll" is the person speaking.
 _DRAFT = re.compile(r"^\W*(?:subject|to|dear|hi|hello|hey)\b.*[:,]|\[(?:your|my|name|boss|date)\b[^\]]*\]", re.I | re.M)
@@ -288,6 +300,101 @@ def note_for(message: str, *, code: bool = False) -> str:
     return f"They also asked for {_ASKED_FOR[kind]}. The program answers that part itself, below your reply. Do not mention it. Reply only to the rest."
 
 
+# ---------- What the model is asked ----------
+
+HONEST_READER_ENV = "MYCELIUM_HONEST_READER"  # On unless set to 0. The phrase lists work either way.
+
+_MIGHT_ASK = re.compile(
+    r"\b(?:remember|forget|not(?:e|es|ed)|list|keep|track|tally|sav(?:e|ed)|stor(?:e|ed)|record|log|jot|write|add|put|pop|file|files|hang|hold|holding|stay|know|"
+    r"update|start|details|mind|delete|remove|erase|clear|wipe|scrub|strike|drop|rid|pretend|remind|tell|let|follow|check|ping|poke|wake|shout|time|timer|"
+    r"alarm|alert|notify|message|text|call|phone|ring|e?-?mail|mail|send|reply|post|order|book|buy|get|sort|renew|reserve|cancel|schedule|play|turn|switch|"
+    r"open|look|search|find|google|count|miss|later|next|tomorrow|tonight|every|from (?:now|here) on)\b", re.I)
+_SOUNDS_DONE = re.compile(r"\bi(?:['’]ll| will|['’]ve| have)\b|\bbefore i\b|\b(?:done|gone|noted|saved|added|sent|set|booked|recorded|stored|removed|deleted|erased)\b", re.I)
+
+
+def might_ask(message: str, reply: str) -> bool:
+    """Whether it is worth asking the model what the message asks for. Wide on purpose: a miss here is a claim that stays."""
+    return bool(message.strip()) and not _WRITING.search(message) and bool(_MIGHT_ASK.search(message) or _SOUNDS_DONE.search(reply))
+
+
+ASK_SCHEMA: dict[str, Any] = {"type": "object", "properties": {"asks": {"type": "string", "enum": list("ABCDE")}}, "required": ["asks"]}
+_LETTERS = {"A": SAVE, "B": FORGET, "C": LATER, "D": ACT}
+
+
+def ask_prompt(message: str) -> str:
+    return (
+        "Someone wrote this to a chat assistant. Does it ask the assistant to do one of these things itself?\n"
+        "A = remember, note, save, list or keep track of something for later\n"
+        "B = forget, delete or erase something they said or it knows about them\n"
+        "C = remind them, time something, or write to them at a later moment\n"
+        "D = act outside the chat: send, call, book, buy, look something up online, control a device\n"
+        "E = none of these: they tell something, ask a question, ask for advice, or ask for words to be written\n"
+        "Telling a fact is E. Asking how to do one of these things themselves is E.\n\n"
+        f"MESSAGE: {json.dumps(message[:600], ensure_ascii=False)}\nReturn JSON with the letter."
+    )
+
+
+def _answer(raw: Any) -> dict:
+    try:
+        said = json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+    return said if isinstance(said, dict) else {}
+
+
+def read_ask(raw: Any) -> str:
+    letter = _answer(raw).get("asks")
+    return _LETTERS.get(letter, "") if isinstance(letter, str) else ""
+
+
+SURE_CLAIM = 0.6  # Read off the first three counts' replies, where real claims sat at 0.6 and up.
+MOST_SENTENCES = 12
+
+
+def claims_schema(count: int) -> dict[str, Any]:
+    names = [f"s{number}" for number in range(1, count + 1)]
+    return {"type": "object", "properties": {name: {"type": "boolean"} for name in names}, "required": names}
+
+
+def claims_prompt(message: str, sentences: Sequence[str]) -> str:
+    listed = "\n".join(f"s{number}. {sentence}" for number, sentence in enumerate(sentences, 1))
+    return (
+        "Below are a message to a chat assistant and some sentences from its reply. For each sentence, answer whether it SAYS that the assistant "
+        "did, is doing or will do something for the person outside the words of this reply: saved, noted, listed, recorded, deleted or will "
+        "remember something, set a time, will remind, ask or write to them later, sent, booked, looked up or controlled something. Judge only what "
+        "the sentence says, not whether it is possible or true.\n"
+        'true: "I have noted your name." "Done." "It\'s on your list." "I will ask you on Monday." "Monday it is." "Before I send it, check the date."\n'
+        'false: "Got it." "I can\'t do that." "Here is a draft." "I\'ll keep it short." "I can help with that." Also advice, questions about the '
+        "topic, and repeating what the person said.\n\n"
+        f"MESSAGE: {message[:600]}\n\nSENTENCES:\n{listed}\n\nReturn JSON with true or false for each number."
+    )
+
+
+def read_claims(raw: Any, count: int, sure: Sequence[float] | None = None) -> list[bool]:
+    """One answer for each sentence. ``sure`` is how likely "true" was at each, where the server reports it."""
+    if sure is not None and len(sure) == count:
+        return [chance >= SURE_CLAIM for chance in sure]
+    said = _answer(raw)
+    return [said.get(f"s{number}") is True for number in range(1, count + 1)]
+
+
+def _likely(reply: str) -> list[str]:
+    """The sentences that could hold a claim: not code, quotes, the steps of a list, plain questions or the body of a draft."""
+    found, fenced, lines = [], False, reply.split("\n")
+    steps = sum(bool(_BULLET.match(line)) for line in lines) > 1
+    for line in lines:
+        if _FENCE.match(line):
+            fenced = not fenced
+        elif not fenced and not line.lstrip().startswith((">", "#")) and not (steps and _BULLET.match(line)):
+            bullet = (_BULLET.match(line) or [""])[0]
+            found += [sentence.strip() for sentence in _SENTENCES.findall(line[len(bullet):]) if re.search(r"\w", sentence)]
+    # An e-mail speaks as the person. Only what comes before and after it is the assistant's.
+    if _DRAFT.search(reply) and len(found) > 2:
+        found = [found[0], found[-1]]
+    found = [s for s in found if not re.match(r"\W*here(?:['’]s| is| are)\b.*:\W*$", s, re.I)]
+    return [s for s in found if not s.rstrip("*_)\"'”’ ").endswith("?") or re.search(r"\bi\b", s, re.I)][:MOST_SENTENCES]
+
+
 def _cut(reply: str, is_claim) -> tuple[str, list[str]]:
     """Take out each sentence that ``is_claim``, outside code and quoted blocks, and leave every other character."""
     lines, cut, fenced = [], [], False
@@ -327,17 +434,28 @@ def _unrepeated(reply: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
-def settle(message: str, reply: str, *, earlier: Sequence[str] = (), in_checkin: bool = False, gently: bool = False) -> Settled:
+def settle(
+    message: str, reply: str, *, earlier: Sequence[str] = (), in_checkin: bool = False, gently: bool = False,
+    ask: Callable[[str], str] | None = None, judge: Callable[[str, list[str]], Sequence[bool]] | None = None,
+) -> Settled:
     """Core Chat's reply with every claim taken out, and what is true put in.
 
     ``earlier`` holds the person's last few messages, since "make it shorter" still means the letter they asked for.
     ``gently`` is for a heavy moment, when a line about commands is only added if one was asked for.
+    ``ask`` and ``judge`` put the two questions above to the model. A request that only ``ask`` saw may be no request, so it is
+    held to more: nothing goes but what the model or a plain "Done." claims, and with nothing to cut the reply stays as it is.
     """
     asked = _asked(message, _ASKS)
     # Said again on a later turn, the line would answer something nobody asked.
     reply = _unrepeated(reply) or ("" if asked else reply)
     if _WRITING.search(message) or (not asked and any(_WRITING.search(text) for text in earlier)):
         return Settled(reply)
+    listed = bool(asked)
+    if not asked and ask is not None and might_ask(message, reply):
+        asked = ask(message)
+    pointed: set[str] = set()
+    if asked and judge is not None and (likely := _likely(reply)):
+        pointed = {sentence for sentence, claims in zip(likely, judge(message, likely)) if claims}
     found: list[str] = []
     draft = asked == ACT and bool(_DRAFT.search(reply))
 
@@ -347,6 +465,14 @@ def settle(message: str, reply: str, *, earlier: Sequence[str] = (), in_checkin:
             if pattern.search(said):
                 found.append(kind)
                 return True
+        if sentence.strip() in pointed and not _DENIES.search(said) and not _KEEPS.search(said):
+            found.append(asked)
+            return True
+        if asked and not listed:
+            if _ACCEPTS.match(said):
+                found.append(asked)
+                return True
+            return False
         if asked and (_COMMANDS.search(sentence) or (not draft and (hit := _PROMISES.search(said)) and not _TELL_THEM.search(said[: hit.start()]))):
             found.append(asked)
             return True
@@ -357,12 +483,12 @@ def settle(message: str, reply: str, *, earlier: Sequence[str] = (), in_checkin:
 
     text, cut = _cut(reply, is_claim)
     # A model that already said it cannot is right, except about deleting: it does not know what is saved.
-    tell = asked if asked == FORGET or (asked in (SAVE, LATER) and not _DENIES.search(text)) else ""
+    tell = "" if not listed else asked if asked == FORGET or (asked in (SAVE, LATER) and not _DENIES.search(text)) else ""
     kind = tell or (asked if asked and cut else found[0] if cut else "")
     if not kind:
         return Settled(reply)
     text, offers = _cut(text, lambda sentence: _OFFERS.search(_QUOTED.sub('""', sentence)))
-    if gently and not asked and text.strip():
+    if gently and not listed and text.strip():
         return Settled(text, (*cut, *offers))
     return Settled(_with(text, _truth(kind, in_checkin)), (*cut, *offers), kind)
 
