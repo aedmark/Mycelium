@@ -21,6 +21,7 @@ from mycelium.config import (
     resolve_model_settings,
 )
 from mycelium.generation import call_model, new_trace_buffer
+from mycelium.honest_reply import settle_code
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import create_llm, offline_reply
 from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
@@ -691,6 +692,13 @@ class SporeEngine:
             # The file changed again after the apply; leaving it alone is safer than clobbering it.
             self.ledger.record("sandbox", "patch_revert_skipped", degraded=True, detail=rel_path)
 
+    def _honest(self, asked: str, reply: str) -> str:
+        """A plain message changes no file and runs no test, whatever the reply says (P14-02)."""
+        settled = settle_code(asked, reply)
+        if settled.text != reply:
+            self.ledger.record("honesty", "settled", result_count=len(settled.cut), detail=settled.told)
+        return settled.text
+
     def _turn(self, text: str, step: Step, aborted=None) -> tuple[str, tuple[str, str] | None, bool]:
         self.ledger.begin_turn()
         # A command is paid for by the reply it receives, so an empty tank is refused first.
@@ -882,12 +890,14 @@ class SporeEngine:
             try:
                 self.validator.validate(candidate, budget=budget)
                 self.ledger.record("validator", "accepted", result_count=1)
+                candidate = self._honest(cleaned, candidate)
                 return candidate, (cleaned, candidate), True
             except ValueError as e:
                 if attempt == max_retries - 1:
                     salvaged = self.validator.salvage(candidate, budget=budget)
                     if salvaged:
                         self.ledger.record("validator", "salvaged", result_count=1, degraded=True)
+                        salvaged = self._honest(cleaned, salvaged)
                         return salvaged, (cleaned, salvaged), True
                     # The firewall kept every draft; there is no reply to charge for.
                     self.physics.energy.stamina = stamina_before

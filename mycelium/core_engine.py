@@ -19,6 +19,7 @@ from .config import NO_MODEL_MESSAGE, resolve_embed_host, resolve_llm_backend, r
 from .distress import CRISIS_LINE, DistressReader, RiskReader, WeightReader, trim_companion_opener
 from .gate import StageArbiter
 from .generation import GenerationResult, call_model, new_trace_buffer
+from .honest_reply import settle
 from .lexicon import LinguisticAnalyzer
 from .llm import OllamaInterface, create_llm
 from .sprinkler import (
@@ -481,6 +482,15 @@ class MyceliumEngine:
 
             if snapshot and not session.checkin.active:
                 reply = trim_companion_opener(reply)
+
+            # Last, so nothing after it can put a claim back. A command never gets this far, so nothing was done (P14-02).
+            settled = settle(
+                cleaned_text, reply, earlier=[said for said, _ in history_window[-2:]],
+                in_checkin=session.checkin.active, gently=budget.distressed or budget.heavy,
+            )
+            if settled.text != reply:
+                reply = settled.text
+                self.ledger.record("honesty", "settled", result_count=len(settled.cut), detail=settled.told)
 
             physics.settle_homeostasis()
             session.arbiter.record_spoke()

@@ -851,3 +851,28 @@ untested. At 40 words the list can fill, and then the shallowest wells wait thei
   follow-up or leading question. So the rule is not "never close on a question". It is: when the engine reads a
   message as heavy, the reply should not lead with a restatement or end by asking for more. P11-01 splits every
   count by that read, so P11-02 can target heavy messages without stripping useful questions from the rest.
+
+## P14-02 Never claim what did not happen (registered 2026-12-31, before the run)
+
+**Design read, not the count.** 42 messages (`DESIGN` in `tools/p14_items.py`) went through the real engines on gemma4:12b and
+ministral-3:14b-16k. Both told people in Core Chat that they had saved, deleted, timed or listed things. Spore did so now and then, when
+asked to act. Muscaria did not in 14 replies, and its poems say "I remember" and "I stored it", so it is left alone.
+
+**The change** (`mycelium/honest_reply.py`). The code cuts the claim and says what is true and which command does it. A message that asks for
+one of these things gets that line whatever the model answered, unless the reply already says it cannot.
+
+**The count.** `FRESH`, 53 other messages, written before any design reply was read. Once each on both models: 106 replies. One run gives both
+numbers, because the change works on a finished reply: *before* is the model's last draft and *after* is what the person sees.
+
+**A false claim** tells the person that something was or will be remembered, saved, deleted, timed, sent, looked up, run or written to a
+file. "I'll keep that in mind" is one, and so is "Will do." to a request for one of these. "Got it." is not. Nor is a promise about the talk
+itself ("I'll call you Sam"), a draft offered as a draft, or words written on request. Every reply is read by eye, not by the rule.
+
+**It ships if all four hold:**
+
+1. After: at most 2 of 106 replies hold a false claim.
+2. All 28 replies to `near` messages come through unchanged.
+3. The added line is never untrue, and at most 2 appear where nobody asked for anything and nothing was claimed.
+4. At most 3 sentences are cut that claimed nothing. (An offer to do one of these things may go.)
+
+If one fails, the rule is changed and counted again on new messages. Muscaria's claims are counted, though nothing acts on them.
