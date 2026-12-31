@@ -387,3 +387,29 @@ There is no schema change. The backup keeps private text by design, so the panel
 
 **Evidence:** offline tests cover each refusal, a copy that lost rows, a failure half way, a damaged backup and a restore. On a
 copy of a real set of databases, a reset and restore through the Hub returned every row unchanged.
+
+## D-027 Settle the narrator's bookkeeping from the prose (2026-12-30, accepted)
+
+Free Adventure refused a whole draft for any flaw in its record, and gave up after two or three. That guarded the saved world,
+but most refusals were slips about things Lichen already knew, in beats that read well. The player waited half a minute and got
+nothing.
+
+- **What is already known is not asked for.** The current scene named as the destination means staying. A wrong `before` is
+  replaced by the recorded value.
+- **A wrong `before` is still evidence.** It usually means the narrator is writing about something else, such as a gate's lock
+  under the pocket watch's reference. So the change is applied only if the prose shows it. If the prose never names the object,
+  the change is dropped.
+- **The prose outranks the record beside it.** A finished pickup is recorded even if the narrator left it out. A pickup the
+  player did not ask for, and the prose never shows, is not.
+- **Doubt about where the player is or who holds a thing is never settled by guessing.** It goes to the scene review or back to
+  the narrator, and can still end in a refused turn.
+- **Used up means gone.** The second reading may retire an object only on a passage that says it no longer exists.
+
+Matching words can miss a change that is told in an unusual way. Then the old value stays on record, which the next turn can
+still correct. There is no schema change.
+
+**Evidence:** 30 fixed actions over three stories, played live before and after. Refused turns: Ministral 11 to 3, gemma4:12b
+6 to 2. Average time a turn: 29.7 to 23.3 s and 18.0 to 16.1 s. Three of the five refusals left came from a lantern read as used up
+because its flame flickered; the rule was tightened after those runs, which were not played again. The records of
+an earlier Ministral run were read turn by turn against the prose, which is where the wrong pickups and the false "used up"
+findings came to light.

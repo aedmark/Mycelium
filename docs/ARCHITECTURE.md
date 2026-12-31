@@ -152,7 +152,8 @@ scene history read later. The reader can only add to what the prose states: a ne
 must appear verbatim in the cited passage, a revealed name binds to the existing record instead of
 splitting one person into two, and a name another participant already answers to is refused. An explicit
 apposition such as `Shadow, the hooded figure,` binds the name to that person even when the reader
-overlooks it. A consumed or destroyed object must be resolved, empty of contents, and supported by a
+overlooks it. A consumed or destroyed object must be resolved, empty of contents, and named in a passage that says it is gone (a key that
+turned in a lock is still there, and a finding without that is dropped). It must also be supported by a
 sentence stating the completed outcome rather than an attempt, a threat, or a plan. A reading that breaks
 a rule gets one repair attempt on the same passage; if it fails again the engine keeps the validated
 turn, leaves `reviewed_turn` unset, and offers `/review` beside the input, which reruns the same reading
@@ -173,6 +174,27 @@ points past its transcript is rejected as invalid. The [checkpoint](../lichen/ch
 write restores the prior state, roster included.
 [D-013](DECISIONS.md#d-013-verify-the-free-adventure-roster-twice-2026-11-27-accepted) records why the two
 passes stay separate.
+
+### What the program settles, and what it sends back
+
+A draft's prose and its bookkeeping are judged apart. Small models write a good beat and fill in the record badly, so
+before a draft is refused Lichen settles each slip it can prove, using what it already has saved
+([D-027](DECISIONS.md#d-027-settle-the-narrators-bookkeeping-from-the-prose-2026-12-30-accepted)):
+
+| The narrator's slip | What Lichen does |
+| --- | --- |
+| The current scene as the destination | Reads it as staying (`settled_proposal`). |
+| A move the prose never makes | The scene review decides. It cannot say *stay* if the prose may have moved the player. |
+| Another place mentioned, such as a door heard from here | The scene review decides. |
+| A wrong `before` | Uses the recorded value if the prose shows the change. If the prose never names the object, the change was meant for another one and is dropped. |
+| A known object under `updates` | Reads it as object changes, each needing the same proof. |
+| A finished pickup that was not recorded | Records it (`told_pickups`). Offers, conditions, speech, and things taken back do not count. |
+| An object marked as taken that the prose names but leaves alone, and the player did not ask for | Leaves it where it was. |
+
+Lichen still refuses a turn that ends somewhere the record does not, uses a consumed object, moves a held object on a
+wrong idea of who holds it, sets something down without recording it, or gives one entity two states. The player sees
+"The narrator couldn't continue" only when the last draft still does one of these. `tools/lichen_refusals.py` counts
+refused turns over 30 fixed actions, and its `replay` puts saved drafts through today's rules.
 
 ## Free Adventure journal and inline tagging
 

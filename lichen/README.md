@@ -51,6 +51,10 @@ The narrator records local participants, including unnamed speakers. Lichen also
 approaches and departures in the narration for missed roster changes. Older saves replay the
 recorded turns in the current scene when opened or resumed.
 
+A draft whose record has a slip in it is put right where the story itself settles it: naming the room you are already in as
+the destination, misquoting an old value, or leaving out something you plainly picked up. A draft that contradicts the
+saved world goes back to the narrator, and only when every draft does so do you see that the turn could not continue.
+
 After each new narrated Free Adventure turn, a separate local model call reads the accepted
 prose for arrivals, departures, revealed names, and objects consumed or destroyed. Lichen saves
 the supporting passage and turn with the entity. The reader selects numbered passages from the

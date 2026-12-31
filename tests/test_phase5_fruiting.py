@@ -83,16 +83,17 @@ def test_lichen_free_adventure_skips_idempotent_condition_and_retries_distinct_e
     reply = engine.process_input("I ask to see the letter.")
     assert "open letter" in reply
 
-    # Two distinct rejections (bad condition before -> hallucinated scene destination) earn a 3rd recovery pass.
+    # Two distinct rejections (an unproven move -> an arrival no reading supports) earn a 3rd recovery pass.
     engine.llm.generate.side_effect = [
         draft(
-            narration="He unfolds the note.",
-            object_changes=[{"target": "o1", "field": "condition", "before": "wrong", "after": "torn"}],
+            narration="He taps the letter.",
+            object_changes=[{"target": "o1", "field": "custody", "before": "wrong", "after": "in a drawer"}],
         ),
         draft(
             narration="He gestures toward the inner gate.",
             scene="Inner Sanctum",
         ),
+        "{}",
         draft(narration="He lowers his lantern and hands you the dispatch to read."),
         '{"identifications": [], "findings": [], "journal": []}',
     ]

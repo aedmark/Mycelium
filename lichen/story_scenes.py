@@ -92,7 +92,10 @@ UNCOMPLETED = re.compile(
     r"\b(?:you (?:nearly|almost|barely begin to|fail to|don't|do not|start to|are about to)|"
     r"(?:if|before) you|as if you)\b", re.I,
 )
-PASSAGE = r"(?:out(?:side)?|inside|into|onto|through|across|beyond|past|down|up)"
+PASSAGE = r"(?:out(?:side)?|inside|into|onto|through|across|beyond|past|down(?:ward)?|up(?:ward)?)"
+# Someone else can move the player, and in a lively scene rarely by leading them.
+MOVES_YOU = (r"(?:leads|carries|drags|ushers|guides|pulls|takes|pushes|jerks|yanks|hauls|shoves|tugs|hustles|"
+             r"sweeps|marches|herds|bundles) you (?:back )?")
 PLAYER_SUBJECT = (r"\byou (?:(?:both|all|then) )?(?:\w+ly )?"
                   r"(?:(?:reach|approach|open|(?:push|pull|slide|swing) open) [^.!?,]{1,80}?(?: and | then |, then ))?")
 PLAYER_PASSAGE = re.compile(
@@ -100,7 +103,12 @@ PLAYER_PASSAGE = re.compile(
     rf"stumble|tumble|fall|squeeze|duck|climb|crawl|scramble|descend|ascend|push) (?:your way )?(?:back )?{PASSAGE}"
     rf"|follow(?: (?!\b(?:with|to|toward|until|hoping|as|while|when|but|and|before|after)\b)[\w’'-]+){{0,6}} {PASSAGE}"
     r"|arrive|enter|cross|emerge|exit|disembark|find yourself|(?:are|stand) now (?:in|on|outside|inside))"
-    rf"|\b(?:leads|carries|drags|ushers|guides|pulls|takes|pushes|sets|drops) you (?:back )?{PASSAGE}"
+    rf"|\b(?:{MOVES_YOU}|(?:sets|drops) you (?:back )?){PASSAGE}"
+    rf"|\byou (?:\w+ly )?(?:pull|haul|drag|heave|hoist) yourself (?:back )?{PASSAGE}"
+    r"|\byou (?:\w+ly )?clear the (?:\w+ )?(?:hatch|hatchway|doorway|threshold|gate|opening)"
+    r"|\byou (?:\w+ly )?(?:descend|ascend|climb) [^.!?,]{1,40}? (?:into|onto|to) "
+    r"|\b(?:door|gate|hatch)\b[^.!?,]{0,30}\b(?:shut|shuts|closed|closes) behind you"
+    r"|\b(?:seal|shut|lock)(?:s|ing)? you (?:in|inside|out|outside)"
     r"|\b(?:outside|inside|across the threshold),\s+you)\b", re.I,
 )
 FOLLOW_BEHIND = re.compile(r"\byou (?:\w+ly )?follow (?:close(?:ly)? behind|suit)\b", re.I)
@@ -112,9 +120,16 @@ BOUNDARY_RISK = re.compile(
     r"exit|disembark|slip out|step (?:outside|out(?! of the way))|walk out|head out|"
     r"(?:are|stand) now (?:at|in|on|outside|inside)|"
     r"(?:step|walk|pass|slip|move|push|tumble|fall|spill|climb|scramble)\b[^.!?]{0,40}\b(?:through|inside|outside|into|onto))"
-    r"|(?:leads|carries|drags|ushers|guides|pulls|takes|pushes) you (?:back )?(?:out|through|into|away)"
+    rf"|{MOVES_YOU}(?:out|through|into|away)"
     r"|(?:outside|inside|across the threshold),?\s+you)\b",
     re.I,
+)
+
+
+# Any sign that the player went somewhere, wide on purpose: a proposed move is only set aside without one.
+MAY_HAVE_MOVED = re.compile(
+    r"\byou\b[^.!?]{0,60}\b(?:through|out|outside|into|inside|onto|across|beyond|past|down|up|away)\b"
+    r"|\bbehind you\b[^.!?]{0,60}\b(?:door|gate|hatch|trapdoor)\b", re.I,
 )
 
 
@@ -213,6 +228,42 @@ def crossing_evidence(beats: list[str], index: int) -> bool:
     return bool(NPC_PASSAGE.search(beat[:follow.start()]) or NPC_PASSAGE.search(preceding))
 
 
+def settled_proposal(story: "Story", proposal: SceneProposal) -> SceneProposal:
+    """Put the narrator's scene record in the program's own terms. Each step uses only what is already known.
+
+    Naming the current scene as the destination says the player stays, so it is read as staying. The checks on the
+    prose are the same ones a null destination gets, and still catch a turn that ends somewhere else.
+    """
+    refs = scene_references(story.scenes)
+    here = named_place(story.scene)
+    current_ref = next(ref for ref, scene in refs.items() if named_place(scene.name) == here)
+    known = {named_place(scene.name) for scene in refs.values()}
+    origin = proposal.origin
+    if origin not in refs and (named_place(origin) == here or named_place(origin) not in known):
+        origin = current_ref
+    new_places = [place for place in dict.fromkeys(proposal.places)
+                  if not SCENE_REF.fullmatch(place) and named_place(place) not in known]
+    destination = proposal.destination
+    if destination and SCENE_REF.fullmatch(destination) and destination not in refs:
+        # The narrator numbers a place it adds on this turn the way the record will.
+        index = int(destination[1:]) - len(refs) - 1
+        destination = new_places[index] if 0 <= index < len(new_places) else destination
+    if destination and named_place(proposed_place(story, destination)) == here:
+        destination = None
+    elif destination:
+        # Where the player set out from is on record, and the prose still has to show them arriving.
+        origin = current_ref
+    # Staying somewhere else is a real mistake about where the player is, and is left to be refused.
+    people = {ref: entry for ref, entry in entity_references(story.entries).items() if entry.kind == "character"}
+    by_name = {named_place(name): ref for ref, entry in people.items() for name in (entry.name, entry.known_as) if name}
+    companions = [people_ref for label in proposal.companions
+                  if (people_ref := label if label in people else by_name.get(named_place(label)))]
+    return proposal.model_copy(update={
+        "origin": origin, "destination": destination, "companions": list(dict.fromkeys(companions)),
+        "places": [place for place in proposal.places if not SCENE_REF.fullmatch(place) or place in refs],
+    })
+
+
 def proposed_place(story: "Story", reference: str) -> str:
     saved = scene_references(story.scenes).get(reference)
     return saved.name if saved else reference
@@ -220,7 +271,10 @@ def proposed_place(story: "Story", reference: str) -> str:
 
 def stops_at_threshold(story: "Story", proposal: SceneProposal, narration: str) -> bool:
     beats = scene_beats(narration)
-    if not any(THRESHOLD_VIEW.search(beat) for beat in beats):
+    blocked = proposal.destination and any(BLOCKED.search(beat) for beat in beats) and not any(
+        BOUNDARY_RISK.search(beat) for beat in beats
+    )
+    if not blocked and not any(THRESHOLD_VIEW.search(beat) for beat in beats):
         return False
     places = {record.name for record in story.scenes if named_place(record.name) != named_place(story.scene)}
     if proposal.destination:
@@ -234,11 +288,17 @@ def scene_needs_review(story: "Story", proposal: SceneProposal, narration: str) 
     if proposal.destination:
         name = proposed_place(story, proposal.destination)
         arrival = next((index for index, beat in enumerate(beats) if lands_at(beat, name)), -1)
+        if arrival < 0:
+            # The record says the player moves and the prose does not show it. The review can settle that they stay.
+            return True
     else:
         # A known off-scene claim gets a precise correction unless the player crosses again later.
         other_places = [place.name for place in story.scenes if named_place(place.name) != named_place(story.scene)]
         arrival = next((index for index, beat in enumerate(beats)
                         if any(local_place_claim(beat, name) for name in other_places)), -1)
+        if arrival >= 0 and not any(lands_at(beat, name) for beat in beats for name in other_places):
+            # "The cellar's door creaks" can be heard from here. It takes a reading to tell.
+            return True
     return any(BOUNDARY_RISK.search(beats[index]) or crossing_evidence(beats, index)
                for index in range(arrival + 1, len(beats)))
 
@@ -263,9 +323,13 @@ def reconcile_scene(
         raise ValueError("A stationary scene review must have no destination, witness, or companions.")
     current_names = {proposal.origin, named_place(story.scene)}
     if audit.outcome == "stay" or (audit.destination and named_place(audit.destination) in current_names):
-        if proposal.destination:
+        if proposal.destination and any(
+            MAY_HAVE_MOVED.search(beat) and not (BLOCKED.search(beat) or UNCOMPLETED.search(beat))
+            for beat in scene_beats(narration)
+        ):
             raise ValueError("The player has not reached the proposed destination in the narration.")
-        return proposal, None
+        # The narrator meant to move the player and the prose stops short, so they are still here.
+        return proposal.model_copy(update={"destination": None, "companions": []}), None
     beats = scene_beats(narration)
     if not audit.destination or not 1 <= audit.witness <= len(beats):
         raise ValueError("A scene review needs the numbered prose describing the player's crossing.")
@@ -315,7 +379,7 @@ def scene_review_prompt(story: "Story", proposal: SceneProposal, narration: str)
 
 def resolve_scene(
     story: "Story", proposal: SceneProposal, narration: str, action: str, turn: int,
-    *, witness_index: int | None = None,
+    *, witness_index: int | None = None, reviewed_stay: bool = False,
 ) -> tuple[str, list[SceneRecord], list[SceneEvent]]:
     scenes = list(story.scenes)
     refs = scene_references(scenes)
@@ -363,8 +427,10 @@ def resolve_scene(
         known_places.add(target)
     # For an audited crossing, earlier scenery can belong to the departure or an intermediate stop.
     final_prose = "\n".join(final_beats) if final_beats else narration
+    # A review that found the player still here has already weighed mentions such as a door heard from this side.
+    claims = arrival_beat if reviewed_stay else local_place_claim
     for place in sorted(known_places):
-        if named_place(place) != named_place(active.name) and local_place_claim(final_prose, place):
+        if named_place(place) != named_place(active.name) and claims(final_prose, place):
             destination = next(
                 (ref for ref, scene in refs.items() if named_place(scene.name) == named_place(place)), place,
             )

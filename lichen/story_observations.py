@@ -13,7 +13,7 @@ from mycelium.chat_intake import has_credential
 from mycelium.generation import call_model
 from .inventory import item_name_key
 from .story_journal import JournalCategory, JournalEntry, append_journal_entry, merge_document_detail
-from .story_objects import ObjectEvent, entity_references
+from .story_objects import ObjectEvent, entity_references, names_object
 from .story_scenes import QUOTED_SPEECH
 from .turn import Description, TurnRecord, ollama_schema
 
@@ -25,6 +25,16 @@ if TYPE_CHECKING:
 # Room for a full reading of a busy turn. A small model can fall into listing the same finding without end, and the turn
 # it is checking is already written: without a limit, the player waits two minutes for a check that is then dropped.
 READING_TOKENS = 1500
+
+# A small reader calls a key used up because it turned. The passage itself has to say the thing is gone.
+GONE = re.compile(
+    r"\b(?:consum\w+|devour\w*|swallow\w*(?! by)|eat(?:s|en)?|ate|drinks?|drank|drunk|drain\w*|gulp\w*|"
+    r"burn(?:s|ed|t)? (?:up|away|out|to)|(?:in|into|to) (?:the )?(?:fire|flames|embers|ash|ashes|cinders)|incinerat\w*|"
+    r"dissolv\w*|melt\w*(?! into)|evaporat\w*|disintegrat\w*|crumbl\w*|shatter\w*|smash\w*|crush\w*|destroy\w*|"
+    r"obliterat\w*|shred\w*|explod\w*|used up|spent|(?:to|into|in) (?:pieces|dust|fragments|splinters|nothing)|"
+    r"falls? apart|fell apart|last (?:dose|drop|sip|bite|crumb)|(?:is|are) (?:gone|no more)|nothing (?:is )?left)\b", re.I,
+)
+SIMILE = re.compile(r"\b(?:like|as if|as though)\b[^,.;:!?—]*", re.I)
 
 ObservationKind = Literal["appeared", "departed", "identified", "consumed", "destroyed"]
 
@@ -191,6 +201,10 @@ def apply_reading(story, refs, allowed, reading, narration, passages, turn):
                 raise ValueError("A terminal object change needs a completed, narrated outcome.")
             if entry.kind != "object" or story.contents(entry):
                 raise ValueError("Resolve the object and any contents before retiring it.")
+            told = SIMILE.sub(" ", evidence)
+            if not GONE.search(told) or not (names_object(told, entry.name) or re.search(r"\b(?:it|its|them)\b", told, re.I)):
+                # Opened, turned, or dropped is still there. Taking it from the player would be the error.
+                continue
             if entry.location != "unavailable":
                 events.append(ObjectEvent(turn=turn, object_id=entry.entry_id, field="custody",
                                           before=entry.location, after="unavailable"))

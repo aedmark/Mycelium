@@ -113,20 +113,18 @@ def test_exhausted_table_can_recall_and_choose_a_saved_pause(tmp_path, monkeypat
     assert resumed.physics.energy.stamina == 45
 
 
-def test_combined_pickup_and_dismissal_repairs_draft_and_commits_once(tmp_path):
+def test_combined_pickup_and_dismissal_is_recorded_from_the_prose_and_commits_once(tmp_path):
     engine = LichenEngine(str(tmp_path / "play.db"))
     engine.start_adventure("free", None)
     narration = ("You take the letter, its wax seal still intact, and nod to the courier. "
                  "She slips out of the booth, her hood obscuring her face once more. "
                  "The tavern door swings shut behind her.")
     engine.llm = Mock()
-    engine.llm.generate.side_effect = [
-        draft(narration),
-        draft(narration, object_changes=[change("custody", "on the table", "player")]),
-    ]
+    engine.llm.generate.side_effect = [draft(narration)]
     action = "I take the letter and dismiss her"
     assert narration in engine.process_input(action)
-    assert '"before":"on the table","after":"player"' in engine.llm.generate.call_args.args[0]
+    event = engine.story.object_events[-1]
+    assert (event.field, event.before, event.after) == ("custody", "on the table", "player")
     saved = LichenEngine(str(engine.store.path))
     assert [item.name for item in saved.story.possessions] == ["Letter"]
     assert saved.story.scene == "The Last Table"
@@ -649,7 +647,7 @@ def test_rejected_scene_batch_does_not_save_arrival_or_object_changes(tmp_path):
     before = checkpoint.capture(engine)
     engine.llm = Mock()
     engine.llm.generate.return_value = draft(
-        "The tavern's door blocks your path.", scene="Watchtower",
+        "You think of the road and its long climb.", scene="Watchtower",
         object_changes=[change("custody", "on the table", "player")],
     )
     assert engine.process_input("I take the letter and head to the watchtower.").startswith("[System]")
@@ -675,7 +673,7 @@ def test_unnamed_crossing_repairs_metadata_and_preserves_the_narration(tmp_path)
         draft(returning, origin="s2"),
         review("move", "s1", 1, ["c2"]),
     ]
-    reply = engine.process_input("Okay, but you stay in front of me.")
+    reply = engine.process_input("Okay, I take the letter, but you stay in front of me.")
     assert reply == "## Street outside The Last Table\n\n" + narration + "\n\nAdded to inventory: Letter"
     moved, = engine.story.scene_events
     assert moved.origin == tavern_id and moved.arrival == landing
@@ -1088,17 +1086,10 @@ def test_premise_letter_becomes_an_addressable_object_with_custody(tmp_path):
     assert '"ref":"o1"' in context and '"location":"between us"' in context
 
     engine.llm = Mock()
-    engine.llm.generate.side_effect = [
-        draft("You tuck the letter into your coat and stand."),
-        draft("You tuck the letter into your coat and stand.",
-              object_changes=[change("custody", "between us", "player")]),
-    ]
+    engine.llm.generate.side_effect = [draft("You tuck the letter into your coat and stand.")]
     reply = engine.process_input("Take the letter.")
-    assert "tuck" in reply
+    assert "tuck" in reply and "Added to inventory: Sealed letter" in reply
     assert [entry.name for entry in engine.story.possessions] == ["Sealed letter"]
-    assert "Include an object_changes custody change when the player takes Sealed letter." in (
-        engine.llm.generate.call_args.args[0]
-    )
 
     resumed = LichenEngine(str(engine.store.path))
     assert [(entry.name, entry.location) for entry in resumed.story.possessions] == [

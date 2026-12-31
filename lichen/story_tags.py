@@ -68,7 +68,7 @@ class InlineTag(TurnRecord):
 
 
 def _clean_entity_label(raw: str) -> str:
-    stripped = _LEADING_ARTICLE.sub("", raw.strip()).strip(" .,;:!?\"'“”‘’")
+    stripped = _LEADING_ARTICLE.sub("", raw.strip(" *_`")).strip(" .,;:!?\"'“”‘’*_`")
     if not stripped:
         return ""
     return stripped[0].upper() + stripped[1:]

@@ -38,7 +38,7 @@ from lichen.story_tags import extract_inline_tags
 from lichen.story_context import RECALL_REQUEST, narrator_context
 from lichen.story_objects import object_outcomes
 from lichen.story_scenes import (
-    SCENE_AUDIT_SCHEMA, SceneAudit, proposed_place, reconcile_scene, resolve_scene, scene_needs_review,
+    SCENE_AUDIT_SCHEMA, SceneAudit, proposed_place, reconcile_scene, resolve_scene, scene_needs_review, settled_proposal,
     scene_review_prompt, stops_at_threshold, without_scene_heading,
 )
 from lichen.turn import (
@@ -573,8 +573,9 @@ class LichenEngine:
                 if has_credential(raw, in_story=True):
                     raise ValueError("The draft appears to contain a credential.")
                 draft = StoryTurn.model_validate_json(raw)
+                draft.scene = settled_proposal(self.story, draft.scene)
                 if draft.clarification:
-                    if (recalling or draft.scene.destination or draft.scene.places or draft.scene.companions or draft.updates
+                    if (recalling or draft.scene.destination or draft.updates
                             or draft.object_changes or draft.narration not in {None, "", draft.clarification}
                             or not draft.clarification.endswith("?")):
                         raise ValueError("Ask one intent question and leave the story, beat, and narration unchanged.")
@@ -604,12 +605,12 @@ class LichenEngine:
                 self.ledger.record("validator", "accepted", result_count=1)
                 self.ledger.record("inline_tags", "parsed", result_count=len(inline_tags))
                 if recalling:
-                    if (draft.scene.destination or draft.scene.places or draft.scene.companions
-                            or draft.updates or draft.object_changes):
+                    if draft.scene.destination or draft.updates or draft.object_changes:
                         raise ValueError("Answer the recall request without advancing or changing the story.")
                     resolve_scene(self.story, draft.scene, "", "", turn_number)
                     return draft.narration
                 witness_index = None
+                reviewed_stay = False
                 if stops_at_threshold(self.story, draft.scene, draft.narration):
                     draft.scene = draft.scene.model_copy(update={"destination": None, "companions": []})
                 elif scene_needs_review(self.story, draft.scene, draft.narration):
@@ -627,8 +628,10 @@ class LichenEngine:
                     except ValidationError as error:
                         raise ValueError("Return an unambiguous scene transition grounded in the narration.") from error
                     draft.scene, witness_index = reconcile_scene(self.story, draft.scene, audit, draft.narration)
+                    reviewed_stay = draft.scene.destination is None
                 story = self.story.resolve(
                     draft, action, turn_number, witness_index=witness_index, inline_tags=inline_tags,
+                    reviewed_stay=reviewed_stay,
                 )
                 if inline_tags:
                     summary = ", ".join(f"{tag.kind}:{tag.text[:40]}" for tag in inline_tags)

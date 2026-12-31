@@ -25,6 +25,10 @@ salvage, and upgraded Luhn/SSN/entropy intake (`mycelium/chat_intake.py`), prote
 up to three older turns via word-stem overlap, opt-in rewrite (`MYCELIUM_RECALL_REWRITE=1`), or derived
 in-memory `ordvec` `VectorIndex` fallback (`mycelium/vector_index.py`).
 
+Free Adventure settles a draft's bookkeeping from its prose before refusing it (D-027). To change a rule, save a live run with
+`tools/lichen_refusals.py run`, then `replay` it: the same drafts meet the new rules in seconds. Counting refusals is not enough,
+so read what was recorded beside the prose as well.
+
 Lichen (`lichen/`) shares Stamina/Cortisol/Dopamine pacing (`P4-10`), saves Halcyon checkpoints (`lichen.db`),
 allows in-fiction puzzle passwords via `in_story=True` while still blocking real keys/cards, guards stalled
 inspection turns, and records Free Adventure's verbatim **Journal** + Core-6 inline tags + `SCENE_ARRIVAL`

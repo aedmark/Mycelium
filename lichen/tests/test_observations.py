@@ -233,3 +233,23 @@ def test_a_rambling_check_is_cut_short_and_not_asked_again():
     with pytest.raises(ValueError, match="unavailable"):
         classify(Rambler(), story, "I read the dispatch.", "You read the dispatch.", None, 1)
     assert len(calls) == 1 and 0 < calls[0]["max_tokens"] <= 2000
+
+
+@pytest.mark.parametrize("evidence, gone", [
+    ("The brass key turns with a sharp click.", False),
+    ("You find the brass key, its bow peeling like burnt parchment.", False),
+    ("The candle burns low beside you.", False),
+    ("The brass key glints as its flame flickers.", False),
+    ("The brass key disappears into your coat.", False),
+    ("The brass key melts in the forge.", True),
+    ("She throws the brass key into the fire.", True),
+    ("You drop it in the acid and it dissolves.", True),
+])
+def test_a_thing_is_used_up_only_when_the_passage_says_it_is_gone(evidence, gone):
+    story = Story(scene="Lab", entries=[StoryEntry(kind="object", name="Brass Key", location="player")])
+    llm = Mock()
+    llm.generate.return_value = json.dumps({"identifications": [], "findings": [finding("consumed", "o1", None, 1)]})
+    settled = classify(llm, story, "I use the key.", evidence, None, 1)
+    assert bool(settled.possessions) is not gone
+    assert bool(settled.observations) is gone
+    assert settled.reviewed_turn == 1

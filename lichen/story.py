@@ -14,14 +14,14 @@ from mycelium.adventure_snapshot import (
 
 from .inventory import item_name_key
 from .story_objects import (
-    CONTAINER_LOCATION, ObjectChange, ObjectEvent, apply_object_changes, claims_condition,
+    CONTAINER_LOCATION, PLAYER_LOCATION, ObjectChange, ObjectEvent, apply_object_changes, claims_condition,
     conflicts_with_held_object, container_custody, custody_for_player, custody_for_prompt, describes_condition_change,
     entity_references, is_packed, object_is_nearby, without_prior_object_state,
 )
 from .story_journal import JournalEntry, extract_document_quotes
 from .story_observations import Observation
 from .story_presence import DEPARTURE, presence_events, read_reveals
-from .story_scenes import SceneEvent, SceneProposal, SceneRecord, resolve_scene
+from .story_scenes import BLOCKED, QUOTED_SPEECH, UNCOMPLETED, SceneEvent, SceneProposal, SceneRecord, resolve_scene
 from .story_tags import InlineTag, apply_inline_tags, strip_inline_tags
 from .turn import Description, TurnRecord, ollama_schema
 
@@ -57,6 +57,37 @@ class StoryTurn(TurnRecord):
     object_changes: list[ObjectChange] = Field(max_length=12)
     scene: SceneProposal
     updates: list[StoryDetail] = Field(max_length=12)
+
+    @model_validator(mode="before")
+    @classmethod
+    def without_empty_values(cls, draft: object) -> object:
+        """An empty or oversized field in the record says nothing usable. It is no reason to lose the beat."""
+        if not isinstance(draft, dict):
+            return draft
+        cleaned = dict(draft)
+        if isinstance(updates := draft.get("updates"), list):
+            cleaned["updates"] = [cls.cleaned_update(update) for update in updates]
+        if isinstance(changes := draft.get("object_changes"), list):
+            cleaned["object_changes"] = [
+                {**change, "before": change.get("before") or None} for change in changes
+                if isinstance(change, dict) and str(change.get("after") or "").strip()
+            ]
+        return cleaned
+
+    @staticmethod
+    def cleaned_update(update: object) -> object:
+        if not isinstance(update, dict):
+            return update
+        cleaned = {key: value.strip() or None if isinstance(value, str) else value for key, value in update.items()}
+        for key in ("status", "location"):
+            if isinstance(value := cleaned.get(key), str) and len(value) > 96:
+                cleaned[key] = None
+        if isinstance(name := cleaned.get("name"), str):
+            # "**Iron Key**" is the iron key, not a second one.
+            cleaned["name"] = name.strip("*_` ") or name
+        if re.fullmatch(r"s\d+", str(cleaned.get("location") or "")):
+            cleaned["location"] = None
+        return cleaned
 
 
 STORY_SCHEMA = ollama_schema(StoryTurn.model_json_schema())
@@ -174,12 +205,6 @@ TO_PLAYER = re.compile(
     r"(?:pockets?|bags?|satchels?|hands?|lap|coat|jacket|pack)\b",
     re.I,
 )
-PLAYER_LOCATION = re.compile(
-    r"^(?:player(?:[’']s (?:inventory|possession))?|with (?:the player|you)"
-    r"|(?:tucked )?(?:(?:in|into|inside) )?(?:your|my|the player[’']s) "
-    r"(?:inventory|possession|(?:coat |jacket )?pockets?|bags?|satchels?|hands?|pack|jacket|coat))$",
-    re.I,
-)
 RELEASE = re.compile(r"\b(?:set|put|place|lay|leave)\b[^.!?]{0,45}\b(?:back|down|behind|on the table)\b", re.I)
 COMPLETED_HANDOFF = re.compile(
     r"\b(?:lets? (?:it|the object) go|releases? (?:it|the object))\b[^.!?]{0,65}"
@@ -191,6 +216,7 @@ BLOCKED_PICKUP = re.compile(
     r"|(?:cannot|can't|couldn't|fail(?:s|ed)? to|try to|tries to) (?:take|grasp|reach|pick up)|out of reach)\b",
     re.I,
 )
+CONDITIONAL = re.compile(r"\b(?:if|unless|until|when|whether|as though|will|would|could|should|may|might)\b", re.I)
 NARRATOR_METADATA = re.compile(
     r"^\s*(?:\*\*|#{1,6}\s*)?(?:scene|updates?|object[ _-]+changes|(?:new )?npcs?|motive|inventory)\s*\*{0,2}:",
     re.I | re.M,
@@ -229,7 +255,8 @@ def narrated_pickup(entry: StoryEntry, action: str, narration: str, *, aliases: 
     target = rf"\b(?:{names})\b"
     if RELEASE.search(narration):
         return False
-    if re.search(target + r"\s+(?:is (?:now )?yours|rests in your hand)\b", narration, re.I):
+    if re.search(target + r"\s+(?:is (?:now )?yours|(?:rests |is |lies )?(?:now )?in(?:to)? your "
+                 r"(?:grip|grasp|hands?|palms?|fingers))\b", narration, re.I):
         return True
     requested = re.match(rf"^(?:i\s+)?{PICKUP_ACTION}\s+(?:(?:the|a|an|this|that)\s+)?"
                          rf"(?:sealed\s+|unsealed\s+)?{target}", action, re.I)
@@ -246,6 +273,29 @@ def narrated_pickup(entry: StoryEntry, action: str, narration: str, *, aliases: 
                 and re.search(target, action, re.I)):
             return True
     return False
+
+
+def completed_pickup(entry: StoryEntry, action: str, narration: str, aliases: tuple[str, ...]) -> bool:
+    """A pickup the prose finishes, so the program can record it. Offers, conditions, and a thing taken back are not."""
+    if BLOCKED_PICKUP.search(narration):
+        return False
+    told = " ".join(
+        sentence for sentence in re.split(r"(?<=[.!?])\s+|\n+", QUOTED_SPEECH.sub(" ", narration))
+        if not (sentence.rstrip().endswith("?") or UNCOMPLETED.search(sentence) or BLOCKED.search(sentence)
+                or CONDITIONAL.search(sentence))
+    )
+    return narrated_pickup(entry, action, told, aliases=aliases)
+
+
+def object_labels(entry: StoryEntry, entries: list[StoryEntry]) -> tuple[str, ...]:
+    """The names the prose can use for this object. "the letter" names "Sealed letter" when no other object shares it."""
+    names = Counter(item_name_key(other.name) for other in entries if other.kind == "object")
+    name = item_name_key(entry.name)
+    if names[name] > 1:
+        return ()
+    last_word = name.rsplit(maxsplit=1)[-1]
+    shared = Counter(other.rsplit(maxsplit=1)[-1] for other in names)
+    return (name, last_word) if last_word != name and shared[last_word] == 1 else (name,)
 
 
 def resolved_beat(narration: str) -> str:
@@ -511,23 +561,27 @@ class Story(TurnRecord):
         *,
         witness_index: int | None = None,
         inline_tags: list[InlineTag] = (),
+        reviewed_stay: bool = False,
     ) -> "Story":
         authored = draft.narration
         if not authored:
             raise ValueError("Supply narration for the resolved action.")
-        scene, scenes, transitions = resolve_scene(self, draft.scene, authored, action, turn, witness_index=witness_index)
+        scene, scenes, transitions = resolve_scene(
+            self, draft.scene, authored, action, turn, witness_index=witness_index, reviewed_stay=reviewed_stay,
+        )
         entries = {entry.entry_id: entry for entry in self.entries}
         names = {(entry.kind, item_name_key(entry.name)): entry.entry_id for entry in self.entries}
         names.update({("character", item_name_key(e.known_as)): e.entry_id
                       for e in self.entries if e.kind == "character" and e.known_as})
         updated = set()
-        for update in draft.updates:
+        object_changes = [change.model_copy(update={"after": strip_inline_tags(change.after) or change.after})
+                          for change in draft.object_changes]
+        for update in self.merged_updates(draft.updates):
             name = item_name_key(update.name)
             old = entries.get(names.get((update.kind, name)))
             changes = update.model_dump(exclude_none=True, exclude={"name", "kind"})
             if update.kind == "object" and old:
-                if any(getattr(old, key) != value for key, value in changes.items()):
-                    raise ValueError(f"Use object_changes and an object reference to change {old.name}.")
+                object_changes += self.restated_object(old, changes, object_changes)
                 continue
             entry = old.model_copy(update=changes) if old else StoryEntry(name=update.name, kind=update.kind, **changes)
             if entry.entry_id in updated:
@@ -568,7 +622,8 @@ class Story(TurnRecord):
                 entries[companion.entry_id] = entry.model_copy(update={"status": "present", "at_scene": scene})
                 companion_ids.append(companion.entry_id)
             transitions[0] = transitions[0].model_copy(update={"companions": companion_ids})
-        events = apply_object_changes(entries, draft.object_changes, scene, turn)
+        events = apply_object_changes(entries, object_changes, scene, turn, authored, action, updated)
+        events += self.told_pickups(entries, events, authored, action, turn)
         moved = {event.object_id for event in events if event.field == "custody"}
         moved_names = [entries[object_id].name for object_id in moved]
         for entry in self.entries:
@@ -606,6 +661,65 @@ class Story(TurnRecord):
         return story
 
     @staticmethod
+    def merged_updates(updates: list[StoryDetail]) -> list[StoryDetail]:
+        """Read several updates of one entity as one. Only two different states or places cannot both be true."""
+        merged: dict[tuple[str, str], StoryDetail] = {}
+        for update in updates:
+            key = (update.kind, item_name_key(update.name))
+            first = merged.setdefault(key, update)
+            if first is update:
+                continue
+            for field in ("status", "location", "detail"):
+                given, again = getattr(first, field), getattr(update, field)
+                if given and again and given != again and update.kind != "fact" and field != "detail":
+                    raise ValueError(f"Give {update.name} one {field}. The updates name both {given} and {again}.")
+            details = dict.fromkeys(detail for detail in (first.detail, update.detail) if detail)
+            merged[key] = first.model_copy(update={
+                "status": first.status or update.status, "location": first.location or update.location,
+                "detail": " ".join(details)[:2000] or None,
+            })
+        return list(merged.values())
+
+    def restated_object(
+        self, old: StoryEntry, fields: dict[str, str], proposed: list[ObjectChange],
+    ) -> list[ObjectChange]:
+        """Read an update of a known object as the object changes it implies.
+
+        The narrator gave no `before`, so each one has to be shown by the prose like any other unproven change."""
+        reference = next(ref for ref, entry in entity_references(self.entries).items() if entry.entry_id == old.entry_id)
+        given = {(change.target, change.field) for change in proposed}
+        places = {item_name_key(scene.name) for scene in self.scenes}
+        changes = []
+        for key, field in (("location", "custody"), ("status", "condition"), ("detail", "detail")):
+            value = strip_inline_tags(fields.get(key) or "")
+            # Being in this scene, or present, is where the object already is.
+            if (not value or value == getattr(old, key) or (reference, field) in given
+                    or key == "location" and item_name_key(value) in places
+                    or key == "status" and value.casefold() in {"present", "away"}):
+                continue
+            changes.append(ObjectChange(target=reference, field=field, before="not given", after=value))
+        return changes
+
+    def told_pickups(
+        self, entries: dict[UUID, StoryEntry], events: list[ObjectEvent], narration: str, action: str, turn: int,
+    ) -> list[ObjectEvent]:
+        """Record a pickup the prose completes and the narrator's own record leaves out."""
+        moved = {event.object_id for event in events if event.field == "custody"}
+        pickups = []
+        for item in self.entries:
+            if item.kind != "object" or item.location == "player" or item.entry_id in moved:
+                continue
+            labels = object_labels(item, list(entries.values()))
+            if (labels and object_is_nearby(item, self.entries, self.scene)
+                    and completed_pickup(item, action, narration, labels[1:])):
+                current = entries[item.entry_id]
+                entries[item.entry_id] = current.model_copy(update={"location": "player", "at_scene": None})
+                pickups.append(ObjectEvent(
+                    turn=turn, object_id=item.entry_id, field="custody", before=current.location, after="player",
+                ))
+        return pickups
+
+    @staticmethod
     def apply_character_change(old: StoryEntry | None, new: StoryEntry, narration: str) -> None:
         previous_status = old.status if old else "present"
         if new.status not in {"present", "away"}:
@@ -619,11 +733,10 @@ class Story(TurnRecord):
 
     def check_narration(self, story: "Story", narration: str, action: str) -> None:
         current = {entry.entry_id: entry for entry in story.entries}
-        names = Counter(item_name_key(entry.name) for entry in story.entries if entry.kind == "object")
-        last_words = Counter(name.rsplit(maxsplit=1)[-1] for name in names)
+        # What someone says about taking a thing is not the player taking it.
+        told = QUOTED_SPEECH.sub(" ", narration)
         for item in self.entries:
-            name = item_name_key(item.name)
-            if item.kind != "object" or names[name] > 1:
+            if item.kind != "object" or not (references := object_labels(item, story.entries)):
                 continue
             settled = current[item.entry_id]
             if (item.location == settled.location == "player"
@@ -632,10 +745,7 @@ class Story(TurnRecord):
                     f"The player holds {item.name}. Record a custody change if they set it down. "
                     "Continue from its current custody."
                 )
-            last_word = name.rsplit(maxsplit=1)[-1]
-            references = (name, last_word) if last_word != name and last_words[last_word] == 1 else (name,)
-            # "the letter" names "Sealed letter" when no other object shares that word.
-            if (narrated_pickup(item, action, narration, aliases=references[1:])
+            if (narrated_pickup(item, action, told, aliases=references[1:])
                     and settled.location != "player"):
                 refs = entity_references(self.entries)
                 reference = next(ref for ref, entry in refs.items()
@@ -647,7 +757,7 @@ class Story(TurnRecord):
                     f"{change.model_dump_json()}"
                 )
             # A narrated set-down needs the same custody record as a narrated pickup.
-            if (item.location == settled.location == "player" and narrated_release(item, narration)):
+            if (item.location == settled.location == "player" and narrated_release(item, told)):
                 raise ValueError(
                     f"Include an object_changes custody change when the player sets {item.name} down."
                 )
