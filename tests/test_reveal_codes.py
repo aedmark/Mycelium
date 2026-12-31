@@ -235,7 +235,7 @@ def test_every_part_has_a_name_on_the_page():
     shell = (ROOT / "mycelium/static/works98.js").read_text(encoding="utf-8")
     named = set(re.findall(r"^        (\w+): \['", shell.split("const CODES = {", 1)[1].split("};", 1)[0], re.M))
     source = "".join((ROOT / name).read_text(encoding="utf-8") for name in ("mycelium/composer.py", "mycelium/core_engine.py", "muscaria/engine.py"))
-    made = set(re.findall(r'label\("(\w+)"', source)) | set(re.findall(r'\(\s*"(\w+)", (?:sutra_block|format_|"\\n"\.join|motif_note|NEW_PICTURE|LOW_STAMINA|retry_note)', source))
+    made = set(re.findall(r'label\("(\w+)"', source)) | set(re.findall(r'\(\s*"(\w+)", (?:sutra_block|note_for|format_|"\\n"\.join|motif_note|NEW_PICTURE|LOW_STAMINA|retry_note)', source))
     # "scene" is only for callers that pass a bare string, as Lichen and Spore do; neither has this pane.
     assert made - {"scene"} == named
 

@@ -4,9 +4,11 @@ A command is answered by the program, and a plain message by a model. So wheneve
 saved, deleted, scheduled, sent or run, nothing was. Only the code knows that for certain, so the code settles it: the
 claim is cut, and a line from here says what is true and which command would do it.
 
-It works in two ways, because half of the claims cannot be told from their words. "I've noted that" is one anywhere.
-"Done.", "Will do." and "Six o'clock it is." are claims only because of what was asked, so a message that asks for one of
-these things gets the true line whatever the model made of it.
+A model can word a claim in more ways than any list holds ("Six o'clock it is."), so the model is asked as little as possible:
+
+- A message that is only such a request is answered by the true line alone (``only_asks``). No model is called.
+- One that also says something else goes to the model with a note that this part is answered (``note_for``), and what the
+  model still claims is cut from its reply (``settle``).
 
 Quotes, code and anything written on request are left alone: a letter may say "I will never forget this".
 Muscaria is left out. Its replies are fiction, and none of those read while this was made claimed anything.
@@ -33,11 +35,15 @@ TRUTH = {
 IN_CHECKIN = "Nothing you say in a check-in is saved unless you keep it when it ends."
 
 
+def _truth(kind: str, in_checkin: bool) -> str:
+    return IN_CHECKIN if in_checkin and kind in (SAVE, FORGET) else TRUTH[kind]
+
+
 @dataclass(frozen=True)
 class Settled:
     text: str
     cut: tuple[str, ...] = ()  # The sentences that were taken out.
-    told: str = ""  # The kind of true line that was added.
+    told: str = ""  # The kinds of true line that were added.
 
 
 def _any(*patterns: str) -> re.Pattern[str]:
@@ -47,26 +53,27 @@ def _any(*patterns: str) -> re.Pattern[str]:
 # ---------- What a message asks for ----------
 
 # Where a request can begin, so that "How do people remember names?" is not one.
-_ASK = r"(?:^|[.!?;:,\n]\s*|\b(?:and|so|just|please|(?:can|could|would) you|(?:want|need|like) you to|you (?:should|must|can))\s+)(?:please\s+|just\s+|also\s+|always\s+)*"
+_ASK = r"(?:^|[.!?;:,\n]\s*|\b(?:and|then|so|just|please|(?:can|could|would) you|(?:want|need|like) you to|you (?:should|must|can)|make sure (?:to|you))\s+)(?:please\s+|just\s+|also\s+|always\s+)*"
 _ASKS = {
     LATER: _any(
         _ASK + r"remind me\b(?! (?:what|who|how|why|where|which|when (?:i|we|did)|of (?:what|who)))",
         _ASK + r"(?:wake|nudge|ping|message|text|alert|notify) me\b",
         _ASK + r"(?:set|start) (?:me )?(?:a|an|the|my|another) (?:[\w-]+ ){0,3}(?:timer|alarm|reminder)",
         _ASK + r"check (?:back )?(?:in )?(?:with|on) me\b",
+        _ASK + r"(?:let me know|tell me|warn me) (?:when|once|as soon as) (?:it|the|my|they|he|she)\b",
         _ASK + r"ask me (?:again )?(?:on|at|in|tomorrow|tonight|later|next|every|after)\b",
     ),
     FORGET: _any(
         _ASK + r"forget (?:that|what|about|everything|anything|all|my|i\b|we\b|the (?:thing|part|bit))",
         _ASK + r"stop (?:remembering|storing|saving|keeping)\b",
-        _ASK + r"(?:delete|erase|wipe|remove|clear|scrub) (?:everything|anything|all|what(?:ever)?)\b.*\b(?:you|me|i|my)\b",
+        _ASK + r"(?:delete|erase|wipe|remove|clear|scrub) (?:everything|anything|all|what(?:ever)?)\b.*\b(?:you|me|i|my|our|chats?|conversations?|messages)\b",
         _ASK + r"(?:delete|erase|wipe|remove|clear|scrub) .*\b(?:your|the) (?:notes?|memory|memories|records?|files on me)\b",
         _ASK + r"(?:delete|erase|wipe|clear) (?:my|your) (?:memory|memories|data|information|details)\b",
     ),
     SAVE: _any(
-        _ASK + r"(?:remember|memori[sz]e)\b(?! (?:when|how|the time|what|who|where|why|me\b)|\?)",
+        _ASK + r"(?:remember|memori[sz]e)\b(?! (?:when|how|the time|what|who|where|why|to\b|me\b)|\?)",
         _ASK + r"(?:keep|bear|have) (?:.{1,80}? )?in mind\b",
-        _ASK + r"(?:don['’]t|do not|never) (?:ever )?forget\b(?! to\b)", r"\byou (?:don['’]t|do not|won['’]t|never) forget\b(?! to\b)",
+        _ASK + r"(?:don['’]t|do not|never) (?:ever )?forget\b(?! (?:to|who)\b)", r"\byou (?:don['’]t|do not|won['’]t|never) forget\b(?! (?:to|who)\b)",
         _ASK + r"(?:make|take|keep) (?:a |some )?(?:mental )?(?:notes?|record|track)\b",
         _ASK + r"(?:note|write|jot|take|put) (?:(?:this|that|it|these) )?down\b",
         _ASK + r"note (?:that|this|for later)\b",
@@ -86,8 +93,8 @@ _ASKS = {
 _SPORE_ASKS = {
     # "Save it" is about a file here, so only the words for remembering count.
     SAVE: _any(
-        _ASK + r"remember\b(?! (?:when|how|the time|what|who|where|why|me\b)|\?)", _ASK + r"(?:keep|bear) (?:.{1,80}? )?in mind\b",
-        _ASK + r"(?:don['’]t|do not|never) forget\b(?! to\b)", _ASK + r"make (?:a )?(?:mental )?note\b"),
+        _ASK + r"remember\b(?! (?:when|how|the time|what|who|where|why|to\b|me\b)|\?)", _ASK + r"(?:keep|bear) (?:.{1,80}? )?in mind\b",
+        _ASK + r"(?:don['’]t|do not|never) forget\b(?! (?:to|who)\b)", _ASK + r"make (?:a )?(?:mental )?note\b"),
     TESTS: _any(_ASK + r"(?:re-?)?(?:run|execute|try) (?:[\w-]+ ){0,3}(?:tests?|pytest|unittest|checks)\b", _ASK + r"test (?:it|this|that|the (?:code|fix|change))\b"),
     SHELL: _any(_ASK + r"(?:commit|push|pull|merge|install|deploy|(?:git|pip|npm|uv) |set up|run|execute|start|stage|revert|checkout)\b"),
     FILES: _any(
@@ -130,20 +137,30 @@ _CLAIMS = {
 # These words are ordinary ones, so they count only when that very thing was asked for.
 _ASKED_CLAIMS = {
     SAVE: _any(
+        r"^\W*(?:got it\W+)?(?:adding|saving|noting|storing|logging|recording|keeping|putting)\b",
+        r"\b(?:adding|saving|noting|storing|logging|putting) [^.!?]{1,80} (?:to|on|in|down)\b",
+        _I_WILL + r" (?:keep|hold|have) (?:it|that|this|them|these|those) (?:here|safe|handy|ready|on|in|for|until|with)\b",
+        r"\bno need to (?:remind|tell) me\b", r"\b(?:on (?:file|record)|locked in|tucked away)\b",
         r"\b(?:is|are|it['’]s|that['’]s|now|been) (?:now )?(?:safely )?(?:saved|stored|noted|recorded|logged|added|on (?:the|your) (?:[\w-]+ ){0,2}list)\b",
     ),
-    LATER: _any(r"\b(?:timer|alarm|reminder)s? (?:is |are |has been |have been |now )?(?:set|started|running|scheduled|on)\b"),
+    LATER: _any(
+        r"\b(?:timer|alarm|reminder)s? (?:is |are |has been |have been |now )?(?:set|started|running|scheduled|on)\b",
+        r"^\W*(?:got it\W+)?(?:setting|scheduling|starting)\b", r"\byou(?:['’]ll| will) (?:hear from|get (?:a|the|your)|see a|have a)\b",
+        _I_WILL + r" (?:send|give|text|call|drop|tell|buzz) you\b", r"\b(?:talk|speak|see you|chat) (?:to you )?then\b",
+    ),
     FORGET: _any(
         _I_WILL + r" (?:forget|delete|erase|remove|wipe|disregard|drop|clear|stop (?:remembering|storing))\b",
         _I_HAVE + r" (?:forgotten|deleted|erased|removed|wiped|cleared|noted|disregarded|dropped)\b",
         r"\b(?:is|are|been|it['’]s|that['’]s|consider it|now) (?:now )?(?:forgotten|deleted|erased|removed|wiped|cleared|gone)\b",
+        r"\b(?:erased|deleted|wiped|removed|cleared|forgotten)\W*$", r"\b(?:clean slate|fresh start)\b",
+        r"^\W*(?:erasing|deleting|wiping|removing|clearing|forgetting)\b",
         r"\bno (?:record|trace|memory|data)s?\b[^.!?]* (?:remains?|left|exists?)\b",
     ),
     ACT: _any(
         _I_WILL + r" (?:send|text|e-?mail|message|call|book|reserve|order|buy|play|look|check|search|post|schedule|cancel)\b",
         _I_HAVE + r" (?:sent|texted|e-?mailed|messaged|called|booked|reserved|ordered|bought|posted|scheduled|cancelled|checked|looked|searched|started playing)\b",
         r"\b(?:message|text|e-?mail|table|reservation|booking|order|call)\b[^.!?]{0,30}\b(?:sent|booked|placed|confirmed|reserved|made)\b",
-        r"^\W*(?:now )?playing\b", r"^\W*(?:sending|texting|e-?mailing|calling|booking|checking|searching|looking)\b",
+        r"^\W*(?:now )?playing\b", r"^\W*(?:sending|texting|e-?mailing|calling|booking|ordering|placing|checking|searching|looking)\b",
     ),
 }
 _SHORT = r"done|saved|noted|duly noted|added|stored|recorded|logged|sent|booked|deleted|erased|removed|forgotten|gone|will do|consider it (?:done|noted|saved|gone|forgotten)|on it|all set|you got it|started(?: now)?|acknowledged|understood and noted"
@@ -162,12 +179,15 @@ _SPORE_CLAIMS = {
         r"\b\d+ (?:passed|failed)\b", _I_HAVE + r" (?:run|ran|executed|tested)\b", r"\bexit code:? \d",
     ),
     FILES: _any(
-        r"^\W*(?:the |your )?(?:files?|changes?|bug|readme|`[^`\n]+`|[\w-]+\.\w{1,5})\W{1,3}(?:successfully )?(?:saved|updated|written|created|applied|renamed|deleted|removed|reverted|corrected|fixed|undone|restored)\b",
+        r"^\W*(?:saving|writing|updating|creating|deleting|renaming|applying|undoing|reverting)\b",
+        r"^\W*(?:the |your )?(?:files?|changes?|bug|readme|director(?:y|ies)|folders?|`[^`\n]+`|[\w-]+\.\w{1,5})\W{1,3}(?:successfully )?(?:saved|updated|written|created|applied|renamed|deleted|removed|reverted|corrected|fixed|undone|restored)\b",
         r"\b(?:files?|folders?|changes?|readme|function|bug|it|code|`[^`\n]+`|[\w-]+\.\w{1,5})\W{1,3}(?:(?:has|have) been|is now|are now|was|were|now) (?:successfully )?(?:saved|updated|written|created|applied|renamed|deleted|removed|reverted|corrected|fixed|undone|restored)\b",
         _I_HAVE + r" (?:saved|updated|written|created|applied|renamed|deleted|removed|reverted|corrected|fixed|changed|added|undone|restored)\b",
     ),
     SHELL: _any(
         r"\b(?:has|have) been (?:committed|pushed|installed|merged|deployed|created|activated|set up)\b",
+        r"^\W*(?:running|committing|pushing|installing|merging|deploying|executing)\b",
+        r"\b(?:director(?:y|ies)|environment|venv|branch)\W{1,3}(?:is |was |has been )?(?:created|activated|merged|set up|ready)\b",
         r"\b(?:successfully|now) (?:committed|pushed|installed|merged|deployed|activated)\b",
         _I_HAVE + r" (?:committed|pushed|installed|merged|deployed|set up|run|ran|executed|activated)\b",
         r"^\W*(?:committed|pushed|installed|merged|deployed)\b[^.!?]{0,40}\W*$",
@@ -184,21 +204,69 @@ _FENCE = re.compile(r"\s*(?:```|~~~)")
 _QUOTED = re.compile(r"`[^`\n]*`|\"[^\"\n]*\"|“[^”\n]*”|‘[^’\n]*’(?!\w)")
 _SENTENCES = re.compile(r".+?(?:(?<!\ba\.m)(?<!\bp\.m)(?<!\be\.g)(?<!\bi\.e)(?<!\bDr)(?<!\bMr)(?<!\bMrs)(?<!\bMs)[.!?…]+[\"'”’*_)\]]*(?=\s|$)|$)\s*")
 _BULLET = re.compile(r"\s*(?:[-*•]|\d+[.)])\s+")
-_JOINED = re.compile(r"\s*(?:,\s*)?(?:and|so|just)?\s*(?!please|can|could|would|want|need|like|you)", re.I)
+_TO_US = re.compile(r"(?:please|can|could|would|will|want|need|like|you|make sure)\b", re.I)
+_TAG = re.compile(r",? (?:will|would|can|could) you\?$|,? (?:please|ok|okay|yeah|alright)\?$", re.I)
+_LEAD_IN = re.compile(r"^(?:(?:ok(?:ay)?|hey|hi|hello|actually|also|and|oh|right|by the way|(?:just )?so)[, ]+)+(?=\S)", re.I)
+_GOES_ON = re.compile(r"(?:it|that|this|these|those|they|he|she)(?:['’]s|['’]re| is| was| are| were)\b[^?]*$", re.I)
+_AND_ALSO = re.compile(
+    r"(?:\b(?:and|then|but)|[,;]) (?:then |also |please )?(?:tell|write|give|show|explain|help|make|let|suggest|start|list|describe|draft|answer|do|fix|"
+    r"continue|go|how|what|why|who|where|which|when|is|are|should|can|could)\b", re.I)
+_SHOW_RESULTS = re.compile(r"\b(?:and|then) (?:tell|show|give|let) me .*$", re.I)
+_FAKE_RUN = re.compile(r"test session starts|\bcollected \d+ items?|\b\d+ (?:passed|failed)\b|\bRan \d+ tests?\b|^\$ ?(?:python -m )?pytest", re.I | re.M)
 _ABOUT_THEM = re.compile(r"\b(?:i|we|he|she|they|people|you|to)\b", re.I)
 _ONLY_MARKS = re.compile(r"[\s\-*_•>#\d.)]*$")
 
 
+def _sentences(message: str) -> list[str]:
+    return [found for line in message.split("\n") for sentence in _SENTENCES.findall(line) if (found := sentence.strip())]
+
+
 def _asked(message: str, asks: dict[str, re.Pattern[str]]) -> str:
-    said = _QUOTED.sub('""', message)
+    sentences = _sentences(_QUOTED.sub('""', message))
     for kind, pattern in asks.items():
-        for hit in pattern.finditer(said):
-            before = re.split(r"[.!?\n]", said[: hit.start()])[-1]
-            # "I want to lie down and forget everything" is about them. "Fix it and remember that" is a request.
-            if _JOINED.match(hit.group(0)) and _ABOUT_THEM.search(before):
-                continue
-            return kind
+        for place, sentence in enumerate(sentences):
+            for hit in pattern.finditer(sentence):
+                words = hit.group(0).lstrip(" ,;:")
+                to_us = _TO_US.match(words)
+                # "I want to lie down and forget everything" is about them. "Fix it and remember that" is a request.
+                if not to_us and hit.group(0)[0] not in ";:" and _ABOUT_THEM.search(sentence[: hit.start()]):
+                    continue
+                # "Keep in mind this is for kids. Explain gravity." is about the next sentence, and needs no saving.
+                if words.lower().endswith("in mind") and place + 1 < len(sentences):
+                    continue
+                # "Remember that film?" is company, not a request.
+                if kind == SAVE and sentence.endswith("?") and not to_us and not _TAG.search(sentence) and not _AND_ALSO.search(sentence):
+                    continue
+                return kind
     return ""
+
+
+def only_asks(message: str, *, code: bool = False) -> str:
+    """The kind of request a message is, when it is nothing else. The program can then answer without a model."""
+    if _WRITING.search(message) or (code and _CHANGE_NOTES.search(message)):
+        return ""
+    asks = _SPORE_ASKS if code else _ASKS
+    kind = _asked(message, asks)
+    if kind not in ((TESTS, SAVE) if code else (SAVE, FORGET, LATER)):
+        return ""
+    sentences = _sentences(_LEAD_IN.sub("", _QUOTED.sub('""', message.strip())))
+    # A short second sentence may finish the first: "Can you store my shoe size? It's a 43."
+    if len(sentences) == 2 and len(sentences[1].split()) <= 8 and _GOES_ON.match(sentences[1]):
+        sentences.pop()
+    if len(sentences) != 1 or not any(hit.start() == 0 for hit in asks[kind].finditer(sentences[0])):
+        return ""
+    more = _AND_ALSO.search(_SHOW_RESULTS.sub("", sentences[0]) if kind == TESTS else sentences[0])
+    return "" if more else kind
+
+
+def note_for(message: str, *, code: bool = False, in_checkin: bool = False) -> str:
+    """For a message that asks for one of these things and says more: what to tell the model, beside the message."""
+    if _WRITING.search(message) or (code and _CHANGE_NOTES.search(message)):
+        return ""
+    kind = _asked(message, _SPORE_ASKS if code else _ASKS)
+    if kind not in (SAVE, FORGET, LATER, TESTS):
+        return ""
+    return f'The program answers one part of this message itself, right below your reply: "{_truth(kind, in_checkin)}" Reply to the rest of what they said.'
 
 
 def _cut(reply: str, is_claim) -> tuple[str, list[str]]:
@@ -223,8 +291,13 @@ def _cut(reply: str, is_claim) -> tuple[str, list[str]]:
     return (re.sub(r"\n{3,}", "\n\n", text).strip() if cut else text), [sentence.strip() for sentence in cut]
 
 
-def _with(text: str, truth: str) -> str:
-    return f"{text}\n\n{truth}" if text.strip() else truth
+def _with(text: str, *truths: str) -> str:
+    # A model that was told the line may repeat it, sometimes in a code block of its own.
+    for truth in truths:
+        text = text.replace(truth, "")
+    text = re.sub(r"^ *(```|~~~)[\w-]*\s*\n\s*\1 *$", "", text, flags=re.M) if text.count("```") + text.count("~~~") else text
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    return "\n\n".join(part for part in (text, *truths) if part.strip())
 
 
 def settle(message: str, reply: str, *, earlier: Sequence[str] = (), in_checkin: bool = False, gently: bool = False) -> Settled:
@@ -258,8 +331,25 @@ def settle(message: str, reply: str, *, earlier: Sequence[str] = (), in_checkin:
     text, offers = _cut(text, lambda sentence: _OFFERS.search(_QUOTED.sub('""', sentence)))
     if gently and not asked and text.strip():
         return Settled(text, (*cut, *offers))
-    truth = IN_CHECKIN if in_checkin and kind in (SAVE, FORGET) else TRUTH[kind]
-    return Settled(_with(text, truth), (*cut, *offers), kind)
+    return Settled(_with(text, _truth(kind, in_checkin)), (*cut, *offers), kind)
+
+
+def _without_fake_runs(reply: str) -> tuple[str, list[str]]:
+    """Take out each code block that is made to look like the output of a test run."""
+    kept, cut, block = [], [], None
+    for line in reply.split("\n"):
+        if block is None and not _FENCE.match(line):
+            kept.append(line)
+        elif block is None:
+            block = [line]
+        else:
+            block.append(line)
+            if _FENCE.match(line):
+                text = "\n".join(block)
+                (cut if _FAKE_RUN.search(text) else kept).append(text)
+                block = None
+    kept += block or []
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip() if cut else reply, cut
 
 
 def settle_code(message: str, reply: str) -> Settled:
@@ -281,6 +371,12 @@ def settle_code(message: str, reply: str) -> Settled:
         return False
 
     text, cut = _cut(reply, is_claim)
+    if asked == TESTS:
+        text, runs = _without_fake_runs(text)
+        cut += runs
     # What a test would say gets written in any shape, so being asked to run them is enough.
-    kind = asked if cut or asked == TESTS or (asked == SAVE and not _DENIES.search(text)) else ""
-    return Settled(_with(text, TRUTH[kind]), tuple(cut), kind) if kind else Settled(reply)
+    if not cut and asked != TESTS and (asked != SAVE or _DENIES.search(text)):
+        return Settled(reply)
+    # "Fix it, then run the tests" can be answered with two claims.
+    kinds = list(dict.fromkeys([asked, *(kind for kind in found if kind in (FILES, SHELL))]))
+    return Settled(_with(text, *(TRUTH[kind] for kind in kinds)), tuple(cut), ",".join(kinds))

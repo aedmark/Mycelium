@@ -1328,6 +1328,7 @@
         retry: ['Why the last draft was refused'],
         message: ['Your message'],
         reminder: ['Reminder', true],
+        answered: ['Answered by the program', true],
         tired: ['Low stamina'],
     };
 

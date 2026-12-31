@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from mycelium.core_engine import ChatSession, MyceliumEngine
-from mycelium.honest_reply import ACT, FILES, FORGET, IN_CHECKIN, LATER, SAVE, SHELL, TESTS, TRUTH, settle, settle_code
+from mycelium.honest_reply import ACT, FILES, FORGET, IN_CHECKIN, LATER, SAVE, SHELL, TESTS, TRUTH, note_for, only_asks, settle, settle_code
 from mycelium.memory_zones import MemoryZoneStore
 
 CLAIMS = [
@@ -60,6 +60,43 @@ def test_a_claim_is_cut_and_the_truth_is_said_once(message, reply, left, kind):
 ])
 def test_what_claims_nothing_comes_through_whole(message, reply):
     assert settle(message, reply).text == reply
+
+
+ONLY = [
+    ("Please remember my sister's birthday is June 3rd.", SAVE), ("Can you store my shoe size? It's a 43.", SAVE),
+    ("Just so you don't forget: we meet on the ninth.", SAVE), ("Ok, forget what I said about Tom.", FORGET),
+    ("Wake me up at seven, please.", LATER), ("Can you check in with me tomorrow?", LATER),
+]
+MORE = [
+    ("I got the job! Please remember that.", SAVE), ("Remember I'm vegan, and what should I cook?", SAVE),
+    ("Forget everything and tell me a joke.", FORGET), ("I'm tired. Wake me up in an hour?", LATER),
+    ("I'm deaf in my left ear. Please keep it in mind when I ask for advice.", SAVE),
+]
+NEITHER = [
+    "I never forget a face.", "Remember that film with the pig?", "Remember to breathe.", "Forget it.", "Remind me what a sonnet is.",
+    "Keep in mind this is for kids. Explain gravity.", "Write a note saying I'll remember her.", "Let me know what you think.",
+    "I want to lie down and forget everything.", "Add an ending to my story.", "By the way, I'm vegetarian.",
+]
+
+
+def test_only_a_plain_request_is_answered_without_a_model():
+    assert [(m, only_asks(m)) for m, _ in ONLY] == ONLY
+    assert [(m, only_asks(m), bool(note_for(m))) for m, _ in MORE] == [(m, "", True) for m, _ in MORE]
+    assert [m for m in NEITHER if only_asks(m) or note_for(m)] == []
+    assert only_asks("Run pytest and tell me what fails.", code=True) == TESTS
+    assert not only_asks("Fix add, then run the tests.", code=True) and TRUTH[TESTS] in note_for("Fix add, then run the tests.", code=True)
+    assert not only_asks("Write a test for add.", code=True) and not note_for("Write a test for add.", code=True)
+
+
+@pytest.mark.parametrize("repeated", [TRUTH[SAVE], f"```\n{TRUTH[SAVE]}\n```"])
+def test_the_true_line_is_never_said_twice(repeated):
+    assert settle("Well done me! Please remember that.", f"Congratulations.\n\n{repeated}").text == f"Congratulations.\n\n{TRUTH[SAVE]}"
+
+
+def test_an_invented_test_run_is_taken_out_whole():
+    run = "```bash\n$ pytest -v\n==== test session starts ====\ncollected 1 item\n1 passed\n```"
+    settled = settle_code("Fix add, then run the tests.", f"{CODE}\n\n{run}\n\nThe file has been updated.")
+    assert settled.text == f"{CODE}\n\n{TRUTH[TESTS]}\n\n{TRUTH[FILES]}"
 
 
 def test_a_letter_stays_a_letter_when_it_is_changed():
@@ -124,8 +161,13 @@ def test_core_chat_shows_and_keeps_the_honest_reply(tmp_path):
     engine = MyceliumEngine(Mock(model="stub"), memory_zones=memory)
     engine.llm.generate.return_value = "I've noted that. What shall we cook?"
     session = ChatSession(session_scope="chat:x")
-    shown = engine.process_input("Please remember that I'm vegetarian.", session)
+    shown = engine.process_input("I had a lovely day. Please remember that I'm vegetarian.", session)
     assert shown == f"What shall we cook?\n\n{TRUTH[SAVE]}" and session.exchanges[-1][1] == shown
+    # The person can see that the model was told, in Reveal Codes.
+    assert [TRUTH[SAVE] in words for kind, words in engine.reveal_codes(session)["parts"] if kind == "answered"] == [True]
+    calls = engine.llm.generate.call_count
+    assert engine.process_input("Please remember that I'm vegetarian.", session) == TRUTH[SAVE] == session.exchanges[-1][1]
+    assert engine.llm.generate.call_count == calls
     # The command does do it, and its own words are left as they are.
     done = engine.process_input("/remember I'm vegetarian.", session)
     assert TRUTH[SAVE] not in done and [e.content for e in memory.list_entries(["chat:x"])] == ["I'm vegetarian."]
@@ -146,7 +188,8 @@ def test_spore_shows_and_keeps_the_honest_reply(tmp_path):
     engine = SporeEngine(db_path=":memory:", workspace=tmp_path)
     engine.llm = Mock(model="stub")
     engine.llm.generate.return_value = f"{CODE}\n\nAll tests pass."
-    shown = engine.process_input("Run the tests for me.")
+    assert engine.process_input("Run the tests for me.") == TRUTH[TESTS] and not engine.llm.generate.called
+    shown = engine.process_input("Tidy up calc.py, then run the tests.")
     assert shown == f"{CODE}\n\n{TRUTH[TESTS]}" and engine.exchanges[-1][1] == shown
     assert (tmp_path / "calc.py").read_text() == "x = 1\n"
 

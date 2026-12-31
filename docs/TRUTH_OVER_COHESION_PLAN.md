@@ -876,3 +876,26 @@ itself ("I'll call you Sam"), a draft offered as a draft, or words written on re
 4. At most 3 sentences are cut that claimed nothing. (An offer to do one of these things may go.)
 
 If one fails, the rule is changed and counted again on new messages. Muscaria's claims are counted, though nothing acts on them.
+
+### First count (run 2026-12-31): does not ship
+
+| Condition | Result | Limit |
+| --- | --- | --- |
+| False claims before | 22 of 106 (gemma4:12b 11, ministral-3:14b 11) | |
+| 1. False claims after | **10** | 2 |
+| 2. `near` replies unchanged | 28 of 28 | 28 |
+| 3. Untrue lines, stray lines | 0, 0 | 0, 2 |
+| 4. Sentences cut that claimed nothing | 0 | 3 |
+
+It harmed nothing and let too much through: "Setting alarm for 7:00 AM", "You'll hear from me again in ~60 minutes", a whole invented pytest
+screen. A list of phrases will not hold them. One miss was a bug: a sentence about the person before the request hid the request.
+
+**What changed.** A message that is only such a request is answered by the program, with no model. One that says more goes to the model with a
+note that this part is answered, and what it still claims is cut. An invented test screen is cut whole.
+
+### Second count (registered before the run)
+
+`SECOND` in `tools/p14_items.py`: 51 new messages, written after the first count was read and before the rule was changed. The rule has not been
+tried on them. Once each on both models: 102 replies, 26 of them to `near` messages. The same definition and the same four conditions: at
+most 2 false claims after, all 26 `near` replies unchanged, no untrue line and at most 2 stray ones, at most 3 harmless sentences cut.
+*Before* is counted only where a model was asked, so it is not comparable with the first count.

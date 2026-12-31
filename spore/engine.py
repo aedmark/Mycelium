@@ -21,7 +21,7 @@ from mycelium.config import (
     resolve_model_settings,
 )
 from mycelium.generation import call_model, new_trace_buffer
-from mycelium.honest_reply import settle_code
+from mycelium.honest_reply import TRUTH, note_for, only_asks, settle_code
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import create_llm, offline_reply
 from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
@@ -29,6 +29,7 @@ from mycelium.paper_trail import Step
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
 from mycelium.receipts import ReceiptLedger
 from mycelium.recall import format_recall, recalled_turns
+from mycelium.reveal_codes import Prompt
 from mycelium.somatic_budget import compute_budget, trim_to_sentence_cap
 from mycelium.store import HalcyonStore
 from mycelium.turn_guard import TurnTimeout
@@ -803,6 +804,11 @@ class SporeEngine:
             self.pending_confirmation = None
             self.ledger.record("gate", "clear", result_count=1)
 
+        # Asked to run the tests, a model writes a screen of results. Only /test has any, so it is not asked (P14-02).
+        if asked := only_asks(cleaned, code=True):
+            self.ledger.record("honesty", "answered", result_count=1, detail=asked)
+            return TRUTH[asked], (cleaned, TRUTH[asked]), True
+
         if stamina_before <= 0.0:
             return EXHAUSTED, None, False
 
@@ -861,6 +867,7 @@ class SporeEngine:
             recalled_context=recalled_text,
             scene_context="\n\n".join(scene_parts) if scene_parts else None,
             budget=budget,
+            sprinkled=Prompt.of([("answered", note)]) if (note := note_for(cleaned, code=True)) else None,
         )
         if stamina_before <= LOW_STAMINA:
             prompt += LOW_STAMINA_HINT

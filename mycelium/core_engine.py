@@ -19,7 +19,7 @@ from .config import NO_MODEL_MESSAGE, resolve_embed_host, resolve_llm_backend, r
 from .distress import CRISIS_LINE, DistressReader, RiskReader, WeightReader, trim_companion_opener
 from .gate import StageArbiter
 from .generation import GenerationResult, call_model, new_trace_buffer
-from .honest_reply import settle
+from .honest_reply import TRUTH, note_for, only_asks, settle
 from .lexicon import LinguisticAnalyzer
 from .llm import OllamaInterface, create_llm
 from .sprinkler import (
@@ -372,6 +372,16 @@ class MyceliumEngine:
             ),
         )
 
+        # Only the program knows what was saved, so a message that asks for nothing else is not put to a model (P14-02).
+        # A heavy message is: "Please remember that my mum died" deserves more than a line about commands.
+        if not (session.checkin.active or budget.distressed or budget.heavy) and (asked := only_asks(cleaned_text)):
+            session.exchanges.append((cleaned_text, TRUTH[asked]))
+            session.sent = None
+            self.ledger.record("recall", "skipped", detail="answered_by_program")
+            self.ledger.record("memory_zones", "skipped", detail="answered_by_program")
+            self.ledger.record("honesty", "answered", result_count=1, detail=asked)
+            return TRUTH[asked]
+
         # During a bounded check-in, isolate from persistent recall and memory zones.
         sutra_block = sprinkled = ""
         sent: dict[str, float] = {}
@@ -413,6 +423,9 @@ class MyceliumEngine:
             ("facts", sutra_block), ("recalled", format_recall(recalled) if recalled else ""),
         ]) or None
 
+        beside = Prompt.joined("\n", [
+            ("reminder", sprinkled), ("answered", note_for(cleaned_text, in_checkin=session.checkin.active)),
+        ])
         prev_reply = history_window[-1][1] if history_window else None
         clamped_temp = (
             clamp_temperature(REPLY_BASE_TEMPERATURE, budget) if budget.temperature_band is not None else None
@@ -433,7 +446,7 @@ class MyceliumEngine:
                 ),
                 scene_context=Prompt.of([("retry", retry_note)]) if retry_note else None,
                 budget=budget,
-                sprinkled=sprinkled,
+                sprinkled=beside,
             )
             try:
                 result = self._generate(prompt, clamped_temp, attempt=attempt)
