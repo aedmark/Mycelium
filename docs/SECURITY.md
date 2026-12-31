@@ -7,7 +7,12 @@ The Core Chat database stores completed messages and vitals as local SQLite data
 The [paper trail](ARCHITECTURE.md#the-paper-trail) keeps every command in each app's database until a factory reset. That includes
 what was typed after a Spore command, such as a `/patch` request or a `/grep` pattern, with anything that looks like a credential
 taken out. Clear chat and New session do not remove it. It never holds what was said in a check-in, only that one was opened,
-closed, kept or forgotten. No app can change an entry, but anyone who can open the database file can.
+closed, kept or forgotten. No app can change an entry.
+
+Anyone who can open the database file can change one, and Mycelium then says so and names the first line that does not fit. This shows
+tampering and does not prevent it. The newest checksum is kept in `log-seals/` beside the config file, so someone who can change both
+places, and knows how, can still rewrite the log unseen. Moving a database, or the config folder, by hand also shows as a mismatch,
+because the checksum belongs to that database at that place.
 
 Mycelium has no login, so being on this computer is the whole key. Requests that change something are refused
 when the browser says they came from another website's page. This does not stop other programs on the computer.

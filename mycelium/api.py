@@ -20,6 +20,7 @@ from .core_engine import MAX_MESSAGE_CHARS, ChatSession, ChatTurnError, Mycelium
 from .gate import StageArbiter
 from .memory_zones import GLOBAL_SCOPE, MAX_SUTRA_CHARS, MemoryZoneStore, NotesUnread
 from .model_routes import attach_model_routes
+from .paper_trail import attach_check_route
 from .receipts import attach_diag_route
 from .same_origin import SameOriginOnly
 from .somatic_budget import PartnerState
@@ -156,6 +157,7 @@ def create_app(
         is_busy=lambda: bool(active_turns),
     )
     attach_diag_route(app, engine.ledger)
+    attach_check_route(app, engine.trail, "Core Chat")
 
     @contextmanager
     def open_session(session_id: UUID):
@@ -237,6 +239,8 @@ def create_app(
         that ID nor the words of a fact kept to it."""
         trail = engine.trail.read(request.before)
         for entry in trail["entries"]:
+            if entry["kind"] == "unreadable":
+                continue
             if (scope := entry.pop("scope", "")).startswith("chat:") and scope != f"chat:{request.session_id}":
                 entry["elsewhere"] = True
                 for fact in entry["facts"]:

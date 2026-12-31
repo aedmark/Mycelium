@@ -469,3 +469,26 @@ they conflict, unless the words are never in the entry.
 all earlier entries unchanged. A new route that changes something fails that test until it is listed. A process killed inside a command, and a real
 Hub killed while gemma4:12b was taking notes, both show it as never finished after the restart. A forgotten fact's words are not in the
 database file.
+
+## D-031 The newest checksum lives outside the database (2026-12-31, accepted)
+
+P14-01b asks that a changed log shows. Chaining each entry's checksum to the one before it catches a change in the middle. It cannot catch
+lines cut from the end, or a log rebuilt from the start, because what is left still fits.
+
+- **The newest checksum and line number are kept beside the config,** in `log-seals/`, and in each backup. Not in the database, which is
+  the thing being checked.
+- **It is written twice for each entry.** Before the entry is committed it names the new place and the old one, and afterwards only the new one.
+  A power cut in between fits either way. At rest only one place is accepted, so losing even the last line shows.
+- **A mismatch is written into the log before the next command.** Sealing the new line would otherwise vouch for whatever came before it.
+  The note stays until a factory reset.
+- **A fact's words are sealed with a salt that is erased along with them.** Without it, a guess at a forgotten fact could be tried against the
+  checksum.
+- **Words missing after a forgetting command that never finished are not called tampering.** The words go before the outcome is written, so a
+  crash there is honest. The price is that someone could remove words from lines before such a crash unseen. The entries themselves stay covered.
+- **It shows tampering and does not prevent it.** Someone who can change every file here can rebuild both. Signing with a key from the system
+  keyring is a later option, and not worth its setup for one person's own computer yet.
+
+**Evidence:** 24 ways of changing the log are each caught and named, among them editing, deleting, inserting, reordering, cutting off and
+rebuilding. Forgetting, two programs sharing a database, a reset, a restore, and a process killed at five different moments raise nothing. A real Hub
+whose databases were changed between two runs said which line in the terminal, on the page and in System Monitor. Checking 20,000 lines takes
+about a quarter of a second.

@@ -196,10 +196,11 @@ dialog::backdrop { background: repeating-conic-gradient(rgba(0,0,0,.45) 0 25%, t
 .trail h3 { margin: 0; padding: 8px 8px 3px; font-size: 13px; color: var(--quiet); }
 .trail article { padding: 7px 8px 8px; border-top: 1px solid var(--mid); }
 .trail header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.trail small { min-width: 26px; text-align: right; color: var(--quiet); }
 .trail time { min-width: 62px; color: var(--quiet); }
 .trail code { font: 14px/1.4 var(--mono); min-width: 0; overflow-wrap: anywhere; }
 .trail .end { margin-left: auto; }
-.trail p, .trail ul { margin: 2px 0 0 72px; }
+.trail p, .trail ul { margin: 2px 0 0 108px; }
 .trail p { color: var(--quiet); }
 .trail ul { padding: 0; list-style: none; }
 .warnbox { background: #fff3c4; box-shadow: var(--well); padding: 9px 11px; margin: 0 0 12px; }

@@ -29,6 +29,7 @@ from mycelium.config import (
     save_config,
 )
 from mycelium.doctor import doctor_report
+from mycelium.paper_trail import told
 from mycelium.llm import list_models, ollama_reasoning_supported
 from mycelium.model_routes import attach_ui_files
 from mycelium.reset import FactoryReset, ResetRefused, ResetTarget
@@ -212,10 +213,19 @@ def create_hub_app() -> FastAPI:
     def hub_doctor(probe: bool = False):
         cfg = load_config()
         host = cfg.get("ollama_host") or DEFAULT_OLLAMA_HOST
-        return JSONResponse(
-            doctor_report(host=host, backend=resolve_llm_backend(), probe_chat=probe),
-            headers={"Cache-Control": "no-store"},
-        )
+        report = doctor_report(host=host, backend=resolve_llm_backend(), probe_chat=probe)
+        for title, trail in (("Core Chat", core_app.state.engine.trail), ("Lichen", lichen_engine.trail),
+                             ("Muscaria", muscaria_engine.trail), ("Spore", spore_engine.trail)):
+            checked = trail.check()
+            problems = told(checked)
+            lines = f"{checked['lines']} line{'' if checked['lines'] == 1 else 's'}"
+            report["checks"].append({
+                "name": f"Paper trail: {title}", "status": "WARN" if problems else "OK",
+                "detail": " ".join(problems) or (f"{lines}, as written." if checked["lines"] else "No commands yet."), "fix": "",
+            })
+            if problems and report["status"] == "OK":
+                report["status"] = "WARN"
+        return JSONResponse(report, headers={"Cache-Control": "no-store"})
 
     @hub.get("/api/hub/diag")
     def hub_diag():

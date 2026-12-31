@@ -48,7 +48,7 @@ attach_model_routes(
     is_busy=lambda: turns.is_busy,
 )
 attach_diag_route(app, engine.ledger)
-attach_log_route(app, engine.trail)
+attach_log_route(app, engine.trail, "Lichen")
 
 class ChatRequest(BaseModel):
     message: str

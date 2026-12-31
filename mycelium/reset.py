@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, ContextManager, Sequence
 
-from .paper_trail import PaperTrail
+from .paper_trail import PaperTrail, Seal
 from .store import LOG_KEY, LOG_WORDS_KEY, HalcyonStore
 
 RESET_WORD = "RESET"
@@ -220,6 +220,7 @@ class FactoryReset:
                 for key in chosen:
                     if self.targets[key].path.exists():
                         _erase(self.targets[key].path)
+                        Seal(self.targets[key].path).clear()
                         _first_line(self.targets[key].path, "reset", backup["id"])
             except (OSError, sqlite3.Error) as error:
                 self._put_back(backup)
@@ -238,7 +239,7 @@ class FactoryReset:
         try:
             self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
             partial.mkdir(mode=0o700)
-            rows = {}
+            rows, seals = {}, {}
             for key in keys:
                 source = self.targets[key].path
                 if not source.exists():
@@ -247,9 +248,12 @@ class FactoryReset:
                 os.close(os.open(copy, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
                 _copy_database(source, copy)
                 rows[key] = _row_counts(source)
+                seals[key] = Seal(source).read()
                 _verify(copy, rows[key])
             manifest = {
                 "version": 1, "id": backup_id, "created_at": time.time(), "reason": reason, "rows": rows,
+                # The log's checksum goes with the log, so a restore can tell whether the copy was changed too (P14-01b).
+                "seals": seals,
                 "apps": {key: contents(self.targets[key].path) for key in keys},
             }
             (partial / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -301,8 +305,13 @@ class FactoryReset:
                 _copy_database(self.root / manifest["id"] / f"{key}.db", path)
                 _verify(path, manifest["rows"][key])
                 HalcyonStore(str(path))  # An older backup may lack a table added since.
+                if at := manifest.get("seals", {}).get(key):
+                    Seal(path).write(*map(tuple, at))
+                else:
+                    Seal(path).clear()
             elif path.exists():
                 _erase(path)
+                Seal(path).clear()
 
     def restore(self, backup_id: str) -> dict:
         """Return the backed-up apps to that moment, after backing up what they hold now."""

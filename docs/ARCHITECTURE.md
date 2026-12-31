@@ -270,6 +270,14 @@ in its own database.
 
 A new command wraps its work in `trail.step(name)` and calls `refuse`, `fail` or `fact` on the step. Pass `asked` only for words that
 are not a fact's, because an entry cannot be changed later. `HalcyonStore.put_record` and `delete_records` refuse both prefixes.
+
+Tampering shows (P14-01b, [D-031](DECISIONS.md#d-031-the-newest-checksum-lives-outside-the-database-2026-12-31-accepted)). Each entry holds `prev`, the checksum before it, and `sum`, a SHA-256
+over its number and contents. A fact's words are covered through a `seal` made with a salt that is kept, and forgotten, with the words. The
+newest checksum and its line number are also in `log-seals/` beside the config file, and in each backup's manifest. `PaperTrail.check()` compares
+all of it, at startup, on `GET /api/log/check` and in the Hub's doctor report. It never writes. When a command follows a log that does not match its
+outside checksum, a `mismatch` entry goes in first, so sealing the new line cannot hide the old problem. A command that can remove facts belongs in
+`FORGETTING`, or a crash while it runs would look like tampering.
+
 Core Chat's log is read with a chat's ID (`POST /api/chat/log`), and hides the words and the ID of any other chat; the rest use
 `GET /api/log`. In Free Adventure a typed `/look` is a move in the story, not a command, so only `/pause`, `/review` and `/inventory` are logged there.
 

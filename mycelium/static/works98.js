@@ -1220,17 +1220,21 @@
     const ENDED = {done: 'Done', refused: 'Not done', failed: 'Failed', unfinished: 'Never finished', running: 'Running now'};
     const BECAME = {saved: 'Saved', noted: 'Noted from the chat', cued: 'Changed its words', moved: 'Moved', forgot: 'Forgot'};
 
-    /** The paper trail: a dialog with every command, newest first. `ask(before)` fetches the ones before that number. */
+    /**
+     * The paper trail: a dialog with every command, newest first. `ask(before)` fetches the ones before that number.
+     * Each time it opens it checks that the log is as Mycelium wrote it (P14-01b). A page that finds it is not says so
+     * once, and then only when something more is wrong.
+     */
     function trail(ask) {
         const lines = el('div', {className: 'pane trail', tabIndex: 0, role: 'region', 'aria-labelledby': 'trail-title'});
-        const state = el('p', {role: 'status'});
+        const state = el('p', {role: 'status'}), wrong = el('div', {className: 'warnbox', role: 'alert', hidden: true});
         const older = el('button', {type: 'button', className: 'btn', textContent: 'Older', onclick: () => void more()});
         const box = el('dialog', {id: 'trail-box', 'aria-labelledby': 'trail-title'},
             el('div', {className: 'title'}, el('span', {id: 'trail-title', textContent: 'Paper trail'})),
-            el('div', {className: 'dbody'}, state, lines),
+            el('div', {className: 'dbody'}, state, wrong, lines),
             el('div', {className: 'dfoot'}, older, el('button', {type: 'button', className: 'btn default', 'data-close': '', textContent: 'Close'})));
         document.body.append(box);
-        let last = null, day = '', visit = 0;
+        let last = null, day = '', visit = 0, sound = '';
 
         function told({did, words, hidden, everywhere}) {
             const cues = did === 'cued' ? ` (${words?.cues?.join(', ') || 'none'})` : '';
@@ -1238,16 +1242,21 @@
             return words ? el('li', {}, `${BECAME[did]}${where}: `, el('q', {textContent: words.fact}), cues)
                 : el('li', {className: 'quiet', textContent: `${BECAME[did]}${where}: ${hidden ? 'a fact that belongs to another chat' : did === 'forgot' ? 'a fact, and its words' : 'a fact you have since forgotten'}`});
         }
+        // The number a check names. A command's outcome is nearly always the next one, so these go up in twos.
+        const number = ({n}) => el('small', {textContent: n, title: `Line ${n}`});
         function line(entry) {
+            if (entry.kind === 'unreadable') return el('article', {}, el('header', {}, number(entry), el('b', {className: 'bad', textContent: 'Something wrote over this line, and it cannot be read.'})));
             const at = new Date(entry.at * 1000);
             const time = el('time', {dateTime: at.toISOString(), textContent: at.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})});
             if (entry.kind !== 'start') {
-                const words = entry.kind === 'reset' ? `Factory reset. The log starts again here. What was saved before it is in backup ${entry.backup}.`
+                const words = entry.kind === 'mismatch' ? entry.expected === null ? 'The checksum kept outside the database was missing when this line was added, so lines may have been cut from the end before it.'
+                    : `Something other than Mycelium changed this log. It had ${entry.expected} lines when Mycelium last wrote to it, and ${entry.found} when this one was added.`
+                    : entry.kind === 'reset' ? `Factory reset. The log starts again here. What was saved before it is in backup ${entry.backup}.`
                     : `Brought back from backup ${entry.backup}.${entry.before ? ` What was here until then is in backup ${entry.before}.` : ''}`;
-                return el('article', {}, el('header', {}, time, el('b', {textContent: words})));
+                return el('article', {}, el('header', {}, number(entry), time, el('b', {className: entry.kind === 'mismatch' ? 'bad' : '', textContent: words})));
             }
             return el('article', {},
-                el('header', {}, time, el('b', {textContent: entry.command}), el('code', {textContent: entry.asked}),
+                el('header', {}, number(entry), time, el('b', {textContent: entry.command}), el('code', {textContent: entry.asked}),
                     el('span', {className: entry.result === 'failed' || entry.result === 'unfinished' ? 'end bad' : 'end', textContent: ENDED[entry.result]})),
                 el('p', {textContent: [`${GAVE[entry.by]}${entry.elsewhere ? ', in another chat' : ''}.`, entry.note].filter(Boolean).join(' ')}),
                 ...(entry.facts.length ? [el('ul', {}, ...entry.facts.map(told))] : []));
@@ -1259,7 +1268,7 @@
                 const {entries, more: rest} = await ask(last);
                 if (mine !== visit) return;
                 for (const entry of entries) {
-                    const on = new Date(entry.at * 1000).toLocaleDateString([], {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+                    const on = entry.kind === 'unreadable' ? day : new Date(entry.at * 1000).toLocaleDateString([], {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
                     if (on !== day) lines.append(el('h3', {textContent: day = on}));
                     lines.append(line(entry));
                     last = entry.n;
@@ -1267,21 +1276,40 @@
                 older.hidden = !rest;
                 lines.hidden = !lines.childElementCount;
                 state.textContent = lines.hidden ? 'No commands yet. Each one you give is listed here, and stays.'
-                    : 'Every command, who gave it and how it ended. Lines are never changed. Forgetting a fact takes its words out of them.';
+                    : 'Every command, who gave it and how it ended. Each takes two lines, one before it runs and one when it ends. Lines are never changed. Forgetting a fact takes its words out of them.';
+                if (sound) state.textContent += ` ${sound}`;
             } catch (error) { if (mine === visit) state.textContent = error.message; }
             older.disabled = false;
         }
-        return {
-            open() {
-                last = null;
-                day = '';
-                lines.replaceChildren();
-                lines.hidden = older.hidden = true;
-                state.textContent = 'Reading...';
-                box.showModal();
-                void more();
-            },
-        };
+        async function check() {
+            const {lines: count, problems} = await call('api/log/check');
+            wrong.hidden = !problems.length;
+            wrong.replaceChildren(el('b', {textContent: 'This log is not as Mycelium wrote it.'}), ...problems.map((text) => el('div', {textContent: text})));
+            sound = count && !problems.length ? `Checked just now: all ${count} lines are as they were written.` : '';
+            return problems;
+        }
+        async function look() {
+            const problems = await check(), key = `works98-trail.${location.pathname}`, said = JSON.stringify(problems);
+            if (!problems.length) localStorage.removeItem(key);
+            if (!problems.length || localStorage.getItem(key) === said) return;
+            localStorage.setItem(key, said);
+            if (await message('Paper trail', `The log of your commands is not as Mycelium wrote it.\n\n${problems.join('\n')}\n\nNothing was repaired.`, {pic: 'warn', yes: 'Show the log', no: 'Not now'})) open();
+        }
+        void look().catch(() => {});
+
+        function open() {
+            last = null;
+            day = '';
+            lines.replaceChildren();
+            lines.hidden = older.hidden = true;
+            state.textContent = 'Reading...';
+            sound = '';
+            wrong.hidden = true;
+            box.showModal();
+            // Not being able to check is said too, or it would look like a log with nothing wrong.
+            void check().catch((error) => { sound = `It could not be checked: ${error.message}`; }).then(more);
+        }
+        return {open};
     }
 
     // Every part a prompt can have, as mycelium/reveal_codes.py labels it. True marks what the person or the model's

@@ -225,7 +225,7 @@ class MemoryZoneStore:
             self._store = None
             self._path = Path(store_or_path)
         # Every command on a fact is logged here, and forgetting one takes its words out of the log too (P14-01).
-        self.trail = PaperTrail(self._get_store, exists=self._has_backing)
+        self.trail = PaperTrail(self._get_store, path=self._path)
 
     def _has_backing(self) -> bool:
         if self._store is not None:
