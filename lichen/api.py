@@ -7,10 +7,13 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 from lichen import checkpoint
+from lichen.atlas import story_places, world_map
 from lichen.cartographer import Room
 from lichen.inventory import Item
 from lichen.opening import PlayMode, STARTER_ACTIONS
+from lichen.stage import carried_entries, carried_items, pockets, stage
 from lichen.story import Story
+from lichen.story_journal import transcript_journal
 from lichen.turn import PendingTransfer
 from mycelium.physics import PhysicsPacket
 from mycelium.adventure_snapshot import SnapshotPickup
@@ -74,17 +77,11 @@ def state_payload():
     }
     
     inventory = engine.inventory.list_items()
-    inventory_items = [
-        {"name": item.name, "contents": [held.name for held in item.contents]}
-        for item in engine.inventory.inventory
-    ]
+    carried = carried_items(engine.inventory.inventory)
     if engine.story is not None:
         room = engine.story.scene_payload()
         inventory = [entry.name for entry in engine.story.possessions]
-        inventory_items = [
-            {"name": entry.name, "contents": [held.name for held in engine.story.contents(entry)]}
-            for entry in engine.story.possessions
-        ]
+        carried = carried_entries(engine.story)
     starter_actions = list(STARTER_ACTIONS[engine.mode]) if (
         engine.mode and engine.seeded_opening and len(engine.transcript) == 1 and not engine.visible_from
     ) else []
@@ -93,7 +90,16 @@ def state_payload():
         starter_actions.append("/review")
     if engine.can_pause_play:
         starter_actions.append(PAUSE_PLAY)
-    
+    # A question on the table wants an answer before anything else does.
+    offered = engine.cmd_processor.pending_transfer
+    if engine.cmd_processor.offer or offered and offered.room_id == engine.cartographer.current_room:
+        starter_actions = ["Take it", "Leave it", *starter_actions]
+    if engine.story is not None:
+        journal = engine.story.journal_payload()
+    else:
+        people = [person.name for room_ in engine.cartographer.world_map.values() for person in room_.characters]
+        journal = transcript_journal(engine.transcript, people)
+
     return {
         "mode": engine.mode,
         "shared_biology": True,
@@ -102,14 +108,20 @@ def state_payload():
         "vitals": vitals,
         "inventory": inventory,
         # The sidebar shows what each container holds; inventory stays a name list for older callers.
-        "inventory_items": inventory_items,
-        "journal": engine.story.journal_payload() if engine.story is not None else [],
+        "inventory_items": [{"name": name, "contents": contents} for name, contents in carried],
+        # What the page draws, and the words each click types (P13-07).
+        "stage": stage(engine),
+        "pockets": pockets(carried),
+        # Tags and journal entries name their turn, and a cleared page shows only the last ones.
+        "turns": len(engine.transcript),
+        "map": story_places(engine.story) if engine.story is not None else world_map(engine.cartographer),
+        "journal": journal,
         "inline_tags": engine.story.inline_tags_payload() if engine.story is not None else [],
         "max_slots": engine.inventory.max_slots
     }
 
 @app.get("/api/state")
-async def saved_adventure():
+def saved_adventure():
     return JSONResponse(
         {**state_payload(), "history": engine.transcript[engine.visible_from:], "cleared": bool(engine.visible_from)},
         headers={"Cache-Control": "no-store"},
@@ -201,14 +213,22 @@ async def open_adventure(save: AdventureFile, legacy_mode: PlayMode | None = Non
         return JSONResponse({"error": "Choose a play mode for this older save."}, status_code=409)
     data["mode"] = save.mode or legacy_mode
     data["transcript"] = transcript
-    before = checkpoint.capture(engine)
     try:
-        checkpoint.restore(engine, data)
-        checkpoint.switch_adventure(engine, before, checkpoint.capture(engine))
-    except (ValueError, sqlite3.Error):
-        checkpoint.restore(engine, before)
-        return JSONResponse({"error": "Could not open the adventure snapshot."}, status_code=422)
-    return await saved_adventure()
+        with turns.exclusive():
+            before = checkpoint.capture(engine)
+            try:
+                checkpoint.restore(engine, data)
+                checkpoint.switch_adventure(engine, before, checkpoint.capture(engine))
+            except (ValueError, sqlite3.Error):
+                checkpoint.restore(engine, before)
+                return JSONResponse({"error": "Could not open the adventure snapshot."}, status_code=422)
+            return saved_adventure()
+    except TurnBusy:
+        return _busy()
+
+
+def _busy() -> JSONResponse:
+    return JSONResponse({"error": "A turn is still being played. Try again when it is done."}, status_code=409)
 
 
 class AdventureAction(BaseModel):
@@ -219,11 +239,13 @@ class AdventureStart(BaseModel):
     mode: PlayMode
     opening: Literal["preset", "custom", "surprise"]
     premise: str = Field(default="", max_length=2_000)
+    # Put the adventure under way in Play history first. Without it, one under way is never replaced.
+    replace: bool = False
 
 
 @app.post("/api/adventure/start")
-async def start_adventure(request: AdventureStart):
-    if engine.mode is not None:
+def start_adventure(request: AdventureStart):
+    if engine.mode is not None and not request.replace:
         return JSONResponse({"error": "There is already an active adventure."}, status_code=409)
     premise = request.premise.strip()
     if request.opening == "custom":
@@ -236,32 +258,57 @@ async def start_adventure(request: AdventureStart):
     else:
         premise = None
     try:
-        engine.start_adventure(request.mode, premise)
+        with turns.exclusive():
+            return _open_on(request.mode, premise)
+    except TurnBusy:
+        return _busy()
+
+
+def _open_on(mode: PlayMode, premise: str | None) -> JSONResponse:
+    """Start an adventure in place of any under way, which comes back untouched if the new one cannot open."""
+    before, archive = checkpoint.capture(engine), None
+    try:
+        if engine.mode is not None:
+            # Into Play history before the model is asked, so even a crash while it writes loses nothing.
+            archive = checkpoint.switch_adventure(engine, before, None)
+            engine.reset_world()
+        engine.start_adventure(mode, premise)
     except (UnresolvedTurn, sqlite3.Error):
+        checkpoint.restore(engine, before)
+        if archive:
+            engine.store.put_record(checkpoint.CHECKPOINT_KEY, before)
+            engine.store.delete_records(archive)
         return JSONResponse(
             {"error": "Could not start this adventure. Try again or choose a ready-made opening."},
             status_code=503,
         )
-    return await saved_adventure()
+    return saved_adventure()
 
 
 @app.post("/api/adventure/new")
-async def new_adventure(request: AdventureAction):
+def new_adventure(request: AdventureAction):
     try:
-        checkpoint.switch_adventure(engine, checkpoint.capture(engine), None)
+        with turns.exclusive():
+            checkpoint.switch_adventure(engine, checkpoint.capture(engine), None)
+            engine.reset_world()
+            return saved_adventure()
+    except TurnBusy:
+        return _busy()
     except sqlite3.Error:
         return JSONResponse({"error": "Could not save the outgoing adventure."}, status_code=503)
-    engine.reset_world()
-    return await saved_adventure()
 
 
 @app.post("/api/adventure/clear")
-async def clear_conversation(request: AdventureAction):
-    data = checkpoint.capture(engine)
-    data["visible_from"] = len(engine.transcript)
-    engine.store.put_record(checkpoint.CHECKPOINT_KEY, data)
-    engine.visible_from = len(engine.transcript)
-    return await saved_adventure()
+def clear_conversation(request: AdventureAction):
+    try:
+        with turns.exclusive():
+            data = checkpoint.capture(engine)
+            data["visible_from"] = len(engine.transcript)
+            engine.store.put_record(checkpoint.CHECKPOINT_KEY, data)
+            engine.visible_from = len(engine.transcript)
+            return saved_adventure()
+    except TurnBusy:
+        return _busy()
 
 
 @app.post("/api/chat")

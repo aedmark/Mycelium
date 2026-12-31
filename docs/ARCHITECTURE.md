@@ -125,6 +125,12 @@ carries `containers` and `placement` proposals, and the engine applies the refus
 carried container, a carried item, room inside, a free slot to take it back out, and no placement beside a
 room change or a handoff.
 
+The page draws only what this record holds (P13-07). `GET /api/state` and each turn's answer carry `stage` (the scene's
+backdrop, the things and people in reach, the exits), `map`, and `pockets`, each with the exact words a click sends through
+`POST /api/chat`. `lichen/stage.py` picks a drawing by the last word of a thing's own name and gives none to what is absent,
+hidden, held by somebody or unknown; `lichen/atlas.py` lays the places out from their exits. All of it is worked out on
+each request and nothing is stored. Text Adventure's journal is read out of the transcript in the same way.
+
 World questions about the room, inventory, pickup origin, and visible exits can be answered directly.
 Lichen keeps its native checkpoint independently of the selected Core Chat attachment.
 [BoneAmanita native Adventure design](https://github.com/aedmark/BoneAmanita/blob/c9068525243b27accbf575685aea628be1ac0d35/docs/FRACTALOS_INTEGRATION.md#native-adventure-state-p13-19-d-059)
@@ -181,7 +187,7 @@ tags, filters plural-crowd noise, defensively strips every `[[...]]` or malforme
 validation or display, and applies them deterministically onto `Story` while keeping `reconcile_presence`
 (including `SCENE_ARRIVAL` for NPCs entering the room), `extract_document_quotes`, and `story_observations.classify`
 active as safety nets. Cross-category duplicate quotes on the same turn are deduplicated in `append_journal_entry`.
-Captured spans are saved in `story.inline_tags` for an optional, off-by-default **Show tagged spans** sidebar toggle.
+Captured spans are saved in `story.inline_tags` for an optional, off-by-default **View > Mark what the narrator tagged**.
 When local Ollama embeddings (`nomic-embed-text:latest` via [vector_index.py](../mycelium/vector_index.py)) are
 available, `narrator_context()` ranks verbatim journal entries semantically using `ordvec` (`SignBitmap` + 4-bit
 `RankQuant`, with exact cosine similarity below 32 entries) and cortisol-modulated recall breadth while keeping

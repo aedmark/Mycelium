@@ -822,6 +822,9 @@ class LichenEngine:
         if draft.handoff and draft.placement:
             raise ValueError("Resolve a handoff and a placement on separate turns.")
         room = self.cartographer.proposed_room(draft.room) if draft.room else None
+        if room:
+            # Drafts sometimes lay the player's own things out in the room, which would leave two of each.
+            room.items = [item for item in room.items if not self.inventory.has(item.name)]
         if passage and origin and (room is None or room.slug == origin.slug):
             raise ValueError("Describe the room on the other side of the opening.")
         if not passage and not self._room_matches_turn(text, room):

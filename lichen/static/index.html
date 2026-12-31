@@ -1,1068 +1,679 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lichen | Adventure Mode</title>
-    <style>
-        :root {
-            --bg: #0a0e0a;
-            --fg: #33ff33;
-            --dim: #1a4d1a;
-            --accent: #00ffcc;
-            --warn: #ff3333;
-            --font: 'Courier New', Courier, monospace;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lichen</title>
+<link rel="stylesheet" href="api/ui/works98.css">
+<style>
+#world { flex: 1; min-height: 90px; display: flex; gap: 5px; padding-top: 4px; position: relative; }
+#story { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#scene { flex: none; display: block; width: 100%; aspect-ratio: 160 / 56; max-height: 38vh; background: var(--ink); box-shadow: var(--in); padding: 2px; shape-rendering: crispEdges; }
+#scene .spot { cursor: pointer; }
+#scene .spot:hover { filter: brightness(1.35); }
+#scene .hot { stroke: #edc94c; stroke-width: .5; }
+#scene .card-name { fill: #efe3c4; font-family: var(--prose); font-weight: bold; }
+/* While a turn is played nothing can be clicked, so nothing should look as if it could. */
+.waiting #scene .spot { cursor: default; filter: none; }
+#here { flex: none; display: flex; flex-wrap: wrap; gap: 3px; padding: 4px 0; max-height: 84px; overflow: auto; }
+#here .btn { min-height: 28px; padding: 3px 10px; }
+#here .idea { font-style: italic; }
+#log { position: relative; flex: 1; min-height: 60px; overflow-y: scroll; padding: 14px 20px; font: 17px/1.55 var(--prose); }
+#log > * { max-width: 70ch; overflow-wrap: anywhere; }
+:is(#log, #past-log) h3 { margin: 0 0 4px; font: bold 15px var(--ui); }
+:is(#log, #past-log) h4 { margin: 8px 0 2px; font: bold 13px var(--ui); color: var(--quiet); }
+:is(#log, #past-log) p { margin: 0 0 .6em; }
+:is(#log, #past-log) :is(ul, ol) { margin: 0 0 .6em; padding-left: 24px; }
+#log .btn { font: 14px var(--ui); }
+#log code { font: 14px var(--mono); }
+.did { margin: 1.1em 0 .3em; font: 14px/1.4 var(--mono); color: var(--app1); }
+.plain { font: 14px/1.45 var(--ui); margin-bottom: .8em; }
+mark { background: #fff0b0; color: inherit; box-shadow: 0 1px 0 var(--app1); }
 
-        body {
-            background-color: var(--bg);
-            color: var(--fg);
-            font-family: var(--font);
-            margin: 0;
-            padding: 20px;
-            display: grid;
-            grid-template-columns: minmax(0, 250px) minmax(0, 1fr) minmax(0, 300px);
-            grid-template-rows: minmax(0, 1fr);
-            gap: 20px;
-            height: 100vh;
-            height: 100dvh;
-            box-sizing: border-box;
-            overflow: hidden;
-        }
+#side { flex: none; width: 292px; display: flex; flex-direction: column; gap: 5px; overflow: auto; }
+#side .window { flex: none; }
+#side .title { flex: none; }
+#map-pane { max-height: 190px; background: #f0e4c2; }
+#map { position: relative; margin: auto; }
+#map svg { position: absolute; inset: 0; }
+#map button { position: absolute; width: 84px; height: 32px; padding: 0 3px; border: 1px solid var(--ink); background: var(--paper); font-size: 11px; line-height: 1.15; }
+#map span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#map button:not(:disabled) { cursor: pointer; }
+#map button:disabled { color: inherit; }
+#map .unseen { background: #e2d3a8; border-style: dashed; }
+#map .now { background: var(--app2); font-weight: bold; }
+#pockets { max-height: 200px; }
+#pockets ul, #pockets li { list-style: none; margin: 0; padding: 0; }
+.thing { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 3px 7px; background: none; border: 0; text-align: left; cursor: pointer; }
+.thing span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.thing small { display: block; font-size: 12px; color: var(--quiet); }
+.thing[aria-expanded="true"] { background: var(--app1); color: #fff; }
+.thing[aria-expanded="true"] small { color: inherit; }
+.uses { display: flex; flex-wrap: wrap; gap: 3px; padding: 5px 7px 8px; background: var(--face); }
+.uses .btn { min-height: 28px; padding: 3px 9px; }
+.empty { margin: 0; padding: 7px 8px; color: var(--quiet); }
+#side #papers { flex: 1 0 auto; min-height: 210px; }
+#papers .tabs { margin: 7px 3px 0; }
+#papers .tabpanel { flex: 1; min-height: 0; margin: 0 1px 1px; padding: 5px; display: flex; flex-direction: column; }
+#papers .pane { flex: 1 1 110px; min-height: 110px; }
+#filters { display: flex; flex-wrap: wrap; gap: 2px; padding-bottom: 4px; }
+#filters .btn { min-height: 26px; padding: 2px 8px; font-size: 13px; }
+.entry { padding: 7px 8px; border-bottom: 1px dashed var(--mid); overflow-wrap: anywhere; }
+.entry b { display: block; font-size: 13px; color: var(--app1); }
+.entry p { margin: 2px 0 0; }
 
-        .panel {
-            border: 1px solid var(--dim);
-            background: rgba(10, 14, 10, 0.9);
-            box-shadow: 0 0 10px rgba(51, 255, 51, 0.1);
-            padding: 15px;
-            display: flex;
-            flex-direction: column;
-            min-width: 0;
-            min-height: 0;
-            overflow-y: auto;
-            overflow-wrap: anywhere;
-        }
-
-        .panel-title {
-            text-transform: uppercase;
-            font-weight: bold;
-            border-bottom: 1px solid var(--dim);
-            padding-bottom: 5px;
-            margin-bottom: 15px;
-            letter-spacing: 2px;
-            color: var(--accent);
-        }
-
-        /* Vitals Panel */
-        .vitals-container {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        .bar-container {
-            width: 100%;
-            height: 10px;
-            background: #111;
-            border: 1px solid var(--dim);
-            margin-top: 5px;
-        }
-
-        .bar-fill {
-            height: 100%;
-            transition: width 0.3s ease;
-        }
-
-        /* Terminal Panel */
-        .terminal-wrapper {
-            grid-column: 2;
-            overflow: hidden;
-        }
-
-        .terminal-header {
-            display: flex;
-            flex: none;
-            flex-direction: column;
-            container-type: inline-size;
-            gap: 8px;
-            border-bottom: 1px solid var(--dim);
-            padding-bottom: 10px;
-            margin-bottom: 12px;
-        }
-
-        .terminal-header .panel-title { margin: 0; padding: 0; border: 0; }
-        [hidden] { display: none !important; }
-        #mode-label { color: #a6baab; font-size: 0.9rem; }
-        #welcome {
-            overflow-y: auto;
-            padding: clamp(8px, 3vw, 24px);
-            color: #d2efda;
-        }
-        #welcome h1 { font-size: clamp(1.5rem, 4vw, 2.15rem); margin: 0 0 1rem; }
-        #mode-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 12px; }
-        .mode-card {
-            border: 1px solid #345441;
-            border-radius: 6px;
-            padding: 16px;
-            background: #101b15;
-        }
-        .mode-card h2 { margin: 0; font-size: 1.05rem; color: #a3efd0; }
-        .mode-card p { line-height: 1.45; font-size: 0.9rem; }
-        .opening-actions, #starter-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-        #starter-actions { margin-bottom: 12px; }
-        #premise-form { margin-top: 1rem; }
-        #premise-form label { display: block; margin-bottom: 0.5rem; }
-        #premise {
-            box-sizing: border-box;
-            width: 100%;
-            margin-bottom: 8px;
-            padding: 8px;
-            resize: vertical;
-            background: var(--bg);
-            color: #e3eadd;
-            font: inherit;
-            border: 1px solid #548154;
-            border-radius: 4px;
-        }
-
-        .adventure-actions {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 8px;
-        }
-        @container (min-width: 28rem) {
-            .adventure-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        }
-        @container (min-width: 47rem) {
-            .adventure-actions { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-        }
-        dialog {
-            box-sizing: border-box;
-            width: min(26rem, calc(100% - 32px));
-            padding: 20px;
-            border: 1px solid var(--accent);
-            background: var(--bg);
-            color: var(--fg);
-            font: inherit;
-        }
-        dialog h2 { margin-top: 0; font-size: 1.15rem; }
-        dialog::backdrop { background: rgb(0 0 0 / 70%); }
-        dialog form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: end; }
-        #history-dialog { width: min(48rem, calc(100% - 24px)); max-height: 90dvh; overflow-y: auto; }
-        #history-archives { display: grid; gap: 8px; margin-bottom: 1rem; }
-        #history-log { display: grid; gap: 12px; margin-bottom: 1rem; }
-        #history-log p { white-space: pre-wrap; margin: 0.5em 0; }
-        button {
-            background: var(--dim);
-            border: 1px solid var(--accent);
-            border-radius: 4px;
-            color: var(--accent);
-            font: inherit;
-            padding: 8px 12px;
-            cursor: pointer;
-        }
-        button:disabled { opacity: 0.65; cursor: wait; }
-        #snapshot-status { flex: none; font-size: 0.9em; margin: 0 0 10px; }
-        #snapshot-status:empty { display: none; }
-
-        #output {
-            flex: 1 1 0;
-            min-height: 0;
-            overflow-y: auto;
-            scrollbar-color: #548154 var(--bg);
-            padding-right: 10px;
-            margin-bottom: 15px;
-            scrollbar-gutter: stable;
-        }
-
-        .user-msg {
-            color: var(--accent);
-            margin: 1.15rem 0 0.55rem;
-            padding: 0.6rem 0.8rem;
-            border-left: 2px solid #4e9177;
-            background: #11251d;
-            line-height: 1.5;
-            white-space: pre-wrap;
-        }
-
-        .sys-msg {
-            color: #b6cbb9;
-            margin-bottom: 0.75rem;
-            line-height: 1.5;
-            white-space: pre-wrap;
-        }
-        .error-msg { color: #ff9696; margin-bottom: 0.75rem; }
-
-        .narrator-msg {
-            max-width: 68ch;
-            padding: 0.3rem 0.85rem 0.85rem;
-            color: #e3eadd;
-            font-family: "PT Serif", Georgia, serif;
-            font-size: 1.0625rem;
-            line-height: 1.65;
-        }
-        .narrator-msg > * { margin: 0 0 0.7rem; }
-        .narrator-msg > :last-child { margin-bottom: 0; }
-        .narrator-msg .scene-heading {
-            color: #a3efd0;
-            font-size: 1.45rem;
-            font-weight: 700;
-            line-height: 1.3;
-        }
-        .narrator-msg .scene-section {
-            color: #b9d4be;
-            font: 700 0.82rem/1.4 var(--font);
-            letter-spacing: 0.035em;
-            margin: 0.9rem 0 0.3rem;
-        }
-        .narrator-msg strong { color: #f5f8ef; }
-        .narrator-msg ul,
-        .narrator-msg ol { padding-inline-start: 1.35rem; }
-        .narrator-msg li + li { margin-top: 0.2rem; }
-        .narrator-msg li::marker { color: #a3efd0; }
-        .narrator-msg code { font-family: var(--font); font-size: 0.9em; }
-
-        .input-line {
-            display: flex;
-            flex: none;
-            align-items: center;
-            border-top: 1px solid var(--dim);
-            padding-top: 10px;
-        }
-
-        .prompt { margin-right: 10px; color: var(--accent); }
-
-        #command-input {
-            flex-grow: 1;
-            min-width: 0;
-            background: transparent;
-            border: none;
-            color: var(--fg);
-            font-family: var(--font);
-            font-size: 16px;
-            outline: none;
-        }
-
-        /* Room Panel */
-        .room-details { margin-bottom: 20px; }
-        .room-name { color: var(--accent); font-weight: bold; font-size: 1.1em; }
-        .room-desc { margin: 10px 0; font-size: 0.9em; opacity: 0.8; }
-        .list-item { margin-left: 15px; display: list-item; list-style-type: square; }
-
-        /* Inventory */
-        .inv-held {
-            padding-left: 12px;
-            margin-top: 2px;
-            color: var(--dim);
-            font-size: 0.85em;
-        }
-        .inv-slot {
-            padding: 5px 0;
-            border-bottom: 1px dashed var(--dim);
-            font-size: 0.9em;
-        }
-        .sidebar-heading { margin-top: 1.25rem; }
-        #character-list { list-style: none; padding: 0; margin: 0; }
-        .character-name { color: #d2efda; font-weight: 700; }
-        .character-detail { color: #a6baab; line-height: 1.45; margin-top: 0.25rem; }
-        .journal-filters { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 10px; }
-        .journal-filter {
-            background: transparent;
-            border: 1px solid var(--dim);
-            color: var(--dim);
-            font: inherit;
-            font-size: 0.72em;
-            padding: 2px 6px;
-            cursor: pointer;
-            text-transform: uppercase;
-        }
-        .journal-filter.active { border-color: var(--fg); color: var(--fg); }
-        #journal-list { display: flex; flex-direction: column; gap: 8px; }
-        .journal-entry {
-            border-left: 2px solid var(--fg);
-            padding: 4px 0 4px 8px;
-            font-size: 0.85em;
-        }
-        .journal-meta { color: var(--dim); font-size: 0.8em; margin-bottom: 3px; }
-        .journal-quote { margin: 0; color: #e2f6e8; line-height: 1.45; }
-        .journal-note { color: #a6baab; font-size: 0.8em; margin-top: 3px; }
-        .tag-toggle {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            margin: 6px 0 8px;
-            font-size: 0.78em;
-            color: var(--dim);
-            cursor: pointer;
-        }
-        .tag-span {
-            background: transparent;
-            color: inherit;
-            border-bottom: 2px dotted var(--fg);
-            padding: 0 1px;
-            cursor: help;
-        }
-        .tag-span.tag-npc { border-bottom-color: #55ffff; }
-        .tag-span.tag-item { border-bottom-color: #ffff55; }
-        .tag-span.tag-doc { border-bottom-color: #55ff55; }
-        .tag-span.tag-quote { border-bottom-color: #ff88ff; }
-        .tag-span.tag-clue { border-bottom-color: #ffaa55; }
-        .tag-span.tag-place { border-bottom-color: #55ddbb; }
-
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: var(--bg); }
-        ::-webkit-scrollbar-thumb { background: #548154; }
-
-        @media (max-width: 880px) {
-            body {
-                display: flex;
-                flex-direction: column;
-                gap: 12px;
-                padding: 12px;
-                height: auto;
-                min-height: 100dvh;
-                overflow: visible;
-            }
-            .terminal-wrapper { order: -2; flex: none; height: 72dvh; }
-            .world-sidebar { order: -1; }
-        }
-
-    </style>
+#composer { flex: none; display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 6px 3px 4px; align-items: center; }
+#inp { font: 17px var(--prose); height: 38px; }
+#send { height: 38px; }
+.choice { display: grid; grid-template-columns: auto 1fr; gap: 0 9px; padding: 5px 0; }
+.choice input { width: 17px; height: 17px; margin: 3px 0 0; accent-color: var(--app1); }
+.choice small { grid-column: 2; font-size: 13px; color: var(--quiet); }
+#new-box fieldset { border: 0; box-shadow: 0 0 0 1px var(--mid), inset 1px 1px 0 var(--lite); margin: 0 0 14px; padding: 6px 12px 8px; }
+#new-box legend { padding: 0 5px; }
+#premise { width: 100%; resize: vertical; font: 16px/1.4 var(--prose); }
+#past-body { display: flex; gap: 6px; height: min(420px, 60vh); }
+#past-list { flex: 0 0 210px; }
+#past-list button { display: block; width: 100%; background: none; border: 0; padding: 6px 8px; text-align: left; cursor: pointer; }
+#past-list button[aria-current="true"] { background: var(--app1); color: #fff; }
+#past-list small { display: block; }
+#past-log { flex: 1; padding: 10px 14px; font: 16px/1.5 var(--prose); overflow-wrap: anywhere; }
+/* The map, pockets and journal lie over the story when there is no room beside it. */
+@media (max-width: 760px) {
+    #side { position: absolute; z-index: 5; inset: 4px 0 0 auto; width: min(300px, 100%); background: var(--face); box-shadow: var(--out); padding: 3px; }
+    #here .btn { min-height: 36px; }
+    #log { padding: 12px 14px; }
+}
+@media (max-width: 560px) { #past-body { flex-direction: column; } #past-list { flex: 0 0 130px; } }
+</style>
 </head>
-<body>
-
-    <!-- Left Panel: Vitals -->
-    <div class="panel">
-        <a href="../" id="hub-link" hidden style="display:inline-block; margin-bottom:10px; color:#55ff55; text-decoration:none; font-size:0.85em;">&larr; Hub</a>
-        <div class="panel-title">Shared Biological Status</div>
-        <div class="vitals-container">
-            <div>
-                <span>Stamina / ATP</span> <span id="stamina-val" style="float:right">100.0</span>
-                <div class="bar-container"><div id="stamina-bar" class="bar-fill" style="background: var(--fg); width: 100%;"></div></div>
-            </div>
-            <div>
-                <span>Dopamine</span> <span id="dopamine-val" style="float:right">0.10</span>
-                <div class="bar-container"><div id="dopamine-bar" class="bar-fill" style="background: #ff00ff; width: 10%;"></div></div>
-            </div>
-            <div>
-                <span>Cortisol</span> <span id="cortisol-val" style="float:right">0.10</span>
-                <div class="bar-container"><div id="cortisol-bar" class="bar-fill" style="background: var(--warn); width: 10%;"></div></div>
-            </div>
-            <div style="margin-top:20px; border-top: 1px dashed var(--dim); padding-top: 10px;">
-                <span>Narrative Drag</span> <span id="drag-val" style="float:right">0.60</span>
-            </div>
-            <div style="margin-top:16px; border-top: 1px dashed var(--dim); padding-top: 10px;">
-                <label for="model-select" style="display:block; margin-bottom:6px;">Model</label>
-                <select id="model-select" aria-label="Ollama model" style="width:100%; background:#0a140d; color:var(--fg); border:1px solid var(--dim); padding:6px; font:inherit;"></select>
-                <div id="model-status" style="margin-top:6px; font-size:0.78em; color:var(--dim);"></div>
-            </div>
-        </div>
+<body data-view="lichen">
+<main class="app">
+    <div class="title" id="own-title"><i data-icon="lichen" data-size="16"></i><span id="work">Lichen</span><a href="../" id="hub-link" hidden>Back to Works</a></div>
+    <div class="menubar" id="menubar" aria-label="Lichen">
+        <div class="menu"><button type="button">Game</button><div class="sheet">
+            <button type="button" data-act="fresh">New adventure...</button>
+            <button type="button" data-act="open">Open adventure file...</button>
+            <button type="button" data-act="save">Save adventure to a file</button>
+            <button type="button" data-act="past">Play history...</button><hr>
+            <button type="button" data-act="exit">Exit</button></div></div>
+        <div class="menu"><button type="button">Actions</button><div class="sheet">
+            <button type="button" data-act="look">Look around</button>
+            <button type="button" data-act="count">Check my pockets</button></div></div>
+        <div class="menu"><button type="button">View</button><div class="sheet">
+            <button type="button" data-act="side" aria-checked="false">Map, pockets and journal</button>
+            <button type="button" data-act="tags" aria-checked="false">Mark what the narrator tagged</button><hr>
+            <button type="button" data-act="clear">Clear the page</button></div></div>
+        <div class="menu"><button type="button">Tools</button><div class="sheet">
+            <button type="button" data-act="scene">Save this scene for Core Chat</button><hr>
+            <button type="button" data-act="model">Model...</button></div></div>
+        <div class="menu"><button type="button">Help</button><div class="sheet">
+            <button type="button" data-act="how">How to play</button>
+            <button type="button" data-act="about">About Lichen</button></div></div>
     </div>
-
-    <!-- Center Panel: Terminal -->
-    <div class="panel terminal-wrapper">
-        <div class="terminal-header">
-            <div class="panel-title">Lichen Terminal</div>
-            <div id="mode-label" hidden></div>
-            <div class="adventure-actions">
-            <button id="new-adventure" type="button" hidden>New adventure</button>
-            <button id="open-adventure" type="button">Open adventure</button>
-            <button id="play-history" type="button">Play history</button>
-            <input id="adventure-file" type="file" accept=".json" hidden>
-            <button id="save-adventure" type="button" hidden>Save adventure</button>
-            <button id="clear-conversation" type="button" hidden>Clear conversation</button>
-            <button id="export-snapshot" type="button" hidden>Download chat snapshot</button>
-            </div>
-        </div>
-        <p id="snapshot-status" role="status"></p>
-        <section id="welcome" aria-label="Adventure setup" hidden>
-            <div id="resume-opening" hidden>
-                <h1 id="resume-title">Continue adventure</h1>
-                <p id="resume-detail"></p>
-                <button id="continue-adventure" type="button">Continue adventure</button>
-            </div>
-            <div id="choose-opening">
-                <h1 id="welcome-title">Choose an adventure</h1>
-                <div id="mode-cards">
-                    <article class="mode-card" data-mode="text">
-                        <h2>Text Adventure</h2>
-                        <p>Explore a mapped world, inspect details, and use what you find.</p>
-                        <div class="opening-actions">
-                            <button type="button" data-opening="preset">The Lantern Station</button>
-                            <button type="button" data-opening="custom">Create a setting</button>
-                        </div>
-                    </article>
-                    <article class="mode-card" data-mode="free">
-                        <h2>Free Adventure <small>Preview</small></h2>
-                        <p>Play a character and build a story with the GM.</p>
-                        <div class="opening-actions">
-                            <button type="button" data-opening="preset">The Last Table</button>
-                            <button type="button" data-opening="custom">Bring a premise</button>
-                        </div>
-                    </article>
-                </div>
-                <form id="premise-form" hidden>
-                    <label for="premise"></label>
-                    <textarea id="premise" maxlength="2000" rows="3" required></textarea>
-                    <div class="opening-actions">
-                        <button type="submit">Start adventure</button>
-                        <button type="button" id="surprise-opening">Surprise me</button>
-                    </div>
-                </form>
-            </div>
-        </section>
-        <div id="output" role="log" aria-label="Lichen transcript" tabindex="0" hidden></div>
-        <div id="starter-actions" aria-label="Suggested actions" hidden></div>
-        <div class="input-line" hidden>
-            <span class="prompt">>&nbsp;</span>
-            <input type="text" id="command-input" aria-label="Your adventure action"
-                   autocomplete="off" spellcheck="false">
-        </div>
+    <div class="toolbar" role="toolbar" aria-label="Adventure tools">
+        <div class="tools">
+            <button class="btn" type="button" data-act="fresh" id="new-adventure"><i data-icon="page" data-size="16"></i>New</button>
+            <button class="btn" type="button" data-act="past"><i data-icon="clock" data-size="16"></i>Play history</button></div>
+        <div class="tools">
+            <button class="btn" type="button" data-act="look"><i data-icon="sensory" data-size="16"></i>Look around</button>
+            <button class="btn" type="button" data-act="side" aria-pressed="false" title="Show or hide the map, pockets and journal"><i data-icon="lichen" data-size="16"></i>Map</button></div>
     </div>
-
-    <!-- Right Panel: Room, Characters & Inventory -->
-    <div class="panel world-sidebar" hidden>
-        <div class="panel-title" id="world-title">Cartographer Map</div>
-        <div id="room-info" class="room-details">
-            <div class="room-name">Nowhere</div>
-            <div class="room-desc">The map is empty. Move to chart the world.</div>
+    <div id="world">
+        <div id="story">
+            <svg id="scene" viewBox="0 0 160 56" role="img" hidden></svg>
+            <div id="here" role="group" aria-label="What you can do here" hidden></div>
+            <div id="log" class="pane" role="log" tabindex="0" aria-label="Story"></div>
         </div>
-
-        <div class="panel-title sidebar-heading">Characters</div>
-        <ul id="character-list" aria-label="Characters present"></ul>
-        <div id="inventory-panel">
-            <div class="panel-title sidebar-heading">Inventory</div>
-            <div id="inventory-list"></div>
-            <div style="margin-top: 10px; font-size: 0.8em; color: var(--dim);" id="inv-capacity"></div>
-        </div>
-        <div id="journal-panel" hidden>
-            <div class="panel-title sidebar-heading">Journal</div>
-            <label class="tag-toggle">
-                <input type="checkbox" id="toggle-tags">
-                Show tagged spans
-            </label>
-            <div class="journal-filters" role="group" aria-label="Filter journal entries">
-                <button type="button" class="journal-filter active" data-filter="all">All</button>
-                <button type="button" class="journal-filter" data-filter="document">Docs</button>
-                <button type="button" class="journal-filter" data-filter="dialogue">Quotes</button>
-                <button type="button" class="journal-filter" data-filter="clue">Clues</button>
-                <button type="button" class="journal-filter" data-filter="pact">Pacts</button>
-            </div>
-            <div id="journal-list" aria-label="Verbatim journal entries"></div>
-        </div>
+        <aside id="side" aria-label="Map, pockets and journal" hidden>
+            <section class="window"><div class="title"><span>Map</span></div><div class="pane" id="map-pane"><div id="map"></div></div></section>
+            <section class="window"><div class="title"><span id="pockets-title">Pockets</span></div><div class="pane" id="pockets"></div></section>
+            <section class="window" id="papers"><div class="title"><span>Papers</span></div>
+                <div class="tabs" role="tablist" id="paper-tabs">
+                    <button type="button" role="tab" aria-selected="true" aria-controls="journal-panel" id="journal-tab">Journal</button>
+                    <button type="button" role="tab" aria-controls="notes-panel" id="notes-tab">This place</button></div>
+                <div class="tabpanel" role="tabpanel" id="journal-panel" aria-labelledby="journal-tab">
+                    <div id="filters" role="group" aria-label="Show in the journal"></div><div class="pane" id="journal" tabindex="0" aria-label="Journal"></div></div>
+                <div class="tabpanel" role="tabpanel" id="notes-panel" aria-labelledby="notes-tab" hidden><div class="pane" id="notes" tabindex="0" aria-label="This place"></div></div>
+            </section>
+        </aside>
     </div>
+    <form id="composer" class="composer">
+        <input class="field" id="inp" autocomplete="off" aria-label="What do you do?" placeholder="What do you do?">
+        <button class="btn default" type="submit" id="send">Do it</button>
+        <input type="file" id="adventure-file" accept=".json,application/json" hidden>
+    </form>
+    <div class="status" id="status"><div class="msg" id="msg" role="status"></div></div>
+</main>
 
-    <dialog id="adventure-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-message">
-        <h2 id="dialog-title"></h2>
-        <p id="dialog-message"></p>
-        <form method="dialog">
-            <button value="cancel" autofocus>Cancel</button>
-            <button id="dialog-accept" value="accept"></button>
-        </form>
-    </dialog>
-    <dialog id="history-dialog" aria-labelledby="history-title">
-        <h2 id="history-title">Play history</h2>
-        <div id="history-archives"></div>
-        <div id="history-log"></div>
-        <form method="dialog">
-            <button id="history-resume" type="button" hidden>Resume this adventure</button>
-            <button value="close" autofocus>Close</button>
-        </form>
-    </dialog>
-    <dialog id="legacy-dialog" aria-labelledby="legacy-title">
-        <h2 id="legacy-title">Choose a mode for this save</h2>
-        <p>The current adventure will be saved in Play history.</p>
-        <form method="dialog">
-            <button value="cancel" autofocus>Cancel</button>
-            <button value="text">Text Adventure</button>
-            <button value="free">Free Adventure (Preview)</button>
-        </form>
-    </dialog>
-    <script>
-        const input = document.getElementById('command-input');
-        let pendingDelivery = null;
-        let latestJournal = [];
-        let latestInlineTags = [];
-        let latestHistory = [];
-        let journalFilter = 'all';
-        const tagToggle = document.getElementById('toggle-tags');
-        let showTaggedSpans = localStorage.getItem('lichen-show-tagged-spans') === '1';
-        if (tagToggle) {
-            tagToggle.checked = showTaggedSpans;
-            tagToggle.addEventListener('change', () => {
-                showTaggedSpans = tagToggle.checked;
-                localStorage.setItem('lichen-show-tagged-spans', showTaggedSpans ? '1' : '0');
-                renderHistory(latestHistory);
-            });
+<dialog id="new-box" aria-labelledby="new-title">
+    <div class="title"><span id="new-title">New Adventure</span></div>
+    <form id="new-form">
+        <div class="dbody">
+            <fieldset><legend>Kind of adventure</legend>
+                <label class="choice"><input type="radio" name="mode" value="text" checked><span>Text Adventure</span><small>Explore a mapped world, look closely at things, and use what you find.</small></label>
+                <label class="choice"><input type="radio" name="mode" value="free"><span>Free Adventure (preview)</span><small>Play a character and build a story with the game master.</small></label></fieldset>
+            <fieldset><legend>Where it begins</legend>
+                <label class="choice"><input type="radio" name="opening" value="preset" checked><span id="preset-name"></span><small>Ready to play at once.</small></label>
+                <label class="choice"><input type="radio" name="opening" value="custom"><span>My own idea</span><small id="premise-ask"></small></label>
+                <textarea class="field" id="premise" maxlength="2000" rows="3" aria-labelledby="premise-ask" hidden></textarea>
+                <label class="choice"><input type="radio" name="opening" value="surprise"><span>Surprise me</span><small>The model makes up the opening.</small></label></fieldset>
+            <p id="new-keeps" class="quiet">The adventure you are playing goes to Play history, where you can take it up again.</p></div>
+        <div class="dfoot"><button class="btn default" type="submit">Begin</button><button class="btn" type="button" data-close>Cancel</button></div>
+    </form>
+</dialog>
+<dialog id="past-box" aria-labelledby="past-title" style="width:min(760px, calc(100vw - 20px))">
+    <div class="title"><span id="past-title">Play History</span></div>
+    <div class="dbody" id="past-body"><div class="pane" id="past-list"></div><div class="pane" id="past-log" tabindex="0" aria-label="What happened"></div></div>
+    <div class="dfoot"><button class="btn" type="button" id="past-resume" hidden>Take it up again</button><button class="btn default" type="button" data-close>Close</button></div>
+</dialog>
+<dialog id="kind-box" aria-labelledby="kind-title" style="width:min(420px, calc(100vw - 20px))">
+    <div class="title"><span id="kind-title">An Older Adventure</span></div>
+    <form method="dialog">
+        <div class="dbody"><p>This file does not say which kind of adventure it is. Which was it?</p></div>
+        <div class="dfoot"><button class="btn" value="text">Text Adventure</button><button class="btn" value="free">Free Adventure</button><button class="btn default" value="">Cancel</button></div>
+    </form>
+</dialog>
+
+<script src="api/ui/works98.js"></script>
+<script src="static/scenes.js"></script>
+<script>
+const {el, call, message} = Works98;
+const $ = (id) => document.getElementById(id);
+const inp = $('inp'), log = $('log');
+const KINDS = {text: 'Text Adventure', free: 'Free Adventure'};
+const PRESETS = {text: 'The Lantern Station', free: 'The Last Table'};
+const ASKS = {text: 'Where should it begin?', free: 'Who are you, and what brings you into this scene?'};
+const DRAWERS = [['document', 'Docs'], ['dialogue', 'Quotes'], ['clue', 'Clues'], ['pact', 'Pacts'], ['find', 'Finds']];
+const ENTRY = {document: 'Written', dialogue: 'Said', clue: 'Clue', pact: 'Pact', find: 'Found'};
+const TAGS = 'lichen-show-tagged-spans';
+
+let now = null;             // the adventure as the server last told it, or null until it has
+let turns = [];             // [said, reply] for each turn on the page
+let busy = false;           // a turn or another change is under way
+let pending = null;         // {message, request_id} of a turn that may not have been played
+let filter = 'all';
+let opened = '';            // the carried thing whose uses are showing
+const narrow = matchMedia('(max-width: 760px)');
+let showSide = !narrow.matches;
+let showTags = localStorage.getItem(TAGS) === '1';
+
+const locked = () => busy || !now;
+const playing = () => Boolean(now?.mode);
+const note = (text) => { $('msg').textContent = text; };
+/** Go to the end, or to where the last turn starts when it is longer than the page, so nobody has to scroll up to read on. */
+const toEnd = () => {
+    const last = [...log.children].findLast((node) => node.classList.contains('did')) ?? log.firstElementChild;
+    log.scrollTop = last ? Math.min(log.scrollHeight, last.offsetTop - 12) : 0;
+};
+const button = (textContent, onclick, more = {}) => el('button', {type: 'button', className: 'btn', textContent, onclick, ...more});
+
+/* ---------- The story ---------- */
+/** Replies and opened files are somebody else's words: only bold, italics and code are read out of them. */
+function inline(parent, text) {
+    let at = 0;
+    for (const found of text.matchAll(/`([^`\n]+)`|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g)) {
+        const [whole, code, bold, slanted] = found;
+        parent.append(text.slice(at, found.index), el(code ? 'code' : bold ? 'strong' : 'em', {textContent: code ?? bold ?? slanted}));
+        at = found.index + whole.length;
+    }
+    parent.append(text.slice(at));
+}
+
+/** The same, with the words the narrator tagged marked where they stand. */
+function tagged(parent, text, tags) {
+    const spans = [];
+    for (const tag of [...tags].sort((a, b) => b.text.length - a.text.length)) {
+        const from = text.indexOf(tag.text), to = from + tag.text.length;
+        if (from >= 0 && !spans.some((span) => from < span.to && to > span.from)) spans.push({from, to, tag});
+    }
+    let at = 0;
+    for (const {from, to, tag} of spans.sort((a, b) => a.from - b.from)) {
+        inline(parent, text.slice(at, from));
+        parent.append(el('mark', {title: `Tagged: ${tag.kind}${tag.source ? ` (${tag.source})` : ''}`, textContent: tag.text}));
+        at = to;
+    }
+    inline(parent, text.slice(at));
+}
+
+function drawReply(reply, tags = [], into = log) {
+    if (/^\[(?:System|FIREWALL REJECTION)\]/i.test(reply)) {
+        into.append(el('p', {className: reply.startsWith('[FIREWALL') ? 'plain bad' : 'plain', textContent: reply.replace(/^\[System\] /, '')}));
+        return;
+    }
+    const page = el('article');
+    let paragraph = null, list = null;
+    for (const line of reply.trim().split(/\r?\n/)) {
+        const text = line.trim();
+        if (!text) { paragraph = list = null; continue; }
+        const [, , number, item] = text.match(/^(?:([-+*])|(\d+)[.)])\s+(.+)$/) ?? [];
+        if (item) {
+            paragraph = null;
+            const kind = number ? 'ol' : 'ul';
+            if (list?.localName !== kind) page.append(list = el(kind, number ? {start: Number(number)} : {}));
+            list.append(el('li'));
+            tagged(list.lastChild, item, tags);
+            continue;
         }
-
-        function renderJournal() {
-            const list = document.getElementById('journal-list');
-            if (!list) return;
-            list.replaceChildren();
-            const entries = journalFilter === 'all'
-                ? latestJournal
-                : latestJournal.filter(item => item.category === journalFilter);
-            if (!entries.length) {
-                appendText(list, 'character-detail', 'No journal entries recorded yet.');
-                return;
-            }
-            for (const item of [...entries].reverse()) {
-                const card = document.createElement('div');
-                card.className = 'journal-entry';
-                appendText(card, 'journal-meta', `[${item.category.toUpperCase()}] ${item.source} · Turn ${item.turn}`);
-                const quote = document.createElement('blockquote');
-                quote.className = 'journal-quote';
-                quote.textContent = `“${item.quote}”`;
-                card.append(quote);
-                if (item.note) appendText(card, 'journal-note', item.note);
-                list.append(card);
-            }
+        list = null;
+        const heading = text.match(/^#{1,6}\s+(.+)$/)?.[1] ?? text.match(/^\*\*([^*]+)\*\*$/)?.[1];
+        const section = /^(?:Points of Interest|Items|Exits):$/i.test(heading ?? text);
+        if (section || heading) {
+            paragraph = null;
+            page.append(el(section ? 'h4' : 'h3'));
+            inline(page.lastChild, (heading ?? text).replace(/^\[([^\]]+)\]$/, '$1'));
+            continue;
         }
-        document.querySelectorAll('.journal-filter').forEach(btn => {
-            btn.addEventListener('click', () => {
-                journalFilter = btn.dataset.filter;
-                document.querySelectorAll('.journal-filter').forEach(b => b.classList.toggle('active', b === btn));
-                renderJournal();
-            });
-        });
-        const output = document.getElementById('output');
-        const exportSnapshot = document.getElementById('export-snapshot');
-        const snapshotStatus = document.getElementById('snapshot-status');
-        const welcome = document.getElementById('welcome');
-        const starterActions = document.getElementById('starter-actions');
-        const premiseForm = document.getElementById('premise-form');
-        const premise = document.getElementById('premise');
-        const modeNames = {text: 'Text Adventure', free: 'Free Adventure (Preview)'};
-        let openingMode = null;
-        let currentState = null;
+        if (paragraph) paragraph.append(el('br'));
+        else page.append(paragraph = el('p'));
+        tagged(paragraph, text, tags);
+    }
+    into.append(page);
+}
 
-        function appendText(parent, className, text) {
-            const node = document.createElement('div');
-            node.className = className;
-            node.textContent = text;
-            parent.appendChild(node);
-            return node;
+function drawDid(words, into = log) {
+    const line = el('p', {className: 'did', textContent: `> ${words}`});
+    into.append(line);
+    return line;
+}
+
+function drawStory() {
+    log.replaceChildren();
+    // Tags name their turn, and a cleared page starts later than the first.
+    const before = (now?.turns ?? 0) - turns.length;
+    turns.forEach(([said, reply], i) => {
+        if (said) drawDid(said);
+        drawReply(reply, showTags ? (now.inline_tags ?? []).filter((tag) => tag.turn === before + i + 1) : []);
+    });
+    if (now && !playing()) {
+        log.append(el('p', {textContent: 'No adventure is under way.'}), button('New adventure...', () => ACTS.fresh()));
+    } else if (playing() && !turns.length) {
+        log.append(el('p', {className: 'plain quiet', textContent: 'The page is cleared. What happened is in Play history, and the adventure goes on.'}));
+    }
+    toEnd();
+}
+
+/** Something to know that is no part of the story, such as why a turn was not played. */
+function memo(text) {
+    log.append(el('aside', {className: 'memo', textContent: text}));
+    toEnd();
+}
+
+/* ---------- The scene, and what can be done in it ---------- */
+function drawScene() {
+    const {stage} = now, seen = LichenScenes.draw($('scene'), stage, (thing) => void play(thing.do));
+    $('scene').setAttribute('aria-label', seen.length ? `${stage.name}. Drawn here: ${seen.join(', ')}.` : stage.name);
+    const offered = [...stage.things.map((thing) => [thing.do, thing.do]), ...stage.ways.map((way) => [way.do, way.to ? `${way.do} (${way.to})` : way.do])];
+    const known = new Set(offered.map(([words]) => words.toLowerCase()));
+    const ideas = now.starter_actions.filter((words) => !known.has(words.toLowerCase()));
+    $('here').replaceChildren(
+        ...ideas.map((words) => button(words === '/review' ? 'Check the last turn for slips' : words, () => void play(words), {className: 'btn idea', title: words})),
+        ...offered.map(([words, label]) => button(label, () => void play(words))));
+    $('here').hidden = !$('here').children.length;
+}
+
+const CELL = [108, 52], PLACE = [84, 32], MARGIN = 8;
+function drawMap() {
+    const {places, links} = now.map, map = $('map');
+    const left = Math.min(...places.map((place) => place.x)), top = Math.min(...places.map((place) => place.y));
+    const spot = new Map(places.map((place) => [place.id, [(place.x - left) * CELL[0] + MARGIN, (place.y - top) * CELL[1] + MARGIN]]));
+    const wide = Math.max(0, ...[...spot.values()].map(([x]) => x)) + PLACE[0] + MARGIN, high = Math.max(0, ...[...spot.values()].map(([, y]) => y)) + PLACE[1] + MARGIN;
+    Object.assign(map.style, {width: `${wide}px`, height: `${high}px`});
+    const lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    for (const [key, value] of [['width', wide], ['height', high], ['aria-hidden', 'true']]) lines.setAttribute(key, value);
+    for (const link of links) {
+        const [from, to] = [spot.get(link.from), spot.get(link.to)], line = document.createElementNS(lines.namespaceURI, 'path');
+        if (!from || !to) continue;
+        line.setAttribute('d', `M${from[0] + PLACE[0] / 2} ${from[1] + PLACE[1] / 2}L${to[0] + PLACE[0] / 2} ${to[1] + PLACE[1] / 2}`);
+        for (const [key, value] of [['stroke', '#77500f'], ['stroke-width', 3], ['stroke-dasharray', '4 3']]) line.setAttribute(key, value);
+        lines.append(line);
+    }
+    map.replaceChildren(lines, ...places.map((place) => {
+        const [x, y] = spot.get(place.id), says = place.name === '?' ? 'Unexplored' : place.name;
+        const box = el('button', {
+            type: 'button', className: place.here ? 'now' : place.known ? '' : 'unseen', value: place.do ?? '',
+            title: place.here ? `${says}. You are here.` : place.do ? `${says}: ${place.do}` : says,
+            'aria-label': place.here ? `${says}. You are here.` : place.do ? `${says}: ${place.do}` : says, onclick: () => void play(place.do),
+        }, el('span', {textContent: place.name}));
+        box.style.left = `${x}px`;
+        box.style.top = `${y}px`;
+        return box;
+    }));
+    // Keep the place you are in on view, moving the map and never the page.
+    const here = map.querySelector('.now'), pane = $('map-pane');
+    if (here) pane.scrollTo(here.offsetLeft - (pane.clientWidth - PLACE[0]) / 2, here.offsetTop - (pane.clientHeight - PLACE[1]) / 2);
+}
+
+function drawPockets() {
+    const {pockets} = now;
+    $('pockets-title').textContent = now.mode === 'text' ? `Pockets (${pockets.length} of ${now.max_slots})` : 'Pockets';
+    if (!pockets.some((thing) => thing.name === opened)) opened = '';
+    $('pockets').replaceChildren(pockets.length ? el('ul', {}, ...pockets.map((thing) => {
+        const words = el('span', {textContent: thing.name}), open = thing.name === opened, art = LichenScenes.itemArt(thing.art, 24);
+        if (thing.contents.length) words.append(el('small', {textContent: `Holds ${thing.contents.join(', ')}`}));
+        const row = el('li', {}, el('button', {
+            type: 'button', className: 'thing', 'aria-expanded': String(open),
+            onclick: () => { opened = open ? '' : thing.name; drawPockets(); $('pockets').querySelector(`li:nth-child(${pockets.indexOf(thing) + 1}) > .thing`)?.focus(); },
+        }, ...(art ? [art] : []), words));
+        if (open) row.append(el('div', {className: 'uses'}, ...thing.choices.map(({say, do: words}) => button(say, () => void play(words), {title: words, disabled: busy}))));
+        return row;
+    })) : el('p', {className: 'empty', textContent: now.mode === 'text' ? 'Your pockets are empty.' : 'Nothing is written down as yours.'}));
+}
+
+function drawJournal() {
+    const used = DRAWERS.filter(([kind]) => now.journal.some((entry) => entry.category === kind));
+    if (!used.some(([kind]) => kind === filter)) filter = 'all';
+    $('filters').hidden = used.length < 2;
+    $('filters').replaceChildren(...[['all', 'All'], ...used].map(([kind, label]) =>
+        button(label, () => { filter = kind; drawJournal(); [...$('filters').children].find((one) => one.textContent === label)?.focus(); }, {'aria-pressed': String(kind === filter)})));
+    const entries = now.journal.filter((entry) => filter === 'all' || entry.category === filter).reverse();
+    $('journal').replaceChildren(...entries.map((entry) => {
+        const slip = el('div', {className: 'entry'}, el('b', {textContent: `${ENTRY[entry.category] ?? entry.category}: ${entry.source}, turn ${entry.turn}`}),
+            el('p', {textContent: entry.category === 'find' ? entry.quote : `“${entry.quote}”`}));
+        if (entry.note) slip.append(el('p', {className: 'quiet', textContent: entry.note}));
+        return slip;
+    }));
+    if (!entries.length) $('journal').append(el('p', {className: 'empty', textContent: 'Nothing is written down yet. Words that are quoted in the story, and things you find, are kept here.'}));
+}
+
+function drawNotes() {
+    const {room} = now, entry = (title, ...lines) => el('div', {className: 'entry'}, el('b', {textContent: title}), ...lines.filter(Boolean).map((line) => {
+        const words = el('p');
+        inline(words, line);
+        return words;
+    }));
+    $('notes').replaceChildren(...(room ? [
+        entry(room.name, room.description),
+        ...room.characters.map((person) => entry(person.name, person.description)),
+        ...(room.pois.length ? [entry(now.mode === 'free' ? 'Story notes' : 'Points of interest', ...room.pois)] : []),
+        ...(room.items.length ? [entry('Within reach', ...room.items)] : []),
+    ] : [el('p', {className: 'empty', textContent: 'This place has not been mapped yet.'})]));
+}
+
+/* ---------- Everything at once ---------- */
+/** Bring every button, menu and title into line with what is true now. */
+function refresh() {
+    const off = {
+        fresh: locked(), open: locked(), save: locked() || !playing(), past: locked(), look: locked() || !playing(), count: locked() || !playing(),
+        side: !playing(), tags: now?.mode !== 'free', clear: locked() || !turns.length, scene: locked() || !playing(),
+    };
+    for (const control of document.querySelectorAll('[data-act]')) control.disabled = off[control.dataset.act] ?? false;
+    const side = showSide && playing();
+    for (const [act, on] of [['side', side], ['tags', showTags && now?.mode === 'free']]) {
+        for (const control of document.querySelectorAll(`[data-act=${act}]`)) control.setAttribute(control.closest('.sheet') ? 'aria-checked' : 'aria-pressed', String(on));
+    }
+    $('side').hidden = !side;
+    $('scene').toggleAttribute('hidden', !playing());
+    if (!playing()) $('here').hidden = true;
+    document.body.classList.toggle('waiting', locked());
+    for (const control of document.querySelectorAll('#here button, #pockets .uses button')) control.disabled = busy;
+    for (const control of $('map').querySelectorAll('button')) control.disabled = busy || !control.value;
+    $('send').disabled = locked() || !playing();
+    inp.disabled = Boolean(now) && !playing();
+    frame.name(playing() ? now.stage.name : '');
+}
+
+function drawWorld() {
+    if (playing()) { drawScene(); drawPockets(); drawJournal(); drawNotes(); drawMap(); }
+    meters.set(now.vitals);
+    refresh();
+}
+
+function show(state) {
+    now = state;
+    turns = state.history;
+    drawStory();
+    drawWorld();
+}
+
+const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
+/** Show the adventure as it is saved, waiting for a server that is away. */
+async function load() {
+    now = null;
+    refresh();
+    while (!now) {
+        try { show(await call('api/state', undefined, {wait: 15_000})); } catch {
+            note('Mycelium is not answering. Trying again...');
+            await pause(4000);
         }
+    }
+    note('Ready');
+}
 
-        function appendPlainInline(parent, text) {
-            // Narration and imported saves are untrusted text. Only create the elements we support.
-            const inline = /(`([^`\n]+)`|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*)/g;
-            let offset = 0;
-            for (const match of text.matchAll(inline)) {
-                parent.append(text.slice(offset, match.index));
-                const element = document.createElement(match[2] ? 'code' : match[3] ? 'strong' : 'em');
-                element.textContent = match[2] ?? match[3] ?? match[4];
-                parent.append(element);
-                offset = match.index + match[0].length;
-            }
-            parent.append(text.slice(offset));
+/** Catch up if the adventure went on in another window. */
+async function catchUp() {
+    if (locked()) return;
+    let saved;
+    try { saved = await call('api/state'); } catch { return; }
+    if (!locked() && (saved.turns !== now.turns || saved.mode !== now.mode || saved.history.length !== turns.length || saved.history[0]?.[1] !== turns[0]?.[1])) show(saved);
+}
+
+/* ---------- Playing ---------- */
+/** Play one turn. Clicking and typing both end here, so a click does exactly what its words do. */
+async function play(text) {
+    if (locked() || !playing()) return;
+    // The same words sent again after a failure are the same turn, so it cannot be played twice.
+    if (pending?.message !== text) pending = {message: text, request_id: crypto.randomUUID?.()};
+    const before = now.turns, focused = document.activeElement?.closest('#here, #map, #pockets')?.id;
+    let answer = null, problem = null;
+    busy = true;
+    // Laid over the story on a small screen, the map would hide what the click brought about.
+    if (narrow.matches) showSide = false;
+    log.querySelectorAll('.memo').forEach((slip) => slip.remove());
+    const line = drawDid(text), cursor = el('span', {className: 'cursor'});
+    log.append(cursor);
+    refresh();
+    toEnd();
+    note('The story goes on...');
+    try { answer = await call('api/chat', pending, {wait: 240_000}); } catch (error) { problem = error; }
+    busy = false;
+    cursor.remove();
+    if (answer) {
+        pending = null;
+        const {response, ...state} = answer;
+        now = {...now, ...state};
+        if (now.turns === before + 1) {
+            turns.push([text, response]);
+            drawReply(response, showTags ? now.inline_tags.filter((tag) => tag.turn === now.turns) : []);
+        } else {
+            line.remove();
+            giveBack(text);
+            memo(response.replace(/^\[System\] /, ''));
         }
-
-        function appendInline(parent, text, tags = []) {
-            if (!showTaggedSpans || !tags.length) {
-                appendPlainInline(parent, text);
-                return;
-            }
-            const spans = [];
-            for (const tag of [...tags].sort((a, b) => b.text.length - a.text.length)) {
-                const idx = text.indexOf(tag.text);
-                if (idx === -1) continue;
-                const end = idx + tag.text.length;
-                if (spans.some(s => idx < s.end && end > s.start)) continue;
-                spans.push({start: idx, end, tag});
-            }
-            if (!spans.length) {
-                appendPlainInline(parent, text);
-                return;
-            }
-            spans.sort((a, b) => a.start - b.start);
-            let cursor = 0;
-            for (const {start, end, tag} of spans) {
-                if (start > cursor) appendPlainInline(parent, text.slice(cursor, start));
-                const mark = document.createElement('mark');
-                mark.className = `tag-span tag-${tag.kind}`;
-                mark.title = tag.source ? `${tag.kind.toUpperCase()} (${tag.source})` : tag.kind.toUpperCase();
-                mark.textContent = text.slice(start, end);
-                parent.append(mark);
-                cursor = end;
-            }
-            if (cursor < text.length) appendPlainInline(parent, text.slice(cursor));
+        drawWorld();
+        toEnd();
+        note('Ready');
+    } else {
+        await load();
+        // It may have been played after all, with only its answer lost on the way.
+        if (now.turns > before && turns.at(-1)?.[0] === text) pending = null;
+        else {
+            giveBack(text);
+            memo(`${problem.message}\n\nThis turn was not played. Your words are back in the box.`);
         }
+    }
+    // The buttons were drawn anew, so whoever plays from the keyboard would otherwise be left nowhere.
+    if (focused) ($(focused).querySelector('button:not(:disabled)') ?? inp).focus();
+    else inp.focus();
+}
+const giveBack = (text) => { inp.value = inp.value.trim() ? inp.value : text; };
 
-        function appendReply(reply, tags = []) {
-            if (/^\[(?:System|FIREWALL REJECTION)\]/i.test(reply)) {
-                appendText(output, reply.startsWith('[FIREWALL') ? 'error-msg' : 'sys-msg', reply);
-                return;
-            }
+$('composer').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const text = inp.value.trim();
+    if (!text || $('send').disabled) return;
+    inp.value = '';
+    inp.focus();
+    void play(text);
+});
 
-            const article = document.createElement('article');
-            article.className = 'narrator-msg';
-            let paragraph = null;
-            let list = null;
-            for (const line of reply.trim().split(/\r?\n/)) {
-                const text = line.trim();
-                if (!text) {
-                    paragraph = list = null;
-                    continue;
-                }
-                const bullet = text.match(/^(?:([-+*])|(\d+)[.)])\s+(.+)$/);
-                if (bullet) {
-                    paragraph = null;
-                    const tag = bullet[2] ? 'ol' : 'ul';
-                    if (list?.localName !== tag) {
-                        list = document.createElement(tag);
-                        if (bullet[2]) list.start = Number(bullet[2]);
-                        article.append(list);
-                    }
-                    const item = document.createElement('li');
-                    appendInline(item, bullet[3], tags);
-                    list.append(item);
-                    continue;
-                }
-                list = null;
+/* ---------- Adventures ---------- */
+/** Do something to the adventure as a whole, then show it. */
+async function change(path, body, doing, done) {
+    if (locked()) return false;
+    let state = null, problem = null;
+    busy = true;
+    refresh();
+    note(doing);
+    try { state = await call(`api/adventure/${path}`, body, {wait: 240_000}); } catch (error) { problem = error; }
+    busy = false;
+    if (state) {
+        pending = null;
+        opened = '';
+        show(state);
+        note(done);
+    } else {
+        await load();
+        await message('Lichen', problem.message, {pic: 'lichen'});
+    }
+    inp.focus();
+    return Boolean(state);
+}
 
-                const heading = text.match(/^#{1,6}\s+(.+)$/)?.[1] ??
-                    text.match(/^\*\*([^*]+)\*\*$/)?.[1];
-                const label = heading ?? text;
-                const section = /^(?:Points of Interest|Items|Exits):$/i.test(label);
-                if (section || heading) {
-                    paragraph = null;
-                    const title = document.createElement(section ? 'h3' : 'h2');
-                    title.className = section ? 'scene-section' : 'scene-heading';
-                    appendInline(title, label.replace(/^\[([^\]]+)\]$/, '$1'));
-                    article.append(title);
-                    continue;
-                }
-                if (paragraph === null) {
-                    paragraph = document.createElement('p');
-                    article.append(paragraph);
-                } else {
-                    paragraph.append(document.createElement('br'));
-                }
-                appendInline(paragraph, text, tags);
-            }
-            output.append(article);
-        }
+const picked = (name) => $('new-form').elements[name].value;
+function dressNew() {
+    const mode = picked('mode'), own = picked('opening') === 'custom';
+    $('preset-name').textContent = PRESETS[mode];
+    $('premise-ask').textContent = ASKS[mode];
+    $('premise').hidden = !own;
+    $('premise').required = own;
+    $('new-keeps').hidden = !playing();
+}
+$('new-form').addEventListener('change', (event) => {
+    dressNew();
+    if (event.target.value === 'custom') $('premise').focus();
+});
+$('new-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const opening = picked('opening'), premise = opening === 'custom' ? $('premise').value.trim() : '';
+    if (opening === 'custom' && !premise) return void $('premise').focus();
+    $('new-box').close();
+    if (await change('start', {mode: picked('mode'), opening, premise, replace: playing()}, opening === 'preset' ? 'Setting the scene...' : 'The model is writing the opening...', 'A new adventure begins')) $('premise').value = '';
+});
 
-        function renderHistory(history) {
-            latestHistory = history.slice();
-            output.replaceChildren();
-            const tagsByTurn = new Map();
-            for (const tag of latestInlineTags) {
-                if (!tagsByTurn.has(tag.turn)) tagsByTurn.set(tag.turn, []);
-                tagsByTurn.get(tag.turn).push(tag);
-            }
-            history.forEach(([message, reply], index) => {
-                if (message) appendText(output, 'user-msg', '> ' + message);
-                appendReply(reply, tagsByTurn.get(index + 1) ?? []);
-            });
-            output.scrollTop = output.scrollHeight;
-        }
+/** One finished or current adventure, turn by turn. */
+function drawPast(transcript) {
+    const pane = $('past-log');
+    pane.replaceChildren();
+    for (const [said, reply] of transcript) {
+        if (said) drawDid(said, pane);
+        drawReply(reply, [], pane);
+    }
+    if (!transcript.length) $('past-log').textContent = 'Nothing has happened yet.';
+    pane.scrollTop = 0;
+}
 
-        function renderState(data) {
-            const free = data.mode === 'free';
-            document.getElementById('mode-label').textContent = modeNames[data.mode] ?? '';
-            document.getElementById('world-title').textContent = free ? 'Current Scene' : 'Cartographer Map';
-            document.getElementById('inv-capacity').hidden = free;
-            document.getElementById('stamina-val').innerText = data.vitals.stamina.toFixed(1);
-            document.getElementById('stamina-bar').style.width = `${Math.min(100, Math.max(0, data.vitals.stamina))}%`;
-
-            document.getElementById('dopamine-val').innerText = data.vitals.dopamine.toFixed(2);
-            document.getElementById('dopamine-bar').style.width = `${Math.min(100, data.vitals.dopamine * 100)}%`;
-
-            document.getElementById('cortisol-val').innerText = data.vitals.cortisol.toFixed(2);
-            document.getElementById('cortisol-bar').style.width = `${Math.min(100, data.vitals.cortisol * 100)}%`;
-
-            document.getElementById('drag-val').innerText = data.vitals.drag.toFixed(2);
-
-            const rInfo = document.getElementById('room-info');
-            rInfo.replaceChildren();
-            appendText(rInfo, 'room-name', data.room?.name || 'Unmapped');
-            if (data.room) {
-                if (data.room.description) appendText(rInfo, 'room-desc', data.room.description);
-                const details = free ? [['Story notes', data.room.pois]] : [
-                    ['Points of interest', data.room.pois],
-                    ['Items', data.room.items],
-                    ['Exits', data.room.exits],
-                ];
-                for (const [label, values] of details) {
-                    if (!values.length) continue;
-                    appendText(rInfo, 'room-desc', label);
-                    values.forEach(value => appendText(rInfo, 'list-item', value));
-                }
-            }
-
-            const invList = document.getElementById('inventory-list');
-            invList.replaceChildren();
-            const carried = data.inventory_items ?? data.inventory.map(name => ({name, contents: []}));
-            if (carried.length === 0) {
-                appendText(invList, 'inv-slot', free ? 'No possessions recorded.' : '[Empty Pockets]');
-            } else {
-                carried.forEach(item => {
-                    const slot = appendText(invList, 'inv-slot', item.name);
-                    if (item.contents.length) {
-                        appendText(slot, 'inv-held', `holds ${item.contents.join(', ')}`);
-                    }
-                });
-            }
-            document.getElementById('inv-capacity').innerText = `Capacity: ${data.inventory.length}/${data.max_slots}`;
-
-            const characterList = document.getElementById('character-list');
-            characterList.replaceChildren();
-            const characters = data.room?.characters ?? [];
-            if (!characters.length) {
-                const entry = document.createElement('li');
-                entry.className = 'character-detail';
-                entry.textContent = 'No characters recorded here.';
-                characterList.append(entry);
-            }
-            for (const {name, description} of characters) {
-                const entry = document.createElement('li');
-                entry.className = 'inv-slot';
-                appendText(entry, 'character-name', name);
-                if (description) appendText(entry, 'character-detail', description);
-                characterList.append(entry);
-            }
-            const journalPanel = document.getElementById('journal-panel');
-            journalPanel.hidden = !free;
-            latestJournal = data.journal ?? [];
-            latestInlineTags = data.inline_tags ?? [];
-            renderJournal();
-            starterActions.replaceChildren();
-            for (const action of data.starter_actions) {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.textContent = action;
-                button.onclick = () => {
-                    if (input.disabled) return;
-                    input.value = action;
-                    input.focus();
-                };
-                starterActions.append(button);
-            }
-            starterActions.hidden = !data.starter_actions.length || !welcome.hidden;
-        }
-
-        function showAdventure(data, playing) {
-            currentState = data;
-            welcome.hidden = playing;
-            document.getElementById('resume-opening').hidden = !data?.mode;
-            document.getElementById('choose-opening').hidden = Boolean(data?.mode);
-            document.getElementById('resume-detail').textContent = data?.mode
-                ? [modeNames[data.mode], data.room?.name].filter(Boolean).join(' · ') : '';
-            document.getElementById('new-adventure').hidden = !data?.mode;
-            document.getElementById('save-adventure').hidden = !data?.mode;
-            document.getElementById('clear-conversation').hidden = !playing;
-            document.getElementById('mode-label').hidden = !playing;
-            exportSnapshot.hidden = !playing;
-            output.hidden = !playing;
-            document.querySelector('.input-line').hidden = !playing;
-            document.querySelector('.world-sidebar').hidden = !playing;
-            if (data) renderState(data);
-            renderHistory(data?.history ?? []);
-        }
-
-        async function restoreAdventure() {
-            input.disabled = exportSnapshot.disabled = true;
+async function openPast() {
+    let past;
+    try { past = await call('api/adventure/history'); } catch (error) { return void message('Play History', error.message, {pic: 'lichen'}); }
+    const resume = $('past-resume');
+    const row = (title, when, shown) => el('button', {type: 'button', onclick: async (event) => {
+        for (const other of $('past-list').children) other.setAttribute('aria-current', String(other === event.currentTarget));
+        resume.hidden = true;
+        await shown();
+    }}, title, el('small', {textContent: when}));
+    $('past-list').replaceChildren(
+        ...(playing() ? [row('The one you are playing', now.stage.name, () => drawPast(past.transcript))] : []),
+        ...past.archives.map(({id, scene, turns: count, archived_at: at}) => row(scene, `${count} ${count === 1 ? 'turn' : 'turns'}, ${new Date(at * 1000).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'})}`, async () => {
+            const chosen = $('past-list').querySelector('[aria-current=true]');
+            $('past-log').textContent = 'Reading...';
             try {
-                const response = await fetch('api/state');
-                if (!response.ok) throw new Error('Lichen state request failed');
-                showAdventure(await response.json(), false);
-            } catch {
-                showAdventure(null, false);
-                snapshotStatus.textContent = 'Could not load the saved adventure.';
-            } finally {
-                input.disabled = exportSnapshot.disabled = false;
-            }
-        }
+                const saved = await call(`api/adventure/history/${id}`);
+                // A slower answer must not be drawn over a later choice.
+                if (chosen !== $('past-list').querySelector('[aria-current=true]')) return;
+                drawPast(saved.transcript ?? saved.history);
+                resume.hidden = false;
+                resume.onclick = () => { $('past-box').close(); void openSave(saved); };
+            } catch (error) { $('past-log').textContent = error.message; }
+        })));
+    resume.hidden = true;
+    $('past-log').textContent = 'No adventures yet.';
+    $('past-box').showModal();
+    $('past-list').firstElementChild?.click();
+}
 
-        async function changeAdventure(action, body, query = '') {
-            if (input.disabled) return;
-            input.disabled = exportSnapshot.disabled = true;
-            document.querySelectorAll('#choose-opening button').forEach(button => button.disabled = true);
-            snapshotStatus.textContent = action === 'start' ? 'Preparing the opening…' : '';
-            try {
-                const response = await fetch('api/adventure/' + action + query, {
-                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
-                });
-                const state = await response.json();
-                if (!response.ok) throw new Error(state.error ?? (action === 'open'
-                    ? 'Could not open this file. Choose a Lichen adventure save.' : 'Could not update the adventure.'));
-                pendingDelivery = null;
-                input.value = '';
-                if (action === 'start' || action === 'new' || action === 'open') {
-                    premiseForm.reset();
-                    premiseForm.hidden = true;
-                }
-                showAdventure(state, action !== 'new');
-                snapshotStatus.textContent = action === 'clear' ? 'Screen cleared. Your history is saved.' : '';
-            } catch (error) {
-                snapshotStatus.textContent = error.message;
-            } finally {
-                document.querySelectorAll('#choose-opening button').forEach(button => button.disabled = false);
-                input.disabled = exportSnapshot.disabled = false;
-                if (welcome.hidden) input.focus();
-                else if (!premiseForm.hidden) premise.focus();
-            }
-        }
-        document.getElementById('continue-adventure').onclick = () => {
-            if (input.disabled || !currentState?.mode) return;
-            showAdventure(currentState, true);
-            input.focus();
-        };
-        document.getElementById('mode-cards').onclick = event => {
-            const button = event.target.closest('button[data-opening]');
-            if (!button || input.disabled) return;
-            openingMode = button.closest('[data-mode]').dataset.mode;
-            if (button.dataset.opening === 'preset') {
-                changeAdventure('start', {mode: openingMode, opening: 'preset'});
-                return;
-            }
-            premiseForm.querySelector('label').textContent = openingMode === 'text'
-                ? 'Where should this adventure begin?' : 'Who are you, and what brings you into this scene?';
-            premiseForm.hidden = false;
-            premise.focus();
-        };
-        premiseForm.onsubmit = event => {
-            event.preventDefault();
-            changeAdventure('start', {mode: openingMode, opening: 'custom', premise: premise.value});
-        };
-        document.getElementById('surprise-opening').onclick = () => {
-            changeAdventure('start', {mode: openingMode, opening: 'surprise'});
-        };
-        const dialog = document.querySelector('#adventure-dialog');
-        function confirmAdventure(title, message, action) {
-            dialog.querySelector('h2').textContent = title;
-            dialog.querySelector('p').textContent = message;
-            dialog.querySelector('#dialog-accept').textContent = action;
-            dialog.returnValue = '';
-            const choice = new Promise(resolve => {
-                dialog.addEventListener('close', () => resolve(dialog.returnValue === 'accept'), {once: true});
-            });
-            dialog.showModal();
-            return choice;
-        }
-        document.querySelector('#new-adventure').onclick = async () => {
-            if (!input.disabled && await confirmAdventure('Start a new adventure?', 'The current adventure will be saved in Play history.', 'Start new')) {
-                changeAdventure('new', {confirmed: true});
-            }
-        };
-        const historyDialog = document.getElementById('history-dialog');
-        const historyArchives = document.getElementById('history-archives');
-        const historyLog = document.getElementById('history-log');
-        const historyResume = document.getElementById('history-resume');
+/** Take up a saved adventure. The one under way goes to Play history first; the server sees to that. */
+async function openSave(save) {
+    let query = '';
+    if (save.mode == null) {
+        const box = $('kind-box');
+        box.returnValue = '';
+        const chosen = new Promise((done) => { box.addEventListener('close', () => done(box.returnValue), {once: true}); });
+        box.showModal();
+        const kind = await chosen;
+        if (!KINDS[kind]) return;
+        query = `?legacy_mode=${kind}`;
+    }
+    await change(`open${query}`, save, 'Opening the adventure...', 'Adventure opened');
+}
 
-        function showPlayLog(transcript, name = 'Current adventure') {
-            historyLog.replaceChildren();
-            const heading = document.createElement('h3');
-            heading.textContent = name;
-            historyLog.append(heading);
-            if (!transcript.length) appendText(historyLog, 'sys-msg', 'No turns recorded.');
-            for (const [message, reply] of transcript) {
-                const exchange = document.createElement('article');
-                if (message) {
-                    const action = document.createElement('p');
-                    action.textContent = '> ' + message;
-                    exchange.append(action);
-                }
-                const narration = document.createElement('p');
-                narration.textContent = reply;
-                exchange.append(narration);
-                historyLog.append(exchange);
-            }
-        }
+$('adventure-file').addEventListener('change', async (event) => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
+    let save = null;
+    try { save = JSON.parse(await file.text()); } catch { /* told below */ }
+    if (save?.version !== 1) return void message('Not an adventure', 'That file is not an adventure saved from Lichen.', {pic: 'lichen'});
+    if (playing() && !await message('Open this adventure?', `${file.name}\n\nThe one you are playing goes to Play history.`, {pic: 'lichen', yes: 'Open'})) return;
+    await openSave(save);
+});
 
-        document.getElementById('play-history').onclick = async () => {
-            if (input.disabled) return;
-            historyDialog.showModal();
-            historyResume.hidden = true;
-            historyArchives.replaceChildren();
-            historyLog.textContent = 'Loading history…';
-            try {
-                const response = await fetch('api/adventure/history');
-                if (!response.ok) throw new Error();
-                const {transcript, archives} = await response.json();
-                const current = document.createElement('button');
-                current.textContent = 'Current adventure';
-                current.onclick = () => {
-                    historyResume.hidden = true;
-                    showPlayLog(transcript);
-                };
-                historyArchives.append(current);
-                showPlayLog(transcript);
-                for (const {id, scene, turns, archived_at} of archives) {
-                    const button = document.createElement('button');
-                    button.textContent = `${scene} · ${turns} entries · ${new Date(archived_at * 1000).toLocaleString()}`;
-                    button.onclick = async () => {
-                        historyResume.hidden = true;
-                        try {
-                            const archive = await fetch('api/adventure/history/' + id);
-                            if (!archive.ok) throw new Error();
-                            const save = await archive.json();
-                            showPlayLog(save.transcript, scene);
-                            historyResume.hidden = false;
-                            historyResume.onclick = () => {
-                                historyDialog.close();
-                                changeAdventure('open', save);
-                            };
-                        } catch {
-                            historyLog.textContent = 'Could not load this adventure.';
-                        }
-                    };
-                    historyArchives.append(button);
-                }
-            } catch {
-                historyLog.textContent = 'Could not load play history.';
-            }
-        };
-        document.querySelector('#clear-conversation').onclick = () => changeAdventure('clear', {confirmed: true});
-        document.querySelector('#save-adventure').onclick = () => {
-            if (!input.disabled) window.location.assign('api/adventure/save');
-        };
-        const adventureFile = document.querySelector('#adventure-file');
-        document.querySelector('#open-adventure').onclick = () => {
-            if (!input.disabled) adventureFile.click();
-        };
-        adventureFile.onchange = async () => {
-            const file = adventureFile.files[0];
-            adventureFile.value = '';
-            if (!file) return;
-            let save;
-            try {
-                save = JSON.parse(await file.text());
-                if (save?.version !== 1) throw new Error();
-            } catch {
-                snapshotStatus.textContent = 'Could not open this file. Choose a Lichen adventure save.';
-                return;
-            }
-            if (save.mode == null) {
-                const legacyDialog = document.getElementById('legacy-dialog');
-                legacyDialog.returnValue = '';
-                const choice = new Promise(resolve => {
-                    legacyDialog.addEventListener('close', () => resolve(legacyDialog.returnValue), {once: true});
-                });
-                legacyDialog.showModal();
-                const mode = await choice;
-                if (mode === 'text' || mode === 'free') await changeAdventure('open', save, '?legacy_mode=' + mode);
-            } else if (!currentState?.mode || await confirmAdventure('Open adventure?', 'Open ' + file.name + '? The current adventure will be saved in Play history.', 'Open save')) {
-                await changeAdventure('open', save);
-            }
-        };
+const ACTS = {
+    fresh() {
+        if (locked() || $('new-box').open) return;
+        dressNew();
+        $('new-box').showModal();
+    },
+    open: () => $('adventure-file').click(),
+    save() { location.assign('api/adventure/save'); note('Adventure saved to your downloads'); },
+    past: () => openPast(),
+    exit: () => frame.exit(),
+    // One word is the command that reads the room out. Free Adventure has no such command, so there it is asked for.
+    look: () => play(now.mode === 'text' ? 'Look' : 'Look around'),
+    count: () => play('Check my pockets'),
+    side() {
+        showSide = !showSide;
+        // Drawn again because it can only scroll to where you are once it is showing.
+        refresh();
+        drawMap();
+        refresh();
+    },
+    tags() {
+        showTags = !showTags;
+        localStorage.setItem(TAGS, showTags ? '1' : '0');
+        drawStory();
+        refresh();
+    },
+    clear: () => change('clear', {confirmed: true}, 'Clearing...', 'Page cleared. The adventure goes on.'),
+    async scene() {
+        let scene;
+        try { scene = await call('api/context-snapshot'); } catch (error) { return void message('Scene not saved', error.message, {pic: 'lichen'}); }
+        const link = el('a', {href: URL.createObjectURL(new Blob([JSON.stringify(scene)], {type: 'application/json'})), download: 'lichen-snapshot.json'});
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        await message('Scene saved', 'It is in your downloads as lichen-snapshot.json.\n\nIn Core Chat, choose File, then Attach Lichen scene, and pick it.', {pic: 'lichen'});
+    },
+    model: () => model.open(),
+    how: () => message('How to Play', 'Click things in the picture, press the buttons under it, or type what you want to do. A click does just what its words would do if you typed them.\n\nClick a place on the map to go there, and something in your pockets to see what you can do with it.\n\nThe picture shows only what the story has put here. When nothing says what a place looks like, you see its name.', {pic: 'lichen'}),
+    about: () => message('About Lichen', `Lichen, part of Mycelium Works 98.\n\nThe story is told by ${model.name}. The map, your pockets and what lies where are kept by the program, on this computer.`, {pic: 'lichen'}),
+};
+document.addEventListener('click', (event) => {
+    const act = event.target.closest('[data-act]')?.dataset.act;
+    if (act) void ACTS[act]();
+});
 
-        exportSnapshot.addEventListener('click', async () => {
-            exportSnapshot.disabled = input.disabled = true;
-            snapshotStatus.textContent = '';
-            try {
-                const response = await fetch('api/context-snapshot');
-                if (!response.ok) {
-                    const data = await response.json();
-                    snapshotStatus.textContent = data.error;
-                    return;
-                }
-                const url = URL.createObjectURL(await response.blob());
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = 'lichen-snapshot.json';
-                link.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-                snapshotStatus.textContent = 'Choose this file in Core Chat to save it with a conversation.';
-            } catch {
-                snapshotStatus.textContent = 'Could not download a Lichen snapshot.';
-            } finally {
-                input.disabled = false;
-                exportSnapshot.disabled = false;
-            }
-        });
-
-        input.addEventListener('keypress', async function(e) {
-            if (e.key === 'Enter' && input.value.trim() !== '') {
-                const text = input.value.trim();
-                if (pendingDelivery?.message !== text) {
-                    pendingDelivery = { message: text, request_id: crypto.randomUUID?.() };
-                }
-                input.value = '';
-                exportSnapshot.disabled = input.disabled = true;
-                snapshotStatus.textContent = '';
-
-                const userMessage = appendText(output, 'user-msg', `> ${text}`);
-                output.scrollTop = output.scrollHeight;
-
-                try {
-                    const res = await fetch('api/chat', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify(pendingDelivery)
-                    });
-
-                    if (!res.ok) {
-                        // A busy or expired turn commits nothing, so the typed action
-                        // keeps its request id and can be retried as the same turn.
-                        const problem = await res.json().catch(() => ({}));
-                        throw new Error(problem.error ?? 'The turn request failed.');
-                    }
-                    const data = await res.json();
-                    pendingDelivery = null;
-
-                    renderState(data);
-                    latestHistory.push([text, data.response]);
-                    const turnTags = latestInlineTags.filter(t => t.turn === latestHistory.length);
-                    appendReply(data.response, turnTags);
-                    output.scrollTop = output.scrollHeight;
-
-                } catch (err) {
-                    userMessage.remove();
-                    input.value = text;
-                    appendText(output, 'error-msg', `[API Error] ${err.message}`);
-                    output.scrollTop = output.scrollHeight;
-                } finally {
-                    input.disabled = false;
-                    exportSnapshot.disabled = false;
-                    input.focus();
-                }
-            }
-        });
-        if (/^\/(chat|lichen|muscaria|spore)(\/|$)/.test(window.location.pathname)) {
-            document.getElementById('hub-link').hidden = false;
-        }
-        const modelSelect = document.getElementById('model-select');
-        const modelStatus = document.getElementById('model-status');
-        async function loadModels() {
-            try {
-                const res = await fetch('api/models');
-                if (!res.ok) return;
-                const data = await res.json();
-                modelSelect.replaceChildren();
-                for (const name of data.available || []) {
-                    modelSelect.add(new Option(name, name, false, name === data.current));
-                }
-                modelStatus.textContent = data.ollama_ok ? '' : 'Ollama offline';
-            } catch {
-                modelStatus.textContent = 'Model list unavailable';
-            }
-        }
-        modelSelect.addEventListener('change', async () => {
-            const chosen = modelSelect.value;
-            modelStatus.textContent = 'Switching...';
-            try {
-                const res = await fetch('api/model', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({model: chosen}),
-                });
-                const data = await res.json();
-                modelStatus.textContent = res.ok ? `Active: ${data.current}` : (data.error || 'Switch failed');
-                if (!res.ok) void loadModels();
-            } catch {
-                modelStatus.textContent = 'Switch failed';
-            }
-        });
-        void loadModels();
-
-        void restoreAdventure();
-    </script>
-    <script src="api/ui/reasoning_switch.js" defer></script>
-    <script src="api/ui/works98_guest.js" defer></script>
+/* ---------- Start ---------- */
+const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Lichen is told by');
+const frame = Works98.program('lichen');
+Works98.tabs($('paper-tabs'));
+// Ready to type whenever this window has the keyboard. Never take it from another window: several may be opening at once.
+const settle = () => { if (document.activeElement === document.body) inp.focus(); };
+window.addEventListener('focus', () => { settle(); void catchUp(); });
+void load().then(() => {
+    if (!playing()) ACTS.fresh();
+    else if (document.hasFocus()) settle();
+});
+</script>
+<script src="api/ui/reasoning_switch.js" defer></script>
+<script src="api/ui/works98_guest.js" defer></script>
 </body>
 </html>

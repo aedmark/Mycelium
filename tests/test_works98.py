@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "mycelium" / "static"
 PAGES = {app: (ROOT / folder / "static" / "index.html").read_text(encoding="utf-8")
          for app, folder in (("core", "mycelium"), ("lichen", "lichen"), ("muscaria", "muscaria"), ("spore", "spore"))}
+SCENES = (ROOT / "lichen" / "static" / "scenes.js").read_text(encoding="utf-8")
 HUB_PAGE = (ROOT / "mycelium_hub" / "static" / "index.html").read_text(encoding="utf-8")
 
 
@@ -38,7 +39,7 @@ def test_only_listed_files_are_served(name):
 
 
 def test_the_shell_and_the_hub_never_turn_words_into_markup():
-    for source in (HUB_PAGE, PAGES["core"], PAGES["muscaria"], *((STATIC / name).read_text(encoding="utf-8") for name in ("works98.js", "works98_guest.js"))):
+    for source in (HUB_PAGE, PAGES["core"], PAGES["muscaria"], PAGES["lichen"], SCENES, *((STATIC / name).read_text(encoding="utf-8") for name in ("works98.js", "works98_guest.js"))):
         assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write", source)
 
 
@@ -51,7 +52,7 @@ def test_hub_page_only_asks_for_elements_and_icons_that_exist():
     assert set(re.findall(r'data-icon="(\w+)"', HUB_PAGE)) | {"core", "lichen", "muscaria", "spore"} <= drawn
 
 
-@pytest.mark.parametrize("app", ["core", "muscaria"])
+@pytest.mark.parametrize("app", ["core", "lichen", "muscaria"])
 def test_a_program_only_asks_for_elements_icons_and_actions_that_exist(app):
     page = PAGES[app]
     made = set(re.findall(r"""\bid(?:=|: )["']([\w-]+)["']""", page))
@@ -68,7 +69,7 @@ def test_a_program_page_has_what_the_shell_dresses():
     shell = (STATIC / "works98.js").read_text(encoding="utf-8")
     needed = set(re.findall(r"getElementById\('([\w-]+)'\)", shell[shell.index("function program(key)"):shell.index("/** Desktop wallpaper")]))
     assert needed == {"own-title", "hub-link", "menubar", "work"}
-    assert all(f'id="{one}"' in PAGES[app] for app in ("core", "muscaria") for one in needed)
+    assert all(f'id="{one}"' in PAGES[app] for app in ("core", "lichen", "muscaria") for one in needed)
     # reasoning_switch.js finds the picker by these ids.
     assert "id: 'model-select'" in shell and "id: 'model-status'" in shell
 

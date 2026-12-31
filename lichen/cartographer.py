@@ -68,6 +68,10 @@ def empty_item(label: str) -> bool:
     return label.strip().rstrip(".").casefold() in {"none", "none visible", "no items", "no items visible", "nothing visible"}
 
 
+# Narrators asked for null here often write "cellar unexplored". Kept as a name, it is one no later turn arrives at.
+NOT_A_NAME = re.compile(r"\b(?:unexplored|unknown|uncharted|unmapped)\b", re.I)
+
+
 @dataclass
 class Room:
     slug: str
@@ -173,7 +177,7 @@ class Cartographer:
         for exit in draft.exits:
             if exit.direction in room.exits or exit.direction in room.uncharted_exits:
                 raise ValueError("Provide each exit direction once.")
-            if exit.destination is None:
+            if exit.destination is None or NOT_A_NAME.search(exit.destination):
                 room.uncharted_exits.add(exit.direction)
                 continue
             target = self._slugify(exit.destination)

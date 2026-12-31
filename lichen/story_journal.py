@@ -107,6 +107,53 @@ def _object_matches(entry: "StoryEntry", text: str) -> bool:
     return len(last_word) >= 4 and bool(re.search(rf"\b{re.escape(last_word)}\b", text, re.I))
 
 
+# "The sign reads", right before a quote, whoever else is standing in the paragraph.
+INTRODUCES_WRITING = re.compile(r"\b(?:reads?|written|inscribed|engraved|scrawled|etched|says? in)\b[^.!?]{0,30}$", re.I)
+PICKED_UP_REPLY = re.compile(r"^\[System\] You picked up (.+)\.$")
+
+
+def transcript_journal(transcript: list[tuple[str, str]], people: list[str]) -> list[dict]:
+    """Text Adventure's journal: words quoted in its replies, and what was picked up where they said so (P13-07).
+
+    It is read out of the saved transcript each time, so older adventures have one too and nothing new is stored. No
+    model sorts it, so a quote nobody is named for is filed as a clue rather than guessed to be somebody's.
+    """
+    entries: list[dict] = []
+    seen: set[str] = set()
+
+    def add(turn: int, category: str, source: str, quote: str, note: str | None = None) -> None:
+        entries.append({"id": f"t{turn}.{len(entries)}", "turn": turn, "scene": None, "category": category,
+                        "source": source, "quote": quote, "note": note})
+
+    for turn, (action, reply) in enumerate(transcript, 1):
+        if found := PICKED_UP_REPLY.match(reply):
+            add(turn, "find", "Picked up", found[1])
+            continue
+        if reply.startswith("["):
+            continue
+        for paragraph in reply.splitlines():
+            spans = list(QUOTED_SPAN.finditer(paragraph))
+            # Prose gives each speaker a paragraph, so the one person named outside its quotes is the one speaking.
+            told = QUOTED_SPAN.sub(" ", paragraph)
+            named = [name for name in people if re.search(rf"\b{re.escape(item_name_key(name))}\b", told, re.I)]
+            speaker = named[0] if len(named) == 1 else None
+            for match in spans:
+                quote = next(group for group in match.groups() if group is not None).strip()
+                key = _quote_key(quote)
+                if len(quote) < 12 or key in seen:
+                    continue
+                seen.add(key)
+                if INTRODUCES_WRITING.search(paragraph[:match.start()]):
+                    add(turn, "document", action.strip()[:96] or "The opening", quote)
+                elif speaker or SPOKEN_ATTRIBUTION.search(told):
+                    add(turn, "dialogue", speaker or "Somebody", quote)
+                elif DOCUMENT_PROSE.search(told) or READ_ACTION.match(action.strip()):
+                    add(turn, "document", action.strip()[:96] or "The opening", quote)
+                else:
+                    add(turn, "clue", "Nobody named", quote)
+    return entries
+
+
 def _resolve_document_target(
     story: "Story", action: str, sentence: str, narration: str
 ) -> "StoryEntry | None":

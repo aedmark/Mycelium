@@ -10,9 +10,10 @@ Spore (`/spore/`) under one Uvicorn server with first-run Ollama onboarding, hom
 live **System Monitor** (`/api/hub/doctor` + aggregated `/api/hub/diag` `ReceiptLedger` scorecards). The Hub is the
 first page on the shared Works 98 shell (Phase 13, `mycelium/static/works98.css` and `works98.js`, served by every app at
 `/api/ui/`). Programs run in frames inside its windows (P13-12), so raising or hiding a window must
-never move or remove its frame. Muscaria (P13-03) and Core Chat (P13-06) are on the shell and are the pattern for the last two:
-`mockups/works98.html` shows them, and `Works98.program` and `Works98.modelBox` do what every program page needs. `Works98.codes` is the Reveal Codes pane (P13-04), for a program that keeps a `SentPrompt`. Muscaria's cliché underlines (P13-05) are marked on the page from `engine.habits()`, never guessed there. Lichen and
-Spore still have their old pages.
+never move or remove its frame. Muscaria (P13-03), Core Chat (P13-06) and Lichen (P13-07) are on the shell and are the pattern for Spore, the last one:
+`mockups/works98.html` shows them, and `Works98.program` and `Works98.modelBox` do what every program page needs. `Works98.codes` is the Reveal Codes pane (P13-04), for a program that keeps a `SentPrompt`. Muscaria's cliché underlines (P13-05) are marked on the page from `engine.habits()`, never guessed there. Lichen's
+picture, map and click words all come from `lichen/stage.py` and `lichen/atlas.py`, from recorded state only and never from narration, so to draw a new
+thing add its noun to `DRAWINGS` and its shape to `lichen/static/scenes.js`; a test holds the two together. Spore still has its old page.
 
 Core Chat (`mycelium/`) runs the model chosen at onboarding (none ships, D-019), translates partner exhaustion/distress and
 engine vitals through `SomaticBudget` (`mycelium/somatic_budget.py`), enforces 0 ms inline repairs, soft-crime

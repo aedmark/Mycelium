@@ -17,25 +17,24 @@ Open [Lichen](http://127.0.0.1:42069) and choose a play mode. Shared biology is 
 
 Choose **Text Adventure** to explore a mapped world or **Free Adventure (Preview)** to improvise
 a story with the GM. Start at The Lantern Station or The Last Table, write a premise, or choose
-**Surprise me**. Suggested actions fill the input so you can edit them before sending.
-Play in plain English. Slash commands are optional shortcuts. Move what you find with `take`, `put … in …`,
+**Surprise me**. Click what is in the picture, a button under it, a place on the map or a thing in your pockets, or
+type in plain English. A click sends the same words you could have typed. The picture shows only what the story has recorded. Slash commands are optional shortcuts. Move what you find with `take`, `put … in …`,
 `take … from …`, and `set … down on …`; the last one returns an item to the room with that placement.
 Ask “Where am I?” or “What did I pick up in Workshop?” for answers based on recorded game state.
 Moving through an exit describes the destination in the same turn. If narration is interrupted, use `look` to finish charting the room.
 
 The server saves one active adventure in `lichen.db`. Restart Lichen from the same directory to resume,
 or set `LICHEN_DB=another-adventure.db` before starting it to use a separate checkpoint. Use one Lichen
-process per checkpoint. **Continue adventure** restores the selected mode, visible exchanges,
-and current world.
+process per checkpoint. Opening Lichen brings back the mode, visible exchanges, and current world.
 
-Use **Download chat snapshot** for a separate read-only attachment to Core Chat.
+Use **Tools > Save this scene for Core Chat** for a separate read-only attachment to Core Chat.
 [Architecture](../docs/ARCHITECTURE.md#native-lichen-adventure) · [Core Chat handoff](../README.md#usage)
 
-**Save adventure** downloads a resumable JSON file with the mode, map, inventory, vitals, and dialogue.
-**Open adventure** loads one of these files and asks for a mode for older files that predate the
-choice. **New adventure** and **Open adventure** archive the outgoing play log and checkpoint.
-**Play history** shows the entire active log and earlier adventures. **Clear conversation** hides
-earlier turns in the terminal while keeping them in Play history and available for GM recall.
+**Save adventure to a file** downloads a resumable JSON file with the mode, map, inventory, vitals, and dialogue.
+**Open adventure file** loads one of these files and asks for a mode for older files that predate the
+choice. **New adventure** and **Open adventure file** archive the outgoing play log and checkpoint.
+**Play history** shows the entire active log and earlier adventures. **View > Clear the page** hides
+earlier turns while keeping them in Play history and available for GM recall.
 
 ### Turn rules
 
@@ -43,9 +42,9 @@ Text Adventure uses structured proposals for rooms, routes,
 handoffs, packing, and placements. If a transfer is ambiguous, Lichen saves the offer and lets you answer
 after checking inventory or restarting. A narrated set-down names the carried item and its surface, and
 Lichen moves it into the room with the typed rule. Try a separate `LICHEN_DB` if you want a fresh playthrough.
-The Characters sidebar lists the characters recorded in the current room. Names learned during
-play update the existing character when the narrator supplies their known identity. The Inventory
-sidebar names what each carried container holds, so a packed key stays visible without a command.
+**This place**, beside the Journal, lists the characters recorded in the current room. Names learned during
+play update the existing character when the narrator supplies their known identity. The Pockets
+window names what each carried container holds, so a packed key stays visible without a command.
 
 Free Adventure saves the scene, characters, clues, and significant inventory with the transcript.
 The narrator records local participants, including unnamed speakers. Lichen also checks clear

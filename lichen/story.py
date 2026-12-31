@@ -22,7 +22,7 @@ from .story_journal import JournalEntry, extract_document_quotes
 from .story_observations import Observation
 from .story_presence import DEPARTURE, presence_events, read_reveals
 from .story_scenes import SceneEvent, SceneProposal, SceneRecord, resolve_scene
-from .story_tags import InlineTag, apply_inline_tags
+from .story_tags import InlineTag, apply_inline_tags, strip_inline_tags
 from .turn import Description, TurnRecord, ollama_schema
 
 if TYPE_CHECKING:
@@ -412,17 +412,24 @@ class Story(TurnRecord):
             for tag in self.inline_tags
         ]
 
+    def nearby(self, kind: str) -> list[StoryEntry]:
+        """People present, or objects in the scene that the player is not carrying."""
+        if kind == "character":
+            return [entry for entry in self.entries if entry.kind == "character" and entry.status == "present"
+                    and (entry.at_scene is None or item_name_key(entry.at_scene) == item_name_key(self.scene))]
+        return [entry for entry in self.entries if entry.kind == "object" and entry.location != "player"
+                and not is_packed(entry.location) and object_is_nearby(entry, self.entries, self.scene)]
+
     def scene_payload(self) -> dict:
         notes = []
         characters = []
+        here = {entry.entry_id for kind in ("character", "object") for entry in self.nearby(kind)}
         for entry in self.entries:
-            nearby = entry.at_scene is None or item_name_key(entry.at_scene) == item_name_key(self.scene)
-            if entry.kind == "character" and entry.status == "present" and nearby:
+            if entry.kind == "character" and entry.entry_id in here:
                 characters.append({"id": str(entry.entry_id), "name": entry.known_as or entry.name, "description": entry.detail})
             elif entry.kind == "fact":
                 notes.append(f"{entry.name}: {entry.detail}" if entry.detail else entry.name)
-            elif (entry.kind == "object" and entry.location != "player" and not is_packed(entry.location)
-                  and object_is_nearby(entry, self.entries, self.scene)):
+            elif entry.kind == "object" and entry.entry_id in here:
                 condition = entry.status.capitalize() if entry.status in {"open", "sealed"} else None
                 label = f"{condition} {entry.name.lower()}" if condition else entry.name
                 if entry.status and not condition:
@@ -431,6 +438,8 @@ class Story(TurnRecord):
                 notes.append(f"{label} {location}." if location else label)
             if entry.kind == "object" and entry.detail:
                 notes.append(f"{entry.name}: {entry.detail}")
+        # A narrator's tag can end up inside a note, where nothing reads it.
+        notes = [strip_inline_tags(note) for note in notes]
         return {"name": self.scene, "description": None, "pois": notes, "items": [], "exits": [], "characters": characters}
 
     def reconcile_presence(self, narration: str, *, declared_away=()) -> "Story":
@@ -539,9 +548,10 @@ class Story(TurnRecord):
             entries[entry.entry_id] = entry
             names[(entry.kind, name)] = entry.entry_id
 
-        if draft.scene.companions:
-            if not transitions or len(set(draft.scene.companions)) != len(draft.scene.companions):
-                raise ValueError("Record unique companions only when they cross into a new scene with the player.")
+        # Smaller models also list who is simply in the room. When nobody moves that says nothing new, so it is left alone.
+        if draft.scene.companions and transitions:
+            if len(set(draft.scene.companions)) != len(draft.scene.companions):
+                raise ValueError("Record each companion once.")
             refs = entity_references(self.entries)
             declared_status = {item_name_key(update.name): update.status for update in draft.updates
                                if update.kind == "character" and update.status}

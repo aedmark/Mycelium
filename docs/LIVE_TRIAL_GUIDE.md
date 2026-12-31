@@ -86,7 +86,7 @@ Open **Core Chat** from the Hub dashboard.
 
 ## 3. Lichen (`/lichen/`) — Free Adventure, Puzzle Passwords & Journal
 
-Open **Lichen** from the Hub. Click **New adventure** if a prior game is active, choose **Free Adventure**, and select **Custom premise**.
+Open **Lichen** from the Hub. Choose **Game > New adventure**, pick **Free Adventure** and **My own idea**.
 
 1. Paste this custom premise:
    > I am a clockmaker standing outside a locked brass gate in the rain. A watchman leans under the awning holding a brass lantern and a folded dispatch.
@@ -98,9 +98,9 @@ Open **Lichen** from the Hub. Click **New adventure** if a prior game is active,
    Send:
    > I read the folded dispatch word for word.
    - **Expect:** Any quoted text appears verbatim in the **Journal** sidebar (`DOCS` / `QUOTES` / `CLUES` filters) with **no** raw `[[...]]` markup in the story text.
-   - Toggle **Show tagged spans** in the sidebar to inspect which Core-6 tags (`npc`, `item`, `doc`, `quote`, `clue`, `place`) the narrator emitted.
+   - Turn on **View > Mark what the narrator tagged** to inspect which Core-6 tags (`npc`, `item`, `doc`, `quote`, `clue`, `place`) the narrator emitted.
 4. **Test snapshot handoff to Core Chat:**
-   Click **Download chat snapshot**, switch to **Core Chat** (`/chat/`), pick **File > Attach Lichen scene**, select the JSON, and ask `Where am I right now?`
+   Choose **Tools > Save this scene for Core Chat**, switch to **Core Chat** (`/chat/`), pick **File > Attach Lichen scene**, select the JSON, and ask `Where am I right now?`
 
 ---
 

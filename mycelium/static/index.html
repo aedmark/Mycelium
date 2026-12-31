@@ -529,7 +529,7 @@ async function attachScene(file) {
         note('Scene attached');
     } catch (error) {
         problem = error instanceof SyntaxError || error.code === 'invalid_request'
-            ? 'That is not a scene saved from Lichen. In Lichen, use Download chat snapshot, then pick that file here.' : error.message;
+            ? 'That is not a scene saved from Lichen. In Lichen, choose Tools, then Save this scene for Core Chat, and pick that file here.' : error.message;
     }
     busy = false;
     refresh();

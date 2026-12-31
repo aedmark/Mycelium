@@ -141,15 +141,16 @@ def capture(engine: "LichenEngine") -> dict:
     }
 
 
-def switch_adventure(engine: "LichenEngine", previous: dict, next_save: dict | None) -> None:
-    """Atomically archive the outgoing play log and change the active save."""
+def switch_adventure(engine: "LichenEngine", previous: dict, next_save: dict | None) -> str | None:
+    """Atomically archive the outgoing play log and change the active save. Returns the archive's key, if it made one."""
+    archive = ARCHIVE_PREFIX + str(uuid4()) if previous["transcript"] and previous != next_save else None
     with engine.store.connect() as db:
         db.execute("BEGIN IMMEDIATE")
         now = time.time()
-        if previous["transcript"] and previous != next_save:
+        if archive:
             db.execute(
                 "INSERT INTO records (key, value, updated_at) VALUES (?, ?, ?)",
-                (ARCHIVE_PREFIX + str(uuid4()), json.dumps(previous), now),
+                (archive, json.dumps(previous), now),
             )
         if next_save is None:
             db.execute("DELETE FROM records WHERE key = ?", (CHECKPOINT_KEY,))
@@ -161,13 +162,16 @@ def switch_adventure(engine: "LichenEngine", previous: dict, next_save: dict | N
                 "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
                 (CHECKPOINT_KEY, json.dumps(next_save), now),
             )
+    return archive
 
 
 def archived_adventures(engine: "LichenEngine") -> list[dict]:
     with engine.store.connect() as db:
         rows = db.execute(
             "SELECT key, updated_at, json_extract(value, '$.mode') AS mode, "
-            "json_extract(value, '$.story.scene') AS scene, "
+            "COALESCE(json_extract(value, '$.story.scene'), (SELECT json_extract(room.value, '$.name') "
+            "FROM json_each(records.value, '$.rooms') AS room "
+            "WHERE json_extract(room.value, '$.slug') = json_extract(records.value, '$.current_room'))) AS scene, "
             "json_extract(value, '$.current_room') AS room, "
             "json_array_length(value, '$.transcript') AS turns FROM records "
             "WHERE key GLOB ? ORDER BY updated_at DESC",

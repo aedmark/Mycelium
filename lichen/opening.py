@@ -11,7 +11,7 @@ PlayMode = Literal["text", "free"]
 
 STARTER_ACTIONS: dict[PlayMode, tuple[str, ...]] = {
     "text": ("Inspect the ticket window", "Take the brass key", "Go east"),
-    "free": ("Ask who is looking for her", "Tell her we know each other", "I’ll try something else"),
+    "free": ("Ask who is looking for her", "Tell her we know each other", "Ask what is in the letter"),
 }
 
 

@@ -361,7 +361,7 @@ def test_tavern_sidebar_keeps_character_identity_after_introduction(tmp_path, mo
     monkeypatch.setenv("LICHEN_DB", str(path))
     from lichen import api
     monkeypatch.setattr(api, "engine", adventure(path, turn(room=room("Yard"))))
-    data = json.loads(asyncio.run(api.saved_adventure()).body)
+    data = json.loads(api.saved_adventure().body)
     assert data["room"]["characters"] == [
         {"id": str(dwarf_id), "name": "Thorgrim", "description": "Nursing an ale"},
         {"id": data["room"]["characters"][1]["id"], "name": "Hooded Figure", "description": "Seated in the corner"},
