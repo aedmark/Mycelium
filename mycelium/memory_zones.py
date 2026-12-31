@@ -367,9 +367,13 @@ class MemoryZoneStore:
         *,
         limit: int = MAX_PROMPT_SUTRAS,
         embedder: OllamaEmbedder | None = None,
+        skip: Collection[str] = (),
     ) -> list[MemoryEntry]:
-        """Return up to ``limit`` top sūtras ranked by pinned status, overlap, semantics, and salience."""
-        candidates = self.list_entries(scopes, zone="sutra", limit=64)
+        """Return up to ``limit`` top sūtras ranked by pinned status, overlap, semantics, and salience.
+
+        Facts in ``skip`` are passed over, and leave their places to others.
+        """
+        candidates = [e for e in self.list_entries(scopes, zone="sutra", limit=64 + len(skip)) if e.id not in skip]
         if not candidates:
             return []
 
@@ -435,6 +439,11 @@ class MemoryZoneStore:
         tags = FactTags(found.kind, found.topics, known.cues if known else ())
         self.save_tags(entry, tags)
         return tags
+
+    def set_cues(self, entry: MemoryEntry, cues: Sequence[str], *, file_with: Any = None) -> None:
+        """Keep the person's own words for bringing a fact up. ``file_with`` sorts the fact first, for the sprinkler."""
+        tags = self.tags_for(entry) or (self.file_fact(entry, file_with) if file_with is not None else None) or FactTags()
+        self.save_tags(entry, FactTags(tags.kind, tags.topics, tuple(cues)))
 
     def _match(self, id_or_prefix: str, allowed_scopes: Sequence[str]) -> MemoryEntry | None:
         prefix = id_or_prefix.strip().casefold()
@@ -553,8 +562,12 @@ class MemoryZoneStore:
         embedder: OllamaEmbedder | None = None,
         checkin_active: bool = False,
         sprinkle: bool = False,
+        cues: bool = False,
     ) -> MemoryCommandResult:
-        """Handle `/remember`, `/memories`, `/forget`, and `/consolidate` commands, and `/cue` where facts are sprinkled."""
+        """Handle `/remember`, `/memories`, `/forget`, and `/consolidate` commands.
+
+        `/cue` works where something listens for the words: the sprinkler, or Morrie (``cues``).
+        """
         stripped = text.strip()
         allowed_scopes = [chat_scope, GLOBAL_SCOPE]
 
@@ -615,18 +628,18 @@ class MemoryZoneStore:
             lines = ["Saved memories:"]
             for e in entries:
                 tag = "global" if e.scope == GLOBAL_SCOPE else ("saved" if e.pinned else f"from chat, turn {e.source_turn or '?'}")
-                filed = _filed(self.tags_for(e)) if sprinkle else ""
+                filed = _filed(self.tags_for(e), sorted_too=sprinkle) if sprinkle or cues else ""
                 lines.append(f"- [{e.id[:8]}] ({tag}) {e.content}{filed}")
             return MemoryCommandResult(handled=True, entries=entries, reply="\n".join(lines))
 
-        if sprinkle and (m := _CUE_CMD.match(stripped)):
+        if (sprinkle or cues) and (m := _CUE_CMD.match(stripped)):
             if checkin_active:
                 return MemoryCommandResult(
                     handled=True,
                     reply="Memory commands are paused during a private check-in.",
                 )
-            cues = parse_cues(m.group(2) or "")
-            if not m.group(1) or not cues:
+            words = parse_cues(m.group(2) or "")
+            if not m.group(1) or not words:
                 return MemoryCommandResult(
                     handled=True,
                     reply="Usage: /cue <id-prefix> <word, word>. The fact comes up whenever you say one. "
@@ -638,10 +651,9 @@ class MemoryZoneStore:
                     handled=True,
                     reply=f"Could not find a unique memory matching '{m.group(1)}'. Run /memories to list IDs.",
                 )
-            tags = self.tags_for(entry) or self.file_fact(entry, llm) or FactTags()
-            cues = () if cues == ("none",) else cues
-            self.save_tags(entry, FactTags(tags.kind, tags.topics, cues))
-            told = f"Cues for {entry.id[:8]}: {', '.join(cues)}." if cues else f"Cleared the cues for {entry.id[:8]}."
+            words = () if words == ("none",) else words
+            self.set_cues(entry, words, file_with=llm if sprinkle else None)
+            told = f"Cues for {entry.id[:8]}: {', '.join(words)}." if words else f"Cleared the cues for {entry.id[:8]}."
             return MemoryCommandResult(handled=True, changed=True, entries=[entry], reply=told)
 
         if m := _FORGET_CMD.match(stripped):
@@ -710,7 +722,9 @@ class MemoryZoneStore:
         return MemoryCommandResult(handled=False)
 
 
-def _filed(tags: FactTags | None) -> str:
+def _filed(tags: FactTags | None, *, sorted_too: bool = True) -> str:
+    if tags is not None and not sorted_too:
+        return f" [cues: {', '.join(tags.cues)}]" if tags.cues else ""
     if tags is None or not (tags.cues or (tags.topics and tags.kind != "detail")):
         return ""
     parts = [", ".join(t.replace("_", " ") for t in tags.topics)] if tags.topics and tags.kind != "detail" else []

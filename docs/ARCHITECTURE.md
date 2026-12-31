@@ -295,7 +295,10 @@ Phase 5 harvests BoneAmanita's proven single-pass guards into `mycelium/` while 
   steering micro-tags, and forecasts its own clichés before writing ([motif_ledger.py](../mycelium/motif_ledger.py),
   on by default, `MUSCARIA_MOTIFS=off` disables it) and remembers each model's recurring images across chats in the
   `muscaria.gravity_wells.v1` record (`/wells`, `/wells clear`). `GET /api/habits` says which words of each reply to underline (P13-05); `POST` keeps
-  the person's choice, for every chat in that record (`avoid`) or for this piece in the session record (`fine`). Spore gates irreversible commands (`git push --force`, `DROP TABLE`, `rm -rf`,
+  the person's choice, for every chat in that record (`avoid`) or for this piece in the session record (`fine`).
+  Morrie (P13-10) asks about a saved fact when a word tied to it with `/cue` is typed. `POST /api/morrie` matches the draft on the server
+  with the sprinkler's `cue_in`, calls no model and keeps nothing. The answer sits in the session record (`here`): `keep` moves the fact
+  from the list above the chat to a note after each request, `skip` leaves it out of the prompt, and both go with the piece. `muscaria.morrie.v1` remembers that he was sent away. Spore gates irreversible commands (`git push --force`, `DROP TABLE`, `rm -rf`,
   `terraform destroy`, `deploy to prod`) behind `/confirm`. Every app exposes `GET /api/diag` backed by
   `ReceiptLedger` (`silent`, `chronic_degraded`, `chronic_empty`), and `hub.py` exposes `/api/hub/doctor`
   and `/api/hub/diag` alongside the CLI `python -m mycelium.doctor`.

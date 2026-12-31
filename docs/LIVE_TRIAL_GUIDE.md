@@ -120,6 +120,9 @@ Open **Muscaria** from the Hub (make sure `gemma4:12b` is chosen in **Tools > Mo
 3. **Multi-modal vision:**
    - Click **Picture** (or drop a file, or copy an image and press `Ctrl+V` in the input box), add `What mood does this image evoke?`, and send.
    - **Expect:** `gemma4:12b` describes the actual image; refresh the page to confirm the picture is still shown with its turn. Attach a different image and ask the same question; the reply should describe only the new one. Choose **File > New session** to verify a clean reset.
+4. **Morrie the Morel:**
+   - In **Tools > Saved facts**, save `I don't eat pork` and put `dinner` beside **Morrie asks at**. Then type `Describe a harvest dinner` without sending it.
+   - **Expect:** Morrie asks whether the fact goes for this piece. After **Yes, keep to it**, send the request and press **F8**: the fact is under **Reminder**, after your message. After **Not this piece** it is not in the prompt at all. **Hide Morrie** still holds after a restart.
 
 ---
 

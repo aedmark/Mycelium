@@ -22,7 +22,7 @@ from mycelium.config import (
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import create_llm, offline_reply
 from mycelium import motif_ledger
-from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
+from mycelium.memory_zones import GLOBAL_SCOPE, MemoryEntry, MemoryZoneStore, format_sutras
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
 from mycelium.generation import call_model, new_trace_buffer
 from mycelium.receipts import ReceiptLedger
@@ -33,6 +33,7 @@ from mycelium.somatic_budget import (
     compute_budget,
     trim_to_sentence_cap,
 )
+from mycelium.sprinkler import cue_in, parse_cues
 from mycelium.store import HalcyonStore
 from mycelium.turn_guard import TurnTimeout
 from mycelium.vector_index import OllamaEmbedder
@@ -47,6 +48,9 @@ SESSION_KEY = "muscaria.session.v1"
 # Its own record, because New Session clears the chat and must not make Muscaria forget each model's ruts (P11-05).
 WELLS_KEY = "muscaria.gravity_wells.v1"
 WELLS_SHOWN = 15
+# Whether Morrie was told to stay away (P13-10). Its own record too, so a new session does not bring him back.
+MORRIE_KEY = "muscaria.morrie.v1"
+FACT_SCOPES = ("muscaria", GLOBAL_SCOPE)
 PICTURE_KEY = "muscaria.pictures.v1."
 IMAGE_PREFIX = re.compile(r"^\[(?:image|\d+ images) attached\]\s*")
 REST_COMMANDS = {"/rest", "/recharge"}
@@ -64,6 +68,21 @@ NEW_PICTURE = (
     "[PICTURE] The message below comes with a new picture, and it is the only one you can see. Look at it before "
     "answering and say only what it shows. If it is small or unclear, say what you can make out."
 )
+
+
+def held_facts(facts: Sequence[MemoryEntry]) -> str:
+    """The note after the message for facts the person said hold for this piece (P13-10).
+
+    It gives an order where the list above the chat only offers, because here nobody guessed: they were asked.
+    It must say "whoever is in it": told only to keep to "I don't eat pork", the Muse served pork to everyone else.
+    """
+    if not facts:
+        return ""
+    listed = "\n".join(f"- {fact.content}" for fact in facts)
+    return (f"(They saved this earlier, and say it holds for this piece too:\n{listed}\n"
+            "So it is a rule for everything in the piece, whoever is in it. What it rules out does not appear at all, not even "
+            "for someone else or to be turned down. Choose something else in its place. If it has nothing to do with this "
+            "request, leave it out, and do not mention this note.)")
 
 
 def past_pictures(exchanges: Sequence[tuple[str, str]], *, new_picture: bool) -> list[tuple[str, str]]:
@@ -151,6 +170,8 @@ class MuscariaEngine:
         self.styles: dict[int, str] = {}
         # Worn images the person called fine in this piece (P13-05). They go with the piece; other chats still avoid them.
         self.fine: list[str] = []
+        # What they said about a saved fact in this piece (P13-10): fact id -> "keep" to it, or "skip" it. Goes with the piece.
+        self.here: dict[str, str] = {}
 
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
@@ -176,7 +197,9 @@ class MuscariaEngine:
         self.wells = motif_ledger.GravityWells(self.store.get_record(WELLS_KEY))
 
         # The chat last cleared, for one undo. Held in memory only, so clearing leaves no copy on disk.
-        self._cleared: tuple[list[tuple[str, str]], dict[int, str], list[str], dict[int, list[str]], dict[str, int]] | None = None
+        self._cleared: tuple[
+            list[tuple[str, str]], dict[int, str], list[str], dict[str, str], dict[int, list[str]], dict[str, int]
+        ] | None = None
         # What the Muse was sent for the last reply (P13-04), also in memory only, and the same for a reply not yet kept.
         self.sent: SentPrompt | None = None
         self._sending: SentPrompt | None = None
@@ -188,7 +211,7 @@ class MuscariaEngine:
         sent = self.sent
         if sent is not None and sent.turn != len(self.exchanges) - 1:
             sent = None
-        facts = self.memory_zones.saved_ids(["muscaria", GLOBAL_SCOPE]) if sent is not None and sent.facts else ()
+        facts = self.memory_zones.saved_ids(FACT_SCOPES) if sent is not None and sent.facts else ()
         shown = reveal(sent, saved_facts=facts)
         # The page may look while a reply is landing, and must not wipe the prompt that came with it.
         if shown["let_go"] and self.sent is sent:
@@ -221,6 +244,9 @@ class MuscariaEngine:
         fine = saved.get("fine")
         if isinstance(fine, list):
             self.fine = [str(word) for word in fine]
+        here = saved.get("here")
+        if isinstance(here, dict):
+            self.here = {str(fact): said for fact, said in here.items() if said in ("keep", "skip")}
 
     def _save_session(self) -> None:
         if self.db_path == ":memory:":
@@ -232,6 +258,7 @@ class MuscariaEngine:
                 "exchanges": [list(pair) for pair in self.exchanges],
                 "styles": {str(turn): codes for turn, codes in self.styles.items()},
                 "fine": self.fine,
+                "here": self.here,
                 "physics": self.physics.to_dict(),
             },
         )
@@ -258,10 +285,11 @@ class MuscariaEngine:
         exchanges, self.exchanges = self.exchanges, []
         styles, self.styles = self.styles, {}
         fine, self.fine = self.fine, []
+        here, self.here = self.here, {}
         self.sent = None
         self._save_session()
         self.store.delete_records(PICTURE_KEY)
-        self._cleared = (exchanges, styles, fine, pictures, self.memory_zones.detach_turns("muscaria"))
+        self._cleared = (exchanges, styles, fine, here, pictures, self.memory_zones.detach_turns("muscaria"))
         return True
 
     @property
@@ -272,7 +300,7 @@ class MuscariaEngine:
         """Bring back the chat last cleared, as long as nothing has been said since."""
         if not self.can_undo_clear:
             return False
-        self.exchanges, self.styles, self.fine, pictures, turns = self._cleared
+        self.exchanges, self.styles, self.fine, self.here, pictures, turns = self._cleared
         self._cleared = None
         for turn, kept in pictures.items():
             self.store.put_record(f"{PICTURE_KEY}{turn}", kept)
@@ -286,6 +314,7 @@ class MuscariaEngine:
         self.exchanges = []
         self.styles = {}
         self.fine = []
+        self.here = {}
         self.sent = None
         self._cleared = None
         self.wells = motif_ledger.GravityWells(self.store.get_record(WELLS_KEY))
@@ -298,6 +327,7 @@ class MuscariaEngine:
         self.exchanges = []
         self.styles = {}
         self.fine = []
+        self.here = {}
         self.sent = None
         self.store.delete_records(PICTURE_KEY)
         self.memory_zones.purge_scope("muscaria")
@@ -370,10 +400,14 @@ class MuscariaEngine:
                 exchanges=self.exchanges,
                 llm=self.llm,
                 embedder=self.embedder,
+                cues=True,
             )
             if mem_cmd.handled:
                 self.ledger.record("memory_zones", "command", result_count=len(mem_cmd.entries) or 1)
-                return mem_cmd.reply, None, False
+                away = mem_cmd.changed and effective_text.casefold().startswith("/cue") and not self.morrie_shown
+                return mem_cmd.reply + (
+                    "\nMorrie is hidden, so nobody will ask. Help > Morrie the Morel brings him back." if away else ""
+                ), None, False
 
         if stamina_before <= 0.0:
             return EXHAUSTED, None, False
@@ -394,8 +428,11 @@ class MuscariaEngine:
             embedder=self.embedder,
             cortisol=self.physics.energy.cortisol,
         )
-        sutras = self.memory_zones.recall(["muscaria", GLOBAL_SCOPE], effective_text, embedder=self.embedder)
-        self.ledger.record("memory_zones", "recalled" if sutras else "empty", result_count=len(sutras))
+        # A fact they said holds here goes beside the message instead of in the list, and one they ruled out goes nowhere.
+        held = [fact for fact in self._facts() if self.here.get(fact.id) == "keep"]
+        sutras = self.memory_zones.recall(FACT_SCOPES, effective_text, embedder=self.embedder, skip=self.here)
+        self.ledger.record(
+            "memory_zones", "recalled" if sutras or held else "empty", result_count=len(sutras) + len(held), detail=f"held={len(held)}")
         recalled_text = Prompt.joined("\n\n", [
             ("facts", format_sutras(sutras)), ("recalled", format_recall(recalled) if recalled else ""),
         ]) or None
@@ -430,6 +467,7 @@ class MuscariaEngine:
                 recalled_context=recalled_text,
                 scene_context=steering_block,
                 budget=budget,
+                sprinkled=held_facts(held),
             )
             if stamina_before <= LOW_STAMINA:
                 prompt = Prompt.of([*prompt.parts, ("tired", LOW_STAMINA_HINT)])
@@ -459,7 +497,7 @@ class MuscariaEngine:
 
             self._sending = SentPrompt.of(
                 prompt, result, turn=len(self.exchanges), attempt=attempt, pictures=len(image_list),
-                facts=[entry.id for entry in sutras],
+                facts=[entry.id for entry in [*sutras, *held]],
             )
             repaired = self.validator.inline_repair(raw_response)
             if budget.sentence_cap is not None:
@@ -558,6 +596,74 @@ class MuscariaEngine:
         self._save_wells()
         self._save_session()
         return True
+
+    def _facts(self) -> list[MemoryEntry]:
+        return self.memory_zones.list_entries(FACT_SCOPES, limit=500)
+
+    def _fact(self, fact_id: str) -> MemoryEntry | None:
+        return next((fact for fact in self._facts() if fact.id == fact_id), None)
+
+    def _cues(self, fact: MemoryEntry) -> tuple[str, ...]:
+        tags = self.memory_zones.tags_for(fact)
+        return tags.cues if tags else ()
+
+    @property
+    def morrie_shown(self) -> bool:
+        return self.store.get_record(MORRIE_KEY) != "hidden"
+
+    def show_morrie(self, shown: bool) -> None:
+        self.store.put_record(MORRIE_KEY, "shown" if shown else "hidden")
+
+    def facts(self) -> dict:
+        """Every saved fact, the words that have Morrie ask about it, and what was said about it in this piece."""
+        return {
+            "morrie": self.morrie_shown,
+            "facts": [
+                {"id": fact.id, "fact": fact.content, "said": fact.pinned, "everywhere": fact.scope == GLOBAL_SCOPE,
+                 "cues": list(self._cues(fact)), "here": self.here.get(fact.id, "")}
+                for fact in self._facts()
+            ],
+        }
+
+    def morrie_asks(self, text: str, passed: Sequence[str] = ()) -> dict | None:
+        """The fact Morrie should ask about, given what is being typed, or None (P13-10).
+
+        He speaks only at words the person tied to a fact themselves, and once a piece. No model is asked, and nothing
+        typed is kept. ``passed`` holds facts he asked about and got no answer on.
+        """
+        if text.lstrip().startswith("/") or not self.morrie_shown:
+            return None
+        for fact in self._facts():
+            if fact.id not in self.here and fact.id not in passed and (word := cue_in(self._cues(fact), text)):
+                return {"id": fact.id, "fact": fact.content, "said": fact.pinned, "word": word}
+        return None
+
+    def choose_fact(self, fact_id: str, choice: str) -> bool:
+        """``keep`` to a fact in this piece, ``skip`` it, or "" to leave it to the Muse as before."""
+        if self._fact(fact_id) is None:
+            return False
+        self.here.pop(fact_id, None)
+        if choice:
+            self.here[fact_id] = choice
+        self._save_session()
+        return True
+
+    def cue_fact(self, fact_id: str, words: str) -> bool:
+        """Change the words that have Morrie ask about a fact. No words means he never does."""
+        if has_credential(words):
+            raise ValueError("That looks like a password or key, so it was not saved.")
+        fact = self._fact(fact_id)
+        if fact is None:
+            return False
+        self.memory_zones.set_cues(fact, parse_cues(words))
+        return True
+
+    def forget_fact(self, fact_id: str) -> bool:
+        if self._fact(fact_id) is None:
+            return False
+        self.here.pop(fact_id, None)
+        self._save_session()
+        return self.memory_zones.forget(fact_id, allowed_scopes=FACT_SCOPES)
 
     def _motif_note(self, message: str, has_images: bool) -> str:
         """The worn-out images this reply should leave alone (P11-03), or "" when the ledger is off or stands down."""

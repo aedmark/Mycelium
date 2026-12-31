@@ -25,7 +25,23 @@
 #tip p { margin: 0 0 9px; overflow-wrap: anywhere; }
 #tip div { display: flex; flex-wrap: wrap; gap: 6px; }
 #tip .btn { padding: 4px 10px; min-height: 28px; }
-#habit-list { max-height: 46vh; margin-top: 12px; }
+.list { max-height: 46vh; margin-top: 12px; }
+/* Morrie stands on the box he is asking about, over the page and out of the way of what is being typed. */
+#composer { position: relative; }
+#morrie { position: absolute; right: 22px; bottom: calc(100% + 10px); z-index: 15; display: flex; align-items: flex-end; gap: 13px; }
+#morrie[hidden] { display: none; }
+#morrie > svg { flex: none; }
+#bubble { width: 292px; font: 14px/1.4 var(--ui); background: #fff9d6; box-shadow: 0 0 0 1px var(--ink); border-radius: 7px; padding: 11px 13px; position: relative; }
+#bubble::after { content: ""; position: absolute; right: -8px; bottom: 22px; width: 14px; height: 14px; background: #fff9d6; transform: rotate(45deg); box-shadow: 1px -1px 0 var(--ink); }
+#bubble p { margin: 0 0 10px; max-height: 30vh; overflow: auto; overflow-wrap: anywhere; }
+#bubble div { display: flex; flex-wrap: wrap; gap: 6px; }
+#bubble .btn { padding: 4px 10px; min-height: 28px; }
+#fact-list > div { padding: 8px 6px 10px; }
+#fact-list > div + div { border-top: 1px solid var(--mid); }
+#fact-list p { margin: 0 0 7px; font: 16px/1.4 var(--prose); overflow-wrap: anywhere; }
+#fact-list label { display: grid; grid-template-columns: 108px 1fr; align-items: center; gap: 8px; margin-top: 5px; }
+#fact-list .btn { margin-top: 7px; min-height: 28px; padding: 4px 10px; }
+#add-fact { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 12px; }
 #habit-list label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3px 6px; }
 #habit-list span { min-width: 0; overflow-wrap: anywhere; }
 #habit-list .field { flex: none; width: 170px; }
@@ -41,6 +57,10 @@
     .ask { margin-left: -26px; padding-left: 26px; }
     .ask::before { left: 2px; }
     .again button { min-height: 38px; }
+    #morrie { right: 8px; left: 8px; }
+    #bubble { flex: 1; width: auto; min-width: 0; }
+    #bubble .btn, #fact-list .btn { min-height: 38px; }
+    #fact-list label { grid-template-columns: 1fr; gap: 3px; }
 }
 @media (max-width: 440px) { #style-tools > span { display: none; } }
 </style>
@@ -68,6 +88,7 @@
             <button type="button" data-act="rest">Let the Muse rest</button><hr>
             <button type="button" data-act="model">Model...</button></div></div>
         <div class="menu"><button type="button">Help</button><div class="sheet">
+            <button type="button" data-act="morrie" aria-checked="true">Morrie the Morel</button>
             <button type="button" data-act="about">About Muscaria</button></div></div>
     </div>
     <div class="toolbar" role="toolbar" aria-label="Writing tools">
@@ -82,6 +103,7 @@
         <div id="tip" role="dialog" aria-labelledby="tip-text" hidden><p id="tip-text"></p><div></div></div>
     </div>
     <form id="composer" class="composer">
+        <div id="morrie" role="group" aria-label="Morrie the Morel" hidden><div id="bubble"><p id="morrie-says" role="status"></p><div></div></div></div>
         <div id="image-tray" aria-label="Pictures to send"></div>
         <button class="btn" type="button" id="attach-image" data-act="picture" aria-label="Add a picture" title="Add a picture. You can also paste one, or drop it here."><i data-icon="picture" data-size="16"></i></button>
         <textarea class="field" id="inp" rows="2" aria-label="Ask the Muse" placeholder="Ask the Muse. Enter sends, Shift+Enter starts a new line."></textarea>
@@ -93,9 +115,16 @@
 
 <dialog id="habit-box" aria-labelledby="habit-title">
     <div class="title"><span id="habit-title">The Muse's habits</span></div>
-    <div class="dbody"><p id="habit-about"></p><div id="habit-list" class="pane"></div></div>
+    <div class="dbody"><p id="habit-about"></p><div id="habit-list" class="pane list"></div></div>
     <div class="dfoot"><button type="button" class="btn" id="habit-forget">Forget them all</button>
         <button type="button" class="btn default" data-close>OK</button></div>
+</dialog>
+
+<dialog id="fact-box" aria-labelledby="fact-title">
+    <div class="title"><span id="fact-title">Saved facts</span></div>
+    <div class="dbody"><p id="fact-about"></p><div id="fact-list" class="pane list"></div>
+        <form id="add-fact"><input class="field" id="new-fact" maxlength="200" autocomplete="off" aria-label="A new fact" placeholder="A new fact, such as: I don't eat pork"><button class="btn" type="submit">Save</button></form></div>
+    <div class="dfoot"><button type="button" class="btn default" data-close>OK</button></div>
 </dialog>
 
 <script src="api/ui/safe_markdown.js"></script>
@@ -271,6 +300,114 @@ $('habit-forget').addEventListener('click', async () => {
     }
 });
 
+/* ---------- Morrie and the saved facts ---------- */
+const HERE = {'': 'Up to the Muse', keep: 'Keep to it', skip: 'Leave it out'};
+const PAUSE = 450;          // milliseconds without a key before Morrie looks at the words in the box
+let morrieOn = true;
+let asking = null;          // {id, typed}: the fact he is asking about, and whether words still in the box brought it up
+let passed = new Set();     // facts he asked about in this piece and got no answer on, so he does not ask twice
+let lookLater = 0, looks = 0;
+$('morrie').append(Works98.morel());
+
+function hush() {
+    looks += 1;
+    clearTimeout(lookLater);
+    if (asking) passed.add(asking.id);
+    asking = null;
+    $('morrie').hidden = true;
+}
+
+/** Ask about the first saved fact these words bring up, if any has not been settled for this piece. */
+async function look(text, typed) {
+    const mine = ++looks;
+    if (!morrieOn || busy || (!typed && asking)) return;
+    // Asked again while his question is up, he may name the same fact, which must not count as passed over.
+    const {ask} = text.trim() ? await call('api/morrie', {text, passed: [...passed]}).catch(() => ({})) : {};
+    if (mine !== looks || busy || asking?.id === ask?.id) return;
+    if (asking && !asking.typed) return;
+    if (!ask) { asking = null; $('morrie').hidden = true; return; }
+    asking = {id: ask.id, typed};
+    $('morrie').hidden = false;
+    $('morrie-says').replaceChildren(el('b', {textContent: `“${ask.word}”`}), typed ? '? ' : ' came up. ',
+        ask.said ? 'You told me: ' : 'My notes say: ', el('b', {textContent: ask.fact}), /[.!?]$/.test(ask.fact) ? '' : '.', ' Does that go for this piece too?');
+    const answer = (label, choice, title, done) => el('button', {type: 'button', className: 'btn', textContent: label, title, onclick: () => void settleFact(ask.id, choice, done)});
+    $('bubble').lastElementChild.replaceChildren(
+        answer('Yes, keep to it', 'keep', 'Remind the Muse of it with every request in this piece', 'The Muse will be held to it in this piece'),
+        answer('Not this piece', 'skip', 'Do not send it to the Muse in this piece', 'Left out of this piece'),
+        el('button', {type: 'button', className: 'btn', textContent: 'Hide Morrie', title: 'He stays away until you bring him back from the Help menu', onclick: () => void showMorrie(false)}));
+}
+
+async function settleFact(id, choice, done) {
+    // An answer is kept with the piece, so it is not passed over: taken back later, he may ask again.
+    try { await call('api/facts/here', {id, choice}); asking = null; note(done); } catch (error) { note(error.message); }
+    hush();
+    inp.focus();
+    // The same words may bring up another fact.
+    void look(inp.value, true);
+}
+
+async function showMorrie(on) {
+    try { morrieOn = (await call('api/morrie/shown', {shown: on})).shown; } catch (error) { note(error.message); return; }
+    hush();
+    passed = new Set();
+    refresh();
+    note(morrieOn ? 'Morrie is back. He asks when you type a word you gave a saved fact.' : 'Morrie is hidden. Help > Morrie the Morel brings him back.');
+    inp.focus();
+    void look(inp.value, true);
+}
+
+inp.addEventListener('input', () => {
+    clearTimeout(lookLater);
+    lookLater = setTimeout(() => void look(inp.value, true), PAUSE);
+});
+inp.addEventListener('keydown', (event) => { if (event.key === 'Escape' && asking) { event.preventDefault(); hush(); } });
+$('morrie').addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.preventDefault(); hush(); inp.focus(); } });
+
+/** Every saved fact, with the words that bring it up and what was said about it in this piece. */
+function drawFacts({facts, morrie: shown}, about = '') {
+    $('fact-about').textContent = about || (!facts.length ? 'Nothing saved yet. A saved fact goes to the Muse with your requests.'
+        : `${facts.length > 8 ? 'The eight that fit best' : 'These'} go to the Muse with your requests. ${shown ? 'Give one its own words, and Morrie asks about it when you type them.'
+            : 'Morrie is hidden, so he asks about none of them. Help > Morrie the Morel brings him back.'}`);
+    $('fact-list').hidden = !facts.length;
+    $('fact-list').replaceChildren(...facts.map((one) => {
+        const change = async (path, body, focus) => {
+            passed.delete(one.id);
+            try { drawFacts(await call(path, {id: one.id, ...body})); } catch (error) { drawFacts(await call('api/facts').catch(() => ({facts, morrie: shown})), error.message); }
+            ($('fact-list').querySelector(`[data-fact="${CSS.escape(one.id)}"] ${focus}`) ?? $('new-fact')).focus();
+            refresh();
+        };
+        // The list is not drawn again for new words: leaving the box saves them, and the next thing may be half pressed.
+        const cue = async () => {
+            try {
+                const now = await call('api/facts/cues', {id: one.id, words: words.value});
+                words.value = now.facts.find(({id}) => id === one.id)?.cues.join(', ') ?? '';
+                passed.delete(one.id);
+            } catch (error) { $('fact-about').textContent = error.message; }
+        };
+        const words = el('input', {className: 'field', value: one.cues.join(', '), maxLength: 400, autocomplete: 'off', placeholder: 'dinner, cooking', onchange: () => void cue()});
+        const here = el('select', {className: 'field', onchange: () => void change('api/facts/here', {choice: here.value}, 'select')},
+            ...Object.entries(HERE).map(([value, text]) => new Option(text, value, false, value === one.here)));
+        const forget = el('button', {type: 'button', className: 'btn', textContent: 'Forget', 'aria-label': `Forget: ${one.fact}`, onclick: async () => {
+            if (await message('Saved facts', `Forget this for good?\n\n${one.fact}`, {pic: 'muscaria', yes: 'Forget it'})) await change('api/facts/forget', {}, 'select');
+        }});
+        return el('div', {'data-fact': one.id}, el('p', {}, one.fact, ...(one.said ? [] : [el('span', {className: 'quiet', textContent: " (the Muse's note)"})])),
+            el('label', {}, el('span', {textContent: 'Morrie asks at'}), words), el('label', {}, el('span', {textContent: 'In this piece'}), here), forget);
+    }));
+}
+$('add-fact').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const fact = $('new-fact').value.trim();
+    if (!fact || busy) return;
+    try {
+        const before = await call('api/facts'), {response} = await call('api/chat', {message: `/remember ${fact}`}), now = await call('api/facts');
+        const saved = now.facts.length > before.facts.length;
+        // The answer matters when nothing was added, or when it sounds like a fact already there.
+        drawFacts(now, saved && !response.includes('\n') ? '' : plain(response));
+        if (saved) $('new-fact').value = '';
+    } catch (error) { $('fact-about').textContent = error.message; }
+    $('new-fact').focus();
+});
+
 /** A note slipped onto the page that is no part of the piece: a command's answer, or why nothing was written. */
 function memo(text, {about = '', button = '', act} = {}) {
     const slip = el('aside', {className: 'memo'}, ...(about ? [el('b', {textContent: about})] : []), text);
@@ -287,13 +424,14 @@ function wipe() {
 
 /** Bring every button, menu and title into line with what is true now. */
 function refresh() {
-    const off = {clear: !piece.length || busy, undo: !canUndo || busy, copy: !piece.length, restart: busy, habits: busy, facts: busy, rest: busy, underline: !habits.on};
+    const off = {clear: !piece.length || busy, undo: !canUndo || busy, copy: !piece.length, restart: busy, habits: busy, facts: busy, rest: busy, morrie: busy, underline: !habits.on};
     for (const button of document.querySelectorAll('[data-act]')) button.disabled = off[button.dataset.act] ?? false;
     for (const button of document.querySelectorAll('[data-style]')) {
         button.setAttribute(button.closest('.sheet') ? 'aria-checked' : 'aria-pressed', String(chosen.has(button.dataset.style)));
     }
     for (const button of document.querySelectorAll('[data-act=codes]')) button.setAttribute(button.closest('.sheet') ? 'aria-checked' : 'aria-pressed', String(codes.open));
     for (const button of document.querySelectorAll('[data-act=underline]')) button.setAttribute('aria-checked', String(underline && habits.on));
+    for (const button of document.querySelectorAll('[data-act=morrie]')) button.setAttribute('aria-checked', String(morrieOn));
     if (!busy) void codes.refresh();
     $('send').disabled = busy;
     again.hidden = busy;
@@ -318,6 +456,7 @@ async function write(text, codes = '', pictures = [], typed = false) {
     let turn = null;
     busy = true;
     closeTip();
+    hush();
     if (!command) {
         dropMemos();
         turn = drawTurn(said, all, pictures);
@@ -355,6 +494,8 @@ async function write(text, codes = '', pictures = [], typed = false) {
     turn?.turn.isConnected && turn.turn.scrollIntoView({block: 'nearest'});
     note('Ready');
     void readHabits();
+    // Words sent before he could speak still count: his answer holds for the rest of the piece. A new draft comes first.
+    if (!command) void look(inp.value.trim() || said, Boolean(inp.value.trim()));
 }
 
 $('composer').addEventListener('submit', (event) => {
@@ -483,7 +624,12 @@ const ACTS = {
         drawHabitBox();
         $('habit-box').showModal();
     },
-    facts: () => command('Saved facts', '/memories'),
+    async facts() {
+        try { drawFacts(await call('api/facts')); } catch (error) { note(error.message); return; }
+        hush();
+        $('fact-box').showModal();
+    },
+    morrie: () => showMorrie(!morrieOn),
     rest: () => command('Rest', '/rest'),
     model: () => model.open(),
     about: () => message('About Muscaria', `Muscaria, part of Mycelium Works 98.\n\nThe Muse is ${model.name}, steered by its own stamina and moods. What you write is saved on this computer.`, {pic: 'muscaria'}),
@@ -516,6 +662,9 @@ async function catchUp() {
 /** Put what is saved on the page. */
 function show(saved) {
     wipe();
+    hush();
+    passed = new Set();
+    morrieOn = saved.morrie;
     for (const [turn, [user, reply]] of saved.exchanges.entries()) {
         // The picture says it better than its tag. Older chats kept only the tag, so there it stays.
         const kept = saved.pictures[turn] ?? 0;

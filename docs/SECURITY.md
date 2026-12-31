@@ -28,3 +28,6 @@ game fields and is screened for detected credentials when exporting and attachin
 authenticate edited files. Core Chat treats snapshot values as user-shared data, and storing an attachment
 adds it to the chosen chat's local record. Deleting the chat removes the stored attachment.
 [Snapshot contract](ARCHITECTURE.md#lichen-snapshot-handoff)
+
+While Morrie is on, Muscaria's page sends what is being typed to Mycelium on this computer after a short pause, to look
+for the words tied to saved facts. The draft goes to no model, and is not saved or logged.

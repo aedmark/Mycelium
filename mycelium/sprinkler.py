@@ -85,6 +85,8 @@ TAG_SCHEMA = {
 }
 
 _WORD = re.compile(r"[a-z]+(?:-[a-z]+)*")
+# A person's own cue may be in any script, or a number: "ужин", "café", "1920s".
+_CUE_WORD = re.compile(r"[^\W_]+(?:-[^\W_]+)*")
 # "How is bread made?" is about bread, not about the person asking.
 _GENERAL = re.compile(r"^(?:how (?:is|are|was|were|does|do|did)|who|why|when|where|what (?:does|did|do))\b", re.I)
 _ABOUT_ME = re.compile(r"\b(?:i|i'm|me|my|we|us|our)\b", re.I)
@@ -174,7 +176,7 @@ def tag_fact(llm: Any, fact: str) -> FactTags | None:
 
 
 def parse_cues(text: str) -> tuple[str, ...]:
-    words = [" ".join(_WORD.findall(part.casefold())) for part in re.split(r"[,;\n]", clean_text(text))]
+    words = [" ".join(_CUE_WORD.findall(part.casefold())) for part in re.split(r"[,;\n]", clean_text(text))]
     return tuple(dict.fromkeys(w for w in words if w))[:MAX_CUES]
 
 
@@ -280,9 +282,14 @@ def read_verdicts(raw: str | None, names: Sequence[str], tokens: Sequence[Any] |
     return answers
 
 
-def _cued(cues: Sequence[str], message: str) -> bool:
-    said = f" {' '.join(_words(message))} "
-    return any(f" {' '.join(_words(cue))} " in said for cue in cues if cue)
+def _cue_words(text: str) -> str:
+    return f" {' '.join(_stem(w) for w in _CUE_WORD.findall(text.casefold()))} "
+
+
+def cue_in(cues: Sequence[str], message: str) -> str:
+    """The first of a fact's cues that the message says, or "". Whole words only; a plural counts as the same word."""
+    said = _cue_words(message)
+    return next((cue for cue in cues if cue.strip() and _cue_words(cue) in said), "")
 
 
 def pick(
@@ -317,7 +324,7 @@ def pick(
     for order, (fact_id, _text, tags) in enumerate(facts):
         if tags is None:
             continue
-        cued = _cued(tags.cues, message)
+        cued = bool(cue_in(tags.cues, message))
         shared = len(topics & set(tags.topics)) if asked and tags.kind != "detail" else 0
         row = (not cued, -shared, order, fact_id)
         if tags.kind == "limit":

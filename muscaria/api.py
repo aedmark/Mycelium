@@ -50,6 +50,29 @@ class HabitChoice(BaseModel):
     choice: Literal["avoid", "fine", ""]
 
 
+class FactChoice(BaseModel):
+    id: str = Field(max_length=80)
+    choice: Literal["keep", "skip", ""]
+
+
+class FactCues(BaseModel):
+    id: str = Field(max_length=80)
+    words: str = Field(max_length=400)
+
+
+class FactId(BaseModel):
+    id: str = Field(max_length=80)
+
+
+class Draft(BaseModel):
+    text: str
+    passed: list[str] = Field(default_factory=list, max_length=500)
+
+
+class MorrieChoice(BaseModel):
+    shown: bool
+
+
 def _vitals_payload() -> dict[str, float]:
     return {
         "stamina": engine.physics.energy.stamina,
@@ -88,6 +111,7 @@ def state():
             "styles": engine.styles,
             "can_undo": engine.can_undo_clear,
             "vitals": _vitals_payload(),
+            "morrie": engine.morrie_shown,
         },
         headers={"Cache-Control": "no-store"},
     )
@@ -115,6 +139,52 @@ def choose_habit(request: HabitChoice):
     if not known:
         return JSONResponse({"error": "That image is no longer one of the Muse's habits."}, status_code=404)
     return JSONResponse(engine.habits(), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/facts")
+def facts():
+    """The saved facts, the words that bring each one up, and what was said about it in this piece (P13-10)."""
+    return JSONResponse(engine.facts(), headers={"Cache-Control": "no-store"})
+
+
+def _change_fact(change) -> JSONResponse:
+    try:
+        with turns.exclusive():
+            known = change()
+    except TurnBusy:
+        return JSONResponse({"error": "A reply is still being written. Try again when it is done."}, status_code=409)
+    except ValueError as err:
+        return JSONResponse({"error": str(err)}, status_code=422)
+    if not known:
+        return JSONResponse({"error": "That fact is no longer saved."}, status_code=404)
+    return facts()
+
+
+@app.post("/api/facts/here")
+def choose_fact(request: FactChoice):
+    return _change_fact(lambda: engine.choose_fact(request.id, request.choice))
+
+
+@app.post("/api/facts/cues")
+def cue_fact(request: FactCues):
+    return _change_fact(lambda: engine.cue_fact(request.id, request.words))
+
+
+@app.post("/api/facts/forget")
+def forget_fact(request: FactId):
+    return _change_fact(lambda: engine.forget_fact(request.id))
+
+
+@app.post("/api/morrie")
+def morrie(request: Draft):
+    """Whether Morrie has a question about the words in the box. They are matched here and not kept."""
+    return JSONResponse({"ask": engine.morrie_asks(request.text, request.passed)}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/morrie/shown")
+def show_morrie(request: MorrieChoice):
+    engine.show_morrie(request.shown)
+    return {"shown": engine.morrie_shown}
 
 
 @app.get("/api/pictures/{turn}/{index}")

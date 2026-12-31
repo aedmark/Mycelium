@@ -11,7 +11,7 @@ live **System Monitor** (`/api/hub/doctor` + aggregated `/api/hub/diag` `Receipt
 first page on the shared Works 98 shell (Phase 13, `mycelium/static/works98.css` and `works98.js`, served by every app at
 `/api/ui/`). Programs run in frames inside its windows (P13-12), so raising or hiding a window must
 never move or remove its frame. All four programs are on the shell (P13-03, P13-06, P13-07, P13-08), and every README feature was walked on them (P13-11):
-`mockups/works98.html` shows them, and `Works98.program` and `Works98.modelBox` do what every program page needs. `Works98.codes` is the Reveal Codes pane (P13-04), for a program that keeps a `SentPrompt`. Muscaria's cliché underlines (P13-05) are marked on the page from `engine.habits()`, never guessed there. Lichen's
+`mockups/works98.html` shows them, and `Works98.program` and `Works98.modelBox` do what every program page needs. `Works98.codes` is the Reveal Codes pane (P13-04), for a program that keeps a `SentPrompt`. Muscaria's cliché underlines (P13-05) are marked on the page from `engine.habits()`, never guessed there. Morrie (P13-10) asks only at words a person tied to a fact, so he does not depend on the shelved sprinkler; if P12-08 brings it back, `engine.morrie_asks` is where its picks would go. Lichen's
 picture, map and click words all come from `lichen/stage.py` and `lichen/atlas.py`, from recorded state only and never from narration, so to draw a new
 thing add its noun to `DRAWINGS` and its shape to `lichen/static/scenes.js`; a test holds the two together. Spore's page sends
 only commands that can be typed; what it reads for the person (`/api/files`, `/api/file`) must never enter `sandbox.context_buffer`, and Apply must keep naming

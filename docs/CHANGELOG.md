@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Morrie the Morel asks whether a saved fact goes for this piece (`P13-10`).** In Muscaria, give a saved fact its own words, such as "dinner" for "I don't eat pork". When you type one, Morrie asks. **Yes, keep to it** puts the fact right after every request in this piece; **Not this piece** stops sending it until the next one. **Hide Morrie** sends him away for good, and **Help > Morrie the Morel** brings him back. He uses no model and speaks only at words you chose.
+- **Saved facts in Muscaria are a window now.** **Tools > Saved facts** adds and forgets facts, sets Morrie's words, and changes what you answered. `/cue` works in Muscaria too, and cues can be in any script or hold a number.
 - **Send a Lichen scene to Core Chat in one click (`P13-09`).** **Send to Core Chat** in Lichen opens Core Chat with the scene attached to the chat you had open, so there is no file to download and pick. In Core Chat, **File > Attach Lichen scene** fetches the scene you are in now. A scene sent during a reply waits for it, and one sent during a private check-in is turned down. When Lichen or Core Chat is started by itself, the scene still travels as a file.
 
 ## 0.5.0 (2026-12-31)
