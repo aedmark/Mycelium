@@ -316,6 +316,9 @@ after chat. Muscaria now remembers which images keep returning, for each model a
 - A word the person types is theirs: it is never barred for the next 200 replies. Continuing a piece adds nothing.
 - It stores single words and numbers, never a message or reply. `/wells` shows it and `/wells clear` empties it.
 - It makes no model call. `MUSCARIA_MOTIFS=off` stops it along with the juggle.
+- **Added 2026-12-30 (P13-05):** the person can also say it outright. An image they ask to avoid is barred for every model
+  and in rewrites, and never heals. It gives way only to a message that uses the word, and to rewrites of that piece. One
+  they call fine is left alone in that piece.
 
 **Evidence** ([result](TRUTH_OVER_COHESION_PLAN.md#p11-05b-result-run-2026-12-29-ships-all-ten-conditions-hold-on-new-asks)), pre-registered, gemma4:12b, 176 replies on new asks: time metaphors
 using geology fell from 15 to 7 of 15, overlap between replies on time and on love fell by three quarters or more, and

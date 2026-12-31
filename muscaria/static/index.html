@@ -18,6 +18,17 @@
 .pictures img { display: block; max-height: 180px; max-width: 100%; box-shadow: 0 0 0 1px var(--ink); }
 .again { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 8px; font: 13px var(--ui); }
 .again button { background: none; border: 0; color: var(--app1); padding: 5px 0; min-height: 28px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+/* The underline a spell checker draws, for an image this model has worn out. */
+.worn { cursor: pointer; text-decoration: underline wavy #c22a1a 1.5px; text-underline-offset: 4px; }
+.worn:focus-visible { outline: 1px dotted var(--ink); outline-offset: 2px; }
+#tip { position: absolute; z-index: 20; width: min(290px, calc(100% - 12px)); font: 14px/1.4 var(--ui); background: #fff9d6; box-shadow: 0 0 0 1px var(--ink), 3px 3px 0 rgba(0,0,0,.35); padding: 10px 12px; scroll-margin: 12px; }
+#tip p { margin: 0 0 9px; overflow-wrap: anywhere; }
+#tip div { display: flex; flex-wrap: wrap; gap: 6px; }
+#tip .btn { padding: 4px 10px; min-height: 28px; }
+#habit-list { max-height: 46vh; margin-top: 12px; }
+#habit-list label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3px 6px; }
+#habit-list span { min-width: 0; overflow-wrap: anywhere; }
+#habit-list .field { flex: none; width: 170px; }
 #composer { flex: none; display: grid; grid-template-columns: auto 1fr auto; gap: 6px; padding: 7px 3px 4px; align-items: end; }
 #send { min-width: 84px; }
 #image-tray { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -46,7 +57,8 @@
             <button type="button" data-act="undo">Undo clear</button>
             <button type="button" data-act="copy">Copy last reply</button></div></div>
         <div class="menu"><button type="button">View</button><div class="sheet">
-            <button type="button" data-act="codes" aria-checked="false">Reveal Codes <kbd>F8</kbd></button></div></div>
+            <button type="button" data-act="codes" aria-checked="false">Reveal Codes <kbd>F8</kbd></button>
+            <button type="button" data-act="underline" aria-checked="true">Underline clichés</button></div></div>
         <div class="menu"><button type="button">Insert</button><div class="sheet">
             <button type="button" data-act="picture">Picture...</button></div></div>
         <div class="menu"><button type="button">Style</button><div class="sheet" id="style-menu"></div></div>
@@ -67,6 +79,7 @@
     </div>
     <div id="desk" tabindex="0" role="region" aria-label="Your piece">
         <article id="page" aria-live="polite"><p class="quiet" id="blank" hidden>A blank page. Ask the Muse for something below.</p></article>
+        <div id="tip" role="dialog" aria-labelledby="tip-text" hidden><p id="tip-text"></p><div></div></div>
     </div>
     <form id="composer" class="composer">
         <div id="image-tray" aria-label="Pictures to send"></div>
@@ -77,6 +90,13 @@
     </form>
     <div class="status" id="status"><div class="msg" id="msg" role="status"></div></div>
 </main>
+
+<dialog id="habit-box" aria-labelledby="habit-title">
+    <div class="title"><span id="habit-title">The Muse's habits</span></div>
+    <div class="dbody"><p id="habit-about"></p><div id="habit-list" class="pane"></div></div>
+    <div class="dfoot"><button type="button" class="btn" id="habit-forget">Forget them all</button>
+        <button type="button" class="btn default" data-close>OK</button></div>
+</dialog>
 
 <script src="api/ui/safe_markdown.js"></script>
 <script src="api/ui/works98.js"></script>
@@ -97,7 +117,7 @@ const TAG = /\[!([rkls])\]/gi;
 const PICTURE_TAG = /^\[(?:image|\d+ images) attached\]\s*/;
 const MAX_PICTURES = 4, MAX_BYTES = 4 * 1024 * 1024;
 
-let piece = [];             // {said, reply} for each turn on the page
+let piece = [];             // {said, reply, node} for each turn on the page
 let busy = true;            // until the saved piece is on the page
 let canUndo = false;
 const chosen = new Set();   // styles for the next reply
@@ -120,10 +140,136 @@ const again = el('div', {className: 'again'},
     el('button', {type: 'button', textContent: 'Copy', title: 'Copy this reply', onclick: () => void ACTS.copy()}));
 
 function finishTurn({turn, reply}, said, text) {
-    piece.push({said, reply: text});
+    piece.push({said, reply: text, node: reply});
     renderSafeMarkdown(reply, text);
     turn.append(again);
 }
+
+/* ---------- Clichés ---------- */
+const SPELL = 'muscaria-underline';
+let underline = true;       // View > Underline clichés
+let habits = {on: true, model: '', turns: [], words: []};
+let habitsAsked = 0;
+try { underline = localStorage.getItem(SPELL) !== 'off'; } catch { /* it starts on */ }
+const tip = $('tip');
+
+/** Underline one reply's worn images. `forms` gives each word as written and the image it is a form of. */
+function markReply(reply, forms) {
+    const key = JSON.stringify(forms);
+    if ((reply.dataset.marks ?? '{}') === key) return;
+    reply.dataset.marks = key;
+    for (const old of reply.querySelectorAll('.worn')) old.replaceWith(old.textContent);
+    reply.normalize();
+    const texts = [], walk = document.createTreeWalker(reply, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('.md-code-wrap, code')) texts.push(walk.currentNode);
+    for (const text of texts) {
+        // The same words the engine counts: letters, digits and straight apostrophes.
+        const parts = text.data.split(/([a-z0-9']+)/i).map((word) => {
+            const bare = word.toLowerCase().replace(/^'+|'+$/g, '');
+            return Object.hasOwn(forms, bare)
+                ? el('span', {className: 'worn', role: 'button', tabIndex: 0, 'aria-haspopup': 'dialog', 'data-image': forms[bare], textContent: word}) : word;
+        });
+        if (parts.length > 1 && parts.some((part) => typeof part !== 'string')) text.replaceWith(...parts);
+    }
+}
+
+function drawHabits() {
+    closeTip();
+    // Marking changes no words, so a screen reader should not read the piece out again.
+    page.setAttribute('aria-live', 'off');
+    piece.forEach(({node}, turn) => markReply(node, (underline && habits.turns[turn]) || {}));
+    setTimeout(() => page.setAttribute('aria-live', 'polite'), 100);
+}
+
+/** Ask which words are worn now. Every reply can change that, and so can another model. */
+async function readHabits() {
+    const mine = ++habitsAsked;
+    const now = await call('api/habits').catch(() => null);
+    if (!now || mine !== habitsAsked || busy) return;
+    habits = now;
+    drawHabits();
+    refresh();
+}
+
+/** Tell the engine about one image: `avoid` it from now on, `fine` in this piece, or '' for neither. */
+async function chooseHabit(word, choice) {
+    habitsAsked += 1;
+    habits = await call('api/habits', {word, choice});
+    drawHabits();
+}
+
+function closeTip(back) {
+    if (tip.hidden) return;
+    tip.hidden = true;
+    if (back?.isConnected) back.focus({preventScroll: true});
+}
+
+function openTip(mark) {
+    if (busy) return;
+    const image = mark.dataset.image, {shown: said, worn, avoid} = habits.words.find((one) => one.word === image);
+    const pick = (label, choice, title, done) => el('button', {type: 'button', className: 'btn', textContent: label, title, onclick: async () => {
+        try { await chooseHabit(image, choice); note(done); } catch (error) { closeTip(); note(error.message); }
+        inp.focus();
+    }});
+    $('tip-text').replaceChildren(...(avoid
+        ? ['You asked the Muse to avoid ', el('b', {textContent: said}), '. It is told so before every reply, unless you use the word yourself.']
+        : [`${habits.model} keeps falling back on `, el('b', {textContent: said}), '. New replies are told to avoid it until it wears off, but rewrites may keep it.']));
+    tip.lastElementChild.replaceChildren(
+        avoid ? pick('Stop avoiding it', '', worn ? 'Go back to avoiding it until it wears off' : 'Let it back in', `No longer avoiding "${said}"`)
+            : pick('Avoid it next time', 'avoid', 'Keep it out of every reply, rewrites too, until you change your mind', `The Muse will be told to avoid "${said}"`),
+        pick("It's fine here", 'fine', 'Leave it alone in this piece. Other pieces still avoid it.', `"${said}" is fine in this piece`));
+    tip.hidden = false;
+    // A word broken over two lines has a box for each; the note hangs from the last.
+    const box = [...mark.getClientRects()].at(-1), desk = $('desk'), from = desk.getBoundingClientRect();
+    tip.style.left = `${Math.max(6, Math.min(box.left - from.left, desk.clientWidth - tip.offsetWidth - 6))}px`;
+    tip.style.top = `${box.bottom - from.top + desk.scrollTop + 8}px`;
+    tip.scrollIntoView({block: 'nearest'});
+    tip.querySelector('button').focus({preventScroll: true});
+    tip.onkeydown = (event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        closeTip(mark);
+    };
+}
+page.addEventListener('click', (event) => {
+    const mark = event.target.closest('.worn');
+    // Letting go of a selection that ends on a marked word is not a click on it.
+    if (mark && getSelection().isCollapsed) openTip(mark);
+});
+page.addEventListener('keydown', (event) => {
+    if (!event.target.matches('.worn') || !['Enter', ' '].includes(event.key)) return;
+    event.preventDefault();
+    openTip(event.target);
+});
+document.addEventListener('pointerdown', (event) => { if (!event.target.closest('#tip')) closeTip(); });
+
+/** The whole list, with what has been said about each image and a way to change it. */
+function drawHabitBox() {
+    const {on, model: who, words} = habits;
+    $('habit-about').textContent = !on ? 'MUSCARIA_MOTIFS is off, so the Muse does not watch its habits.'
+        : words.length ? `Images ${who} keeps falling back on, and any you asked it to avoid. A habit fades as it stays away, and a word you use yourself is yours to keep.`
+            : `No habits yet for ${who}. They form as the same images keep coming back.`;
+    $('habit-list').hidden = $('habit-forget').hidden = !words.length;
+    $('habit-list').replaceChildren(...words.map(({word, shown, worn, avoid, fine}) => {
+        const now = fine ? 'fine' : avoid ? 'avoid' : '';
+        const options = [['', worn ? 'Avoid until it fades' : 'Stop avoiding it'], ['avoid', 'Always avoid'], ['fine', 'Fine in this piece']];
+        const pick = el('select', {className: 'field', onchange: async () => {
+            try { await chooseHabit(word, pick.value); } catch (error) { note(error.message); }
+            drawHabitBox();
+            // The row was drawn again, so the keyboard goes back to where it was.
+            $('habit-list').querySelector(`[data-word="${CSS.escape(word)}"]`)?.focus();
+        }}, ...options.map(([value, text]) => new Option(text, value, false, value === now)));
+        pick.dataset.word = word;
+        return el('label', {}, el('span', {textContent: shown}), pick);
+    }));
+}
+$('habit-forget').addEventListener('click', async () => {
+    $('habit-box').close();
+    if (await message("The Muse's habits", 'Forget every image on the list, and what you said about each?', {pic: 'muscaria', yes: 'Forget them all'})) {
+        await command("The Muse's habits", '/wells clear');
+        void readHabits();
+    }
+});
 
 /** A note slipped onto the page that is no part of the piece: a command's answer, or why nothing was written. */
 function memo(text, {about = '', button = '', act} = {}) {
@@ -141,12 +287,13 @@ function wipe() {
 
 /** Bring every button, menu and title into line with what is true now. */
 function refresh() {
-    const off = {clear: !piece.length || busy, undo: !canUndo || busy, copy: !piece.length, restart: busy, habits: busy, facts: busy, rest: busy};
+    const off = {clear: !piece.length || busy, undo: !canUndo || busy, copy: !piece.length, restart: busy, habits: busy, facts: busy, rest: busy, underline: !habits.on};
     for (const button of document.querySelectorAll('[data-act]')) button.disabled = off[button.dataset.act] ?? false;
     for (const button of document.querySelectorAll('[data-style]')) {
         button.setAttribute(button.closest('.sheet') ? 'aria-checked' : 'aria-pressed', String(chosen.has(button.dataset.style)));
     }
     for (const button of document.querySelectorAll('[data-act=codes]')) button.setAttribute(button.closest('.sheet') ? 'aria-checked' : 'aria-pressed', String(codes.open));
+    for (const button of document.querySelectorAll('[data-act=underline]')) button.setAttribute('aria-checked', String(underline && habits.on));
     if (!busy) void codes.refresh();
     $('send').disabled = busy;
     again.hidden = busy;
@@ -170,6 +317,7 @@ async function write(text, codes = '', pictures = [], typed = false) {
     const tags = command ? '' : [...codes].map((code) => `[!${code}] `).join('');
     let turn = null;
     busy = true;
+    closeTip();
     if (!command) {
         dropMemos();
         turn = drawTurn(said, all, pictures);
@@ -206,6 +354,7 @@ async function write(text, codes = '', pictures = [], typed = false) {
     refresh();
     turn?.turn.isConnected && turn.turn.scrollIntoView({block: 'nearest'});
     note('Ready');
+    void readHabits();
 }
 
 $('composer').addEventListener('submit', (event) => {
@@ -277,7 +426,7 @@ window.addEventListener('drop', (event) => {
 
 /* ---------- Menus and tools ---------- */
 /** Run one of the engine's own commands and show its answer in a box. */
-async function command(title, words, choices) {
+async function command(title, words) {
     if (busy) return false;
     busy = true;
     refresh();
@@ -289,7 +438,7 @@ async function command(title, words, choices) {
     } catch (error) { text = error.message; }
     busy = false;
     refresh();
-    return message(title, text, {pic: 'muscaria', ...choices?.(text)});
+    return message(title, text, {pic: 'muscaria'});
 }
 
 /** Do something to the whole piece on the server, then show what is saved now. */
@@ -323,9 +472,16 @@ const ACTS = {
         if (atEnd) box.scrollTop = box.scrollHeight;
     },
     picture: () => $('image-file').click(),
+    underline() {
+        underline = !underline;
+        try { localStorage.setItem(SPELL, underline ? 'on' : 'off'); } catch { /* it lasts until the page closes */ }
+        drawHabits();
+        refresh();
+    },
     async habits() {
-        const forget = await command("The Muse's habits", '/wells', (text) => (/keeps falling into/.test(text) ? {yes: 'Forget them all'} : {}));
-        if (forget) await command("The Muse's habits", '/wells clear');
+        await readHabits();
+        drawHabitBox();
+        $('habit-box').showModal();
     },
     facts: () => command('Saved facts', '/memories'),
     rest: () => command('Rest', '/rest'),
@@ -343,7 +499,7 @@ document.addEventListener('click', (event) => {
 });
 
 /* ---------- Start ---------- */
-const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Muscaria writes with');
+const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Muscaria writes with', () => void readHabits());
 const showVitals = (now) => meters.set(now);
 const codes = Works98.codes($('composer'), () => call('api/prompt'));
 window.addEventListener('keydown', (event) => { if (event.key === 'F8') { event.preventDefault(); ACTS.codes(); } });
@@ -371,6 +527,7 @@ function show(saved) {
     busy = false;
     refresh();
     note('Ready');
+    void readHabits();
     if (canUndo) memo('Chat cleared. Saved facts are still here.', {button: 'Undo', act: () => void ACTS.undo()});
     $('desk').scrollTop = $('desk').scrollHeight;
 }

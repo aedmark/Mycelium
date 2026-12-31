@@ -1,6 +1,7 @@
 import base64
 import os
 import re
+from typing import Literal
 
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, Response
@@ -42,6 +43,11 @@ attach_diag_route(app, engine.ledger)
 class ChatRequest(BaseModel):
     message: str = ""
     images: list[str] = Field(default_factory=list, max_length=MAX_IMAGES_PER_TURN)
+
+
+class HabitChoice(BaseModel):
+    word: str = Field(max_length=80)
+    choice: Literal["avoid", "fine", ""]
 
 
 def _vitals_payload() -> dict[str, float]:
@@ -91,6 +97,24 @@ def state():
 def last_prompt():
     """What the Muse was sent for the last reply (P13-04)."""
     return JSONResponse(engine.reveal_codes(), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/habits")
+def habits():
+    """The images the model keeps falling into, and where they are on the page (P13-05)."""
+    return JSONResponse(engine.habits(), headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/habits")
+def choose_habit(request: HabitChoice):
+    try:
+        with turns.exclusive():
+            known = engine.choose_habit(request.word, request.choice)
+    except TurnBusy:
+        return JSONResponse({"error": "A reply is still being written. Choose again when it is done."}, status_code=409)
+    if not known:
+        return JSONResponse({"error": "That image is no longer one of the Muse's habits."}, status_code=404)
+    return JSONResponse(engine.habits(), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/pictures/{turn}/{index}")

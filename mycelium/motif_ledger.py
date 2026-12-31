@@ -128,6 +128,11 @@ def _stem(word: str) -> str:
     return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
 
 
+def as_word(stem: str) -> str:
+    """A stem as a word to read. Folding "echoes" or "cities" leaves "echoe" and "citie", so those go back to the plural."""
+    return stem + "s" if stem.endswith(("oe", "ie", "she", "che", "xe", "sse")) else stem
+
+
 _PLAIN = frozenset(_stem(w) for w in _ORDINARY | _NARRATION)
 _HABIT_STEMS = frozenset(_stem(w) for w in HABITS)
 
@@ -158,6 +163,8 @@ class GravityWells:
       that was successfully avoided would dip under it and be back within a few replies.
     - A word the person types is theirs. A novel set in a lighthouse must not have its lighthouse taken away, so it is
       dropped from every model's memory and left alone for ``YOURS_FOR`` replies.
+    - An image the person asked to avoid (P13-05) is a choice, not a rut: it holds for every model and never heals. Only
+      the person takes it back.
 
     Only single words and numbers are kept, never a message or a reply.
     """
@@ -172,15 +179,18 @@ class GravityWells:
         self.pull: dict[str, dict[str, float]] = {}
         self.worn: dict[str, set[str]] = {}
         self.yours: dict[str, int] = {}
+        self.avoid: list[str] = []
         if not isinstance(saved, dict) or saved.get("version") != 1:
             return
         try:
             self.pull = {str(m): {str(w): float(p) for w, p in words.items()} for m, words in saved["pull"].items()}
             self.worn = {str(m): {str(w) for w in words} for m, words in saved["worn"].items()}
             self.yours = {str(w): int(n) for w, n in saved["yours"].items()}
+            # Memories saved before P13-05 have none.
+            self.avoid = [str(w) for w in saved.get("avoid", ())]
         except (KeyError, TypeError, ValueError, AttributeError):
             # A damaged memory is only a lost convenience; it must never stop the app from opening.
-            self.pull, self.worn, self.yours = {}, {}, {}
+            self.pull, self.worn, self.yours, self.avoid = {}, {}, {}, []
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -188,6 +198,7 @@ class GravityWells:
             "pull": {m: {w: round(p, 3) for w, p in words.items()} for m, words in self.pull.items()},
             "worn": {m: sorted(words) for m, words in self.worn.items()},
             "yours": self.yours,
+            "avoid": self.avoid,
         }
 
     def learn(self, model: str, message: str, reply: str, *, continues: bool = False) -> None:
@@ -211,6 +222,17 @@ class GravityWells:
             w for w, p in self.pull[model].items() if p >= self.WORN_AT or (w in before and p >= self.HEALED_AT)
         }
 
+    def choose(self, word: str, avoid: bool) -> None:
+        """Keep, or take back, the person's wish to avoid an image. It answers any use of the word before now."""
+        self.avoid = [w for w in self.avoid if w != word]
+        if avoid:
+            self.avoid.append(word)
+            self.yours.pop(word, None)
+
+    def asked_for(self, messages: Iterable[str]) -> set[str]:
+        """Images these messages use that are still the person's own: none they have since asked to avoid."""
+        return {_stem(w) for message in messages for w in content_words(message)} & set(self.yours)
+
     def wells(self, model: str) -> list[str]:
         """This model's deepest wells, deepest first."""
         pull = self.pull.get(model, {})
@@ -231,14 +253,21 @@ def builds_on_earlier(message: str, history: Sequence[tuple[str, str]]) -> bool:
 
 
 def worn_images(
-    message: str, history: Sequence[tuple[str, str]], foreseen: Iterable[str] = (), wells: Iterable[str] = ()
+    message: str, history: Sequence[tuple[str, str]], foreseen: Iterable[str] = (), wells: Iterable[str] = (),
+    *, avoid: Iterable[str] = (), fine: Iterable[str] = (),
 ) -> list[str]:
-    """Images the next reply should leave alone, foreseen first, never one the person has asked for."""
+    """Images the next reply should leave alone, never one the person has asked for or called ``fine`` in this piece.
+
+    First the ones they asked to ``avoid``, then the foreseen. Only the first kind holds in a rewrite: there a returning
+    image is continuity, unless the person has said they are tired of it.
+    """
+    seen = {_stem(w) for w in content_words(message)} | set(fine)
+    chosen = [w for w in avoid if w not in seen]
     if builds_on_earlier(message, history):
-        return []
+        return chosen
+    seen |= set(chosen)
     counts = Counter(s for _, reply in history for s in image_words(reply))
     repeated = [w for w, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])) if n >= 2]
-    seen = {_stem(w) for w in content_words(message)}
     worn: list[str] = []
     for word in (*foreseen, *repeated, *wells, *HABITS):
         # A foreseen phrase ("salt spray") is the person's own image if any word of it is.
@@ -246,7 +275,16 @@ def worn_images(
         if not stems & seen:
             seen |= stems
             worn.append(word)
-    return worn[:MAX_WORN]
+    return chosen + worn[:MAX_WORN]
+
+
+def marked(message: str, reply: str, listed: Iterable[str]) -> dict[str, str]:
+    """The words of a reply to underline (P13-05), each with the listed image it is a form of.
+
+    A word the message used is never marked in the answer to it.
+    """
+    listed = set(listed) - {_stem(w) for w in content_words(message)}
+    return {w: _stem(w) for w in content_words(reply) if _stem(w) in listed}
 
 
 def next_pair(rng: random.Random, last: tuple[str, str] | None) -> tuple[str, str]:
@@ -284,6 +322,6 @@ def guidance(worn: Sequence[str]) -> str:
     if not worn:
         return ""
     return (
-        f"Worn-out images, used too often already: {', '.join(worn)}. Write without them, and without a near-synonym "
+        f"Worn-out images, used too often already: {', '.join(map(as_word, worn))}. Write without them, and without a near-synonym "
         "standing in for one. Choose details that belong to this subject and no other. Do not mention this note."
     )

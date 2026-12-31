@@ -148,6 +148,8 @@ class MuscariaEngine:
         self.exchanges: list[tuple[str, str]] = []
         # Which turns were steered, as {turn: "kl"}, so the page can still say so after a reload. Never sent to the model.
         self.styles: dict[int, str] = {}
+        # Worn images the person called fine in this piece (P13-05). They go with the piece; other chats still avoid them.
+        self.fine: list[str] = []
 
         self.composer = PromptComposer(system_prompts, self_claims)
         self.validator = ResponseValidator(style_crimes)
@@ -173,7 +175,7 @@ class MuscariaEngine:
         self.wells = motif_ledger.GravityWells(self.store.get_record(WELLS_KEY))
 
         # The chat last cleared, for one undo. Held in memory only, so clearing leaves no copy on disk.
-        self._cleared: tuple[list[tuple[str, str]], dict[int, str], dict[int, list[str]], dict[str, int]] | None = None
+        self._cleared: tuple[list[tuple[str, str]], dict[int, str], list[str], dict[int, list[str]], dict[str, int]] | None = None
         # What the Muse was sent for the last reply (P13-04), also in memory only, and the same for a reply not yet kept.
         self.sent: SentPrompt | None = None
         self._sending: SentPrompt | None = None
@@ -215,6 +217,9 @@ class MuscariaEngine:
         styles = saved.get("styles")
         if isinstance(styles, dict):
             self.styles = {int(turn): str(codes) for turn, codes in styles.items() if str(turn).isdecimal()}
+        fine = saved.get("fine")
+        if isinstance(fine, list):
+            self.fine = [str(word) for word in fine]
 
     def _save_session(self) -> None:
         if self.db_path == ":memory:":
@@ -225,6 +230,7 @@ class MuscariaEngine:
                 "version": 1,
                 "exchanges": [list(pair) for pair in self.exchanges],
                 "styles": {str(turn): codes for turn, codes in self.styles.items()},
+                "fine": self.fine,
                 "physics": self.physics.to_dict(),
             },
         )
@@ -250,10 +256,11 @@ class MuscariaEngine:
         pictures = {turn: kept for turn in range(len(self.exchanges)) if (kept := self.pictures(turn))}
         exchanges, self.exchanges = self.exchanges, []
         styles, self.styles = self.styles, {}
+        fine, self.fine = self.fine, []
         self.sent = None
         self._save_session()
         self.store.delete_records(PICTURE_KEY)
-        self._cleared = (exchanges, styles, pictures, self.memory_zones.detach_turns("muscaria"))
+        self._cleared = (exchanges, styles, fine, pictures, self.memory_zones.detach_turns("muscaria"))
         return True
 
     @property
@@ -264,7 +271,7 @@ class MuscariaEngine:
         """Bring back the chat last cleared, as long as nothing has been said since."""
         if not self.can_undo_clear:
             return False
-        self.exchanges, self.styles, pictures, turns = self._cleared
+        self.exchanges, self.styles, self.fine, pictures, turns = self._cleared
         self._cleared = None
         for turn, kept in pictures.items():
             self.store.put_record(f"{PICTURE_KEY}{turn}", kept)
@@ -277,6 +284,7 @@ class MuscariaEngine:
         self.physics = _baseline_physics()
         self.exchanges = []
         self.styles = {}
+        self.fine = []
         self.sent = None
         self._cleared = None
         self.wells = motif_ledger.GravityWells(self.store.get_record(WELLS_KEY))
@@ -288,6 +296,7 @@ class MuscariaEngine:
         self.physics = _baseline_physics()
         self.exchanges = []
         self.styles = {}
+        self.fine = []
         self.sent = None
         self.store.delete_records(PICTURE_KEY)
         self.memory_zones.purge_scope("muscaria")
@@ -491,18 +500,59 @@ class MuscariaEngine:
         command = text.casefold().split()
         if command == ["/wells", "clear"]:
             self.wells = motif_ledger.GravityWells()
+            self.fine = []
             self._save_wells()
+            self._save_session()
             return "[System] The wells are filled in. Muscaria will learn each model's ruts afresh."
         if command != ["/wells"]:
             return None
         wells = self.wells.wells(self._model_name())
+        chosen = "".join(
+            f" {said}: {', '.join(map(motif_ledger.as_word, words))}."
+            for said, words in (("You asked to avoid", self.wells.avoid), ("Fine in this piece", self.fine)) if words
+        )
         if not wells:
-            return f"[System] No wells yet for {self._model_name()}. They form as the same images keep coming back."
+            return f"[System] No wells yet for {self._model_name()}. They form as the same images keep coming back.{chosen}"
         more = f", and {len(wells) - WELLS_SHOWN} more" if len(wells) > WELLS_SHOWN else ""
         return (
-            f"[System] {self._model_name()} keeps falling into: {', '.join(wells[:WELLS_SHOWN])}{more}. New replies steer around these. "
+            f"[System] {self._model_name()} keeps falling into: {', '.join(map(motif_ledger.as_word, wells[:WELLS_SHOWN]))}{more}. New replies steer around these. "
             "Use a word yourself to keep it, or /wells clear to start over."
+            f"{chosen}"
         )
+
+    def habits(self) -> dict:
+        """The images this model keeps falling into and what the person said about each, with where they are on the page."""
+        if self.motif_mode == "off":
+            return {"on": False, "model": self._model_name(), "turns": [], "words": []}
+        wells, avoid, fine = self.wells.wells(self._model_name()), list(self.wells.avoid), list(self.fine)
+        words = list(dict.fromkeys([*wells, *avoid, *fine]))
+        exchanges = list(self.exchanges)
+        own = {*fine, *self.wells.asked_for(user for user, _ in exchanges)}
+        turns = [
+            motif_ledger.marked(IMAGE_PREFIX.sub("", user), reply, [w for w in words if w not in own])
+            for user, reply in exchanges
+        ]
+        return {
+            "on": True,
+            "model": self._model_name(),
+            "turns": turns,
+            "words": [{"word": w, "shown": motif_ledger.as_word(w), "worn": w in wells, "avoid": w in avoid, "fine": w in fine} for w in words],
+        }
+
+    def choose_habit(self, word: str, choice: str) -> bool:
+        """Keep what the person said about one image: ``avoid`` it everywhere, ``fine`` in this piece, or "" for neither.
+
+        Only an image already on the list can be chosen, so nothing else is ever written into a prompt this way.
+        """
+        if all(word != known["word"] for known in self.habits()["words"]):
+            return False
+        # Fine here is about this piece alone, so it leaves a wish to avoid the image standing for the next one.
+        if choice != "fine":
+            self.wells.choose(word, avoid=choice == "avoid")
+        self.fine = [w for w in self.fine if w != word] + ([word] if choice == "fine" else [])
+        self._save_wells()
+        self._save_session()
+        return True
 
     def _motif_note(self, message: str, has_images: bool) -> str:
         """The worn-out images this reply should leave alone (P11-03), or "" when the ledger is off or stands down."""
@@ -510,8 +560,14 @@ class MuscariaEngine:
             return ""
         history = self.exchanges[-MAX_EXCHANGES:]
         if motif_ledger.builds_on_earlier(message, history):
-            self.ledger.record("motifs", "stood_down", detail="builds on earlier work")
-            return ""
+            # "Tighten" must not take the cathedral out of the piece they asked to have a cathedral in.
+            own = [*self.fine, *self.wells.asked_for(user for user, _ in history)]
+            avoided = motif_ledger.worn_images(message, history, avoid=self.wells.avoid, fine=own)
+            self.ledger.record(
+                "motifs", "stood_down", result_count=len(avoided),
+                detail="builds on earlier work" + (f" avoided={','.join(avoided)}" if avoided else ""),
+            )
+            return motif_ledger.guidance(avoided)
         lists: list[list[str]] = []
         # A forecast reads text only, so it cannot predict the clichés of an attached picture.
         if not has_images:
@@ -522,7 +578,7 @@ class MuscariaEngine:
             ]
         foreseen = motif_ledger.merge(*lists) if lists else []
         wells = self.wells.wells(self._model_name())
-        worn = motif_ledger.worn_images(message, history, foreseen, wells)
+        worn = motif_ledger.worn_images(message, history, foreseen, wells, avoid=self.wells.avoid, fine=self.fine)
         self.ledger.record(
             "motifs", "juggled" if lists else "habits", result_count=len(worn), degraded=bool(lists) and not all(lists),
             detail=f"pair={'+'.join(self.motif_pair) if lists else 'none'} foreseen={len(foreseen)} wells={len(wells)} worn={','.join(worn)}",

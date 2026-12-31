@@ -984,7 +984,7 @@
      * The model picker: a dialog, and the model's name at the end of the status bar, which opens it.
      * `label` says what the model does here. The ids are the ones reasoning_switch.js looks for.
      */
-    function modelBox(bar, label) {
+    function modelBox(bar, label, changed) {
         const pick = el('select', {className: 'field', id: 'model-select'});
         const state = el('div', {id: 'model-status', role: 'status', className: 'quiet'});
         const name = el('button', {type: 'button', id: 'model-name', title: 'Change the model', textContent: '...', onclick: () => open()});
@@ -995,12 +995,17 @@
         document.body.append(box);
         bar.append(el('div', {className: 'wide'}, name));
 
+        function show(current) {
+            if (name.textContent === current) return;
+            name.textContent = current;
+            changed?.();
+        }
         async function load() {
             try {
                 const data = await call('api/models');
                 pick.replaceChildren(...data.available.map((one) => new Option(one, one, false, one === data.current)));
                 state.textContent = data.ollama_ok ? '' : 'The model server is not answering.';
-                name.textContent = data.current || 'No model chosen';
+                show(data.current || 'No model chosen');
             } catch (error) { state.textContent = error.message; }
         }
         pick.addEventListener('change', async () => {
@@ -1009,7 +1014,7 @@
                 const {current} = await call('api/model', {model: pick.value});
                 // The reasoning switch waits for "Active:" before it asks about the new model.
                 state.textContent = `Active: ${current}`;
-                name.textContent = current;
+                show(current);
             } catch (error) {
                 await load();
                 state.textContent = error.message;
