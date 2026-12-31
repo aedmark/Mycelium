@@ -217,28 +217,32 @@ Pacing: Below 30 ATP — brevity instruction appended; 0 ATP refuses turn.`
 
     const fruitingBodies = {
         core: {
-            app: 'Core Chat (mycelium/ · Hub /chat/)',
-            model: 'Any local Ollama model (chosen at onboarding; live dropdown)',
-            mechanics: 'SomaticBudget + PartnerState + closing-question cooldown, ephemeral bounded /checkin [2-12] (zero SQLite write until /checkin keep), 3-tier Memory Zones (/remember, /consolidate, opt-in Pin Global), StageArbiter & fixed-line crisis guard, Luhn/SSN/entropy intake, 0 ms inline repair + soft-crime salvage, word-stem + ordvec recall, Lichen snapshot import, and /api/diag.',
-            launch: 'uvicorn hub:app --host 127.0.0.1 --port 42069  # or mycelium.api:app'
+            app: 'Core Chat (mycelium/ · /chat/)',
+            does: 'Talk. Chats are kept and listed beside the conversation. The Card File holds the facts you save, for one chat or for all, and each reply shows which cards went with it. A private check-in is a short talk on a notepad that is not saved unless you keep it. Reveal Codes (F8) shows the exact words the model was sent.',
+            model: 'Any local model you choose; change it from the status bar',
+            mechanics: 'SomaticBudget + PartnerState, closing-question cooldown, fixed-line crisis guard, credential intake, 0 ms inline repair + soft-crime salvage, word-stem + ordvec recall, Lichen scenes, /api/diag.',
+            launch: 'mycelium core'
         },
         lichen: {
-            app: 'Lichen — Adventure Mode (lichen/ · Hub /lichen/)',
-            model: 'Any local Ollama model (chosen at onboarding; live dropdown)',
-            mechanics: 'Text & Free Adventure with shared Stamina/Cortisol/Dopamine pacing, single-custody containers, deterministic verbatim Journal + ordvec recall, hidden Core-6 inline tags, story-safe puzzle passwords (in_story=True), observation-stall guard, two-pass continuity + /review, Halcyon checkpoints, and /api/diag.',
-            launch: 'uvicorn hub:app --host 127.0.0.1 --port 42069  # or lichen.api:app'
+            app: 'Lichen, adventure (lichen/ · /lichen/)',
+            does: 'Play a picture adventure. Click what is in the scene, a place on the map or a thing in your pockets, or type. Text Adventure is a mapped world to explore; Free Adventure grows one from your own idea. A Journal keeps what was quoted, word for word, and a scene can be sent to Core Chat to talk over.',
+            model: 'Any local model you choose; change it from the status bar',
+            mechanics: 'Shared Stamina/Cortisol/Dopamine pacing, single-custody containers, hidden Core-6 inline tags, story-safe puzzle passwords, bookkeeping settled from the story, second reading + /review, Halcyon checkpoints, /api/diag.',
+            launch: 'mycelium lichen'
         },
         muscaria: {
-            app: 'Muscaria — Creative Mode (muscaria/ · Hub /muscaria/)',
-            model: 'Any local Ollama model (chosen at onboarding; vision with gemma4:12b)',
-            mechanics: 'Exploratory vs. directive creative posture, inline steering micro-tags ([!r], [!k], [!l], [!s]), multi-modal vision (upload or Ctrl+V paste up to 4 images), cliché forecasting with a per-model memory (/wells), SomaticBudget temperature banding, soft-crime salvage, Halcyon persistence (muscaria.db), and /api/diag.',
-            launch: 'uvicorn hub:app --host 127.0.0.1 --port 42069  # or muscaria.api:app'
+            app: 'Muscaria, writing (muscaria/ · /muscaria/)',
+            does: 'Write in a word processor with a Muse. Riff, Tighten, Darker and Sensory restyle a reply in one click. Images your model keeps falling back into get a wavy underline, and you can tell it to avoid them. Drop or paste up to four pictures. Reveal Codes works here too.',
+            model: 'Any local model you choose; pictures need one with vision, such as gemma4:12b',
+            mechanics: 'Exploratory vs. directive posture, micro-tags ([!r], [!k], [!l], [!s]), cliché forecasting with a per-model memory (/wells), soft-crime salvage, Halcyon persistence, /api/diag.',
+            launch: 'mycelium muscaria'
         },
         spore: {
-            app: 'Spore — Technical Mode (spore/ · Hub /spore/)',
-            model: 'Any local Ollama model (chosen at onboarding; live dropdown)',
-            mechanics: 'Strict technical kernel with POINT_OF_NO_RETURN /confirm gate, opt-in SPORE_WORKSPACE jailed inspection (/ls, /read, /grep, /git diff), allowlisted /test runner, staged multi-file /patch -> /confirm with auto-rollback and one repair pass, prose-only code firewall, code-fence-safe low-ATP trimming, Halcyon persistence + memory sutras, and /api/diag.',
-            launch: 'SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 42069  # or spore.api:app'
+            app: 'Spore, code (spore/ · /spore/)',
+            does: 'Work on a project folder. Open files, find words and run tests with buttons. Ask for a change and read it line by line; nothing is written until you press Apply, and a change that fails its checks is taken back whole. A dangerous request asks first, with Cancel as the default.',
+            model: 'Any local model you choose; change it from the status bar',
+            mechanics: 'Jailed workspace (no traversal, keys, .env or databases), allowlisted /test runner, staged multi-file /patch with rollback and one repair pass, POINT_OF_NO_RETURN /confirm gate, prose-only code firewall, Halcyon persistence, /api/diag.',
+            launch: 'mycelium spore --workspace .'
         }
     };
 
@@ -255,8 +259,9 @@ Pacing: Below 30 ATP — brevity instruction appended; 0 ATP refuses turn.`
 
         bodyDetail.innerHTML = [
             `<div class="t-line"><span class="t-speaker">APP</span> ${escapeHtml(data.app)}</div>`,
+            `<div class="t-line"><span class="t-speaker">DOES</span> ${escapeHtml(data.does)}</div>`,
             `<div class="t-line"><span class="t-speaker">MODEL</span> ${escapeHtml(data.model)}</div>`,
-            `<div class="t-line"><span class="t-speaker">MECHANICS</span> ${escapeHtml(data.mechanics)}</div>`,
+            `<div class="t-line"><span class="t-speaker">UNDER IT</span> ${escapeHtml(data.mechanics)}</div>`,
             `<div class="t-line"><span class="t-speaker">LAUNCH</span> <code>${escapeHtml(data.launch)}</code></div>`
         ].join('');
     }

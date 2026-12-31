@@ -14,6 +14,10 @@ tampering and does not prevent it. The newest checksum is kept in `log-seals/` b
 places, and knows how, can still rewrite the log unseen. Moving a database, or the config folder, by hand also shows as a mismatch,
 because the checksum belongs to that database at that place.
 
+A model can suggest a command in Core Chat, and cannot run one. The page asks for a suggestion only from your own message, with quoted and pasted lines taken
+out. The program checks it against a short list that leaves out `/forget all`, and only your click sends it, through the same checks as a typed command.
+[Suggested commands](ARCHITECTURE.md#suggested-commands)
+
 Mycelium has no login, so being on this computer is the whole key. Requests that change something are refused
 when the browser says they came from another website's page. This does not stop other programs on the computer.
 [Guard](../mycelium/same_origin.py) The same guard covers the one request that stops Mycelium, which works only when it was

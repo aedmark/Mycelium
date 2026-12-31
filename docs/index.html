@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mycelium Network | Biological Core &amp; Fruiting Bodies</title>
-    <meta name="description" content="The extracted biological core and its specialized fruiting bodies (Lichen, Muscaria, Spore), isolated from the BoneAmanita monolith. Semantic drag, stamina (ATP), neurochemistry, lexical validation, and Halcyon SQLite persistence.">
+    <meta name="description" content="An office suite for the language models on your own computer, dressed as Windows 98: a chat, a picture adventure, a word processor and a code workshop, on a biological core with stamina and moods.">
     <meta name="theme-color" content="#000000">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -67,9 +67,10 @@
             <span class="chan-tag">Overview</span>
         </div>
         <div class="channel-body">
-            <p class="kicker">Mycelium Network v0.5.0 · Extracted Biological Core &amp; Fruiting Bodies</p>
+            <p class="kicker">Mycelium Network v0.5.0 · A Windows 98-style suite for local models</p>
             <h1 id="overview-title">One Core. Many Fruiting Bodies.</h1>
-            <p class="lede">Mycelium was extracted from the BoneAmanita monolith to isolate semantic physics, stamina (ATP), neurochemistry (cortisol and dopamine), <code>SomaticBudget</code> reply constraints, soft-crime lexical salvage, silent-failure diagnostics, and Halcyon SQLite persistence into an independent Python library. Specialized fruiting bodies—Lichen, Muscaria, and Spore—plus Core Chat mount behind one unified Hub without ever reversing the dependency (INV-001).</p>
+            <p class="lede">Mycelium is an office suite for the language models on your own computer, dressed as Windows 98. The Hub is a desktop with real windows, and its programs are a chat (Core Chat), a picture adventure (Lichen), a word processor (Muscaria) and a code workshop (Spore). You choose the model, and with one that runs on your computer, nothing you write leaves it.</p>
+            <p class="copy">Under them is one Python library, grown from the BoneAmanita monolith. It gives each program stamina (ATP), cortisol and dopamine, and lets them shape how long and how warm a reply may be. The programs depend on the core, and the core never depends on them (INV-001).</p>
 
             <dl class="specs">
                 <div>
@@ -77,8 +78,8 @@
                     <dd>mycelium/ (strict dependency)</dd>
                 </div>
                 <div>
-                    <dt>Fruiting Bodies</dt>
-                    <dd>Lichen · Muscaria · Spore</dd>
+                    <dt>Programs</dt>
+                    <dd>Core Chat · Lichen · Muscaria · Spore</dd>
                 </div>
                 <div>
                     <dt>Memory</dt>
@@ -86,7 +87,7 @@
                 </div>
                 <div>
                     <dt>Runtime</dt>
-                    <dd>FastAPI + Local Ollama</dd>
+                    <dd>FastAPI + Ollama or llama.cpp</dd>
                 </div>
             </dl>
 
@@ -101,6 +102,11 @@
                     <span class="dir-name">LIVE_TRIAL_GUIDE.MD</span>
                     <span class="dir-dots" aria-hidden="true"></span>
                     <span class="dir-go">TRY ↗</span>
+                </a>
+                <a class="dir-row" href="https://github.com/aedmark/Mycelium/blob/main/docs/CHANGELOG.md">
+                    <span class="dir-name">CHANGELOG.MD</span>
+                    <span class="dir-dots" aria-hidden="true"></span>
+                    <span class="dir-go">NEW ↗</span>
                 </a>
                 <a class="dir-row" href="https://github.com/aedmark/Mycelium/blob/main/docs/ARCHITECTURE.md">
                     <span class="dir-name">ARCHITECTURE.MD</span>
@@ -188,7 +194,7 @@ Pacing: Baseline metabolism. Standard reply budget.</pre>
                 <h2 id="bodies-title">The Fruiting Bodies</h2>
                 <span class="sys">INV-001: fruiting bodies → mycelium/</span>
             </div>
-            <p class="copy">Each fruiting body imports <code>mycelium/</code> as a strict dependency and supplies its own <code>lore/</code>, FastAPI entry point, validation policy, and turn loop. Select a fruiting body below to inspect its model, mechanics, and launch command.</p>
+            <p class="copy">Each fruiting body imports <code>mycelium/</code> as a strict dependency and supplies its own <code>lore/</code>, FastAPI entry point, validation policy, and turn loop. On the desktop each one is a program with its own window. Select one below to see what it does, what is underneath, and how to start it.</p>
 
             <div class="council-grid" role="group" aria-label="Select a fruiting body">
                 <button class="council-node body-card active" type="button" data-body="core">
@@ -230,6 +236,7 @@ Pacing: Baseline metabolism. Standard reply budget.</pre>
                 <span class="sys">composer.py · chat_intake.py · gate.py · store.py</span>
             </div>
             <p class="copy"><code>ResponseValidator</code> strips zero-width/homoglyph characters, removes leading sycophancy at 0 ms, masks fenced/inline code with <code>prose_only()</code>, flags banned tropes, stock empathy, non-siding, and stage directions, and salvages soft-crime sentences (≤ 50% cut) on the final attempt. <code>chat_intake.py</code> screens Luhn cards, SSNs, API keys, and entropy blobs (with <code>in_story=True</code> for Lichen puzzle passwords), while Core Chat protects crisis turns with a fixed non-LLM line and keeps <code>/checkin</code> strictly in memory unless explicitly kept. Accepted turns persist in Halcyon SQLite with lexical + <code>ordvec</code> semantic recall.</p>
+            <p class="copy">A model may also say it did something it did not. On <code>main</code>, newer than 0.5.0, every command you give is written to a <strong>Paper trail</strong> that no program can change, and each program says so if something else has. Most false claims are taken out of replies in Core Chat and Spore, but not all, so go by the trail.</p>
 
             <div class="terminal-box">
                 <label class="screen-label" for="firewall-input">Draft under test (prose &amp; soft crimes checked; backtick code is masked)</label>
@@ -253,18 +260,18 @@ Pacing: Baseline metabolism. Standard reply budget.</pre>
         <div class="channel-body">
             <div class="chan-head">
                 <h2 id="quickstart-title">Quickstart &amp; Substrate</h2>
-                <span class="sys">ollama:11434 · uvicorn</span>
+                <span class="sys">ollama:11434 · mycelium:42069</span>
             </div>
-            <p class="copy">Run everything locally with Ollama on port <code>11434</code>. Verify readiness with <code>python -m mycelium.doctor</code>, then boot the unified Hub with <code>uvicorn hub:app</code> (optionally prefixing <code>SPORE_WORKSPACE=.</code> for Spore's jailed repo inspector &amp; staged patches) for first-run onboarding, live model dropdowns, Memory Zones, and the topbar <strong>Diagnostics</strong> drawer aggregating <code>ReceiptLedger</code> scorecards (<code>/api/diag</code>) across all four apps.</p>
+            <p class="copy">Run everything locally with Ollama on port <code>11434</code>. Mycelium ships no model, so pull any you like. <code>mycelium doctor</code> checks that everything is ready, and <code>mycelium</code> starts the desktop at <code>127.0.0.1:42069</code>, where the first run asks which model to use. Add <code>--workspace PATH</code> to let Spore read a project, stay inside it, and suggest changes that you apply. <strong>System Monitor</strong> on the desktop shows whether all four programs are healthy, and <strong>Control Panel</strong> changes the models.</p>
 
             <div class="terminal-box">
                 <p class="screen-label">Local terminal / doctor &amp; boot sequence</p>
-                <pre class="quickstart-pre"><code># Pull local Ollama models (+ optional embeddings for ordvec recall)
+                <pre class="quickstart-pre"><code># Any chat model will do; embeddings are optional, for recall
 ollama pull gemma4:12b
 ollama pull nomic-embed-text
-pip install -r requirements.txt
-python -m mycelium.doctor
-SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 42069</code></pre>
+uv tool install mycelium-network    # or: pipx install mycelium-network
+mycelium doctor
+mycelium --workspace .</code></pre>
             </div>
 
             <p class="copy" style="margin-top: 1.5rem;">Seed a thought into the mycelial substrate below. Keep the pointer still while hyphae branch toward the four fruiting bodies; sudden agitation shatters the culture and spikes cortisol.</p>

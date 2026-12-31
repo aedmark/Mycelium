@@ -21,7 +21,7 @@ Offline tests establish deterministic behavior such as prompt thresholds, state 
 Assess model wording, recall quality, and the value of retries in live transcripts with the model and
 generation settings recorded.
 The offline Core Chat API suite checks that Core Chat sends the chosen model with its tested prompt and
-`think: false`, and that a client with no model refuses before any request. Use the [local setup](../README.md#usage) for a live check.
+`think: false`, and that a client with no model refuses before any request. Use the [local setup](../README.md#quick-start) for a live check.
 
 `mycelium/tests/test_recall.py` covers recall from the chat's own transcript: an old fact, a later
 correction, a deferred question, session isolation, an attached snapshot, restart, and deletion, plus the

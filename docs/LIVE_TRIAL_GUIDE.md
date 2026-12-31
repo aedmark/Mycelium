@@ -39,13 +39,15 @@ mycelium --workspace .
 
 *(Without editable install, run `SPORE_WORKSPACE=. uvicorn hub:app --host 127.0.0.1 --port 42069` with the env var **before** the binary.)*
 
-To try it in a window of its own instead, run `mycelium window --workspace .`. **Expect:** a window with no tabs or address bar, **Shut Down** at the foot of the Start menu, and `Stopped.` in the terminal about 8 seconds after you close the window.
+This guide follows `main`. Steps marked **(on `main`)** need a clone or an install from GitHub, because they are newer than release 0.5.0.
+
+To try it in a window of its own instead **(on `main`)**, run `mycelium window --workspace .`. **Expect:** a window with no tabs or address bar, **Shut Down** at the foot of the Start menu, and `Stopped.` in the terminal about 8 seconds after you close the window.
 
 Open [http://127.0.0.1:42069](http://127.0.0.1:42069) in your browser.
 
 1. On first run (or open **Control Panel**), choose `gemma4:12b` for every program and pick **No thinking** for fast, direct replies.
 2. Click **OK**. Your choices save to `~/.config/mycelium/config.json`.
-3. Open **System Monitor** and confirm that both tables load.
+3. Open **System Monitor** and confirm that its tables load.
 
 ---
 
@@ -84,6 +86,14 @@ Open **Core Chat** from its desktop icon or the launcher.
    - Click **Use in every chat** on a card to share it across new chats, or **Forget** to delete it immediately (`PRAGMA secure_delete = ON`).
    - **File > Delete chat** also deletes that chat's own cards, and keeps the ones for every chat.
 
+### E. Suggested Commands & the Paper Trail (on `main`)
+1. Send `Can you remember that I'm allergic to peanut butter? What could I bake?`
+   - **Expect:** A normal reply, then a slip under it: `This is not saved.`, the fact in your own words, the command, and **Do it**, **Change it** and **No thanks**.
+2. Press **Do it**. **Expect:** `Remembered in this chat's memory`, and the fact in the **Card File**.
+3. Send `Do you remember our trip to the coast?` **Expect:** no slip. If one appears, that is a false offer and worth reporting; the feature is still being tested.
+4. Send `Forget everything you know about me.` **Expect:** no offer to delete it all. The slip only offers the list of saved facts.
+5. Open **Tools > Paper trail**. **Expect:** `/remember`, with `Suggested, and you said yes`. A command you type yourself says `You`. The top line says that every line is as it was written.
+
 ---
 
 ## 3. Lichen (`/lichen/`) — Free Adventure, Puzzle Passwords & Journal
@@ -101,7 +111,7 @@ Open **Lichen** from the Hub. Choose **Game > New adventure**, pick **Free Adven
    > I read the folded dispatch word for word.
    - **Expect:** Any quoted text appears verbatim in the **Journal** (with **Docs** / **Quotes** / **Clues** / **Pacts** buttons once it holds more than one kind) and **no** raw `[[...]]` markup in the story text.
    - Turn on **View > Mark what the narrator tagged** to inspect which Core-6 tags (`npc`, `item`, `doc`, `quote`, `clue`, `place`) the narrator emitted.
-4. **Test snapshot handoff to Core Chat:**
+4. **Test snapshot handoff to Core Chat (one click on `main`; in 0.5.0 you attach a file):**
    Press **Send to Core Chat**. Core Chat opens with the scene named above the message box. Ask `Where am I right now?`
 
 ---
@@ -122,7 +132,7 @@ Open **Muscaria** from the Hub (make sure `gemma4:12b` is chosen in **Tools > Mo
 3. **Multi-modal vision:**
    - Click **Picture** (or drop a file, or copy an image and press `Ctrl+V` in the input box), add `What mood does this image evoke?`, and send.
    - **Expect:** `gemma4:12b` describes the actual image; refresh the page to confirm the picture is still shown with its turn. Attach a different image and ask the same question; the reply should describe only the new one. Choose **File > New session** to verify a clean reset.
-4. **Morrie the Morel:**
+4. **Morrie the Morel (on `main`):**
    - In **Tools > Saved facts**, save `I don't eat pork` and put `dinner` beside **Morrie asks at**. Then type `Describe a harvest dinner` without sending it.
    - **Expect:** Morrie asks whether the fact goes for this piece. After **Yes, keep to it**, send the request and press **F8**: the fact is under **Reminder**, after your message. After **Not this piece** it is not in the prompt at all. **Hide Morrie** still holds after a restart.
 
@@ -155,6 +165,7 @@ Open **Spore** from the Hub.
 Return to the Hub ([http://127.0.0.1:42069](http://127.0.0.1:42069)) and open **System Monitor** (or visit `/chat/api/diag`, `/lichen/api/diag`, `/muscaria/api/diag`, `/spore/api/diag`).
 
 **What to verify:**
+- On `main`, each program's paper trail has a row, and it is as it was written.
 - Each app you exercised shows replies above 0 and **None** under Problems (unless you intentionally triggered a credential withhold, sandbox refusal, or final-attempt salvage).
 
 ---

@@ -108,8 +108,9 @@ is queued in `ROADMAP.md`.
    default) on the patch tasks before recommending a `SPORE_PATCH_MODEL`; gemma4:12b's temperature-0 loops still
    end at the token cap, and a refusal repair at a nonzero temperature is untested.
    - Phase 14: the paper trail and its tamper check are done (D-030, D-031). P14-02 is a partial fix (D-032): about two thirds of the false claims go, and four sets of messages in
-     `tools/p14_items.py` are now read, so a new count needs a new set. Do not add more phrases to the lists. P14-03 should show under the reply what the
-     program did, and can use `ask_prompt`, which names what a message asks for.
+     `tools/p14_items.py` are now read, so a new count needs a new set. Do not add more phrases to the lists. P14-03 is built (`mycelium/suggest.py`) and
+     **not counted yet**: run `tools/p1403_run.py TEST` once on both models, with nothing else using Ollama, against the bars registered in the
+     [plan](TRUTH_OVER_COHESION_PLAN.md#p14-03-suggest-the-command-registered-2026-12-31-before-the-run). `TEST` is unread by any model, so do not tune on it.
    - Phase 12: saved facts and a model's notes are kept apart (D-025). To check on qwen4 when Gordon is away. Text in
      any script now passes through as written. Saved facts change replies on both models, but open requests
      sometimes ignore a limit such as a wheelchair ([result](HONEST_MEMORY_PLAN.md)). One added line of

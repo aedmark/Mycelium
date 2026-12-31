@@ -29,11 +29,10 @@ under the [MIT license](../tools/three_x/LICENSE).
 | Document | Primary audience | Owns | Does not own |
 | --- | --- | --- | --- |
 | `../README.md` | Users and newcomers | Purpose, quick start, public entry points | Internal workflow or session state |
-| [Static homepage](index.html) | Users and newcomers | Interactive overview of core physics, fruiting bodies, firewall, and quickstart | Canonical architecture or decision logs |
+| [Static homepage](index.html) | Users and newcomers | What the suite is, with an interactive tour of its programs, physics, firewall and quickstart | Canonical architecture or decision logs |
 | `../AGENTS.md` | Coding agents and maintainers | Standing working rules and repository conventions | Feature history or design rationale |
 | `../ROADMAP.md` | Maintainers and contributors | Planned scope and status | Detailed implementation notes |
 | [3x manual source](mycelium.manual.json) | Users and maintainers | Evidence-linked What, How, and Why overview | Canonical detailed records |
-| [Site homepage](index.html) | Visitors and newcomers | A visual tour of the core, physics, fruiting bodies, and firewall | Canonical records or verification evidence |
 | [INVARIANTS.md](INVARIANTS.md) | Maintainers | Stable IDs and sources for standing project constraints | New agent instructions |
 | `HANDOFF.md` | The next work session | Current state, active context, immediate next steps | Permanent design rules |
 | `ARCHITECTURE.md` | Developers | System shape, interfaces, invariants, data flow | Chronological history |
@@ -60,7 +59,7 @@ Update documents because a relevant fact changed, not merely because a session e
 
 | Change | Required documentation |
 | --- | --- |
-| User-visible behaviour | README if onboarding changed; CHANGELOG |
+| User-visible behaviour | CHANGELOG; README, homepage and Live Trial Guide where they describe it, marked **(on `main`)** until it is released |
 | Component, interface, dependency, or data-flow change | ARCHITECTURE |
 | Durable tradeoff or reversal | DECISIONS; mark the old decision superseded |
 | Test command, coverage, fixture, or environment change | TESTING |
