@@ -36,6 +36,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .chat_intake import has_credential, scrub_all
 from .composer import clean_text
+from .paper_trail import PERSON, PaperTrail, Step
 from .sprinkler import FactTags, parse_cues, tag_fact
 from .store import HalcyonStore
 from .vector_index import OllamaEmbedder, semantic_rank_texts
@@ -223,6 +224,8 @@ class MemoryZoneStore:
         else:
             self._store = None
             self._path = Path(store_or_path)
+        # Every command on a fact is logged here, and forgetting one takes its words out of the log too (P14-01).
+        self.trail = PaperTrail(self._get_store, exists=self._has_backing)
 
     def _has_backing(self) -> bool:
         if self._store is not None:
@@ -445,7 +448,13 @@ class MemoryZoneStore:
         tags = self.tags_for(entry) or (self.file_fact(entry, file_with) if file_with is not None else None) or FactTags()
         self.save_tags(entry, FactTags(tags.kind, tags.topics, tuple(cues)))
 
-    def _match(self, id_or_prefix: str, allowed_scopes: Sequence[str]) -> MemoryEntry | None:
+    def told(self, step: Step, did: str, entry: MemoryEntry) -> None:
+        """Log what became of a fact, with its words as they are now."""
+        tags = self.tags_for(entry)
+        step.fact(did, entry.id, {"fact": entry.content, **(tags.to_dict() if tags else {})},
+                  everywhere=entry.scope == GLOBAL_SCOPE, pinned=entry.pinned, turn=entry.source_turn)
+
+    def find(self, id_or_prefix: str, allowed_scopes: Sequence[str]) -> MemoryEntry | None:
         prefix = id_or_prefix.strip().casefold()
         if not prefix or not self._has_backing():
             return None
@@ -454,10 +463,11 @@ class MemoryZoneStore:
         return matches[0] if len(matches) == 1 else None
 
     def forget(self, id_or_prefix: str, *, allowed_scopes: Sequence[str]) -> bool:
-        entry = self._match(id_or_prefix, allowed_scopes)
+        entry = self.find(id_or_prefix, allowed_scopes)
         if entry is None:
             return False
-        # The filing goes first: it repeats the fact's words, so it must not outlive the fact.
+        # The filing and the log's copy go first: they repeat the fact's words, so they must not outlive the fact.
+        self.trail.erase_words([entry.id])
         self._get_store().delete_records(TAGS_KEY + entry.id)
         return self._get_store().delete_memory_zone(entry.id, allowed_scopes=allowed_scopes)
 
@@ -478,12 +488,17 @@ class MemoryZoneStore:
         if turns and self._has_backing():
             self._get_store().set_memory_turns(dict(turns))
 
-    def purge_scope(self, scope: str) -> int:
+    def purge_scope(self, scope: str, step: Step | None = None) -> int:
+        """Forget every fact in a scope. ``step`` is the command that asked, which logs each one."""
         if not self._has_backing():
             return 0
         store = self._get_store()
-        for row in store.list_memory_zones([scope], zone=None, limit=100_000):
-            store.delete_records(TAGS_KEY + row["id"])
+        gone = [row["id"] for row in store.list_memory_zones([scope], zone=None, limit=100_000)]
+        self.trail.erase_words(gone)
+        for fact_id in gone:
+            store.delete_records(TAGS_KEY + fact_id)
+            if step is not None:
+                step.fact("forgot", fact_id)
         return store.delete_memory_scope(scope)
 
     def consolidate_exchanges(
@@ -552,6 +567,12 @@ class MemoryZoneStore:
                 continue
         return saved
 
+    @staticmethod
+    def command_name(text: str, *, cues: bool = False) -> str | None:
+        """Which memory command this is, or None. ``cues`` is whether anything here listens for `/cue`."""
+        known = [("/remember", _REMEMBER_CMD), ("/memories", _MEMORIES_CMD), ("/forget", _FORGET_CMD), ("/consolidate", _CONSOLIDATE_CMD)]
+        return next((name for name, command in [*known, *([("/cue", _CUE_CMD)] if cues else [])] if command.match(text.strip())), None)
+
     def handle_command(
         self,
         text: str,
@@ -563,22 +584,48 @@ class MemoryZoneStore:
         checkin_active: bool = False,
         sprinkle: bool = False,
         cues: bool = False,
+        by: str = PERSON,
     ) -> MemoryCommandResult:
         """Handle `/remember`, `/memories`, `/forget`, and `/consolidate` commands.
 
         `/cue` works where something listens for the words: the sprinkler, or Morrie (``cues``).
         """
+        name = self.command_name(text, cues=sprinkle or cues)
+        if name is None:
+            return MemoryCommandResult(handled=False)
+        # What was typed after the command is a fact's words, or may be, so only its name goes in the entry.
+        with self.trail.step(name, scope=chat_scope, by=by) as step:
+            return self._run_command(
+                step, text, chat_scope=chat_scope, exchanges=exchanges, llm=llm, embedder=embedder,
+                checkin_active=checkin_active, sprinkle=sprinkle, cues=cues,
+            )
+
+    def _run_command(
+        self,
+        step: Step,
+        text: str,
+        *,
+        chat_scope: str,
+        exchanges: Sequence[tuple[str, str]],
+        llm: Any,
+        embedder: OllamaEmbedder | None,
+        checkin_active: bool,
+        sprinkle: bool,
+        cues: bool,
+    ) -> MemoryCommandResult:
         stripped = text.strip()
         allowed_scopes = [chat_scope, GLOBAL_SCOPE]
 
         if m := _REMEMBER_CMD.match(stripped):
             if checkin_active:
+                step.refuse("A private check-in was open.")
                 return MemoryCommandResult(
                     handled=True,
                     reply="Memory commands are paused during a private check-in. Close it first with /checkin end.",
                 )
             arg = (m.group(1) or "").strip()
             if not arg:
+                step.refuse("It did not say what to do.")
                 return MemoryCommandResult(
                     handled=True,
                     reply="Usage: /remember <fact> or /remember --global <fact>",
@@ -600,7 +647,9 @@ class MemoryZoneStore:
                     file_with=llm if sprinkle else None,
                 )
             except ValueError as exc:
+                step.refuse(str(exc))
                 return MemoryCommandResult(handled=True, reply=f"[Memory] {exc}")
+            self.told(step, "saved", entry)
             hint = "" if near is None else (
                 f"\nClose to an earlier memory: {near.content} Both are kept, and the newer one counts if they disagree. "
                 f"If this replaces it, use /forget {near.id[:8]}."
@@ -615,6 +664,7 @@ class MemoryZoneStore:
 
         if _MEMORIES_CMD.match(stripped):
             if checkin_active:
+                step.refuse("A private check-in was open.")
                 return MemoryCommandResult(
                     handled=True,
                     reply="Memory inspection is paused during a private check-in.",
@@ -634,49 +684,60 @@ class MemoryZoneStore:
 
         if (sprinkle or cues) and (m := _CUE_CMD.match(stripped)):
             if checkin_active:
+                step.refuse("A private check-in was open.")
                 return MemoryCommandResult(
                     handled=True,
                     reply="Memory commands are paused during a private check-in.",
                 )
             words = parse_cues(m.group(2) or "")
             if not m.group(1) or not words:
+                step.refuse("It did not say what to do.")
                 return MemoryCommandResult(
                     handled=True,
                     reply="Usage: /cue <id-prefix> <word, word>. The fact comes up whenever you say one. "
                           "Use /cue <id-prefix> none to clear them.",
                 )
-            entry = self._match(m.group(1), allowed_scopes)
+            entry = self.find(m.group(1), allowed_scopes)
             if entry is None:
+                step.refuse("No single fact matched.")
                 return MemoryCommandResult(
                     handled=True,
                     reply=f"Could not find a unique memory matching '{m.group(1)}'. Run /memories to list IDs.",
                 )
             words = () if words == ("none",) else words
             self.set_cues(entry, words, file_with=llm if sprinkle else None)
+            self.told(step, "cued", entry)
             told = f"Cues for {entry.id[:8]}: {', '.join(words)}." if words else f"Cleared the cues for {entry.id[:8]}."
             return MemoryCommandResult(handled=True, changed=True, entries=[entry], reply=told)
 
         if m := _FORGET_CMD.match(stripped):
             if checkin_active:
+                step.refuse("A private check-in was open.")
                 return MemoryCommandResult(
                     handled=True,
                     reply="Memory commands are paused during a private check-in.",
                 )
             arg = (m.group(1) or "").strip()
             if not arg:
+                step.refuse("It did not say what to do.")
                 return MemoryCommandResult(
                     handled=True,
                     reply="Usage: /forget <id-prefix> or /forget all",
                 )
             if arg.casefold() == "all":
-                removed = self.purge_scope(chat_scope)
+                removed = self.purge_scope(chat_scope, step)
+                if not removed:
+                    step.refuse("There was nothing to forget.")
                 return MemoryCommandResult(
                     handled=True,
                     changed=removed > 0,
                     reply=f"Cleared {removed} memory item(s) from this chat. Global memories stay intact unless forgotten by ID.",
                 )
-            if self.forget(arg, allowed_scopes=allowed_scopes):
+            entry = self.find(arg, allowed_scopes)
+            if entry is not None and self.forget(entry.id, allowed_scopes=allowed_scopes):
+                step.fact("forgot", entry.id)
                 return MemoryCommandResult(handled=True, changed=True, reply=f"Forgot memory {arg}.")
+            step.refuse("No single fact matched.")
             return MemoryCommandResult(
                 handled=True,
                 reply=f"Could not find a unique memory matching '{arg}'. Run /memories to list IDs.",
@@ -684,11 +745,13 @@ class MemoryZoneStore:
 
         if _CONSOLIDATE_CMD.match(stripped):
             if checkin_active:
+                step.refuse("A private check-in was open.")
                 return MemoryCommandResult(
                     handled=True,
                     reply="Consolidation is disabled during a private check-in. Use /checkin keep after closing if you want to save it.",
                 )
             if not exchanges:
+                step.refuse("There was nothing to read yet.")
                 return MemoryCommandResult(
                     handled=True,
                     reply="Nothing to consolidate yet—have a few exchanges first.",
@@ -705,11 +768,15 @@ class MemoryZoneStore:
                     strict=True,
                 )
             except NotesUnread as error:
+                step.fail(f"{error} Nothing was saved.")
                 return MemoryCommandResult(handled=True, reply=f"{error} Nothing was saved.")
+            for entry in saved:
+                self.told(step, "noted", entry)
             left_out = (
                 f"\nLeft out {len(unquoted)} that your own words did not state." if unquoted else ""
             )
             if not saved:
+                step.note = "Nothing new was found."
                 return MemoryCommandResult(
                     handled=True,
                     reply="No new durable memories were distilled from this conversation." + left_out,

@@ -24,6 +24,7 @@ from pydantic import Field, ConfigDict
 from lichen.engine import PAUSE_PLAY, LichenEngine, UnresolvedTurn
 from mycelium.chat_intake import has_credential
 from mycelium.model_routes import attach_model_routes
+from mycelium.paper_trail import attach_log_route
 from mycelium.receipts import attach_diag_route
 from mycelium.same_origin import SameOriginOnly
 from mycelium.turn_guard import TurnBusy, TurnGuard, TurnTimeout
@@ -47,6 +48,7 @@ attach_model_routes(
     is_busy=lambda: turns.is_busy,
 )
 attach_diag_route(app, engine.ledger)
+attach_log_route(app, engine.trail)
 
 class ChatRequest(BaseModel):
     message: str
@@ -215,14 +217,16 @@ async def open_adventure(save: AdventureFile, legacy_mode: PlayMode | None = Non
     data["transcript"] = transcript
     try:
         with turns.exclusive():
-            before = checkpoint.capture(engine)
-            try:
-                checkpoint.restore(engine, data)
-                checkpoint.switch_adventure(engine, before, checkpoint.capture(engine))
-            except (ValueError, sqlite3.Error):
-                checkpoint.restore(engine, before)
-                return JSONResponse({"error": "Could not open the adventure snapshot."}, status_code=422)
-            return saved_adventure()
+            with engine.trail.step("Open adventure file", scope="lichen") as step:
+                before = checkpoint.capture(engine)
+                try:
+                    checkpoint.restore(engine, data)
+                    checkpoint.switch_adventure(engine, before, checkpoint.capture(engine))
+                except (ValueError, sqlite3.Error):
+                    checkpoint.restore(engine, before)
+                    step.fail("The file could not be opened, so nothing changed.")
+                    return JSONResponse({"error": "Could not open the adventure snapshot."}, status_code=422)
+                return saved_adventure()
     except TurnBusy:
         return _busy()
 
@@ -259,7 +263,11 @@ def start_adventure(request: AdventureStart):
         premise = None
     try:
         with turns.exclusive():
-            return _open_on(request.mode, premise)
+            with engine.trail.step("New adventure", scope="lichen") as step:
+                opened = _open_on(request.mode, premise)
+                if opened.status_code != 200:
+                    step.fail("It could not be started, so the adventure before it was kept.")
+                return opened
     except TurnBusy:
         return _busy()
 
@@ -292,11 +300,12 @@ def _open_on(mode: PlayMode, premise: str | None) -> JSONResponse:
 def clear_conversation(request: AdventureAction):
     try:
         with turns.exclusive():
-            data = checkpoint.capture(engine)
-            data["visible_from"] = len(engine.transcript)
-            engine.store.put_record(checkpoint.CHECKPOINT_KEY, data)
-            engine.visible_from = len(engine.transcript)
-            return saved_adventure()
+            with engine.trail.step("Clear the page", scope="lichen"):
+                data = checkpoint.capture(engine)
+                data["visible_from"] = len(engine.transcript)
+                engine.store.put_record(checkpoint.CHECKPOINT_KEY, data)
+                engine.visible_from = len(engine.transcript)
+                return saved_adventure()
     except TurnBusy:
         return _busy()
 

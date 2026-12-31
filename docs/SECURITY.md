@@ -4,6 +4,11 @@ Core Chat runs on a loopback address in the documented setup. It uses opaque cha
 
 The Core Chat database stores completed messages and vitals as local SQLite data. It is excluded from Git. Core Chat screens common credential formats before passing input to Ollama. Detection is heuristic. The Core Chat transcript renderer uses text nodes for model and user content. [Architecture](ARCHITECTURE.md) · [Intake](../mycelium/chat_intake.py) · [Browser UI](../mycelium/static/index.html)
 
+The [paper trail](ARCHITECTURE.md#the-paper-trail) keeps every command in each app's database until a factory reset. That includes
+what was typed after a Spore command, such as a `/patch` request or a `/grep` pattern, with anything that looks like a credential
+taken out. Clear chat and New session do not remove it. It never holds what was said in a check-in, only that one was opened,
+closed, kept or forgotten. No app can change an entry, but anyone who can open the database file can.
+
 Mycelium has no login, so being on this computer is the whole key. Requests that change something are refused
 when the browser says they came from another website's page. This does not stop other programs on the computer.
 [Guard](../mycelium/same_origin.py) The same guard covers the one request that stops Mycelium, which works only when it was

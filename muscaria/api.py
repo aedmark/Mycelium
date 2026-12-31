@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from mycelium.model_routes import attach_model_routes
+from mycelium.paper_trail import attach_log_route
 from mycelium.receipts import attach_diag_route
 from mycelium.same_origin import SameOriginOnly
 from mycelium.turn_guard import TurnBusy, TurnGuard, TurnTimeout
@@ -38,6 +39,7 @@ attach_model_routes(
     is_busy=lambda: turns.is_busy,
 )
 attach_diag_route(app, engine.ledger)
+attach_log_route(app, engine.trail)
 
 
 class ChatRequest(BaseModel):

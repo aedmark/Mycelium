@@ -22,7 +22,7 @@ MAX_CHECKIN_TURNS = 12
 _CHECKIN_CMD = re.compile(r"^/checkin(?:\s+(.*))?$", re.I)
 
 OPENING_LINE_TEMPLATE = (
-    "Checking in for {turns} turns. Nothing here is saved unless you ask to keep it at the end. "
+    "Checking in for {turns} turns. Nothing you say here is saved unless you ask to keep it at the end. "
     "Say what's on your mind, or send /checkin end whenever you want to stop."
 )
 CLOSING_LINE = (
@@ -41,6 +41,8 @@ ALREADY_ACTIVE_LINE = "A check-in is already open ({remaining} turns left). Send
 class CheckInCommandResult:
     handled: bool
     reply: str = ""
+    # Why nothing happened, for the paper trail, or "" when something did.
+    refused: str = ""
     persist_exchanges: list[tuple[str, str]] = field(default_factory=list)
 
 
@@ -96,6 +98,15 @@ class CheckInState:
         self.pending_keep = []
         return OPENING_LINE_TEMPLATE.format(turns=clamped)
 
+    @staticmethod
+    def command_name(text: str) -> str | None:
+        """What the paper trail calls this command. Anything else typed after it may be private, so it is left out."""
+        match = _CHECKIN_CMD.match(text.strip())
+        if not match:
+            return None
+        arg = (match.group(1) or "").strip().casefold()
+        return f"/checkin {arg}" if arg in {"end", "stop", "close", "keep", "forget"} else "/checkin"
+
     def handle_command(self, text: str) -> CheckInCommandResult:
         """Intercept `/checkin [turns|end|stop|keep|forget]` commands before hitting the model."""
         match = _CHECKIN_CMD.match(text.strip())
@@ -105,7 +116,7 @@ class CheckInState:
         arg = (match.group(1) or "").strip().casefold()
         if arg in {"end", "stop", "close"}:
             if not self.active:
-                return CheckInCommandResult(handled=True, reply="No check-in is currently open.")
+                return CheckInCommandResult(handled=True, reply="No check-in is currently open.", refused="No check-in was open.")
             self.active = False
             self.pending_keep = list(self.buffer)
             self.buffer = []
@@ -113,7 +124,7 @@ class CheckInState:
 
         if arg == "forget":
             if not self.active and not self.pending_keep:
-                return CheckInCommandResult(handled=True, reply="No check-in is currently open.")
+                return CheckInCommandResult(handled=True, reply="No check-in is currently open.", refused="No check-in was open.")
             self.end_for_risk()
             return CheckInCommandResult(handled=True, reply=FORGOTTEN_LINE)
 
@@ -122,9 +133,10 @@ class CheckInState:
                 return CheckInCommandResult(
                     handled=True,
                     reply="Finish or close the check-in first (/checkin end), then send /checkin keep.",
+                    refused="The check-in was still open.",
                 )
             if not self.pending_keep:
-                return CheckInCommandResult(handled=True, reply=NOTHING_TO_KEEP_LINE)
+                return CheckInCommandResult(handled=True, reply=NOTHING_TO_KEEP_LINE, refused="There was nothing to keep.")
             kept = list(self.pending_keep)
             self.pending_keep = []
             return CheckInCommandResult(handled=True, reply=KEPT_LINE, persist_exchanges=kept)
@@ -133,6 +145,7 @@ class CheckInState:
             return CheckInCommandResult(
                 handled=True,
                 reply=ALREADY_ACTIVE_LINE.format(remaining=self.remaining),
+                refused="A check-in was already open.",
             )
 
         turns = DEFAULT_CHECKIN_TURNS
@@ -143,6 +156,7 @@ class CheckInState:
                 return CheckInCommandResult(
                     handled=True,
                     reply="Use /checkin [2-12], /checkin end, /checkin keep, or /checkin forget.",
+                    refused="It did not say what to do.",
                 )
         return CheckInCommandResult(handled=True, reply=self.start(turns))
 

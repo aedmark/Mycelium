@@ -24,6 +24,7 @@ from mycelium.generation import call_model, new_trace_buffer
 from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.llm import create_llm, offline_reply
 from mycelium.memory_zones import GLOBAL_SCOPE, MemoryZoneStore, format_sutras
+from mycelium.paper_trail import Step
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
 from mycelium.receipts import ReceiptLedger
 from mycelium.recall import format_recall, recalled_turns
@@ -348,14 +349,16 @@ class SporeEngine:
 
     def clear_chat(self) -> bool:
         """Empty the conversation. Vitals, saved facts, staged patches and workspace files stay."""
-        # A dangerous step waiting for /confirm must not outlive the messages that explained it.
-        self.pending_confirmation = None
-        if not self.exchanges:
-            return False
-        exchanges, self.exchanges = self.exchanges, []
-        self._save_session()
-        self._cleared = (exchanges, self.memory_zones.detach_turns("spore"))
-        return True
+        with self.trail.step("Clear chat", scope="spore") as step:
+            # A dangerous step waiting for /confirm must not outlive the messages that explained it.
+            self.pending_confirmation = None
+            if not self.exchanges:
+                step.refuse("There was nothing to clear.")
+                return False
+            exchanges, self.exchanges = self.exchanges, []
+            self._save_session()
+            self._cleared = (exchanges, self.memory_zones.detach_turns("spore"))
+            return True
 
     @property
     def can_undo(self) -> bool:
@@ -363,13 +366,15 @@ class SporeEngine:
 
     def undo_clear(self) -> bool:
         """Bring back the chat last cleared, as long as nothing has been said since."""
-        if self._cleared is None or self.exchanges:
-            return False
-        self.exchanges, turns = self._cleared
-        self._cleared = None
-        self.memory_zones.attach_turns(turns)
-        self._save_session()
-        return True
+        with self.trail.step("Undo clear", scope="spore") as step:
+            if self._cleared is None or self.exchanges:
+                step.refuse("There was no cleared chat to bring back.")
+                return False
+            self.exchanges, turns = self._cleared
+            self._cleared = None
+            self.memory_zones.attach_turns(turns)
+            self._save_session()
+            return True
 
     def reload(self) -> None:
         """Forget what is held in memory and read the database again, after a factory reset or a restore."""
@@ -386,11 +391,15 @@ class SporeEngine:
 
     def reset_session(self) -> None:
         """Start a fresh technical session and restore baseline vitals."""
+        with self.trail.step("New session", scope="spore") as step:
+            self._start_over(step)
+
+    def _start_over(self, step: Step) -> None:
         self._cleared = None
         self.physics = _baseline_physics()
         self.exchanges = []
         self.pending_confirmation = None
-        self.memory_zones.purge_scope("spore")
+        self.memory_zones.purge_scope("spore", step)
         if self.sandbox is not None:
             self.sandbox.clear_context()
         if self.stager is not None:
@@ -398,14 +407,18 @@ class SporeEngine:
         self.last_test = None
         self._save_session()
 
-    def _handle_sandbox_command(self, stripped: str, aborted: Callable[[], bool] | None = None) -> str | None:
+    def _handle_sandbox_command(
+        self, stripped: str, aborted: Callable[[], bool] | None = None, step: Step | None = None,
+    ) -> str | None:
         """Execute P6-01 inspection, P9-01 `/test` runs, and P6-02 patch staging commands."""
         head = stripped.split(None, 1)[0].casefold()
         if head not in _SANDBOX_CMD_PREFIXES:
             return None
 
+        step = step or Step()
         if self.sandbox is None or self.stager is None:
             self.ledger.record("sandbox", "disabled")
+            step.refuse("Spore has no folder to work in.")
             return "[Sandbox] Workspace tooling is disabled. Set SPORE_WORKSPACE=/path/to/repo before starting Spore."
 
         if head == "/patch":
@@ -416,6 +429,7 @@ class SporeEngine:
                 parts = shlex.split(stripped)
             except ValueError as exc:
                 self.ledger.record("sandbox", "parse_error", degraded=True)
+                step.refuse("Its quotes did not match up.")
                 return f"[Sandbox] Could not parse command arguments: {exc}"
 
         cmd = parts[0].casefold()
@@ -430,6 +444,7 @@ class SporeEngine:
 
             if cmd == "/read":
                 if not args:
+                    step.refuse("It did not say what to do.")
                     return "[Sandbox] Usage: /read <relative-path> [start-end]"
                 start_line = 1
                 end_line: int | None = None
@@ -447,6 +462,7 @@ class SporeEngine:
 
             if cmd == "/grep":
                 if not args:
+                    step.refuse("It did not say what to do.")
                     return "[Sandbox] Usage: /grep <pattern> [relative-path]"
                 target = args[1] if len(args) >= 2 else "."
                 out = self.sandbox.search(args[0], rel_path=target)
@@ -455,6 +471,7 @@ class SporeEngine:
 
             if cmd == "/git":
                 if not args:
+                    step.refuse("It did not say what to do.")
                     return "[Sandbox] Usage: /git status | /git diff [relative-path]"
                 sub = args[0].casefold()
                 if sub == "status":
@@ -466,6 +483,7 @@ class SporeEngine:
                     self.ledger.record("sandbox", "git_diff", result_count=1)
                     return out
                 self.ledger.record("sandbox", "blocked_git_subcommand", degraded=True)
+                step.refuse("Only status and diff are allowed.")
                 return f"[Sandbox] Only read-only '/git status' and '/git diff' are permitted (blocked: {sub})."
 
             if cmd == "/test":
@@ -475,6 +493,7 @@ class SporeEngine:
                     # The caller has gone; process_input raises TurnTimeout, so nothing here may land.
                     return "[Test Abandoned] The turn ended before the run finished."
                 self.last_test = result
+                step.note = f"{result.command.display}: {result.status}"
                 self.sandbox.push_context(TEST_CONTEXT_LABEL, _test_context(result))
                 self.ledger.record(
                     "sandbox",
@@ -499,17 +518,25 @@ class SporeEngine:
                     self.ledger.record("sandbox", "patch_discarded", result_count=1)
                     return "[Patch Discarded] Cleared staged patch. No files were modified."
                 self.ledger.record("sandbox", "no_staged_patch")
+                step.refuse("No change was waiting.")
                 return "[Sandbox] No staged patch waiting."
 
             if cmd == "/restore":
                 result = self.stager.retry_restore()
                 effect = "patch_partial" if result.partial else ("patch_restored" if result.rolled_back else "nothing_to_restore")
                 self.ledger.record("sandbox", effect, result_count=len(result.files), degraded=result.partial)
+                if effect == "patch_restored":
+                    step.note = f"Put back {', '.join(result.files)}"
+                elif result.partial:
+                    step.fail("Some files could still not be put back.")
+                else:
+                    step.refuse("There was nothing to put back.")
                 return result.message
 
             if cmd == "/patch":
                 instruction = stripped[len(parts[0]):].strip()
                 if not instruction:
+                    step.refuse("It did not say what to do.")
                     return "[Sandbox] Usage: /patch <describe the exact change to stage>"
                 lead = ""
                 try:
@@ -534,9 +561,11 @@ class SporeEngine:
                         ) from None
                     lead = f"[Repair] The first proposal was refused ({first}); this is the repair pass.\n"
                 self.ledger.record("sandbox", "patch_staged", result_count=len(staged.files))
+                step.note = f"Waiting, not written yet: {', '.join(staged.rel_paths)}"
                 return lead + self._staged_reply(staged)
         except (SandboxViolation, ValueError) as exc:
             self.ledger.record("sandbox", "refused", degraded=True, detail=str(exc))
+            step.refuse(str(exc))
             return f"[Sandbox Refused] {exc}"
 
         return None
@@ -586,14 +615,44 @@ class SporeEngine:
             self._staged_reply(staged)
         )
 
+    @property
+    def trail(self):
+        return self.memory_zones.trail
+
+    @staticmethod
+    def _own_command(text: str) -> tuple[str | None, str]:
+        """The command to log here and what came with it. Those about facts are logged where facts are kept."""
+        said = clean_text(text).strip()
+        if said.casefold().rstrip(" .!?") in REST_COMMANDS:
+            return "/rest", ""
+        # As the commands are read below: /cancel stands alone, and the rest take what follows.
+        head = said.split(None, 1)[0].casefold() if said else ""
+        if head in _SANDBOX_CMD_PREFIXES or head == "/confirm" or said.casefold() == "/cancel":
+            return head, said[len(head):].strip()
+        return None, ""
+
+    def turn_away(self, text: str, note: str) -> None:
+        """Log a command that was refused before it got here."""
+        command, asked = self._own_command(text)
+        with self.trail.step(command, asked=asked, scope="spore") as step:
+            step.refuse(note)
+
     def process_input(self, text: str, aborted=None) -> str:
+        command, asked = self._own_command(text)
+        if has_credential(text, in_code=True):
+            self.trail.withheld(command or self.memory_zones.command_name(clean_text(text)), scope="spore")
+            command = None
+        with self.trail.step(command, asked=asked, scope="spore") as step:
+            return self._process(step, text, aborted)
+
+    def _process(self, step: Step, text: str, aborted) -> str:
         before_physics = deepcopy(self.physics)
         before_exchanges = list(self.exchanges)
         before_pending = self.pending_confirmation
         if self.stager is not None:
             self.stager.forget_applied()
         try:
-            reply, commit_exchange, persist = self._turn(text, aborted)
+            reply, commit_exchange, persist = self._turn(text, step, aborted)
         except BaseException:
             # A crash during generation must not leave half a turn charged.
             self.physics = before_physics
@@ -612,6 +671,8 @@ class SporeEngine:
             self.stager.forget_applied()
         if commit_exchange is not None:
             self.exchanges.append(commit_exchange)
+        elif step.note.startswith("Asked the model"):
+            step.fail("The model gave no answer.")
         if persist:
             self._save_session()
         return reply
@@ -630,7 +691,7 @@ class SporeEngine:
             # The file changed again after the apply; leaving it alone is safer than clobbering it.
             self.ledger.record("sandbox", "patch_revert_skipped", degraded=True, detail=rel_path)
 
-    def _turn(self, text: str, aborted=None) -> tuple[str, tuple[str, str] | None, bool]:
+    def _turn(self, text: str, step: Step, aborted=None) -> tuple[str, tuple[str, str] | None, bool]:
         self.ledger.begin_turn()
         # A command is paid for by the reply it receives, so an empty tank is refused first.
         stamina_before = self.physics.energy.stamina
@@ -644,6 +705,7 @@ class SporeEngine:
 
         if stripped.casefold().rstrip(" .!?") in REST_COMMANDS:
             if stamina_before > LOW_STAMINA:
+                step.refuse("Spore was not tired.")
                 return "[System] The kernel still has charge. Save /rest for a low tank.", None, False
             # Rest moves ATP only. The chemistry of the last turn stays as it was.
             self.physics.energy.stamina = RESTED_STAMINA
@@ -662,7 +724,7 @@ class SporeEngine:
 
         # Phase 6 read-only inspection & patch staging commands.
         self._repair_paid = False
-        if (sandbox_reply := self._handle_sandbox_command(stripped, aborted)) is not None:
+        if (sandbox_reply := self._handle_sandbox_command(stripped, aborted, step)) is not None:
             # Sandbox commands are free, but a repair pass spent ATP, and that has to be saved.
             return sandbox_reply, None, self._repair_paid
 
@@ -670,6 +732,10 @@ class SporeEngine:
             # Saying no must not leave the request waiting for a later /confirm that was meant for something else.
             had, self.pending_confirmation = self.pending_confirmation, None
             self.ledger.record("gate", "cancelled" if had else "nothing_pending", result_count=int(bool(had)))
+            if had:
+                step.note = f"Dropped: {had}"
+            else:
+                step.refuse("Nothing was waiting.")
             return "[System] Cancelled. The model was not asked." if had else "[System] Nothing is waiting to be cancelled.", None, False
 
         # /confirm applies a staged workspace patch first, or else unlocks a pending irreversible command.
@@ -680,6 +746,7 @@ class SporeEngine:
                     result = self.stager.apply_staged(aborted=aborted)
                 except SandboxViolation as exc:
                     self.ledger.record("sandbox", "apply_refused", degraded=True, detail=str(exc))
+                    step.refuse(str(exc))
                     return f"[Sandbox Refused] {exc}", None, False
                 self.ledger.record(
                     "sandbox",
@@ -691,12 +758,22 @@ class SporeEngine:
                     result_count=1 if result.applied else 0,
                     degraded=result.rolled_back or result.partial,
                 )
+                if result.applied:
+                    step.note = f"Changed {', '.join(result.files)}"
+                elif result.partial:
+                    step.fail("Some files could not be put back.")
+                elif result.rolled_back:
+                    step.fail("It did not work out, so the files were put back.")
+                else:
+                    step.refuse("The files had changed, so nothing was written.")
                 message = self._verify_repair(result.message) if result.rolled_back else result.message
                 return message, None, self._repair_paid
             if self.pending_confirmation is None:
                 self.ledger.record("gate", "nothing_pending")
+                step.refuse("Nothing was waiting.")
                 return "[System] No irreversible operation is waiting for confirmation.", None, False
             cleaned = self.pending_confirmation
+            step.note = f"Asked the model: {cleaned}"
             self.pending_confirmation = None
             confirmed = True
             self.ledger.record("gate", "confirmed", result_count=1)

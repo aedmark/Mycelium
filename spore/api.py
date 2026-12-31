@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from mycelium.model_routes import attach_model_routes
+from mycelium.paper_trail import attach_log_route
 from mycelium.receipts import attach_diag_route
 from mycelium.same_origin import SameOriginOnly
 from mycelium.turn_guard import TurnBusy, TurnGuard, TurnTimeout
@@ -26,6 +27,7 @@ attach_model_routes(
     is_busy=lambda: turns.is_busy,
 )
 attach_diag_route(app, engine.ledger)
+attach_log_route(app, engine.trail)
 
 
 class ChatRequest(BaseModel):
@@ -124,6 +126,7 @@ def undo_clear():
 def chat(request: ChatRequest):
     def turn(abandoned):
         if request.patch is not None and request.patch != engine.staged_id():
+            engine.turn_away(request.message, "That change was no longer the one waiting.")
             return "[Sandbox Refused] That change is no longer the one waiting, so nothing was done. Look at what is waiting now.", False
         before = len(engine.exchanges)
         reply = engine.process_input(request.message, aborted=abandoned)

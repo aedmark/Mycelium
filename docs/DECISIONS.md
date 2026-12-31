@@ -448,3 +448,24 @@ If the list of chats ever moves to the server, the second point falls away and t
 windows closing, stopped 8.2 s after the last, shut down from the Start menu in 0.4 s with the window closing itself, asked before
 ending a check-in, let go of an open window on Ctrl+C in 1.1 s, and finished and saved a reply whose window was closed on it. Firefox
 held it open and stopped it the same way, from ordinary tabs. Not tried on a Mac.
+
+## D-030 An entry never changes, so words live beside it (2026-12-31, accepted)
+
+P14-01 asks for a log that only grows, and also for one that lets go of a fact's words when the fact is forgotten. Taken together
+they conflict, unless the words are never in the entry.
+
+- **An entry holds a fact's id. Its words are a separate record, filed under the fact.** Forgetting removes that record and leaves
+  every entry as it was written, which is also what the checksums of P14-01b need.
+- **What is typed after a memory command or `/checkin` is not logged at all,** even when the command is refused. A slip like
+  `/forget my divorce` has no fact to file the words under, so nothing could ever remove them.
+- **Two entries for each command.** One is written before it runs. If that is all there is, it was cut off.
+- **A command nobody typed needs its first entry.** Core Chat's own notes (`MYCELIUM_AUTO_CONSOLIDATE=1`) wait for a later turn when the
+  log cannot be written. A typed command still runs, because the person is there to see what it did.
+- **A click counts as typing.** Both are the person, and Spore's buttons send the same words a person would type.
+- **Not logged:** attaching a scene, choosing a model, Morrie's questions and his answers in one piece, and moves in a story. None is a command, and
+  each shows where it was done.
+
+**Evidence:** a test types every command and presses every button in the four apps and finds one start and one outcome each, with
+all earlier entries unchanged. A new route that changes something fails that test until it is listed. A process killed inside a command, and a real
+Hub killed while gemma4:12b was taking notes, both show it as never finished after the restart. A forgotten fact's words are not in the
+database file.

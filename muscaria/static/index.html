@@ -86,6 +86,7 @@
             <button type="button" data-act="habits">The Muse's habits...</button>
             <button type="button" data-act="facts">Saved facts...</button>
             <button type="button" data-act="rest">Let the Muse rest</button><hr>
+            <button type="button" data-act="trail">Paper trail...</button>
             <button type="button" data-act="model">Model...</button></div></div>
         <div class="menu"><button type="button">Help</button><div class="sheet">
             <button type="button" data-act="morrie" aria-checked="true">Morrie the Morel</button>
@@ -631,6 +632,7 @@ const ACTS = {
     },
     morrie: () => showMorrie(!morrieOn),
     rest: () => command('Rest', '/rest'),
+    trail: () => trail.open(),
     model: () => model.open(),
     about: () => message('About Muscaria', `Muscaria, part of Mycelium Works 98.\n\nThe Muse is ${model.name}, steered by its own stamina and moods. What you write is saved on this computer.`, {pic: 'muscaria'}),
 };
@@ -685,6 +687,7 @@ for (const [code, style] of Object.entries(STYLES)) {
     $('style-menu').append(el('button', {type: 'button', 'data-style': code, 'aria-checked': 'false', title: style.help, textContent: style.name}));
     $('style-tools').append(el('button', {type: 'button', className: 'btn', 'data-style': code, 'aria-pressed': 'false', title: style.help}, Works98.icon(style.icon), style.name));
 }
+const trail = Works98.trail((before) => call(`api/log${before ? `?before=${before}` : ''}`));
 const frame = Works98.program('muscaria');
 // Ready to type whenever this window has the keyboard. Never take it from another window: several may be opening at once.
 const settle = () => { if (document.activeElement === document.body) inp.focus(); };

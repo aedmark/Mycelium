@@ -81,6 +81,7 @@
         <div class="menu"><button type="button">Tools</button><div class="sheet">
             <button type="button" data-act="checkin">Private check-in...</button>
             <button type="button" data-act="distill">Make cards from this chat</button><hr>
+            <button type="button" data-act="trail">Paper trail...</button>
             <button type="button" data-act="model">Model...</button></div></div>
         <div class="menu"><button type="button">Help</button><div class="sheet">
             <button type="button" data-act="about">About Core Chat</button></div></div>
@@ -223,7 +224,7 @@ function refresh() {
     for (const button of $('chat-list').querySelectorAll('button')) button.disabled = busy;
     $('checkin-bar').hidden = !quiet;
     $('checkin-say').textContent = checkin.active
-        ? `${checkin.remaining === 1 ? 'One reply' : `${checkin.remaining} replies`} left. Nothing here is saved unless you keep it.`
+        ? `${checkin.remaining === 1 ? 'One reply' : `${checkin.remaining} replies`} left. Nothing you say here is saved unless you keep it.`
         : 'It is over, and it is not saved. Keep it or forget it to go on.';
     $('drop-checkin').textContent = checkin.active ? 'End and forget' : 'Forget it';
     inp.disabled = over;
@@ -649,6 +650,7 @@ const ACTS = {
         if (showCards) void loadCards();
         await message('Make cards', words, {pic: 'card'});
     },
+    trail: () => trail.open(),
     model: () => model.open(),
     about: () => message('About Core Chat', `Core Chat, part of Mycelium Works 98.\n\nYou are talking to ${model.name}, steered by its own stamina and moods. Chats and cards are saved on this computer. This list of chats is kept by this browser.`, {pic: 'core'}),
 };
@@ -667,6 +669,7 @@ $('checkin-form').addEventListener('submit', (event) => {
 const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Core Chat talks with');
 const codes = Works98.codes($('composer'), async () => (chatId ? call('api/chat/prompt', {session_id: chatId}) : {parts: []}));
 window.addEventListener('keydown', (event) => { if (event.key === 'F8') { event.preventDefault(); ACTS.codes(); } });
+const trail = Works98.trail((before) => call('api/chat/log', {session_id: chatId || null, before}));
 const frame = Works98.program('core');
 // A check-in is held in memory only, so it ends with Mycelium unless it was kept.
 Works98.life.guard(isPrivate);

@@ -103,6 +103,8 @@ You can also run any single app standalone:
 | **Muscaria** | `[!r]` (riff), `[!k]` (tighten), `[!l]` (darker), `[!s]` (sensory), `/wells`, `/remember`, `/memories`, `/cue`, `/forget`, `/consolidate`, `/rest` |
 | **Spore** | `/ls [path]`, `/read <path> [start-end]`, `/grep <pat> [path]`, `/git status`, `/git diff [path]`, `/context clear`, `/test [args]`, `/patch <desc>`, `/confirm`, `/cancel`, `/discard`, `/restore`, `/remember`, `/memories`, `/rest` |
 
+**Tools > Paper trail** in each app lists every command you gave and how it ended. It lasts across restarts, and no app can change it.
+
 ## Testing & Diagnostics
 
 ```sh

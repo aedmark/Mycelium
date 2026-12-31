@@ -55,7 +55,7 @@ Open **Core Chat** from its desktop icon or the launcher.
 
 ### A. Ephemeral Bounded Check-in
 1. Click **Check-in**, enter 3 and press **Begin** (or type `/checkin 3`).
-   - **Expect:** The chat turns into a notepad page, under a bar reading `Private check-in. 3 replies left. Nothing here is saved unless you keep it.`
+   - **Expect:** The chat turns into a notepad page, under a bar reading `Private check-in. 3 replies left. Nothing you say here is saved unless you keep it.`
 2. Send 3 short personal updates (e.g., `Long week wrapping up a move.`, `Mostly just tired of unpacking boxes.`, `Feeling a bit calmer now.`).
    - **Expect:** Brief, grounded replies (≤ 3 sentences, ~45 words), **no** unsolicited fix-it lists, **no** stage directions (`*sighs*`), and **no** closing questions or `"feel free to come back anytime"` hooks on turn 3.
    - After turn 3 the message box locks until you choose **Keep in this chat** or **Forget it**.

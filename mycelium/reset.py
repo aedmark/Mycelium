@@ -20,7 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, ContextManager, Sequence
 
-from .store import HalcyonStore
+from .paper_trail import PaperTrail
+from .store import LOG_KEY, LOG_WORDS_KEY, HalcyonStore
 
 RESET_WORD = "RESET"
 DELETE_WORD = "DELETE"
@@ -84,7 +85,12 @@ def contents(path: Path) -> dict[str, int]:
                 saved = json.loads(value)
             except ValueError:
                 saved = None
-            if ".session." in key:
+            if key.startswith(LOG_KEY):
+                # The line that opens a new log after a reset is not something to lose.
+                add("logged commands", int(isinstance(saved, dict) and saved.get("kind") == "start"))
+            elif key.startswith(LOG_WORDS_KEY):
+                pass  # The words of facts, which are counted as facts.
+            elif ".session." in key:
                 add("messages", len(saved.get("exchanges") or ()) if isinstance(saved, dict) else 1)
             elif ".pictures." in key:
                 add("pictures", len(saved) if isinstance(saved, list) else 1)
@@ -139,6 +145,12 @@ def _erase(path: Path) -> None:
             db.execute("VACUUM")
         except sqlite3.Error:
             pass  # The rows are gone and overwritten; only the file stays its old size.
+
+
+def _first_line(path: Path, kind: str, backup: str, before: str = "") -> None:
+    """Say in the log that something put it here, and where what it replaced can be found (P14-01)."""
+    store = HalcyonStore(str(path))
+    PaperTrail(lambda: store).note(kind, backup=backup, before=before)
 
 
 class FactoryReset:
@@ -208,6 +220,7 @@ class FactoryReset:
                 for key in chosen:
                     if self.targets[key].path.exists():
                         _erase(self.targets[key].path)
+                        _first_line(self.targets[key].path, "reset", backup["id"])
             except (OSError, sqlite3.Error) as error:
                 self._put_back(backup)
                 self._reload(chosen)
@@ -306,6 +319,9 @@ class FactoryReset:
             kept = self._back_up(keys, "before a restore") if any(current.values()) else None
             try:
                 self._put_back(manifest)
+                for key in keys:
+                    if self.targets[key].path.exists():
+                        _first_line(self.targets[key].path, "restore", backup_id, kept["id"] if kept else "")
             except (OSError, sqlite3.Error) as error:
                 if kept is not None:
                     self._put_back(kept)

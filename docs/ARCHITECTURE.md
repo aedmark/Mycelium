@@ -255,6 +255,24 @@ kind of part needs a name in `CODES` in `works98.js`. Each app holds one `SentPr
 saved facts and private check-ins. Reading it (`GET /api/prompt` in Muscaria, `POST /api/chat/prompt` in Core Chat) never holds the
 chat, so a pane left open cannot turn a message away.
 
+## The paper trail
+
+[paper_trail.py](../mycelium/paper_trail.py) logs commands in Halcyon's `records`, with no schema change
+(P14-01, [D-030](DECISIONS.md#d-030-an-entry-never-changes-so-words-live-beside-it-2026-12-31-accepted)). Each app keeps its own log
+in its own database.
+
+| Record | Holds |
+| --- | --- |
+| `log:<n>` with `kind: start` | When, which command, what came with it, whose word it ran on, and its scope. Written before the command runs. |
+| `log:<n>` with `kind: end` | The start it belongs to, `done`, `refused` or `failed`, a short note, and the ids of facts it touched. |
+| `log:<n>` with `kind: reset` or `restore` | Which backup, written by [reset.py](../mycelium/reset.py). |
+| `log_words:<fact>:<n>` | A fact's words as entry `n` left them. Removed when the fact is forgotten. |
+
+A new command wraps its work in `trail.step(name)` and calls `refuse`, `fail` or `fact` on the step. Pass `asked` only for words that
+are not a fact's, because an entry cannot be changed later. `HalcyonStore.put_record` and `delete_records` refuse both prefixes.
+Core Chat's log is read with a chat's ID (`POST /api/chat/log`), and hides the words and the ID of any other chat; the rest use
+`GET /api/log`. In Free Adventure a typed `/look` is a move in the story, not a command, so only `/pause`, `/review` and `/inventory` are logged there.
+
 ## Clearing and factory reset
 
 `POST /api/chat/clear` in Core Chat, Muscaria and Spore empties one conversation, and `/api/chat/unclear` brings it back until

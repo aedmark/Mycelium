@@ -2,6 +2,7 @@ import json
 import os
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Callable
 
 import yaml
 
@@ -31,6 +32,7 @@ from .memory_zones import (
     auto_consolidate_enabled,
     format_sutras,
 )
+from .paper_trail import ENGINE, PaperTrail, TrailUnwritable
 from .physics import PhysicsPacket
 from .receipts import ReceiptLedger
 from .recall import format_recall, recalled_turns, rewrite_prompt
@@ -238,11 +240,22 @@ class MyceliumEngine:
             session.sent = None
         return shown
 
-    def process_input(self, text: str, session: ChatSession) -> str:
+    @property
+    def trail(self) -> PaperTrail:
+        """The log kept with the facts. Without a memory store there is nowhere to keep one."""
+        return self.memory_zones.trail if self.memory_zones is not None else PaperTrail(None)
+
+    def process_input(self, text: str, session: ChatSession, *, save: Callable[[], None] | None = None) -> str:
+        """Answer one message. ``save`` writes the chat, for a command that is not done until it is written."""
         self.ledger.begin_turn()
         cleaned_text = clean_text(text)
+        chat_scope = session.session_scope or "chat:default"
 
         if has_credential(cleaned_text):
+            self.trail.withheld(
+                session.checkin.command_name(cleaned_text) or MemoryZoneStore.command_name(cleaned_text, cues=self.sprinkle),
+                scope=chat_scope,
+            )
             self.ledger.record("intake", "withheld", degraded=True, detail="credential_withheld")
             raise ChatTurnError(
                 "credential_withheld",
@@ -252,12 +265,22 @@ class MyceliumEngine:
         self.ledger.record("intake", "ok", result_count=1)
 
         # Handle `/checkin [turns|end|keep]` before touching physics or model.
-        cmd = session.checkin.handle_command(cleaned_text)
-        if cmd.handled:
-            # The last prompt may repeat a check-in that this just ended.
-            session.sent = None
-            if cmd.persist_exchanges:
-                session.exchanges.extend(cmd.persist_exchanges)
+        if checkin := session.checkin.command_name(cleaned_text):
+            with self.trail.step(checkin, scope=chat_scope) as step:
+                cmd = session.checkin.handle_command(cleaned_text)
+                # The last prompt may repeat a check-in that this just ended.
+                session.sent = None
+                if cmd.refused:
+                    step.refuse(cmd.refused)
+                if cmd.persist_exchanges:
+                    session.exchanges.extend(cmd.persist_exchanges)
+                    if save is not None:
+                        try:
+                            save()
+                        except BaseException:
+                            # Still unsaved, so it can still be kept.
+                            session.checkin.pending_keep = list(cmd.persist_exchanges)
+                            raise
             self.ledger.record("budget", "checkin_command", result_count=1)
             self.ledger.record("recall", "skipped", detail="checkin_command")
             self.ledger.record("memory_zones", "skipped", detail="checkin_command")
@@ -265,7 +288,6 @@ class MyceliumEngine:
             return cmd.reply
 
         # Handle `/remember`, `/memories`, `/forget`, `/consolidate` commands.
-        chat_scope = session.session_scope or "chat:default"
         if self.memory_zones is not None:
             mem_cmd = self.memory_zones.handle_command(
                 cleaned_text,
@@ -483,18 +505,26 @@ class MyceliumEngine:
             ):
                 cutoff = len(session.exchanges) - MAX_EXCHANGES
                 unquoted: list[str] = []
-                distilled = self.memory_zones.consolidate_exchanges(
-                    chat_scope,
-                    session.exchanges,
-                    self.llm,
-                    since_turn=session.consolidated_up_to,
-                    end_turn=cutoff,
-                    embedder=self.embedder,
-                    unquoted=unquoted,
-                )
-                session.consolidated_up_to = cutoff
-                self.ledger.record("memory_zones", "auto_consolidated", result_count=len(distilled),
-                                   detail=f"unquoted={len(unquoted)}")
+                try:
+                    with self.trail.step("/consolidate", scope=chat_scope, by=ENGINE) as step:
+                        distilled = self.memory_zones.consolidate_exchanges(
+                            chat_scope,
+                            session.exchanges,
+                            self.llm,
+                            since_turn=session.consolidated_up_to,
+                            end_turn=cutoff,
+                            embedder=self.embedder,
+                            unquoted=unquoted,
+                        )
+                        for entry in distilled:
+                            self.memory_zones.told(step, "noted", entry)
+                except TrailUnwritable:
+                    # Nobody asked for these notes, so without a line in the log they wait for a later turn.
+                    self.ledger.record("memory_zones", "auto_consolidated", degraded=True, detail="log_unwritable")
+                else:
+                    session.consolidated_up_to = cutoff
+                    self.ledger.record("memory_zones", "auto_consolidated", result_count=len(distilled),
+                                       detail=f"unquoted={len(unquoted)}")
 
             return reply
 

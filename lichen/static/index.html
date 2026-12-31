@@ -105,6 +105,7 @@ mark { background: #fff0b0; color: inherit; box-shadow: 0 1px 0 var(--app1); }
             <button type="button" data-act="clear">Clear the page</button></div></div>
         <div class="menu"><button type="button">Tools</button><div class="sheet">
             <button type="button" data-act="scene">Send this scene to Core Chat</button><hr>
+            <button type="button" data-act="trail">Paper trail...</button>
             <button type="button" data-act="model">Model...</button></div></div>
         <div class="menu"><button type="button">Help</button><div class="sheet">
             <button type="button" data-act="how">How to play</button>
@@ -659,6 +660,7 @@ const ACTS = {
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
         await message('Scene saved', 'It is in your downloads as lichen-snapshot.json.\n\nIn Core Chat, choose File, then Attach Lichen scene, and pick it.', {pic: 'lichen'});
     },
+    trail: () => trail.open(),
     model: () => model.open(),
     how: () => message('How to Play', 'Click things in the picture, press the buttons under it, or type what you want to do. A click does just what its words would do if you typed them.\n\nClick a place on the map to go there, and something in your pockets to see what you can do with it.\n\nThe picture shows only what the story has put here. When nothing says what a place looks like, you see its name.', {pic: 'lichen'}),
     about: () => message('About Lichen', `Lichen, part of Mycelium Works 98.\n\nThe story is told by ${model.name}. The map, your pockets and what lies where are kept by the program, on this computer.`, {pic: 'lichen'}),
@@ -670,6 +672,7 @@ document.addEventListener('click', (event) => {
 
 /* ---------- Start ---------- */
 const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Lichen is told by');
+const trail = Works98.trail((before) => call(`api/log${before ? `?before=${before}` : ''}`));
 const frame = Works98.program('lichen');
 // Started by itself, Lichen has no Core Chat beside it, so the scene travels as a file.
 if (!frame.hub) for (const button of document.querySelectorAll('[data-act=scene]')) button.lastChild.textContent = 'Save scene for Core Chat';

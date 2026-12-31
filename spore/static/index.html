@@ -94,6 +94,7 @@
             <button type="button" data-act="forget">Take back what Spore was shown</button>
             <button type="button" data-act="facts">Saved facts...</button>
             <button type="button" data-act="rest">Let Spore rest...</button><hr>
+            <button type="button" data-act="trail">Paper trail...</button>
             <button type="button" data-act="model">Model...</button></div></div>
         <div class="menu"><button type="button">Help</button><div class="sheet">
             <button type="button" data-act="commands">Typed commands</button>
@@ -674,6 +675,7 @@ const ACTS = {
     forget: () => ask('/context clear'),
     facts: () => command('Saved facts', '/memories'),
     rest: () => command('Rest', '/rest'),
+    trail: () => trail.open(),
     model: () => model.open(),
     commands: () => message('Typed commands', 'Every button sends one of these, and you can type them too.\n\n/test: run the tests\n/grep words: find in files\n/read file 1-40: show Spore some lines\n/ls folder: list a folder\n/git status, /git diff\n/patch what to change: suggest a change\n/confirm: apply it, or go ahead with a held request\n/cancel: drop a held request\n/discard: throw it away\n/restore: put files back\n/context clear: take back what Spore was shown\n/remember, /memories, /rest', {pic: 'spore'}),
     about: () => message('About Spore', `Spore, part of Mycelium Works 98.\n\n${ws.enabled ? `It can read one folder, ${ws.root_name}, and writes to it only when you apply a change.` : 'It has no folder open, so it can read and write none of your files.'} Passwords and keys it comes across are withheld.\n\nThe model is ${model.name}.`, {pic: 'spore'}),
@@ -685,6 +687,7 @@ document.addEventListener('click', (event) => {
 
 /* ---------- Start ---------- */
 const meters = Works98.vitals($('status')), model = Works98.modelBox($('status'), 'Spore answers with');
+const trail = Works98.trail((before) => call(`api/log${before ? `?before=${before}` : ''}`));
 const frame = Works98.program('spore');
 Works98.life.guard(() => Boolean(staged()));
 

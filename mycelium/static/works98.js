@@ -1215,6 +1215,75 @@
         return {open, get name() { return name.textContent; }};
     }
 
+    // What a line in the paper trail can say, as mycelium/paper_trail.py records it (P14-01).
+    const GAVE = {person: 'You', approved: 'Suggested, and you said yes', allowed: 'Allowed in your settings', engine: 'Mycelium, by itself'};
+    const ENDED = {done: 'Done', refused: 'Not done', failed: 'Failed', unfinished: 'Never finished', running: 'Running now'};
+    const BECAME = {saved: 'Saved', noted: 'Noted from the chat', cued: 'Changed its words', moved: 'Moved', forgot: 'Forgot'};
+
+    /** The paper trail: a dialog with every command, newest first. `ask(before)` fetches the ones before that number. */
+    function trail(ask) {
+        const lines = el('div', {className: 'pane trail', tabIndex: 0, role: 'region', 'aria-labelledby': 'trail-title'});
+        const state = el('p', {role: 'status'});
+        const older = el('button', {type: 'button', className: 'btn', textContent: 'Older', onclick: () => void more()});
+        const box = el('dialog', {id: 'trail-box', 'aria-labelledby': 'trail-title'},
+            el('div', {className: 'title'}, el('span', {id: 'trail-title', textContent: 'Paper trail'})),
+            el('div', {className: 'dbody'}, state, lines),
+            el('div', {className: 'dfoot'}, older, el('button', {type: 'button', className: 'btn default', 'data-close': '', textContent: 'Close'})));
+        document.body.append(box);
+        let last = null, day = '', visit = 0;
+
+        function told({did, words, hidden, everywhere}) {
+            const cues = did === 'cued' ? ` (${words?.cues?.join(', ') || 'none'})` : '';
+            const where = did === 'moved' ? (everywhere ? ', to every chat' : ', to one chat') : '';
+            return words ? el('li', {}, `${BECAME[did]}${where}: `, el('q', {textContent: words.fact}), cues)
+                : el('li', {className: 'quiet', textContent: `${BECAME[did]}${where}: ${hidden ? 'a fact that belongs to another chat' : did === 'forgot' ? 'a fact, and its words' : 'a fact you have since forgotten'}`});
+        }
+        function line(entry) {
+            const at = new Date(entry.at * 1000);
+            const time = el('time', {dateTime: at.toISOString(), textContent: at.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})});
+            if (entry.kind !== 'start') {
+                const words = entry.kind === 'reset' ? `Factory reset. The log starts again here. What was saved before it is in backup ${entry.backup}.`
+                    : `Brought back from backup ${entry.backup}.${entry.before ? ` What was here until then is in backup ${entry.before}.` : ''}`;
+                return el('article', {}, el('header', {}, time, el('b', {textContent: words})));
+            }
+            return el('article', {},
+                el('header', {}, time, el('b', {textContent: entry.command}), el('code', {textContent: entry.asked}),
+                    el('span', {className: entry.result === 'failed' || entry.result === 'unfinished' ? 'end bad' : 'end', textContent: ENDED[entry.result]})),
+                el('p', {textContent: [`${GAVE[entry.by]}${entry.elsewhere ? ', in another chat' : ''}.`, entry.note].filter(Boolean).join(' ')}),
+                ...(entry.facts.length ? [el('ul', {}, ...entry.facts.map(told))] : []));
+        }
+        async function more() {
+            const mine = ++visit;
+            older.disabled = true;
+            try {
+                const {entries, more: rest} = await ask(last);
+                if (mine !== visit) return;
+                for (const entry of entries) {
+                    const on = new Date(entry.at * 1000).toLocaleDateString([], {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+                    if (on !== day) lines.append(el('h3', {textContent: day = on}));
+                    lines.append(line(entry));
+                    last = entry.n;
+                }
+                older.hidden = !rest;
+                lines.hidden = !lines.childElementCount;
+                state.textContent = lines.hidden ? 'No commands yet. Each one you give is listed here, and stays.'
+                    : 'Every command, who gave it and how it ended. Lines are never changed. Forgetting a fact takes its words out of them.';
+            } catch (error) { if (mine === visit) state.textContent = error.message; }
+            older.disabled = false;
+        }
+        return {
+            open() {
+                last = null;
+                day = '';
+                lines.replaceChildren();
+                lines.hidden = older.hidden = true;
+                state.textContent = 'Reading...';
+                box.showModal();
+                void more();
+            },
+        };
+    }
+
     // Every part a prompt can have, as mycelium/reveal_codes.py labels it. True marks what the person or the model's
     // own habits put there, which is what anyone opening this is looking for.
     const CODES = {
@@ -1347,5 +1416,5 @@
         canvas.append(group);
     }
 
-    window.Works98 = {PROGRAMS, el, icon, morel, tabIcon, paintIcons, call, copy, host, life, menus, tabs, message, desktop, taskbar, vitals, modelBox, codes, program, wallpaper};
+    window.Works98 = {PROGRAMS, el, icon, morel, tabIcon, paintIcons, call, copy, host, life, menus, tabs, message, desktop, taskbar, vitals, modelBox, trail, codes, program, wallpaper};
 })();

@@ -1,8 +1,14 @@
 import sqlite3
 import json
+import os
 import time
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Sequence
+
+# The paper trail's records (paper_trail.py). Entries are only ever added, so the everyday ways to write and to remove
+# a record refuse these keys: no app can reach them by mistake.
+LOG_KEY = "log:"
+LOG_WORDS_KEY = "log_words:"
 
 
 class HalcyonStore:
@@ -60,10 +66,18 @@ class HalcyonStore:
         CREATE INDEX IF NOT EXISTS idx_memory_zones_scope_zone
             ON memory_zones(scope, zone, pinned DESC, salience DESC);
         """
+        if self._memory_conn is None:
+            try:
+                # Private from the first byte: whichever store opens a new database, only its owner can read it.
+                os.close(os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+            except OSError:
+                pass  # It is there already, or SQLite will say what is wrong.
         with self.connect() as db:
             db.executescript(schema)
 
     def put_record(self, key: str, value: Any) -> None:
+        if key.startswith((LOG_KEY, LOG_WORDS_KEY)):
+            raise ValueError("The log is written only by the paper trail.")
         val_str = json.dumps(value) if not isinstance(value, str) else value
         with self.connect() as db:
             db.execute(
@@ -92,6 +106,8 @@ class HalcyonStore:
         """Remove every record whose key starts with ``prefix``."""
         if not prefix:
             raise ValueError("A prefix is required, so a slip cannot clear every record.")
+        if any(prefix.startswith(kept) or kept.startswith(prefix) for kept in (LOG_KEY, LOG_WORDS_KEY)):
+            raise ValueError("The log only grows.")
         with self.connect() as conn:
             conn.execute("DELETE FROM records WHERE substr(key, 1, ?) = ?", (len(prefix), prefix))
 

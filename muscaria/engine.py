@@ -25,6 +25,7 @@ from mycelium import motif_ledger
 from mycelium.memory_zones import GLOBAL_SCOPE, MemoryEntry, MemoryZoneStore, format_sutras
 from mycelium.physics import EnergyState, PhysicsPacket, SpatialState
 from mycelium.generation import call_model, new_trace_buffer
+from mycelium.paper_trail import Step
 from mycelium.receipts import ReceiptLedger
 from mycelium.reveal_codes import Prompt, SentPrompt, reveal
 from mycelium.recall import format_recall, recalled_turns
@@ -279,8 +280,13 @@ class MuscariaEngine:
 
     def clear_chat(self) -> bool:
         """Empty the conversation and its pictures. Vitals, saved facts and learned clichés stay."""
-        if not self.exchanges:
-            return False
+        with self.trail.step("Clear chat", scope="muscaria") as step:
+            if not self.exchanges:
+                step.refuse("There was nothing to clear.")
+                return False
+            return self._clear()
+
+    def _clear(self) -> bool:
         pictures = {turn: kept for turn in range(len(self.exchanges)) if (kept := self.pictures(turn))}
         exchanges, self.exchanges = self.exchanges, []
         styles, self.styles = self.styles, {}
@@ -298,8 +304,13 @@ class MuscariaEngine:
 
     def undo_clear(self) -> bool:
         """Bring back the chat last cleared, as long as nothing has been said since."""
-        if not self.can_undo_clear:
-            return False
+        with self.trail.step("Undo clear", scope="muscaria") as step:
+            if not self.can_undo_clear:
+                step.refuse("There was no cleared chat to bring back.")
+                return False
+            return self._unclear()
+
+    def _unclear(self) -> bool:
         self.exchanges, self.styles, self.fine, self.here, pictures, turns = self._cleared
         self._cleared = None
         for turn, kept in pictures.items():
@@ -322,6 +333,10 @@ class MuscariaEngine:
 
     def reset_session(self) -> None:
         """Start a fresh creative session and restore baseline vitals."""
+        with self.trail.step("New session", scope="muscaria") as step:
+            self._start_over(step)
+
+    def _start_over(self, step: Step) -> None:
         self._cleared = None
         self.physics = _baseline_physics()
         self.exchanges = []
@@ -330,7 +345,7 @@ class MuscariaEngine:
         self.here = {}
         self.sent = None
         self.store.delete_records(PICTURE_KEY)
-        self.memory_zones.purge_scope("muscaria")
+        self.memory_zones.purge_scope("muscaria", step)
         self._save_session()
 
     def process_input(
@@ -340,10 +355,26 @@ class MuscariaEngine:
         *,
         images: Sequence[str] | None = None,
     ) -> str:
+        with self.trail.step(*self._own_command(text, images), scope="muscaria") as step:
+            return self._process(step, text, aborted, images)
+
+    @property
+    def trail(self):
+        return self.memory_zones.trail
+
+    @staticmethod
+    def _own_command(text: str, images: Sequence[str] | None) -> tuple[str | None]:
+        """The command to log here, if this is one of Muscaria's own. Those about facts are logged where facts are kept."""
+        said = "" if any(images or ()) else " ".join(extract_steering_tags(clean_text(text))[0].casefold().split())
+        if has_credential(text, in_story=True):
+            return (None,)
+        return ("/rest" if said.rstrip(" .!?") in REST_COMMANDS else said if said in ("/wells", "/wells clear") else None,)
+
+    def _process(self, step: Step, text: str, aborted, images: Sequence[str] | None) -> str:
         before_physics = deepcopy(self.physics)
         before_exchanges = list(self.exchanges)
         try:
-            reply, commit_exchange, persist = self._turn(text, images=images)
+            reply, commit_exchange, persist = self._turn(text, step, images=images)
             sending, self._sending = self._sending, None
         except BaseException:
             # A crash during generation must not leave half a turn charged.
@@ -368,7 +399,7 @@ class MuscariaEngine:
         return reply
 
     def _turn(
-        self, text: str, *, images: Sequence[str] | None = None
+        self, text: str, step: Step, *, images: Sequence[str] | None = None
     ) -> tuple[str, tuple[str, str] | None, bool]:
         self.ledger.begin_turn()
         # A prompt is paid for by the reply it receives, so an empty tank is refused first.
@@ -376,6 +407,7 @@ class MuscariaEngine:
         # A character may say "the password is oak"; a real key never reaches the model, the page or the habits (INV-004).
         if has_credential(text, in_story=True):
             self.ledger.record("intake", "withheld", degraded=True, detail="credential_withheld")
+            self.trail.withheld(None if any(images or ()) else MemoryZoneStore.command_name(clean_text(text), cues=True), scope="muscaria")
             return WITHHELD, None, False
         image_list = [img for img in (images or ()) if img]
         cleaned_raw = clean_text(text)
@@ -385,6 +417,7 @@ class MuscariaEngine:
 
         if not image_list and effective_text.casefold().rstrip(" .!?") in REST_COMMANDS:
             if stamina_before > LOW_STAMINA:
+                step.refuse("The Muse was not tired.")
                 return "[System] The muse is still awake. Save /rest for a low tank.", None, False
             # Rest moves ATP only. Inspiration and stress from the last turn stay as they were.
             self.physics.energy.stamina = RESTED_STAMINA
@@ -587,8 +620,14 @@ class MuscariaEngine:
 
         Only an image already on the list can be chosen, so nothing else is ever written into a prompt this way.
         """
-        if all(word != known["word"] for known in self.habits()["words"]):
-            return False
+        said = {"avoid": "Avoid a cliché", "fine": "Allow a cliché here", "": "Leave a cliché to the Muse"}[choice]
+        with self.trail.step(said, scope="muscaria") as step:
+            if all(word != known["word"] for known in self.habits()["words"]):
+                step.refuse("It was no longer on the list.")
+                return False
+            return self._choose_habit(word, choice)
+
+    def _choose_habit(self, word: str, choice: str) -> bool:
         # Fine here is about this piece alone, so it leaves a wish to avoid the image standing for the next one.
         if choice != "fine":
             self.wells.choose(word, avoid=choice == "avoid")
@@ -651,19 +690,28 @@ class MuscariaEngine:
     def cue_fact(self, fact_id: str, words: str) -> bool:
         """Change the words that have Morrie ask about a fact. No words means he never does."""
         if has_credential(words):
+            self.trail.withheld("/cue", scope="muscaria")
             raise ValueError("That looks like a password or key, so it was not saved.")
-        fact = self._fact(fact_id)
-        if fact is None:
-            return False
-        self.memory_zones.set_cues(fact, parse_cues(words))
-        return True
+        with self.trail.step("/cue", scope="muscaria") as step:
+            fact = self._fact(fact_id)
+            if fact is None:
+                step.refuse("No such fact.")
+                return False
+            self.memory_zones.set_cues(fact, parse_cues(words))
+            self.memory_zones.told(step, "cued", fact)
+            return True
 
     def forget_fact(self, fact_id: str) -> bool:
-        if self._fact(fact_id) is None:
-            return False
-        self.here.pop(fact_id, None)
-        self._save_session()
-        return self.memory_zones.forget(fact_id, allowed_scopes=FACT_SCOPES)
+        with self.trail.step("/forget", scope="muscaria") as step:
+            if self._fact(fact_id) is None:
+                step.refuse("No such fact.")
+                return False
+            self.here.pop(fact_id, None)
+            self._save_session()
+            gone = self.memory_zones.forget(fact_id, allowed_scopes=FACT_SCOPES)
+            if gone:
+                step.fact("forgot", fact_id)
+            return gone
 
     def _motif_note(self, message: str, has_images: bool) -> str:
         """The worn-out images this reply should leave alone (P11-03), or "" when the ledger is off or stands down."""

@@ -191,10 +191,22 @@ dialog::backdrop { background: repeating-conic-gradient(rgba(0,0,0,.45) 0 25%, t
 #w98-message .title { user-select: none; -webkit-user-select: none; touch-action: none; cursor: default; }
 #w98-message .dbody { display: flex; gap: 16px; align-items: flex-start; }
 #w98-message p { white-space: pre-line; margin: 0; }
+#trail-box { width: min(680px, calc(100vw - 20px)); }
+.trail { max-height: 56vh; }
+.trail h3 { margin: 0; padding: 8px 8px 3px; font-size: 13px; color: var(--quiet); }
+.trail article { padding: 7px 8px 8px; border-top: 1px solid var(--mid); }
+.trail header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.trail time { min-width: 62px; color: var(--quiet); }
+.trail code { font: 14px/1.4 var(--mono); min-width: 0; overflow-wrap: anywhere; }
+.trail .end { margin-left: auto; }
+.trail p, .trail ul { margin: 2px 0 0 72px; }
+.trail p { color: var(--quiet); }
+.trail ul { padding: 0; list-style: none; }
 .warnbox { background: #fff3c4; box-shadow: var(--well); padding: 9px 11px; margin: 0 0 12px; }
 
 @media (max-width: 760px) {
     #tasks .btn span, .tray .words, .status .wide { display: none; }
+    .trail p, .trail ul { margin-left: 0; }
     .btn, .field, .menu > button { min-height: 38px; }
     /* The groups stack here, so there is nothing for a groove to stand between. */
     .tools + .tools { margin-left: 0; padding-left: 0; box-shadow: none; }

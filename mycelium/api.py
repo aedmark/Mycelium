@@ -44,6 +44,12 @@ class ResumeRequest(BaseModel):
     session_id: UUID
 
 
+class LogRequest(BaseModel):
+    # None before the first message, when no chat has an ID yet.
+    session_id: UUID | None = None
+    before: int | None = None
+
+
 class SavedChatsRequest(BaseModel):
     session_ids: list[UUID]
 
@@ -225,6 +231,20 @@ def create_app(
                     state["sent"] = None
         return JSONResponse(shown, headers={"Cache-Control": "no-store"})
 
+    @app.post("/api/chat/log")
+    def paper_trail(request: LogRequest):
+        """Every command, newest first (P14-01). A chat's ID is what opens it, so another chat's line gives away neither
+        that ID nor the words of a fact kept to it."""
+        trail = engine.trail.read(request.before)
+        for entry in trail["entries"]:
+            if (scope := entry.pop("scope", "")).startswith("chat:") and scope != f"chat:{request.session_id}":
+                entry["elsewhere"] = True
+                for fact in entry["facts"]:
+                    if not fact.get("everywhere"):
+                        fact["words"] = None
+                        fact["hidden"] = fact["did"] != "forgot"
+        return JSONResponse(trail, headers={"Cache-Control": "no-store"})
+
     @app.post("/api/chat/session")
     def start_session():
         session_id = uuid4()
@@ -270,10 +290,11 @@ def create_app(
     def delete_chat(request: ResumeRequest):
         try:
             with open_session(request.session_id) as (_, revision):
-                if not store.delete(request.session_id, revision):
-                    return chat_error("transcript_changed", "This chat changed. Try again.", 409)
-            if engine.memory_zones is not None:
-                engine.memory_zones.purge_scope(f"chat:{request.session_id}")
+                with engine.trail.step("Delete chat", scope=f"chat:{request.session_id}") as step:
+                    if not store.delete(request.session_id, revision):
+                        raise ChatTurnError("transcript_changed", "This chat changed. Try again.", 409)
+                    if engine.memory_zones is not None:
+                        engine.memory_zones.purge_scope(f"chat:{request.session_id}", step)
             with ephemeral_lock:
                 ephemeral_state.pop(request.session_id, None)
                 cleared.pop(request.session_id, None)
@@ -285,11 +306,16 @@ def create_app(
     def clear_chat(request: ResumeRequest):
         """Empty a chat's messages. Its vitals, saved facts and Lichen snapshot stay."""
         try:
-            with open_session(request.session_id) as (session, revision):
+            with (
+                open_session(request.session_id) as (session, revision),
+                engine.trail.step("Clear chat", scope=f"chat:{request.session_id}") as step,
+            ):
+                if not session.exchanges:
+                    step.refuse("There was nothing to clear.")
                 exchanges, cards, consolidated = session.exchanges, session.cards, session.consolidated_up_to
                 session.exchanges, session.cards, session.consolidated_up_to = [], {}, 0
                 if not store.save(request.session_id, session, revision):
-                    return chat_error("transcript_changed", "This chat changed. Nothing was cleared.", 409)
+                    raise ChatTurnError("transcript_changed", "This chat changed. Nothing was cleared.", 409)
                 turns = engine.memory_zones.detach_turns(f"chat:{request.session_id}") if engine.memory_zones else {}
                 with ephemeral_lock:
                     # A private check-in is part of what was said, so it goes too, and an undo cannot return it.
@@ -303,14 +329,18 @@ def create_app(
     @app.post("/api/chat/unclear")
     def undo_clear(request: ResumeRequest):
         try:
-            with open_session(request.session_id) as (session, revision):
+            with (
+                open_session(request.session_id) as (session, revision),
+                engine.trail.step("Undo clear", scope=f"chat:{request.session_id}") as step,
+            ):
                 with ephemeral_lock:
                     kept = cleared.get(request.session_id)
                 if kept is None or session.exchanges:
+                    step.refuse("There was no cleared chat to bring back.")
                     return chat_error("nothing_to_undo", "There is no cleared chat to bring back.", 409)
                 session.exchanges, session.cards, turns, session.consolidated_up_to = kept
                 if not store.save(request.session_id, session, revision):
-                    return chat_error("transcript_changed", "This chat changed. Try again.", 409)
+                    raise ChatTurnError("transcript_changed", "This chat changed. Try again.", 409)
                 if engine.memory_zones is not None:
                     engine.memory_zones.attach_turns(turns)
                 with ephemeral_lock:
@@ -337,15 +367,17 @@ def create_app(
     @app.post("/api/memories/add")
     def add_memory(request: NewMemoryRequest):
         """Save a fact in the person's own words, as `/remember` does."""
+        scope = f"chat:{request.session_id}"
         if has_credential(request.content):
+            engine.trail.withheld("/remember", scope=scope)
             engine.ledger.record("intake", "withheld", degraded=True, detail="credential_withheld")
             return chat_error("credential_withheld", "This appears to contain a credential, so it was not saved.", 422)
         if len(request.content.strip()) > MAX_SUTRA_CHARS:
             return chat_error("memory_too_long", f"Keep it to {MAX_SUTRA_CHARS} characters.", 422)
-        scope = f"chat:{request.session_id}"
         try:
-            with open_session(request.session_id) as (session, _):
+            with open_session(request.session_id) as (session, _), engine.trail.step("/remember", scope=scope) as step:
                 if session.checkin.active:
+                    step.refuse("A private check-in was open.")
                     return chat_error("checkin_open", "Nothing is saved during a private check-in.", 409)
                 entry, near = engine.memory_zones.save_fact(
                     GLOBAL_SCOPE if request.global_scope else scope,
@@ -355,6 +387,7 @@ def create_app(
                     embedder=engine.embedder,
                     file_with=engine.llm if engine.sprinkle else None,
                 )
+                engine.memory_zones.told(step, "saved", entry)
         except ChatTurnError as error:
             return chat_error(error.code, str(error), error.status)
         except ValueError as error:
@@ -370,13 +403,18 @@ def create_app(
         scope = f"chat:{request.session_id}"
         unquoted: list[str] = []
         try:
-            with open_session(request.session_id) as (session, _):
+            with open_session(request.session_id) as (session, _), engine.trail.step("/consolidate", scope=scope) as step:
                 if session.checkin.active:
+                    step.refuse("A private check-in was open.")
                     return chat_error("checkin_open", "Nothing is saved during a private check-in.", 409)
                 before = {entry.id for entry in engine.memory_zones.list_entries([scope], limit=500)}
                 saved = engine.memory_zones.consolidate_exchanges(
                     scope, session.exchanges, engine.llm, embedder=engine.embedder, unquoted=unquoted, strict=True,
                 )
+                for entry in saved:
+                    engine.memory_zones.told(step, "noted", entry)
+                if not saved:
+                    step.note = "Nothing new was found."
         except ChatTurnError as error:
             return chat_error(error.code, str(error), error.status)
         except NotesUnread as error:
@@ -396,12 +434,18 @@ def create_app(
         if request.session_id is not None:
             fallback = f"chat:{request.session_id}"
             allowed.insert(0, fallback)
-        ok = engine.memory_zones.pin_global(
-            request.memory_id,
-            allowed_scopes=allowed,
-            to_global=request.global_scope,
-            fallback_scope=fallback,
-        )
+        with engine.trail.step("Use in every chat" if request.global_scope else "Use in this chat only", scope=fallback or "") as step:
+            ok = engine.memory_zones.pin_global(
+                request.memory_id,
+                allowed_scopes=allowed,
+                to_global=request.global_scope,
+                fallback_scope=fallback,
+            )
+            moved = engine.memory_zones.find(request.memory_id, allowed) if ok else None
+            if moved is not None:
+                engine.memory_zones.told(step, "moved", moved)
+            else:
+                step.refuse("No such fact.")
         if not ok:
             return chat_error("memory_not_found", "Memory item not found.", 404)
         return JSONResponse({"updated": True}, headers={"Cache-Control": "no-store"})
@@ -413,7 +457,13 @@ def create_app(
         allowed = [GLOBAL_SCOPE]
         if request.session_id is not None:
             allowed.insert(0, f"chat:{request.session_id}")
-        ok = engine.memory_zones.forget(request.memory_id, allowed_scopes=allowed)
+        with engine.trail.step("/forget", scope=allowed[0]) as step:
+            fact = engine.memory_zones.find(request.memory_id, allowed)
+            ok = fact is not None and engine.memory_zones.forget(fact.id, allowed_scopes=allowed)
+            if ok:
+                step.fact("forgot", fact.id)
+            else:
+                step.refuse("No such fact.")
         if not ok:
             return chat_error("memory_not_found", "Memory item not found.", 404)
         return JSONResponse({"deleted": True}, headers={"Cache-Control": "no-store"})
@@ -446,6 +496,7 @@ def create_app(
                     return chat_error("turn_in_progress", "Mycelium is being reset. Try again in a moment.", 409)
                 active_turns.add(prospective_id)
             try:
+                # A new chat has no check-in to keep, so nothing here waits to be written.
                 response = engine.process_input(text, session)
                 store.create(prospective_id, session)
             except ChatTurnError as error:
@@ -461,14 +512,22 @@ def create_app(
                 if request.expected_exchanges is not None and request.expected_exchanges != len(session.exchanges):
                     return chat_error("transcript_changed", "This chat has a newer reply. Reconnecting…", 409)
                 before = len(session.exchanges)
+                written = False
+
+                def save() -> None:
+                    nonlocal written
+                    if not store.save(session_id, session, revision):
+                        raise ChatTurnError("transcript_changed", "This chat changed. Reconnecting…", 409)
+                    written = True
+
                 try:
-                    response = engine.process_input(text, session)
+                    response = engine.process_input(text, session, save=save)
                 except ChatTurnError as error:
                     if error.code != "credential_withheld" and not store.save(session_id, session, revision):
                         return chat_error("transcript_changed", "This chat changed. Reconnecting…", 409)
                     return chat_error(error.code, str(error), error.status, session)
-                if not store.save(session_id, session, revision):
-                    return chat_error("transcript_changed", "This chat changed. Reconnecting…", 409)
+                if not written:
+                    save()
                 if session.exchanges:
                     with ephemeral_lock:
                         cleared.pop(session_id, None)

@@ -60,7 +60,11 @@ def test_a_reset_backs_up_erases_only_what_was_chosen_and_can_be_undone(shelf):
 
     HalcyonStore(str(one)).put_record("one.session.v1", {"exchanges": [["new", "chat"]]})
     after = shelf.restore(done["backup"]["id"])
-    assert rows(one) == before and rows(two) == other
+    # The log says that a restore put this here. Everything else is as it was.
+    back = rows(one)
+    assert [json.loads(r[1])["kind"] for r in back["records"] if r[0].startswith("log:")] == ["restore"]
+    back["records"] = [r for r in back["records"] if not r[0].startswith("log:")]
+    assert back == before and rows(two) == other
     # What was there before the restore is kept too, so a restore can itself be undone.
     shelf.restore(after["backup"]["id"])
     assert contents(one) == {"messages": 1}
@@ -228,7 +232,7 @@ def test_the_hub_resets_live_apps_and_restores_them_without_a_restart(live):
     spore = fill("spore")
     config_before = call("GET", "/api/hub/status")[1]["config_path"]
     look = call("POST", "/api/hub/reset/look", {"apps": ["muscaria"]})[1]
-    assert look["apps"]["muscaria"]["contents"] == {"saved facts and notes": 1, "messages": 2}
+    assert look["apps"]["muscaria"]["contents"] == {"saved facts and notes": 1, "messages": 2, "logged commands": 1}
     status, done = call("POST", "/api/hub/reset", {"apps": ["muscaria"], "token": look["token"], "word": "RESET"})
     assert status == 200 and engine.exchanges == []
     assert call("GET", "/muscaria/api/state")[1]["exchanges"] == []
@@ -254,7 +258,7 @@ def test_core_chats_are_erased_and_come_back(live):
     session = call("POST", "/chat/api/chat/session", {})[1]["session_id"]
     call("POST", "/chat/api/chat", {"message": "/remember I live in Oslo.", "session_id": session})
     look = call("POST", "/api/hub/reset/look", {"apps": ["core"]})[1]
-    assert look["apps"]["core"]["contents"] == {"chats": 1, "saved facts and notes": 1}
+    assert look["apps"]["core"]["contents"] == {"chats": 1, "saved facts and notes": 1, "logged commands": 1}
     done = call("POST", "/api/hub/reset", {"apps": ["core"], "token": look["token"], "word": "RESET"})[1]
     assert call("POST", "/chat/api/chat/resume", {"session_id": session})[0] == 404
     call("POST", "/api/hub/reset/restore", {"backup_id": done["backup"]["id"]})
@@ -265,7 +269,7 @@ def test_lichen_loses_past_adventures_too_and_gets_them_back(live):
     assert call("POST", "/lichen/api/adventure/start", {"mode": "text", "opening": "preset"})[0] == 200
     assert call("POST", "/lichen/api/adventure/start", {"mode": "text", "opening": "preset", "replace": True})[0] == 200
     held = call("GET", "/api/hub/reset")[1]["apps"]["lichen"]["contents"]
-    assert held == {"current adventure": 1, "past adventures": 1}
+    assert held == {"current adventure": 1, "past adventures": 1, "logged commands": 2}
     look = call("POST", "/api/hub/reset/look", {"apps": ["lichen"]})[1]
     done = call("POST", "/api/hub/reset", {"apps": ["lichen"], "token": look["token"], "word": "RESET"})[1]
     assert call("GET", "/lichen/api/state")[1]["mode"] is None
@@ -322,7 +326,7 @@ def test_clear_chat_keeps_facts_and_vitals_and_can_be_undone_once(live, app):
     engine.physics.energy.stamina = 61.0
     assert call("POST", f"/{app}/api/chat/clear")[1] == {"cleared": True}
     assert engine.exchanges == [] and engine.physics.energy.stamina == 61.0
-    assert contents(live[app].path) == {"saved facts and notes": 1}
+    assert contents(live[app].path) == {"saved facts and notes": 1, "logged commands": 2}
     assert call("POST", f"/{app}/api/chat/unclear")[0] == 200
     assert engine.exchanges == [("Hello", "Hi."), ("More", "Sure.")]
     assert call("POST", f"/{app}/api/chat/unclear")[0] == 409

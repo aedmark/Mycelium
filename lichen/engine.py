@@ -14,6 +14,7 @@ from mycelium.lexicon import LinguisticAnalyzer
 from mycelium.physics import PhysicsPacket
 from mycelium.composer import PromptComposer, ResponseValidator
 from mycelium.generation import call_model, new_trace_buffer
+from mycelium.paper_trail import PaperTrail, Step
 from mycelium.receipts import ReceiptLedger
 from mycelium.store import HalcyonStore
 from mycelium.config import (
@@ -28,7 +29,7 @@ from mycelium.turn_guard import TurnTimeout
 
 from lichen.inventory import GordonKnot, Item, item_name_key
 from lichen.cartographer import Cartographer, Room
-from lichen.commands import ACCEPT_OFFER, DECLINE_OFFER, CommandProcessor, StoryCustody
+from lichen.commands import ACCEPT_OFFER, DECLINE_OFFER, DIRECTIONS, CommandProcessor, StoryCustody
 from lichen import checkpoint
 from lichen.opening import PlayMode, preset_rooms
 from lichen.premise import seed_room, seed_story
@@ -62,6 +63,12 @@ TENSION_PROSE = re.compile(
     re.I,
 )
 PAUSE_PLAY = "Pause play"
+# Answers that mean a command had nothing to do.
+RESTED = "[System] The table has enough stamina to continue."
+NO_BEAT = "[System] No pending story beat to review."
+PAST_BEAT = "[System] Later turns already follow that beat."
+NO_STORY = "[System] Only a Free Adventure has story beats to review. Here the map and your pockets keep the facts."
+NOT_NOW = {RESTED, NO_BEAT, PAST_BEAT, NO_STORY}
 GM_DIRECTION = re.compile(r"^(?:pause[.!]?\s+)?(?:gm|ooc)\s*:", re.I)
 MOVEMENT = re.compile(r"^(?:i\s+)?(?:enter|explore|move|go|walk|head|step|cross|climb|descend)\s+", re.I)
 OBSERVATION = re.compile(
@@ -170,6 +177,7 @@ class LichenEngine:
         self.store = HalcyonStore(
             db_path or str(resolve_db_path("lichen.db", env_var="LICHEN_DB"))
         )
+        self.trail = PaperTrail(lambda: self.store)
         model, think, host = resolve_model_settings(
             "lichen", default_think=None
         )
@@ -270,17 +278,37 @@ class LichenEngine:
         # blocking real API keys, PEM blocks, Luhn cards, SSNs, and high-entropy blobs.
         if has_credential(text, in_story=True):
             self.ledger.record("intake", "withheld", degraded=True, detail="credential_withheld")
+            self.trail.withheld(self._command(text)[0], scope="lichen")
             return WITHHELD
         self.ledger.record("intake", "ok", result_count=1)
         if request_id is not None and request_id in self.turn_receipts:
             original, reply = self.transcript[self.turn_receipts[request_id]]
             return reply if text == original else "[System] That turn ID was already used for a different action."
 
+        command, asked = self._command(text)
+        with self.trail.step(command, asked=asked, scope="lichen") as step:
+            return self._play(step, text, request_id, aborted)
+
+    def _command(self, text: str) -> tuple[str | None, str]:
+        """The command to log, if this is one, and what came with it. Everything else typed here is play."""
+        head, _, rest = text.partition(" ")
+        action = text.casefold().rstrip(" ?.!")
+        if action in {PAUSE_PLAY.casefold(), "/pause"}:
+            return "/pause", ""
+        if action in {"/review", "/inventory"}:
+            return action, ""
+        # In a Free Adventure the narrator reads the rest, so there "/look" is a move in the story like any other.
+        if self.story is None and head[:1] == "/" and head[1:].casefold() in {*self.cmd_processor.registry, *DIRECTIONS}:
+            return head.casefold(), rest
+        return None, ""
+
+    def _play(self, step: Step, text: str, request_id: str | None, aborted) -> str:
         before = checkpoint.capture(self)
         try:
             reply = self._run_turn(text)
         except UnresolvedTurn as error:
             checkpoint.restore(self, before)
+            step.fail("It could not be worked out, so nothing changed.")
             return str(error)
         except BaseException:
             # A crash during generation must not leave half a turn in memory.
@@ -291,6 +319,8 @@ class LichenEngine:
             # and its draft must not reach the next prompt.
             checkpoint.restore(self, before)
             raise TurnTimeout()
+        if reply in NOT_NOW:
+            step.refuse(reply.removeprefix("[System] "))
         after = checkpoint.capture(self)
         if before != after:
             if self.mode is None:
@@ -309,10 +339,12 @@ class LichenEngine:
             except checkpoint.InconsistentTurn as error:
                 checkpoint.restore(self, before)
                 print(f"[Lichen] Turn rolled back: {error}")
+                step.fail("It did not fit the saved world, so it was undone.")
                 return "[System] That turn conflicted with the saved world. You can try again."
             except sqlite3.Error as error:
                 checkpoint.restore(self, before)
                 print(f"[Lichen] Checkpoint write failed: {type(error).__name__}")
+                step.fail("It could not be saved, so it was undone.")
                 return "[System] Could not save this turn. Try again."
             if self.structured_turns:
                 candidates = self.cmd_processor.untracked_mentions(reply)
@@ -432,13 +464,13 @@ class LichenEngine:
     def _direct_reply(self, text: str) -> str | None:
         action = text.casefold().rstrip(" ?.!")
         if action == "/review" and self.story is None and self.mode == "text":
-            return "[System] Only a Free Adventure has story beats to review. Here the map and your pockets keep the facts."
+            return NO_STORY
         if self.story is not None and action == "/review":
             turn = self.story.last_beat_turn
             if not turn or turn > len(self.transcript) or self.story.reviewed_turn == turn:
-                return "[System] No pending story beat to review."
+                return NO_BEAT
             if turn != len(self.transcript):
-                return "[System] Later turns already follow that beat."
+                return PAST_BEAT
             message, narration = self.transcript[turn - 1]
             try:
                 self.story = classify(self.llm, self.story, message, narration,
@@ -448,7 +480,7 @@ class LichenEngine:
             return "[System] Reviewed the last story beat."
         if action in {PAUSE_PLAY.casefold(), "/pause"}:
             if not self.can_pause_play:
-                return "[System] The table has enough stamina to continue."
+                return RESTED
             self.physics.energy.stamina = RESTED_TABLE_STAMINA
             self.physics.energy.cortisol = max(
                 BASELINE_CORTISOL, round(self.physics.energy.cortisol - 0.25, 2)
