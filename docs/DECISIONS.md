@@ -510,3 +510,18 @@ says something was saved, deleted, timed, sent or run, it was not.
 **Evidence:** four registered counts, each on new messages and both models, read by eye: 22 to 10, 8 to 3, 19 to 6, and 27 to 8. No added line was
 untrue. The cost is about half a second on the Core Chat replies where the model is asked
 ([counts](TRUTH_OVER_COHESION_PLAN.md)).
+
+## D-033 The program offers the command, and a click runs it (2027-01-01, accepted)
+
+When a person asks Core Chat in plain words for something a command does, a slip under the reply offers that command (P14-03).
+
+- **It stays on, as "Ask me".** It met every limit set before the count. **Tools > Suggest commands** turns it off.
+- **The model fills in a form and the code decides.** A fact must be in the person's own words with no "not" dropped. Where the model's wording fails
+  that, the person is asked to write the fact.
+- **The reply comes first.** The page asks for the slip afterwards, so a slow or failed suggestion never holds up a reply.
+- **`/forget all` is never offered,** and neither is `/cue`, because Core Chat does not listen for cue words.
+- **This does not permit running a command without a click.** P14-04 needs its own, stricter limit and new messages.
+
+**Evidence:** one registered run on 98 new messages. gemma4:12b offered the right command for 48 of 48 requests and Ministral 3 14B for 47. Each put one
+button under a message that did not ask for one, out of 50. Neither named a fact for deletion when no single one was meant. Ministral said nothing under 4 of 6
+requests to act outside the chat, so P14-02 stays open ([result](TRUTH_OVER_COHESION_PLAN.md#result-2027-01-01-both-models-met-every-limit)).

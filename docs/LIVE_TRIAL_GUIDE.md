@@ -90,7 +90,7 @@ Open **Core Chat** from its desktop icon or the launcher.
 1. Send `Can you remember that I'm allergic to peanut butter? What could I bake?`
    - **Expect:** A normal reply, then a slip under it: `This is not saved.`, the fact in your own words, the command, and **Do it**, **Change it** and **No thanks**.
 2. Press **Do it**. **Expect:** `Remembered in this chat's memory`, and the fact in the **Card File**.
-3. Send `Do you remember our trip to the coast?` **Expect:** no slip. If one appears, that is a false offer and worth reporting; the feature is still being tested.
+3. Send `Do you remember our trip to the coast?` **Expect:** no slip. If one appears, that is a false offer and worth reporting. In the count, 1 message in 50 that did not ask for a command got one.
 4. Send `Forget everything you know about me.` **Expect:** no offer to delete it all. The slip only offers the list of saved facts.
 5. Open **Tools > Paper trail**. **Expect:** `/remember`, with `Suggested, and you said yes`. A command you type yourself says `You`. The top line says that every line is as it was written.
 

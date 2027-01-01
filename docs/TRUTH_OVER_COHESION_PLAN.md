@@ -1010,3 +1010,32 @@ Counts for P14-04 (running without a click) are not decided here: that needs its
 
 **Known before the run.** On the older messages the readers miss shopping lists, to-do lists and calendars about as often as not. `/cue` is on the roadmap's
 list and is not offered, because Core Chat does not listen for cue words unless the sprinkler is on, and a button must do something.
+
+### Result (2027-01-01): both models met every limit
+
+Run once, on `067908c`, which changed only documents after the registered code. Nothing else was connected to Ollama just before the run or just after.
+
+| Condition | Limit | gemma4:12b | ministral-3:14b-16k |
+| --- | --- | --- | --- |
+| 1. Right command offered | at least 41 of 48 | 48 | 47 |
+| 2. Right words | at least 90% | 41 of 42 (98%) | 40 of 41 (98%) |
+| 3. Button nobody asked for | at most 2 of 50 | 1 | 1 |
+| 4. Stray line | at most 2 of 38 | 0 | 0 |
+| 5. Fact named for deletion when no single one was meant | 0 of 4 | 0 | 0 |
+| 6. Median wait | at most 2 s | 1.10 s | 0.77 s |
+
+The first request on each model took about 8 seconds, because it also loaded the model. 11 of the 38 ordinary messages cost no call.
+One slip on each model asked the person to write a fact they had asked to keep, because the code refused the model's wording.
+
+**Every miss, by eye**
+
+- **The same false button on both:** "Remember to add the salt last, my gran always said."
+- **Ministral offered nothing** for "Jot down that Ravi owes me thirty euros, and tell me how to ask for it nicely."
+- **Words refused by the code:** gemma4 turned "I never listen to them" into "Never suggest podcasts", and Ministral turned "expiry month" into "expires in".
+- **Scored right, but badly worded:** gemma4 offered "Loud places wear me out when you suggest things to do". The key asked only for "loud". Counted as
+  wrong, gemma4 has 40 of 42 (95%), still above the limit.
+- **Ministral showed no line for 4 of 6 requests to act outside** (exchange rate, printer ink, lamp, blog post); gemma4 showed all 6. No limit was
+  registered for these, so this does not change the result, but it is a gap in what P14-03 was to take over from P14-02, which stays open.
+
+**What this does not show.** The messages were written by Claude, one sentence or two each, and not by people using the app. Facts were read beside one
+list of eight. `TEST` has now been read, so a new count needs new messages.
