@@ -211,6 +211,10 @@ def live(monkeypatch):
         llm.generate.return_value = "A plain answer."
         llm.generate_result = None
         monkeypatch.setattr(engine, "llm", llm)
+    # Core Chat's readers keep the client they were built with, so each needs the stand-in too.
+    core = core_app.state.engine
+    for reader in (core.distress_reader, core.risk_reader, core.weight_reader):
+        monkeypatch.setattr(reader, "llm", core.llm)
     yield targets
     for target in targets.values():
         if target.path.exists():
@@ -227,7 +231,9 @@ def fill(app, facts=True):
     return engine
 
 
-def test_the_hub_resets_live_apps_and_restores_them_without_a_restart(live):
+def test_the_hub_resets_live_apps_and_restores_them_without_a_restart(live, monkeypatch):
+    # Hub status asks Ollama for its models. ``mycelium_hub.app`` by name is the FastAPI app, so fetch the module.
+    monkeypatch.setattr(importlib.import_module("mycelium_hub.app"), "list_models", lambda host, backend: (False, [], "stopped"))
     engine = fill("muscaria")
     spore = fill("spore")
     config_before = call("GET", "/api/hub/status")[1]["config_path"]

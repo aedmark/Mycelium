@@ -7,6 +7,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+from unittest.mock import Mock
 
 import pytest
 
@@ -264,11 +265,12 @@ def test_a_long_log_is_checked_quickly(store):
 
 # ---------- In the apps ----------
 
-def test_each_app_says_so_on_request_at_startup_and_in_system_monitor(live, capsys):  # noqa: F811
+def test_each_app_says_so_on_request_at_startup_and_in_system_monitor(live, capsys, monkeypatch):  # noqa: F811
     from fastapi import FastAPI
 
     from mycelium.paper_trail import attach_check_route
 
+    monkeypatch.setattr("mycelium.doctor._default_get", Mock(side_effect=OSError("stopped")))  # System Monitor asks Ollama.
     said("muscaria", "/memories")
     said("spore", "/memories")
     path = live["muscaria"].path
